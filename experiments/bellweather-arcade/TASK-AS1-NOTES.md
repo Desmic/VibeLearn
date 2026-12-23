@@ -56,23 +56,56 @@ Nothing: it spreads `MADE_LOOKS` and `MADE_THINGS` already. A word added to thos
 - First look, 14:20 to 14:28, build b-c2e166122adb/b-475d557ab276, both sizes: the first camera shows the house's OTHER long side, so its door was hidden and its room dark; the moon was washed out; the bird's wings read blue, not pale; the dragon a shade too violet.
   Mended after it: a door and a window on both long sides, the room's walls bright (`Lit`), the rock a little lighter; the moon's own light .3 to .1 and darker seas; the wings a material of their own (`WingFeather`) with light in it; the dragon's violet light .085 to .028; the kite's light .22 to .3.
 
+## Third round, 23 December from 20:00 (`_scratch_review/sup/followup-AS1F.txt`; Desmic: "Boat: rework")
+- **Boat.** Three grey outlines (`quality/as1/boat-outlines.jpg`): A a hood curling back from the prow, B two wings running on out of the rim, C one upright petal. **B is the one**: the prow and the two wings are one line, so it is a boat
+  and a flying thing at one look; A reads as a snail or a sunshade and hides a rider's view; C is still a sail on a boat. No mast, no cloth, a forked stern, red outside, pale gold within, the line of light under the keel kept.
+- **Boat's numbers (for RD1, LW1):** 4.18 long, 2.27 wide over the wing tips (the hull 1.45), 2.2 tall, in metres as said. Model units are metres. `Seat` (-.12, 0, .45): a red bench across, low back behind it, he looks forward between the wings.
+  `Stand` (-.95, 0, .45): a flat deck at the stern, 1.06 long, .7 to 1.2 wide, open to the sky. (Blender's order: forward, left, up; in the game x, y up, z = -left.) Moving parts: `Hull`, `WingL`, `WingR` (`MADE_MOVES.boat`; `Sail` is gone).
+- **House's size (for WL1, QM1):** 3.90 long, 2.82 wide with both doors folded back on the walls, 3.6 tall. The doors do not swing: they stand open, flat on the wall toward the back. Each door opening is 1.99 high and .71 wide (he is counted 1.9), one on each long side, opposite each other.
+- AS1-R33, R34, R32, R41 (house), R42 (moon), R18 (kite), R35 and R39 (bird), R37 (marks), QM1-R12 (the dog's sit: rump on the ground, hind legs folded) are mended in the files.
+- **AS1-D5 is landed by QM2** (dream.ts, `multiplyScalar(own)`): my own line is not needed; `as1-wire.py` skips it.
+- Zip's small lights (`motes`) are taken off boat, house, kite and bird: the one mark of a made thing is MW1's. They are still in dragon, dog, cat, fish, tree and star, which were not rebuilt this round: MW1 says whether they go (one line a script). The moon's falling dust is its own, now gold.
+- `made=old` in the build copy now shows the second round's boat, house, moon, kite and bird (`_scratch_review/as1/old3`). `as1-look.mjs` has `near:<round>/<up>/<far>/<name>`: the last thing from close by, by a camera of the probe's own.
+
+- **After the split of play.ts (SP1):** `tools/probes/as1-wire-split.py`, picked by `as1-build.sh` when `src/run/run-ctx.ts` exists (the folder alone is there before the split too). All of AS1's lines in others' files have landed, so it only looks that each is in its new place
+  (play.ts, play-rides.ts, first-words-play-making.ts, dream.ts) and adds made=old to my own file; nothing is written unless every place was found. Checked with `--check` against `day-27a6779/committed-new`, 22:18: every place found.
+- Blender now goes through `tools/lib/heavy-gate.mjs` in `batch.sh` and `run.sh`.
+- Scripts of this round in `_scratch_review/as1`: `go1.sh` (boat and bird built), `go2.sh` (into the game, the build copy, one look run a size: stills `r4-844`, `r4-1920`, logs `r4-*.txt`, ends with GO2 OVER in `go2.txt`).
+
+### For MW1
+- **Where on the boat:** the outside of each wing, a third of the way up: one calm patch about .5 m across with no brush strokes and one even red. Empties `MarkL`, `MarkR` sit in its middle (children of `WingL`, `WingR`, so the mark moves with the wing).
+  The hull's flank is the second place. The empties have no turn of their own: outward is sideways, a little up.
+- **Size and weight:** 4.18 by 2.27 by 2.2 m. I would call it light for its size, .35 of 1: a hull that floats a hand above the ground.
+- **Its arrival:** none of its own. If it lands on water it should not thud: the keel's light touches first and it settles with one slow dip, bow last.
+- Calm places on the others: house, the wall above the front window; kite, the red pane; bird, the breast; moon, none (its dark seas are its face).
+
+### JN1's ten (`quality/jn1/ten.jpg`): the two that most need a hand
+**The oak** (smooth green balls beside the court's painted leaves; the tree's leaf shelves from `build_tree.py` can be reused) and **the sheep** (a plain white blob seen from close; it stands nearest the lens). Not started.
+
 ## Numbers (from the files; the dragon is one model, so 66 draws each)
 | thing | triangles | moving parts | draws | materials | KB |
 |---|---|---|---|---|---|
 | dragon | 9,523 | 22 | 66 | 7 | 249 |
 | dog | 4,100 | 15 | 22 | 5 | 105 |
 | cat | 3,046 | 18 | 21 | 4 | 85 |
-| bird | 826 | 9 | 9 | 6 | 25 |
+| bird (third round) | 854 | 8 | 10 | 5 | 27 |
 | fish | 1,585 | 8 | 11 | 5 | 39 |
-| kite | 950 | 15 | 17 | 4 | 34 |
+| kite (third round) | 902 | 15 | 16 | 3 | 33 |
 | tree | 6,902 | 7 | 8 | 3 | 159 |
-| house | 6,143 | 1 | 8 | 8 | 128 |
+| house (third round) | 7,940 | 1 | 8 | 8 | 158 |
 | moon | 2,084 | 3 | 3 | 3 | 41 |
 | star | 900 | 4 | 5 | 4 | 20 |
-| boat | 2,348 | 3 | 8 | 6 | 53 |
+| boat (third round) | 2,897 | 3 | 10 | 6 | 68 |
 | flower | 816 | 18 meshes | 18 | 18 | 0 (built in code) |
 
 ## Next
+- **Fourth round, the boat (supervisor, 23 Dec 23:57), after the game stills have been seen.** Keep the front and three-quarter view and the keel light. From the SIDE the two wings overlap and read as one sail, so: splay them outward until two shapes show from the side;
+  thinner, veined, translucent (`fade` in `Mat`); a small curl at the prow in the town's fold hand (`docs/TOWN-SHAPES.md`). Then give RD1, LW1 and MW1 the new width, and look again that the calm patches (`MarkL`, `MarkR`) are still calm.
+- JN1's oak is PT1's now (the town's foliage kit). The sheep is AS1's if `TASK-JN1-NOTES.md` gets a "For AS1"; there was none at midnight.
+- `as1-wire-split.py --check` against the checkout's own `src` after the split (24 Dec, just after midnight): every place found, nothing written.
+- The queued look runs hold build b-d4d45228c520, made before the split and before v5 became the default: their stills show the v4 body.
+- **Third round:** the look runs (`go2.sh`) are queued, one a size. When `_scratch_review/as1/go2.txt` says GO2 OVER: `python _scratch_review/as1/sheets3.py game 844` and `... game 1920` make `quality/as1/boat-old-and-new-*.jpg` and `third-round-*.jpg`
+  (each still named, the build on the sheet). Look at them, mend, report. The sheets of the earlier rounds named below are from earlier builds: in `before-after-dragon-cat.jpg` the cat and the red kite are from b-475d557ab276.
 - Second round done, 23 December 16:00. Last look 15:25, build b-bce0063a600f, RTX, both sizes (stills `_scratch_review/as1/r3-844`, `r3-1920`; the "before" ones in `r2-*/5`, `r2-*/2`, `r2-*/3`, build b-475d557ab276 or b-c2e166122adb).
 - Sheets: `quality/as1/house-new-and-code.jpg` (the house of parts, the reviewed one, the one now, both sizes), `before-after-1920.jpg`, `before-after-844.jpg` (bird, kite, tree, star, moon; last row blue star and dragon), `before-after-dragon-cat.jpg`, `phone-844x390.jpg`.
 - Seen in those: the house at 844x390 is nearer the camera than its height allows, its foot and doorstep are under the picture's edge (placing is city/play.ts). The kite's gain is small. The moon's round of light hardly shows by day. A red kite is a dull brick red against the light.

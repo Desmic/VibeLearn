@@ -73,3 +73,20 @@ Done with `src/worlds/first-words-sound.ts` (MU1 may have it).
 - For HA1, FS1-R9: the skip was pressed at film time 51.4 (eyes shut), Low tier, Intel chip, 844x390, b-81ae2a00bac5. The patches stand in the still 3 s after the skip (film time 63.4) and are gone 3 s later. The older sources show them too. Never looked at on High.
 
 Final build, with FS1-D4: b-a19488b1a8c8 (types clean; fs1-hold.mjs run on it).
+
+## After a new audio context (MU1-D2; for whoever keeps sound nodes) - 23 Dec, FS1
+**In Chrome nothing has to re-attach.** When the browser gives the sound up (the console's "error from the audio device or the WebAudio renderer"), `src/sfx.ts` keeps
+the SAME context: asking it to resume waits for ever, so it is moved to no device (`setSinkId({type:'none'})`), where its clock goes on unheard with
+everything on it, and moved back once a second, empty context has shown that the device can be had. `audio().ctx` is the same object throughout.
+**Only the rare case makes a new one**: a browser without `setSinkId`, or a context that somebody closed. Then `audio()` gives another context (its clock begins at 0) and
+`onNewSound(f)` in `src/sfx.ts` is the one hook to use: `f` runs after the new context stands, so `audio()` inside it is already the new one. It returns its own "off".
+
+| who | file | what it needs in the rare case |
+|---|---|---|
+| MU1 (or the owner) | `src/kit/soundscape.ts` | the one that matters: `ctx` and every bus are built once, `tick` builds only when `ctx` is null, and it returns while the old context is not running: the town and the score stay silent. It is kit code and takes `audio` as an argument, so give it a method (say `renew()`) that `main.ts` hands to `onNewSound`. It must forget: `ctx` (null), `lastT` (-1), `white`, `folk`, `lost`, `folkAsked`/`folkDone`, what is `playing`, the early room; and put the mood's and the place's levels again after `build()` |
+| MU1 | `src/worlds/first-words-score.ts` | nothing of its own: it makes its score again when `scape.musicTap` is another node (`tap !== bus`) |
+| VZ1 | `src/kit/voice.ts` | nothing: every line asks `audio()` anew. A line that was being said is lost |
+| SD1 | `src/city/living-sounds.ts` | done by SD1 (line 35) |
+| FS1/HA1 | `src/film/film-sound.ts`, `src/film/saying-sound.ts` | `A` is taken once for each film: the rest of that one film stays silent, the next has sound. Left so |
+| the ride's owner | `src/city/wall-ride.ts` | `bed` is kept while the ride lasts: silent to its end, made anew at the next |
+| nobody | `join-sound.ts`, `dream.ts`, `sfx.ts` itself | ask `audio()` each time |

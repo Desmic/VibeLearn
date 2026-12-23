@@ -11,7 +11,7 @@
 // VL_CHIP=intel in place of VL_LOOK=1: what the game does, on the other chip at 844x390 (never its look, loudness or speed).
 // Playwright's own evaluate() counts as a touch: nothing is asked of the page before the first press (the page reports by console).
 import { chromium } from 'playwright';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,6 +34,7 @@ const hooks = () => {
     const k = document.querySelector('.title-screen [data-act=continue], .title-screen [data-act=resume]')?.getBoundingClientRect(); const s = JSON.stringify({ cont: k ? [Math.round(k.x + k.width / 2), Math.round(k.y + k.height / 2)] : null, start: r ? [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] : null, settings: c ? [Math.round(c.x + c.width / 2), Math.round(c.y + c.height / 2)] : null, loading: !document.getElementById('loading')?.hidden, keys: !!window.__arcade, film: !!window.__vlFilm?.playing, black: document.getElementById('app')?.classList.contains('vl-film') });
     if (s !== said) { said = s; console.log('[fs1] ' + s); } }, 100);
 };
+// FS1_WIN=1: the window filmed from outside the browser too (fs1-window.py), and what it should show and when written beside it (task FS1, FS1-D2)
 const run = async scene => {
   const dir = `${out}/${scene}-${width}`; mkdirSync(dir, { recursive: true }); writeFileSync(dir + '/log.txt', ''); const T0 = Date.now();
   const log = (...a) => { const s = [((Date.now() - T0) / 1000).toFixed(1).padStart(6), ...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))].join(' '); console.log(s); appendFileSync(dir + '/log.txt', s + '\n'); };
@@ -49,6 +50,9 @@ const run = async scene => {
     page.on('pageerror', e => log('PAGE ERROR', e.message.slice(0, 300))); page.on('framenavigated', () => loads++);
     page.on('console', m => { const t = m.text(); if (t.startsWith('[fs1] ')) { now = JSON.parse(t.slice(6)); log('page', now); } else if (m.type() === 'error' || /context (lost|restored)/.test(t)) log('console:', t.slice(0, 200)); });
     await page.addInitScript({ path: 'tools/probes/sn2-tap.js' }); await page.addInitScript(hooks); if (scene === 'cont') await page.addInitScript(() => localStorage.setItem('bellweather.save.v1', JSON.stringify({ at: 'spark', when: 1 })));
+    if (process.env.FS1_WIN) { const { processInfo } = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo'), pid = processInfo.find(p => p.type === 'browser').id;
+      const r = spawn('python', ['tools/probes/fs1-window.py', String(pid), `${S0}/video/win-${scene}-${width}.avi`, '960', '12', '170'], { stdio: ['ignore', 'pipe', 'pipe'] }); for (const s of [r.stdout, r.stderr]) s.on('data', d => log('window:', String(d).trim())); log('the browser is process', pid);
+      await Promise.race([new Promise(ok => r.stdout.on('data', d => /rows/.test(d) && ok())), sleep(120000)]); }   // (it takes its time to begin on a busy PC)
     if (scene === 'skip') await page.addInitScript(() => { delete AudioParam.prototype.cancelAndHoldAtTime; });
     log('open', size, scene, readFileSync(folder + '/build.json', 'utf8').trim()); await page.goto('http://gpu.test/?' + q, { waitUntil: 'commit', timeout: 120000 });
     const till = async (what, f, max = 120000) => { for (const t0 = Date.now(); Date.now() - t0 < max * slow;) { if (await f()) return true; await sleep(50); } log('TIMEOUT', what); return false; };
@@ -67,9 +71,11 @@ const run = async scene => {
     if (scene === 'early') {
       await till('the title', () => now.start); await sleep(1200); await press(now.start); pressed = Date.now(); log('Start pressed', now); await mark('start pressed'); let last = -1, n = 0; const t0 = Date.now();
       await till('9 s of film', async () => { const s = await ev(() => { const o = q => { const e = document.querySelector(q); return e ? +getComputedStyle(e).opacity : 0; }; return { t: window.__vlFilm?.t ?? -1, wait: o('.vl-wait'), field: o('.vl-wait-field'), open: !!document.querySelector('.vl-wait.open') }; });
-        const at = Math.floor((Date.now() - t0) / 3000); if (at !== last || s.open !== n) { last = at; n = s.open; log('s', ((Date.now() - t0) / 1000).toFixed(1), s); await still('e' + ((Date.now() - t0) / 1000).toFixed(1).padStart(5, '0')); } return s.t > 9.5; }, 150000);
+        const at = Math.floor((Date.now() - t0) / 3000); if (at !== last || s.open !== n) { last = at; n = s.open; log('s', ((Date.now() - t0) / 1000).toFixed(1), s); await still('e' + ((Date.now() - t0) / 1000).toFixed(1).padStart(5, '0')); } return s.t > 13; }, 150000);
+      const due = await ev(async () => { const { lab } = await import('/src/film/lab-first.js'); return { from: Date.now() - lab.score.since * 1000, waitAt: lab.score.waitAt, strikes: lab.score.strikes }; }).catch(e => String(e).slice(0, 200)); writeFileSync(dir + '/typed.json', JSON.stringify(due));
       await still('z-sky'); log('the load (s from the page\'s opening)', await ev(() => performance.getEntriesByType('mark').filter(m => m.name.startsWith('vl:')).map(m => `${(m.startTime / 1000).toFixed(1)} ${m.name.slice(3)}`)));
     }
+    if (scene === 'early' && process.env.FS1_MIST) for (const m of process.env.FS1_MIST.split(',')) { await ev(async m => { (await import('/src/opening-film.js')).AFTER_WAIT.mist = +m; __vlFilm.seek(8.3); }, m); for (let i = 0; i < 9; i++) { const t = await ev(() => __vlFilm.t); await still(`m${m}-${t.toFixed(2).padStart(5, '0')}`); if (t > 12) break; } }   // (task FS1, FS1-R15)
     if (scene === 'cont') {
       const c = () => now.cont; await till('Continue', c); await sleep(800); await press(now.cont); pressed = Date.now(); log('Continue pressed', now); await mark('continue pressed'); const s = () => ((Date.now() - pressed) / 1000).toFixed(1).padStart(4, '0'); for (let i = 0; i < 40; i++) { await sleep(i < 2 ? 1200 : 2500); if (await ev(() => !document.getElementById('app').classList.contains('vl-film'))) break; await still('1-load-' + s()); } await mark('lifted'); for (let i = 0; i < 5; i++) { await still('2-lift-' + s()); await sleep(150); } const sung = () => ev(() => ({ sung: __fs1.sung.size, ctx: __sn2.ctx?.state, t: +(__sn2.ctx?.currentTime ?? 0).toFixed(1) })); log('sung notes sounding just after the lift', await sung()); await sleep(9000); log('and 9 s later', await sung()); await still('3-play'); log('and', await ev(() => ({ app: document.getElementById('app').className, layer: getComputedStyle(document.querySelector('.vl-wait')).display, phase: __vlRun.phase, paused: __arcade.snapshot().paused })));
     }

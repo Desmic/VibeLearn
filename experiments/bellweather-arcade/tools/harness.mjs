@@ -57,6 +57,7 @@ export async function harness({ title, outDefault, tool, lane = 'flow', entry = 
   const browser = offline || process.env.VL_GPU   // (task BP1: offline)
     ? await chromium.launch({ headless: false, channel: 'chrome', args: [intel ? '--force_low_power_gpu' : '--force_high_performance_gpu' /* (task BP1) */, '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio',
       ...(intel ? ['--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check'] : []) /* (task BP1) */, ...(offline ? offlineChromeArgs : [])] })
+    : process.env.VL_NO_GAME === '1' ? await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--disable-gpu'] })   // (task BP1: a resumed interview opens no game; the installed Chrome, unseen, for Playwright's own is not on every machine)
     : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
   // How the test player acts (--input): 'mouse' (clicks; the old default), 'keyboard' (a laptop:
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the

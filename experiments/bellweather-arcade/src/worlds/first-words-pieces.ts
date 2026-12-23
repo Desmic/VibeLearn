@@ -76,9 +76,9 @@ export const PIECE_TRAP = {
    *  gives), and a thing standing in front of the opening is borne aside (`from` s, over `secs`) to the nearest of `to` (court x, z) with room for it */
   give2: { page: 2.3, from: .7, secs: 2.2, to: [[6.4, -1.9], [6.1, -2.7], [5.8, -3.2], [6.3, -1.1], [-1.2, -.4], [-1.6, .4], [-2, -.6]] as [number, number][] },   // (task TS4)
   /** (task TS4) a right thing made while he stands at the thin place counts wherever it came to stand, and is seen (once it stood behind the lens, out of reach: he was
-   *  right and nothing happened): within `by` m of the place, a thing first seen there is drawn in over `secs` to the side of the opening, `out` m along the
-   *  wall and `into` m inside it, and is asked there */
-  draw: { by: 3.2, secs: 1.1, out: 1.75, into: .5 },   // (task TS4)
+   *  right and nothing happened): within `by` m of the place, a thing first seen there is drawn in over `secs` to one of `at` (m along the wall from the middle of
+   *  the opening, m inside it; the first that is in the picture with nothing before it) and is asked there. All are within `reach` */
+  draw: { by: 3.2, secs: 1.1, at: [[1.75, .5], [-1.75, .5], [2.1, 1.3], [-2.1, 1.3], [1.5, 1.9], [-1.5, 1.9], [.6, 2.3], [-.6, 2.3]] as [number, number][] },   // (task TS4)
   answers: [
     { how: 'sound', when: { rings: .5 }, line: 'It answered.' },   // (task RP1)
     { how: 'run', when: { running: 1 }, line: 'Didn’t even knock.' },   // (task RP1)

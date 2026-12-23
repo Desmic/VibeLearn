@@ -30,7 +30,7 @@ const PACE = {
 // loose and are drawn to one far point of light, and from all round other light goes on arriving there. It breathes, and it grows as the place is
 // built (each stage of the real load, and a little by itself). When the city can be shown the iris of board 2 opens out of that very point. All of it is
 // transform and opacity from the first line's moment, as the typing is, so a page that is held does not stop it.
-const WAIT = { rest: 1.2, /** a breath of the light, s */ breath: 5.2, motes: 44, x: 50, y: 44 /* % of the frame: where the iris opens (src/opening-film.ts) */ };
+const WAIT = { rest: 1.2, /** a breath of the light, s */ breath: 5.2, motes: 44, x: 50, y: 44 /* % of the frame: where the iris opens (src/opening-film.ts) */ };   // (task FS1)
 /** what is typed and when (for the sound): s from the first line, whose hand, what key */
 const strikes: { t: number; who: string; key: 'letter' | 'space' | 'back' }[] = [];
 let frames = '', nth = 0;
@@ -121,22 +121,25 @@ const wait = div('vl-wait'), dark = div('vl-wait-dark'), field = div('vl-wait-fi
 .vl-wait-hues i:nth-child(2){transform:translate(calc(var(--u)*-22),calc(var(--u)*-12))}
 .vl-wait-hues i:nth-child(3){transform:translate(calc(var(--u)*-3),calc(var(--u)*20)) scale(.8)}
 .vl-wait-grow{transition:transform 7s cubic-bezier(.2,.5,.2,1),opacity .7s ease-in}
-.vl-wait-field .vl-wait-point{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);margin:calc(var(--u)*-.75);border-radius:50%;background:radial-gradient(#fffdf4 35%,rgba(255,250,236,.75) 55%,rgba(255,244,214,0) 72%)}
+.vl-wait-field .vl-wait-point{width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);margin:calc(var(--u)*-1.1);border-radius:50%;background:radial-gradient(closest-side,#fffdf4 12%,rgba(255,251,240,.86) 34%,rgba(255,247,226,.42) 62%,rgba(255,244,214,.12) 84%,rgba(255,244,214,0))}   /* (task FS1, FS1-R16: no rim) */
 .vl-wait-field .vl-wait-halo{width:calc(var(--u)*30);height:calc(var(--u)*30);margin:calc(var(--u)*-15);background:radial-gradient(closest-side,rgba(255,243,214,.85),rgba(255,228,172,.34) 24%,rgba(255,214,160,.1) 58%,transparent)}
 .vl-wait-field .vl-wait-wide{width:calc(var(--u)*120);height:calc(var(--u)*120);margin:calc(var(--u)*-60);background:radial-gradient(closest-side,rgba(255,214,166,.2),rgba(226,196,186,.08) 42%,rgba(140,196,206,.03) 70%,transparent)}
 .vl-wait-loose span{position:absolute;color:${L.ink};opacity:0;will-change:transform,opacity}
 .vl-wait.open .vl-wait-dark,.vl-wait.open .vl-wait-loose{display:none}
 .vl-wait.open .vl-wait-motes{scale:4.2;opacity:0;transition:scale 1.5s cubic-bezier(.5,0,.9,.6),opacity .7s ease-in .8s}
+.vl-wait.open .vl-wait-point{opacity:0;transition:opacity .4s ease-in .15s}   /* (task FS1, FS1-R17: gone into the glow before the sky's own disc is round it) */
 .vl-wait.open .vl-wait-hues{scale:3;transition:scale 2.4s cubic-bezier(.4,0,.8,.7)}
 .vl-wait.open .vl-wait-hues i{opacity:0;transition:opacity 1.6s ease-in-out .8s}
 @keyframes vl-wait-in{0%{transform:translateX(var(--far));opacity:0}22%{opacity:.75}86%{opacity:1}100%{transform:translateX(calc(var(--u)*.6)) scale(.5);opacity:0}}
-@keyframes vl-wait-breathe{from,to{transform:scale(.86);opacity:.74}50%{transform:scale(1.14);opacity:1}}
+@keyframes vl-wait-breathe{from,to{transform:scale(.86)}50%{transform:scale(1.14)}}
+@keyframes vl-wait-dim{from,to{opacity:.74}50%{opacity:1}}   /* (task FS1, FS1-R16: only the glow dims; the point in it is as bright at the end of a breath) */
 @keyframes vl-wait-turn{to{transform:rotate(360deg)}}
 .vl-wait.on .vl-wait-dark{animation:${ramp([[A + .15, '0'], [A + 1, '1']])};animation-delay:var(--vl-from,0s)}
 .vl-wait.on .vl-wait-field{animation:${ramp([[A + .7, '0'], [A + 2.6, '1']])};animation-delay:var(--vl-from,0s)}
 .vl-wait.on .vl-wait-slow{animation:${ramp([[A + .7, 'scale(.35)'], [A + 4, 'scale(.7)'], [A + 14, 'scale(1.15)'], [A + 32, 'scale(1.65)'], [A + 150, 'scale(2.1)']], 'transform')};animation-delay:var(--vl-from,0s)}
 .vl-wait.on .vl-wait-hues{animation:${ramp([[A + 1.2, '0'], [A + 5, '.5'], [A + 16, '1']])},vl-wait-turn 95s linear reverse infinite;animation-delay:var(--vl-from,0s),0s}
 .vl-wait.on .vl-wait-breathe{animation:vl-wait-breathe ${B}s ease-in-out ${f3((A + 1) % B - B)}s infinite both}
+.vl-wait.on .vl-wait-halo,.vl-wait.on .vl-wait-wide{animation:vl-wait-dim ${B}s ease-in-out ${f3((A + 1) % B - B)}s infinite both}   /* (task FS1, FS1-R16) */
 .vl-wait.on .vl-wait-motes{animation:vl-wait-turn 140s linear infinite}
 @media (prefers-reduced-motion:reduce){.vl-wait-motes,.vl-wait-loose{display:none}}
 `;
@@ -161,7 +164,7 @@ let stageT = 0; const stage = () => { const n = STAGES.filter(s => performance.g
 layer.append(mist, iris, black, text, glow, wait);
 export const mount = () => { const app = document.getElementById('app'); if (!app) return false; app.insertBefore(layer, document.getElementById('loading')); return true; };
 
-let startedAt = 0, lit = false, burning = false; const onStart: (() => void)[] = [], onLift: (() => void)[] = [];
+let startedAt = 0, lit = false, burning = false; const onStart: (() => void)[] = [], onLift: (() => void)[] = [];   // (task FS1: onLift)
 const burn = () => { burning = true; for (const m of wait.querySelectorAll<HTMLElement>('.vl-wait-motes b')) m.style.animation = m.dataset.a!; wait.classList.add('on'); stage(); stageT = window.setInterval(stage, 400); };   // (task FS1)
 export const lab = {
   /** the lines begin (once) */
@@ -173,10 +176,13 @@ export const lab = {
   get started() { return !!startedAt; },
   /** (task FS1, F16) the light alone, on black: a saved game goes on, and its city is still being built */
   light() { if (startedAt) return; lit = true; startedAt = performance.now() - waitAt * 1000; mount(); layer.style.display = ''; black.style.opacity = '1'; text.style.display = 'none'; document.getElementById('app')?.classList.add('vl-film'); wait.style.setProperty('--vl-from', `${f3(-waitAt)}s`); burn(); for (const f of onStart.splice(0)) f(); },
-  /** (task FS1) the saved game is there: the dark lifts off it, the light last */
-  lifted() { if (!lit) return; lit = false;
+  /** (task FS1) the saved game is there: the dark lifts off it, the light last. (FS1-R13) `begin` sets the saved game going: at the last moment, so that it does
+   *  not run on behind the dark; at once where there is no dark */
+  lifted(begin?: () => void) { if (!lit) { begin?.(); return; } lit = false;
     // (FS1-R6) the place's first frames after the saved beat is set up are slow, and the dark went off it in one jump: it begins to lift when three in a row have come in time
-    const t0 = performance.now(); let was = t0, quick = -1; const look = () => { const now = performance.now(); quick = now - was < 70 ? quick + 1 : 0; was = now; if (quick < 3 && now - t0 < 2500) requestAnimationFrame(look); else lab.lifting(); }; requestAnimationFrame(look); },
+    // (FS1-R13: with `begin`, once before it for the city's own slow frames, and then for the slow ones that it brings, eight frames at the most)
+    const calm = (ms: number, most: number, then: () => void) => { const t0 = performance.now(); let was = t0, quick = -1, n = 0; const look = () => { const now = performance.now(); quick = now - was < 70 ? quick + 1 : 0; was = now; if (quick < 3 && now - t0 < ms && ++n < most) requestAnimationFrame(look); else then(); }; requestAnimationFrame(look); };
+    calm(2500, 1e9, begin ? () => { begin(); calm(2500, 8, () => lab.lifting()); } : () => lab.lifting()); },   // (task FS1)
   lifting() { setTimeout(() => document.getElementById('app')?.classList.remove('vl-film'), 700);   /* (FS1-D4: the place's own words stood on the dark before the place did) */ black.style.transition = 'opacity 1.1s'; black.style.opacity = '0'; lab.open(); for (const f of onLift) f(); /* (FS1-R1) */ setTimeout(() => { black.style.transition = ''; layer.style.display = 'none'; lab.gone(); }, 2500); },
   /** (task FS1, FS1-R1) when the saved game's light is let go (no film follows to end its sound) */
   lift(f: () => void) { onLift.push(f); },

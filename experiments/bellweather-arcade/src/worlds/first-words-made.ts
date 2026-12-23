@@ -8,9 +8,9 @@ import type { ThingSpec } from '../kit/utter';
 import type { MadeMoves, PartMove } from '../kit/made-things';
 
 export const MADE_LOOKS: Record<string, { prop: string; height: number }> = {
-  dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .65 },   // (task AS1) the bird was .4: lost against the awnings on a phone
-  fish: { prop: 'made/fish', height: .6 }, kite: { prop: 'made/kite', height: 1.7 }, tree: { prop: 'made/tree', height: 2.7 }, house: { prop: 'made/house', height: 2.7 },   // (task AS1) the house was 1.9, no taller than he is
-  moon: { prop: 'made/moon', height: 2.75 }, star: { prop: 'made/star', height: 2.45 }, /* (task AS1) the same size as before: the height now takes in their light */ boat: { prop: 'made/boat', height: 1.9 },
+  dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .52 },   // (task AS1) the bird was .4: lost against the awnings on a phone; at .65 its wings were wider than a man is tall
+  fish: { prop: 'made/fish', height: .6 }, kite: { prop: 'made/kite', height: 1.7 }, tree: { prop: 'made/tree', height: 2.7 }, house: { prop: 'made/house', height: 3.6 },   // (task AS1) its door is as tall as he is, 1.95
+  moon: { prop: 'made/moon', height: 2.87 }, star: { prop: 'made/star', height: 2.45 }, /* (task AS1) the same size as before: the height now takes in their light */ boat: { prop: 'made/boat', height: 2.2 },   // (task AS1) this world's own craft: 4.1 long
 };
 
 export const MADE_THINGS: Record<string, ThingSpec> = {
@@ -36,10 +36,10 @@ export const MADE_MOVES: Record<string, MadeMoves> = {
   ] },
   // it trots, and when he stops it sits down, looks about, and beats its tail on the ground
   dog: { full: 1.4, parts: [
-    { part: 'Body', axis: 'y', slide: true, rest: .004, go: .028, hz: .5, goHz: 4.6, lean: -.25, goLean: 0 }, { part: 'Body', axis: 'z', rest: .012, go: .05, hz: .5, goHz: 2.3, lean: .72, goLean: 0 },
+    { part: 'Body', axis: 'y', slide: true, rest: .004, go: .028, hz: .5, goHz: 4.6, lean: -.31, goLean: 0 }, /* (task AS1) its rump on the ground, its hind legs folded under it */ { part: 'Body', axis: 'z', rest: .012, go: .05, hz: .5, goHz: 2.3, lean: .72, goLean: 0 },
     ...S.flatMap((s, i): PartMove[] => [
       { part: 'Fore' + s, axis: 'z', rest: 0, go: .62, hz: 0, goHz: 2.3, at: i * .5, lean: -.64, goLean: .05 }, { part: 'Fore' + s + '2', axis: 'z', rest: 0, go: .5, hz: 0, goHz: 2.3, at: i * .5 - .25, lean: -.1, goLean: -.4 },
-      { part: 'Hind' + s, axis: 'z', rest: 0, go: .58, hz: 0, goHz: 2.3, at: .5 + i * .5, lean: .72, goLean: 0 }, { part: 'Hind' + s + '2', axis: 'z', rest: 0, go: .42, hz: 0, goHz: 2.3, at: .25 + i * .5, lean: -1.4, goLean: .1 },
+      { part: 'Hind' + s, axis: 'z', rest: 0, go: .58, hz: 0, goHz: 2.3, at: .5 + i * .5, lean: 1.25, goLean: 0 }, { part: 'Hind' + s + '2', axis: 'z', rest: 0, go: .42, hz: 0, goHz: 2.3, at: .25 + i * .5, lean: -1.97, goLean: .1 },
       { part: 'Ear' + s, axis: 'x', rest: .05 * (i ? -1 : 1), go: .3 * (i ? -1 : 1), hz: .5, goHz: 4.6, at: -.2 }]),
     { part: 'Head', axis: 'z', rest: .05, go: .06, hz: .21, goHz: 4.6, lean: -.5, goLean: 0 }, { part: 'Head', axis: 'x', rest: .2, go: .05, hz: .17, goHz: 2.3 }, { part: 'Head', axis: 'y', rest: .28, go: .04, hz: .11, goHz: 2.3, at: .3 },
     { part: 'Tail1', axis: 'y', rest: .5, go: .32, hz: 2.6, goHz: 3.4 }, { part: 'Tail2', axis: 'y', rest: .3, go: .22, hz: 2.6, goHz: 3.4, at: -.12 }, { part: 'Tail3', axis: 'y', rest: .3, go: .2, hz: 2.6, goHz: 3.4, at: -.24 }, { part: 'Tail1', axis: 'z', rest: 0, go: 0, hz: 0, goHz: 0, lean: -.35, goLean: 0 },
@@ -61,7 +61,8 @@ export const MADE_MOVES: Record<string, MadeMoves> = {
   ] },
   // the skins hold still in the wind and the ribbons run
   kite: { full: 2.5, parts: [...['RibbonA', 'RibbonB'].flatMap((r, k) => [...chain([1, 2, 3, 4, 5, 6, 7].map(i => r + i), 'z', .1, .15, .8, 1.5, -.13, 1.07).map(m => ({ ...m, at: m.at! + k * .4 })), ...chain([1, 2, 3, 4, 5, 6, 7].map(i => r + i), 'y', .1, .14, .55, 1.1, -.11).map(m => ({ ...m, at: m.at! + k * .3 }))])] },
-  boat: { full: 1.6, parts: [{ part: 'Hull', axis: 'x', rest: .035, go: .05, hz: .2, goHz: .3 }, { part: 'Hull', axis: 'z', rest: .025, go: .04, hz: .27, goHz: .4, goLean: .05 }, { part: 'Sail', axis: 'y', rest: .06, go: .04, hz: .16, goHz: .6 }] },
+  boat: { full: 1.6, parts: [{ part: 'Hull', axis: 'x', rest: .035, go: .05, hz: .2, goHz: .3 }, { part: 'Hull', axis: 'z', rest: .025, go: .04, hz: .27, goHz: .4, goLean: .05 },
+    ...S.map(s => wing('Wing', s, .05, .07, .2, .5, 0, 0, -.1))] },   // (task AS1) two wings where the sail was: they breathe while it rests and open a little when it goes
   moon: { full: 1, parts: [{ part: 'Globe', axis: 'y', rest: .3, go: .3, hz: .05, goHz: .05 }, { part: 'Globe', axis: 'z', rest: .06, go: .06, hz: .07, goHz: .07 }] },   // (task AS1) its ring is gone; the globe sways
   star: { full: 1, parts: [{ part: 'Small', axis: 'z', rest: .5, go: .5, hz: .06, goHz: .06 }, { part: 'Star', axis: 'y', rest: .35, go: .35, hz: .11, goHz: .11 }] },
   tree: { full: 1, parts: [1, 2, 3, 4, 5, 6].flatMap((i): PartMove[] => [{ part: 'Crown' + i, axis: 'x', rest: .03, go: .03, hz: .19 + i * .013, goHz: .19, at: i * .17 }, { part: 'Crown' + i, axis: 'z', rest: .035, go: .035, hz: .23, goHz: .23, at: i * .29 }]) },

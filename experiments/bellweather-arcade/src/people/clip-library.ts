@@ -20,6 +20,9 @@ export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/ch
   // (task MV3) a body motion made from a written description (Meshy text-to-motion; tools/bonemaps/meshy-motion.json), only with `mine=meshy`
   meshyStory: '/characters/meshy-story.json',   // (task ZM1)
   // (task ZM1) Zip v5's own four (tools/bonemaps/zip-v5.json, authoring/characters/zip-v5/clips_v5.py), only with `zip=v5`
+  zipIdle: '/characters/zip-idle-clips.json',   // (task ZM1, for IM1) when nobody asks anything of him: IdleNod, IdleHands, IdleStatue, IdleSit, IdleSitLoop, IdleSitUp (authoring/characters/zip-v5/idle_clips.py)
+  zipLeap: '/characters/zip-leap-clips.json',   // (task ZM1, for JG1) in the air: LeapUp, LeapGlide (and L, R), LeapFall, LeapLand, LeapLandRun (authoring/characters/zip-v5/leap_clips.py)
+  zipRide: '/characters/zip-ride-clips.json',   // (task ZM1, LW1-R19) on a board: SurfRide, SurfToes, SurfHeels, SurfTuck, SurfJoy, each + L or R for the side ahead (authoring/characters/zip-v5/ride_clips.py)
   zipV5: '/characters/zip-v5-clips.json' } as const;   // (task ZM1)
 export type ClipFile = keyof typeof CLIP_FILES;
 /** which file each acting clip is in (so a body knows whether to wait for it) */

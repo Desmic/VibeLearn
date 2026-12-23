@@ -16,7 +16,7 @@ Desmic, 22 Dec: "why can't we use two or 3 game instance for dev work or debug, 
 things may move faster, and use only one game instance for things that require it by nature". That day seven workers
 queued behind one lock, and a dead holder stopped all of them for ten minutes.
 
-- **A look run** shares the card with one other (two slots; three windows held 5,527 of the card's 6,144 MiB on 22 Dec): stills, strips, walks, a scene played to see whether it
+- **A look run** shares the card with up to two others (three slots since the evening of 23 December; three windows held 5,527 of the card's 6,144 MiB on 22 Dec, so the third opens only while the card has room and the window before it has had 75 s to load, `VL_LOOK_STAGGER`): stills, strips, walks, a scene played to see whether it
   works, sound capture. Start it with `VL_LOOK=1` in front of any probe built on `lib/player.mjs`
   (`VL_LOOK=1 node tools/probes/x.mjs ...`), or wrap any other command: `node tools/lock.mjs look <who> -- <command>`.
   It holds `_scratch_review/gamelock-look-<n>`. **Never report a frame time, a stall, a count of long frames or a
@@ -32,7 +32,9 @@ queued behind one lock, and a dead holder stopped all of them for ten minutes.
   `_scratch_review/gamelock-queue/` and only the oldest ticket may take a free slot (that morning twenty probes raced for two
   slots and some waited over an hour while later ones got in). Nothing to do in a probe: `takeLock` does it. A ticket whose run
   was killed is passed over after 45 s. Measured that morning: about 18 look runs finish in an hour, 3 to 4 minutes each, so
-  put several stills into one run and do checks of what the game does on the logic lane.
+  put several stills into one run and do checks of what the game does on the logic lane. Logic runs take their turn the same
+  way since the evening of 23 December (tickets in `_scratch_review/gamelock-logic-queue/`): until then a run that asked later
+  could take the one slot from one that had waited an hour. A run started before that change holds no ticket and races as before.
 - **A logic run** (23 December) plays the level on the laptop's other graphics chip, the Intel one, at the Low tier and
   844x390, for checks of what the game *does*: does the door hold, is the right answer taken, does the line play, does
   Escape lock the page, where the page's own words and controls sit. Start it with `VL_CHIP=intel` in front of any

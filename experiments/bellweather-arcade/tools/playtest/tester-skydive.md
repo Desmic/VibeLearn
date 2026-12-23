@@ -9,15 +9,15 @@ This page is everything you need. Read it once, then begin.
 
 ## Your hour
 
-You have about 60 minutes in all. Keep the last 20 for the conversation afterwards.
+You have about 50 minutes in all. Keep the last 20 for the conversation afterwards.
 
-- Up to 35 minutes of play. If you would stop sooner in real life, stop sooner. That is a perfectly good choice.
+- Up to 25 minutes of play. If you would stop sooner in real life, stop sooner. That is a perfectly good choice.
 - About 5 minutes to write down where you stopped (below).
 - The rest for questions. They will come in this same session after you say you are done.
 
 ## Start the game
 
-1. Run `E:\Projects\VibeLearn\experiments\bellweather-arcade\play-dream.cmd` (double-click it, or start it from a
+1. Run `E:\Projects\VibeLearn\experiments\bellweather-arcade\play-local.cmd` (double-click it, or start it from a
    terminal). It builds the game, then opens it in its own Chrome window. The build takes a minute or two.
 2. Make the window as large as the screen allows and keep it wider than it is tall.
 3. Turn the computer's sound on if you can hear sound. If you cannot hear anything a program plays, carry on and

@@ -12,9 +12,10 @@ export const RUN_WARDEN = {
     /** (task MF2) where she stands once she has stepped between them (as `mira`: to her side of him, toward the Warden, m) and how long the steps take (s) */
     between: { at: [.35, 1.15] as [number, number], secs: 1.15 },   // (task MF2, R6: .6 left a clear gap beside him; nearer the line between them, she is before his near shoulder)
     /** (task MF2, R1) how near the lake he may stand as the scene is staged (z): past it he is set back this far across the cut, so her step and her walk have ground */
-    near: 6.9,
-    /** (task MF2, R1, R2) her walk out: how far (m) at most, the paving's end (z), her pace (m/s) and how long she takes to set off and to stop (s) */
-    walk: { far: 3.2, rim: 9.15, pace: 1, ease: .3 },
+    near: 6.4,   // (task MF2, R17: was 6.9, and the low wall by the lake hid their feet in `between`)
+    /** (task MF2, R1, R2) her walk out: how far (m) at most, the paving's end (z), her pace (m/s) and how long she takes to set off and to stop (s); she is there
+     *  `before` s before the light comes (step `gone`), whatever the way, and holds her hand out to him until the cut (R15) */
+    walk: { far: 3.2, rim: 9.15, pace: 1, ease: .3, before: .7 /* (R15) */ },   // (task MF2)
     /** her dome: radius (m), how long it takes to rise and to fall (s), its colour. (task AN5 r2) 2.0, was 1.45: centred
      *  between them, a 1.45 m shell stood only 1.35 m where she stands and passed through her head (the dark band across her
      *  brow on her decision); 2.0 clears her crown by about .2 m */
@@ -51,12 +52,14 @@ export const RUN_WARDEN = {
      *  Zip: to Mira's side, up, toward the Warden) */
     between: { face: [-.35, .5, 4.7] as V3, aim: [.36, .92, 0] as V3, lens: 34, push: .05 },   // (task MF2)
     /** (task MF2) her look back at him, from where he stands: her face over her shoulder, the Warden over her (`pov`: m from his eyes' place toward her, up, aside; `at` m up on her) */
-    back: { pov: [0, 1.4, .49] as V3, at: [.11, 1.54, 0] as V3, lens: 33, push: .03 },   // (task MF2, R9: her face to one side, his open hand over her on the other, nothing between)
+    // (task MF2, R21) from Zip's other side of the line to her: she looks to the left of the picture and he, in `seen`, to the right, so the look is answered; his open hand is over her on the right
+    back: { pov: [-.2, 1.4, -.5] as V3, at: [-.2, 1.6, 0] as V3, lens: 33, push: .03 },   // (task MF2, R9, R21)
     /** (task MR1, W13) his face once it has been said to him: near, a little off the Warden's line, on Mira's side (as `seen`) */
     stung: { turn: .76, dist: 1.6, up: 1.28, eye: 1.36, lens: 24, push: .03 },
     /** (task MR1, W07) she goes: from behind where she stood (`behind`: away from Zip's side, up, back, m), fixed: she walks away into
      *  the picture, he over her; looking `ahead` [m, height] along her way */
-    walk: { behind: [.75, 1.25, 2.5] as V3, ahead: [9, 2.9] as [number, number], lens: 46 },
+    // (task MF2, R24, R28) further back, lower and wider: all of him from the mask down, she small before him, and Zip whole on a wide screen too (was behind [.75, 1.25, 2.5], ahead [9, 2.9], lens 46)
+    walk: { behind: [.65, 1.05, 3.45] as V3, ahead: [9, 4.25] as [number, number], lens: 54 },   // (task MF2)
     /** (task MR1, W07) his face as the light takes her: near, from under it, since he bows (`face`: to the side, up, out, m; `at` m up) */
     loss: { face: [.38, 1.05, 1.6] as V3, at: [0, 1.31, 0] as V3, lens: 23, push: .04 },
     /** (task ZF1) a cut to Zip's face, three-quarter, as he sees her give her words away (task MR1: after her line and her
@@ -64,7 +67,8 @@ export const RUN_WARDEN = {
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
      *  him, the lens `up` m above his feet looking at `eye` m (his eyes), `lens` vertical degrees (head and shoulders) */
     // (task MF2, R6) she stands nearer the line between them now, and her head filled a third of this picture: the lens is on the Warden's other side of him (was turn .6, dist 1.65, up 1.42, eye 1.38)
-    seen: { face: [-.75, 1.42, 1.5] as V3, aim: [0, 1.38, 0] as V3, lens: 24 },   // (task MF2)   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
+    // (R22) nearer his front: the Gate's bells and their sign stand beside him, not on his hair (and the writing is not drawn here: first-run.ts)
+    seen: { face: [-.3, 1.42, 1.65] as V3, aim: [0, 1.38, 0] as V3, lens: 24 },   // (task MF2)   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
   steps: [

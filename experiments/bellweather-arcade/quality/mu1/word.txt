@@ -1,0 +1,23 @@
+name: word
+secs: 58
+peak dBFS: -13.8
+clipped: 0
+LUFS: -28.2
+quietest s: -121 @55
+loudest s: -23.1 @39
+most players: 37
+most osc: 2
+jumps off a note: 0
+late: 0
+MB of sounds: 16.3
+
+sections, LUFS: word -27.8  home -29.8
+
+between the marks:
+
+
+what it did:
+   0.6  word begins
+   0.6  word section word
+  16.6  word section home
+  50.1  word has ended

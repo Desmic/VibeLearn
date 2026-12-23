@@ -26,6 +26,7 @@ export function createClothStrip(root: T.Object3D, mat: T.Material, S: StripSpec
   geo.setIndex(ix); geo.setAttribute('position', pos); geo.setAttribute('stripUv', new T.BufferAttribute(uv, 2)); geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
   const mesh = new T.Mesh(geo, mat); mesh.name = 'cloth-strip'; mesh.frustumCulled = false; mesh.castShadow = true; root.add(mesh);
   const pin = new T.Vector3(), way = new T.Vector3(), last = new T.Vector3(), v = new T.Vector3(), w = new T.Vector3(), nn = new T.Vector3(), e2 = new T.Vector3(), inv = new T.Matrix4(), bq = new T.Quaternion(), bc = balls.map(() => new T.Vector3());
+  let limbs: { a: T.Vector3; b: T.Vector3; r: number }[] | null = null, nLimbs = 0; const ab = new T.Vector3(), cl = new T.Vector3();   // (task ZM1, D1)
   let started = false, t = 0, left = 0, ground = -1e9;
   // the pinned row: gathered into the knot, spread a little
   const pinRow = () => { S.bone.updateWorldMatrix(true, false); pin.copy(S.at).applyMatrix4(S.bone.matrixWorld); way.copy(S.across).applyQuaternion(S.bone.getWorldQuaternion(bq)).normalize(); };
@@ -49,14 +50,18 @@ export function createClothStrip(root: T.Object3D, mat: T.Material, S: StripSpec
         if (r < R - 1 && c < C - 1) tie(i, i + C + 1, Math.hypot(seg, wid(r) / (C - 1)), r === 0);
         if (r < R - 2 && p[i].distanceTo(p[i + 2 * C]) < seg * 1.55) tie(i, i + 2 * C, seg * 1.55, r === 0); }
       for (let i = C; i < n; i++) for (let b = 0; b < balls.length; b++) { v.subVectors(p[i], bc[b]); const d = v.length(); if (d < balls[b].r && d > 1e-5) p[i].addScaledVector(v, (balls[b].r - d) / d); }
+      // (task ZM1, D1) and out of whoever stands beside: thick lines from joint to joint
+      for (let b = 0; b < nLimbs; b++) { const L = limbs![b]; if (p[0].distanceToSquared(L.a) > (S.length + 1) ** 2) continue; ab.subVectors(L.b, L.a); const ll = ab.lengthSq() || 1e-6;   // (task ZM1, D1)
+        for (let i = C; i < n; i++) { cl.copy(L.a).addScaledVector(ab, T.MathUtils.clamp(v.subVectors(p[i], L.a).dot(ab) / ll, 0, 1)); v.subVectors(p[i], cl); const d = v.length(); if (d < L.r && d > 1e-5) p[i].addScaledVector(v, (L.r - d) / d); } }   // (task ZM1, D1)
       for (let i = C; i < n; i++) if (p[i].y < ground) { p[i].y = ground; q[i].lerp(p[i], .4); }
     }
   }
   return {
     mesh,
     /** after the pose is set; `wind`: the air (world, m/s); `floor`: nothing of it goes below this height (world) */
-    update(dt: number, wind: T.Vector3, floor = -1e9) {
-      ground = floor;
+    /** `near`: thick lines (world) it also keeps out of, the first `count` of them (task ZM1, D1) */
+    update(dt: number, wind: T.Vector3, floor = -1e9, near: { a: T.Vector3; b: T.Vector3; r: number }[] | null = null, count = near?.length ?? 0) {   // (task ZM1, D1)
+      ground = floor; limbs = near; nLimbs = near ? count : 0;   // (task ZM1, D1)
       pinRow(); for (let b = 0; b < balls.length; b++) { balls[b].bone.updateWorldMatrix(true, false); bc[b].copy(balls[b].offset).applyMatrix4(balls[b].bone.matrixWorld); }
       if (!started) { started = true; last.copy(pin); place(); }
       if (last.distanceToSquared(pin) > .7) { v.subVectors(pin, last); for (let i = 0; i < n; i++) { p[i].add(v); q[i].add(v); } }   // (a cut or a teleport takes it along)

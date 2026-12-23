@@ -82,3 +82,27 @@ and open from the cut at 55.0, not from 54. F12 was only partly mended until the
   paving surfaces in one plane (not the ripple's plates: those are not drawn at rest). Not traced to the two meshes. Thin broken dark lines on the paving at 844 look like the same thing.
   `quality/ha1/HA1-D4-paving-flicker-1920.jpg`.
 - Not seen: the film in motion (stills only), the strike by ear, reduced motion on the card (stage probe only), Medium and Low, phones.
+
+## Third list (23 Dec, from 14:50; list in _scratch_review/sup/followup-HA1F.txt)
+- All eleven mends are coded in cast.ts, sash.ts, ground-ripple.ts, first-words-film.ts (tsc clean). Build b-2b94b1a42fd0 in game-a.
+- Low, longest frame at 50.16, BEFORE (b-3d96b20635a2, tools/probes/ha1-low.mjs, 844x390, timing hold, three loads): 3562, 2972, 2993 ms; median 21-28 ms.
+- Stage: the scarf reads (carried, laid, wound, tied). The hand-made braces read as waving, so the crowd now plays recorded recoils (Cower, BackAway).
+- Left: card runs (sheets, skips, less motion, Low, Medium, v5), Low AFTER timing, sound (tools/probes/ha1-sound.mjs), the report.
+- Low, longest frame at 50.16, AFTER (b-53e2928e30f8, same script and hold, 16:30): 34.7, 34.7 ms (load 3 timed out); median 20.8 ms; shader programs do not grow (330 to 330).
+- 23 Dec 16:20 card runs g1920, g844, gr844, glow, gmed, gskip, gskipr, gsound: VOID. The PC was at 100 % and the film was over before the page was ready. The probes now hold the film
+  between 20 and 28 s until they let it go. gv5 (v5, 844x390) is good and looked at: scarf, hand-over, faces() right.
+- FS1-R9: a skip into the hand-over now puts his skin at rest at once (`jump`, feel calm in .05 s).
+- Type error TS2722 at cast.ts 335: was mine (a.p.play called without ?.), in the checkout about 15:25 to 16:10, mended; tsc 0 at 17:40.
+- Running: _scratch_review/ha1/round.sh (tsc, build, h1920 h844 hsound hr844 hlow hskip hskipr hmed); logs beside it, `card.done` when over.
+- Final build b-e14af1c5d869 (18:21), tsc 0. Eight card runs queued on it at 18:22 to 18:24 behind about 40 others. When `_scratch_review/ha1/card.done` exists: `bash _scratch_review/ha1/after.sh`
+  makes the sheets; look, copy to quality/ha1 as f3-*, then report. Do not rebuild game-a before that.
+- The figures at the strike: all with arms over the head are the film's own (CROWD_STRUCK); those who stand and raise their hands are the court's (nearTick).
+- The flower-haired aproned woman's open grin is sculpted into her model (`baker`): no face setting takes it out. For AS4.
+- 23 Dec 22:00 to 22:41, card runs on b-e14af1c5d869, looked at: h844 (default Zip), hr844 (less motion), hlow, hmed, hskip (1920: 50.7, 51.5), hskipr (844, less motion: 50.7, 51.5, 58.9): kneel, rise,
+  scarf, hand-over, skips all right; no patches after a skip on High. Failed: h1920 (Chrome did not start), hskip 58.9, hsound (Chrome could not open the sound device). Again as i1920, iskip, isound (round2.sh, card2.done).
+- **HA1-D5** (low): the cut sides of the paving's plates look olive at 50.65 to 51.3 (High and Low, 844x390), not the paving's own warm stone. `quality/ha1/f3-844-strike.jpg`. `ground-ripple.ts`, the side colour.
+- 23 Dec, midnight (supervisor's answer): lands after i1920 has shown the strike and the scarf at 1920x1080. HA1-D5: one colour in `src/kit/ground-ripple.ts`, when round2's runs have ended; shown in the next still that is taken anyway, no run of its own.
+- R18 is open in the ledger. R15 and R27 are coded, not checked. **There is no sound recording of the arrival yet** (two tries failed: the film was over, then Chrome had no sound device); the listening pass waits for Desmic.
+- The split (3e49015f): nothing of this task is in `play.ts`, `first-run.ts`, `first-words-play.ts`, `first-words-run.ts`, or in the files cut from them. Files that land with this task: `src/film/cast.ts`, `src/kit/sash.ts`,
+  `src/kit/ground-ripple.ts`, `src/worlds/first-words-film.ts`; `tools/probes/ha1-film.mjs`, `ha1-skip.mjs`, `ha1-stage.mjs`, `ha1-low.mjs`, `ha1-sound.mjs`; this file; `quality/ha1/f3-*.jpg`.
+- Runs waiting: `_scratch_review/ha1/i1920.log`, `iskip.log`, `isound.log`; over when `_scratch_review/ha1/card2.done` exists.

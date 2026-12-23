@@ -27,7 +27,7 @@ for i, (c, rx, ry) in enumerate(pads):
         d = (a * rr.uniform(.2, 1) + k * rr.uniform(.15, .6) + V([rr.uniform(-.6, .6) for _ in range(3)])).normalized(); w = d.cross(k + V((.01, .02, .03))).normalized(); L = rr.uniform(.11, .21)
         s = noise(m * 3.4) * 3.2 + 3.4 + k.z * 1.5 + rr.uniform(-1.2, 1.2); col = REDS[max(0, min(7, int(s)))]; q = m + k * .012
         p.paint([(q - w * L * .3, q + d * L * .5 + w * L * .42 + k * .015, q + d * L), (q - w * L * .3, q + d * L, q + d * L * .3 - w * L * .55), (q + d * L * .45 + w * L * .3, q + d * L * .8 + w * L * .75, q + d * L * .8)], LEAF, lambda m0, n: col, shade=.12, jitter=.12)
-    for j in range(60):   # single leaves, three-pointed, thrown out from the shelf's rim and over its back
+    for j in range(60):   # (task AS1) single leaves, three-pointed, thrown out from the shelf's rim and over its back
         a = rr.uniform(0, math.tau); e = rr.random() ** .6; q = c + V((math.cos(a) * rx * e * 1.02, math.sin(a) * ry * e * 1.02, .19 * (1 - e * e) ** .5 + rr.uniform(-.05, .05)))
         d = V((math.cos(a), math.sin(a), rr.uniform(-.75, .4))).normalized(); w = d.cross(V((0, 0, 1))).normalized(); L = rr.uniform(.09, .17); u = V((0, 0, rr.uniform(-.02, .03)))
         t = [(q, q + d * L * .55 + w * L * .52 + u, q + d * L * .5), (q, q + d * L * .5, q + d * L * .55 - w * L * .52 + u), (q + w * L * .12 + d * L * .3, q + d * L * 1.15, q - w * L * .12 + d * L * .3)]

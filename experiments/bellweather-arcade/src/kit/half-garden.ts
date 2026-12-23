@@ -211,11 +211,11 @@ function mistPoints(seeds: { at: T.Vector3; rx: number; rz: number }[], count: n
   const U = { uTime: clock, uCol: { value: new T.Color(hex) }, uScale: { value: 500 } };
   const m = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
     vertexShader: /* glsl */`attribute vec4 aP; uniform float uTime, uScale; varying float vA;
-      void main() { float life = fract(uTime * aP.z + aP.y); vec3 p = position + vec3(sin(aP.w + uTime * .4) * .25 * life, life * 1.4, cos(aP.w * 1.3 + uTime * .33) * .25 * life);
-        vA = sin(life * 3.14159); vec4 mv = modelViewMatrix * vec4(p, 1.); float near = aP.x * (.6 + life) / max(-mv.z, .2); gl_PointSize = near * uScale;
+      void main() { float life = fract(uTime * aP.z + aP.y); vec3 p = position + vec3(sin(aP.w + uTime * .4) * .25 * life, life * .8, cos(aP.w * 1.3 + uTime * .33) * .25 * life);   // (task CM2) it stays low over its bed
+        vA = sin(life * 3.14159); vec4 mv = modelViewMatrix * vec4(p, 1.); float near = aP.x * .5 * (.6 + life) / max(-mv.z, .2); gl_PointSize = near * uScale;   // (task CM2) half as wide: puffs up to 2.5 m across, seven or eight deep, hid the people behind the bed
         vA *= 1. - smoothstep(.22, .62, near);   // (task WL1, ZN1-D2) a puff close to the lens thins out: a few of them, each wider than the picture, whited out the view
         gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: /* glsl */`uniform vec3 uCol; varying float vA; void main() { vec2 q = gl_PointCoord - .5; float d = length(q); if (d > .5) discard; float a = smoothstep(.5, 0., d); gl_FragColor = vec4(uCol, a * a * vA * .5);
+    fragmentShader: /* glsl */`uniform vec3 uCol; varying float vA; void main() { vec2 q = gl_PointCoord - .5; float d = length(q); if (d > .5) discard; float a = smoothstep(.5, 0., d); gl_FragColor = vec4(uCol, a * a * vA * .24);   // (task CM2) a breath, seen through: it was .5
       #include <colorspace_fragment>
       }` });
   const pts = new T.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 6; return { pts, U };

@@ -16,7 +16,7 @@ const cache = new Map<string, T.CanvasTexture>();
 export function markTexture(name: string) {
   const hit = cache.get(name); if (hit) return hit;
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
-  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineCap = 'round'; g.lineJoin = 'round';   // (task SB3)
   const ring = (x: number, y: number, r: number, fill = false) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); fill ? g.fill() : g.stroke(); };
   const line = (...p: number[]) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
   // (task SB3, LN1-D5: added light was pale against the bright court) drawn twice: a dark plum edge first, then the mark in light on it
@@ -39,6 +39,6 @@ export function markTexture(name: string) {
 }
 /** a mark as a sprite of light (over everything nearby), `size` metres across (task SB3: laid over the picture, not added to it) */
 export function markSprite(name: string, colour: string, size = .55) {
-  const s = new T.Sprite(new T.SpriteMaterial({ map: markTexture(name), color: new T.Color(colour).multiplyScalar(1.6), transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
+  const s = new T.Sprite(new T.SpriteMaterial({ map: markTexture(name), color: new T.Color(colour).multiplyScalar(1.6), transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));   // (task SB3)
   s.scale.setScalar(size); s.renderOrder = 40; return s;
 }

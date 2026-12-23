@@ -1,7 +1,7 @@
 # Zip v5 (task ZM1), the second half of build_zip_v5.py (run inside it: its names are here): split, skeleton, hang, scarf, fields, file.
 OPENING = {'knuckle': .42, 'middle': .62, 'thumb': .22}      # the curl laid into his resting hands (radians)
 HANG = (math.radians(9), math.radians(4), math.radians(7))   # the arms at rest: out, forward, the elbow's bend on top
-LOCKS = 11
+LOCKS = 20                                                    # (task ZM1, D2: 11 large ones moved as one mass)
 SW_UV = {40: (.03, .03, (.30, .13, .15)), 41: (.97, .03, (.97, .95, .92)), 42: (.97, .03, (.97, .95, .92)), 43: (.03, .97, (.78, .40, .42)), 44: (.97, .97, (.72, .42, .40)), 45: (.03, .03, (.30, .13, .15))}      # (45: the dark cup behind it all)
 
 
@@ -70,7 +70,7 @@ def stage_rig():
     of = np.full(len(co), -1); near = np.argmin(((co[:, None] - C[None]) ** 2).sum(2), 1); of[hair] = near[hair]
     for b, l in zip(ids, lab): of[(bl == b) & hair] = l
     # (how free a point is: 0 on the scalp and by the face, 1 at the tips)
-    kd = KDTree(len(hd.data.vertices)); [kd.insert(v.co, v.index) for v in hd.data.vertices]; kd.balance(); df = np.array([kd.find(p)[2] if h else 0 for p, h in zip(co, hair)]); free = smooth(1.02, 1.62, far) * smooth(.004, .030, df) * hair
+    kd = KDTree(len(hd.data.vertices)); [kd.insert(v.co, v.index) for v in hd.data.vertices]; kd.balance(); df = np.array([kd.find(p)[2] if h else 0 for p, h in zip(co, hair)]); free = smooth(1.00, np.where(co[:, 1] < -.01, 1.42, 1.62), far) * smooth(.004, .026, df) * hair   # (task ZM1, D2: the short hair behind is let go sooner)
     locks = []
     for i in range(LOCKS):
         k = np.nonzero(of == i)[0]; u = far[k]; root = co[k[u <= np.percentile(u, 25)]].mean(0); tip = co[k[u >= np.percentile(u, 94)]].mean(0); locks.append((root, root * .5 + tip * .5, tip))
@@ -79,7 +79,7 @@ def stage_rig():
         b = ad.edit_bones.new(n); b.head = Vector(h); b.tail = Vector(t) if (Vector(t) - Vector(h)).length > 1e-3 else Vector(h) + Vector((0, 0, .03)); b.roll = 0
         if p: b.parent = ad.edit_bones[p]
     for b in bones5(): bone(*b)
-    for i, (r, m, t) in enumerate(locks): bone('Lock%02d1' % i if LOCKS > 99 else 'Lock%s1' % 'abcdefghijklmnop'[i], r, m, 'Head'); bone('Lock%s2' % 'abcdefghijklmnop'[i], m, t, 'Lock%s1' % 'abcdefghijklmnop'[i])
+    for i, (r, m, t) in enumerate(locks): bone('Lock%02d1' % i if LOCKS > 99 else 'Lock%s1' % 'abcdefghijklmnopqrstuvwxyz'[i], r, m, 'Head'); bone('Lock%s2' % 'abcdefghijklmnopqrstuvwxyz'[i], m, t, 'Lock%s1' % 'abcdefghijklmnopqrstuvwxyz'[i])
     bpy.ops.object.mode_set(mode='OBJECT'); names = [b.name for b in ad.bones]; col = {n: i for i, n in enumerate(names)}
     A = np.zeros((Wt.shape[0], len(names)), np.float32)
     for j, n in enumerate(src_names):
@@ -91,7 +91,7 @@ def stage_rig():
     Mh, ch = head_w(hd); Mh[:] = 0; Mh[:, col['Head']] = 1; b4.set_weights(hd, names, Mh); Ma, ca = head_w(ha)
     onface = np.array([kd.find(p)[2] < .012 for p in ca]); edge = np.array([1 - min(1., max(0., (kd.find(p)[2] - .001) / .018)) for p in ca]); H = np.zeros_like(Ma); H[:, col['Head']] = 1; Ma = Ma * (1 - edge[:, None]) + H * edge[:, None]
     for i in np.nonzero(free > .001)[0]:
-        l = 'abcdefghijklmnop'[of[i]]; u = free[i]; a = smooth(0, .5, u); b = smooth(.45, 1., u); Ma[i] *= 1 - a; Ma[i, col['Lock%s1' % l]] += a * (1 - b); Ma[i, col['Lock%s2' % l]] += a * b
+        l = 'abcdefghijklmnopqrstuvwxyz'[of[i]]; u = free[i]; a = smooth(0, .5, u); b = smooth(.45, 1., u); Ma[i] *= 1 - a; Ma[i, col['Lock%s1' % l]] += a * (1 - b); Ma[i, col['Lock%s2' % l]] += a * b
     b4.set_weights(ha, names, Ma); a = ha.data.attributes.new('tip', 'FLOAT', 'POINT'); a.data.foreach_set('value', (hair * np.clip((far - .95) / .9, 0, 1)).astype(np.float32)); a = ha.data.attributes.new('hair', 'INT', 'POINT'); a.data.foreach_set('value', hair.astype(np.int32))
     ce = coords(ey.data); We = np.zeros((len(ce), len(names)), np.float32); We[:, col['EyeR']] = ce[:, 0] > 0; We[:, col['EyeL']] = ce[:, 0] <= 0; b4.set_weights(ey, names, We)
     for o in (bd, hd, ha, ey): m = o.modifiers.new('Armature', 'ARMATURE'); m.object = rig
@@ -211,7 +211,8 @@ def stage_fields():
         ca = me.color_attributes.get('Color') or me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', col.ravel()); me.color_attributes.active_color = ca
 
 
-TIERS = [('', None, None), ('-mid', 38000, 10000), ('-low', 15000, 5000)]
+TIERS = [('', None, None), ('-mid', 38000, 10000), ('-low', 11000, 3400)      # (task ZM1, R4: Low no heavier than v4's: 52,515)
+        ]
 
 
 def stage_export():
@@ -233,6 +234,25 @@ def stage_export():
                 if keys:
                     kd = KDTree(len(src.data.vertices)); [kd.insert(v.co, v.index) for v in src.data.vertices]; kd.balance(); near = [kd.find(v.co)[1] for v in o.data.vertices]; c = coords(o.data); o.shape_key_add(name='Basis', from_mix=False)
                     for k, d in keys.items(): b = o.shape_key_add(name=k, from_mix=False); b.data.foreach_set('co', (c + d[near]).astype(np.float32).ravel()); b.value = 0
+        if tag == '-low':      # (task ZM1, R4) his scarf's wrap and eyes for a phone, and the head's skin behind the face (under his hair); the face itself keeps every point
+            for n, want in (('ZipScarf', 2600), ('ZipEyes', 1700), ('ZipRing', 400), ('ZipHead', None)):
+                src = full[n]; src.name = n + 'Full'; o = src.copy(); o.data = src.data.copy(); o.name = n; bpy.context.scene.collection.objects.link(o); made.append((n, src, o)); P[n] = o; keys = {}
+                if n == 'ZipEyes':      # (what of a ball never comes round to the opening)
+                    E = json.loads(bpy.context.scene['eyes']); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f_ for f_ in bm.faces if f_.calc_center_median().y < E['R' if f_.calc_center_median().x > 0 else 'L']['c'][1] - .006], context='FACES'); bm.to_mesh(o.data); bm.free()
+                co = coords(o.data); base = co.copy()
+                if o.data.shape_keys:
+                    for k in src.data.shape_keys.key_blocks[1:]: a = np.empty(len(base) * 3, np.float32); k.data.foreach_get('co', a); keys[k.name] = a.reshape(-1, 3) - base
+                    select_only(o); bpy.ops.object.shape_key_remove(all=True)
+                select_only(o); m = o.modifiers.new('D', 'DECIMATE'); o.data.calc_loop_triangles(); tr = len(o.data.loop_triangles)
+                if n == 'ZipHead':      # (free: behind the cheeks, under the jaw, over the brows; the shapes there are broad, so a nearest point's move serves)
+                    ax_ = np.abs(co[:, 0]); part_ = vert_parts(o.data); free = (part_ == 0) & ((co[:, 1] < .045) | (co[:, 2] > 1.476) | (co[:, 2] < 1.335)); vg = o.vertex_groups.new(name='Free'); [vg.add([int(i)], 1, 'REPLACE') for i in np.nonzero(free)[0]]
+                    fr = np.array([free[list(p.vertices)].all() for p in o.data.polygons]).sum(); m.vertex_group = 'Free'; m.vertex_group_factor = 1000; want = tr - fr * .8; log('low head: free', int(fr), 'of', tr)
+                a = o.data.attributes.new('idx0', 'INT', 'POINT'); a.data.foreach_set('value', np.arange(len(co), dtype=np.int32)); m.ratio = min(1, want / tr); bpy.ops.object.modifier_move_to_index(modifier='D', index=0); bpy.ops.object.modifier_apply(modifier='D')
+                if n == 'ZipHead': o.vertex_groups.remove(o.vertex_groups['Free'])
+                if keys:
+                    kd = KDTree(len(src.data.vertices)); [kd.insert(v.co, v.index) for v in src.data.vertices]; kd.balance(); near = np.array([kd.find(v.co)[1] for v in o.data.vertices]); c = coords(o.data); i0 = np.clip(attr(o.data, 'idx0'), 0, len(base) - 1); near = np.where(np.linalg.norm(base[i0] - c, axis=1) < 1e-5, i0, near); o.shape_key_add(name='Basis', from_mix=False)      # (his closed lips lie on each other: a point goes by its own number, not by its place)
+                    for k, d in keys.items(): b = o.shape_key_add(name=k, from_mix=False); b.data.foreach_set('co', (c + d[near]).astype(np.float32).ravel()); b.value = 0
+                o.data.attributes.remove(o.data.attributes['idx0'])
         path = OUT.replace('.glb', tag + '.glb'); bpy.ops.object.select_all(action='DESELECT'); tris = {}
         for o in list(P.values()) + [rig]: o.select_set(True)
         for n, o in P.items(): o.data.calc_loop_triangles(); tris[n] = len(o.data.loop_triangles)

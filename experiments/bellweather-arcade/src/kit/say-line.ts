@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { inputMode } from './input-mode';   // (task SB3, HN1-D3)
+import { letterWord } from './hand';   // (task SB3)
 
 // A line the player says (task D1; drawn in light by WH1): what is typed or heard is lettered in the air beside the speaker
 // in their own light, never as a form field in view: a thread of light leaves the speaker's anchor (a ring on the chest, say) for
@@ -26,8 +28,12 @@ export type SayMark = 'fell' | 'fresh' | 'nonsense' | 'hidden' | null;
 
 /** the browser's speech recognition, if it has one (Chrome's sends the audio to its maker's servers; this code sends nothing) */
 export function recogniserClass(): (new () => any) | null {
-  const w = window as any; return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+  const w = window as any; if (w.isSecureContext === false) return null;   // (task SB3, PH1-R10: a page the browser does not trust may not listen, so none is offered)
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
+
+/** (task SB3) what the line keeps off when it opens, as boxes on the screen (its owner fills it: people, what is being said, what has just been made) */
+export const sayGround: { rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null } = { rects: null, box: null, hush: null };
 
 export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook) {
   const cv = document.createElement('canvas'); cv.className = 'say-line'; const g = cv.getContext('2d')!;
@@ -40,28 +46,55 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
   host.appendChild(input);
   let open = false, anchor: (() => T.Vector3 | null) | null = null, marks: SayMark[] = [], t = 0, listening = false, micOn = false, W = 0, H = 0, dpr = 1;
   let leaving = -1, sentText = '', taught = false;
+  let mine: typeof sayGround.box = null; const onScreen = host.style.visibility !== 'hidden';   // (task SB3: not the one that is only warmed)
+  let spot = -1, spotAt = 0, spotT = 0, goX = 0, goY = 0;   // (task SB3)
   const handlers = { send: (_: string) => {}, cancel: () => {}, change: (_: string) => {} };
   const stop = (e: Event) => e.stopPropagation();
+  // (task SB3, PH1-R12) the arrow keys always walk: they give the line's keys back to the game, and the line stays open with its words. Enter sends them, or,
+  // with none yet, takes the keys again
+  let keyed = false, step = 0, down = '';
+  input.addEventListener('keyup', e => { if (e.code === down) down = ''; });   // (task SB3)
+  input.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); handlers.send(input.value); } });   // (task SB3: a phone's keyboard whose send key is not told as Enter)
   input.addEventListener('keydown', e => {
+    if (/^Arrow/.test(e.key) && !e.isComposing) { input.blur(); return; }   // (task SB3: the key goes on, to the game)
     e.stopPropagation();
+    // (PH1-R12, MI1-R1) the game opens this line by itself, and a player on her way holds W, A, S or D: a letter alone in the line and HELD is a step, not a word. It is rubbed out and the key goes to the game
+    clearTimeout(step); if (/^Key[WASD]$/.test(e.code) && !input.value && !e.repeat && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) { const { key, code } = e; down = code;
+      step = window.setTimeout(() => { if (!open || down !== code || input.value.toLowerCase() !== key.toLowerCase()) return; input.value = ''; handlers.change(''); input.blur(); window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true })); }, 260); }
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); handlers.send(input.value); }
     else if (e.key === 'Escape') { e.preventDefault(); handlers.cancel(); }
   });
+  const again = (e: KeyboardEvent) => {   // (task SB3)
+    if (!open || !(keyed || onScreen) || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || document.activeElement?.matches('input,textarea,button,select,a')) return;
+    // (BP1-D1) opened by a finger, so without the keys (no phone keyboard was wanted): the first letter of a real keyboard beside the screen gives the line the keys, and is written
+    const letter = !keyed && e.key.length === 1 && /\p{L}|\p{N}/u.test(e.key);
+    if (letter) { keyed = true; e.stopPropagation(); input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); handlers.cancel(); return; }   // (it lets the line go here too)
+    if (e.key !== 'Enter' && e.key !== 'Backspace') return; keyed = true;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (input.value.trim()) { handlers.send(input.value); return; } }
+    input.focus({ preventScroll: true });   // (Backspace takes the keys again too, and rubs out the last letter)
+  };
+  window.addEventListener('keydown', again, true);   // (task SB3)
   input.addEventListener('keypress', stop);   // (keyup goes on: the game lets go of a key held when the line opened)
   input.addEventListener('input', () => handlers.change(input.value));
   // (a blur by the page's own taps elsewhere keeps the line open; the owner closes it)
 
-  const font = (px: number) => `${look.face.weight} ${px.toFixed(1)}px "${look.face.family}", Georgia, serif`;
+  const font = (px: number) => `${look.face.weight} ${px.toFixed(1)}px "${look.face.family}", "Segoe Print", Georgia, serif`;   // (task SB3: Segoe Print)
   const v = new T.Vector3();
   const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   let box = { x0: 0, y0: 0, x1: 0, y1: 0 }, micBox = { x: 0, y: 0, r: 0 };
+  // (task SB3, HN1-D3, after HN1's lines) the small keyboard's mark, on a touch screen, past the microphone's: a phone shows its keyboard only for a finger's own touch, and his line is
+  // opened by the game or without the keys. Tapped, the keyboard comes; the mark stays until a finger has asked for it on this line, and is there again when the keys are lost
+  let keysBox = { x: 0, y: 0, r: 0 }, asked = false;
+  const holds = () => document.activeElement === input;
 
   function draw() {
     const w = host.clientWidth, h = host.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
     if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    if (!open && leaving < 0) return;
+    if (!open && leaving < 0) { if (sayGround.box === mine) sayGround.box = mine = null; /* (task SB3) */ return; }
     const text = open ? input.value : sentText;
+    if (open && !text && sayGround.hush?.()) { if (sayGround.box === mine) sayGround.box = mine = null; micBox = { x: 0, y: 0, r: 0 }; keysBox = { x: 0, y: 0, r: 0 }; return; }   // (task SB3, MI1-R10)
     // (WH1) sized as the town's speech is (kit/air-letters.ts): larger on a taller view (a desktop), as on a phone below 640 px
     const scale = T.MathUtils.clamp(H / 640, 1, 1.7);
     g.font = font(100); const xr = (g.measureText('x').actualBoundingBoxAscent || 48) / 100, px = look.xHeight * scale / xr;
@@ -75,15 +108,21 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     // (WH1) the hint is taught, not kept: lettered (dim, in his light) until the first line he has sent, then the empty line is
     // only its stroke and the mote of light where the next word goes
     const empty = !words.length, hinting = empty && !taught, hintW = hinting ? g.measureText(look.hint).width : px * 1.6, lh = px * 1.5, rows = row + 1;
-    const caretW = px * .5, micW = micOn ? px * 1.5 : 0, padX = px * .3;
+    const caretW = px * .5, keysOn = open && (inputMode.touch || !onScreen /* (warmed) */) && !(asked && holds()) /* (task SB3, HN1-D3) */, markW = micOn ? px * 1.5 : 0, micW = markW + (keysOn ? Math.max(px * 1.9, 34) : 0), padX = px * .3;
     const blockW = Math.max(empty ? hintW : bw, px * 1.6) + caretW + micW + padX * 2, blockH = rows * lh + px * .35;
     // beside the speaker: above and to the right of the anchor, kept whole on screen and off the thumb's corner
     const a = anchor?.(); let ax = W * .5, ay = H * .45, seen = false;
     if (a) { v.copy(a).project(camera); if (v.z < 1) { ax = (v.x * .5 + .5) * W; ay = (-v.y * .5 + .5) * H; seen = true; } }
-    let bx = ax + px * 1.6, by = ay - blockH - px * 1.1;
-    if (bx + blockW > W - 8) bx = ax - px * 1.6 - blockW;
-    bx = Math.min(W - 8 - blockW, Math.max(8, bx)); by = Math.min(H - 8 - blockH, Math.max(8, by));
-    box = { x0: bx, y0: by, x1: bx + blockW, y1: by + blockH };
+    // (task SB3: it lay across the people in the middle of the picture) the places it may stand, best first: over his shoulder on either side, low beside him
+    // on either side, high over him. It takes the first that lies on nobody, and leaves it only when it has come to lie on much more than another would
+    const spots: [number, number][] = [[ax + px * 1.6, ay - blockH - px * 1.1], [ax - px * 1.6 - blockW, ay - blockH - px * 1.1], [ax + px * 2.4, ay + px * 1.7], [ax - px * 2.4 - blockW, ay + px * 1.7], [ax + px * 1.6, ay - blockH - px * 4.6], [ax - px * 1.6 - blockW, ay - blockH - px * 4.6]];
+    const vv = window.visualViewport, floor = open && inputMode.touch && holds() && vv ? Math.min(H, vv.offsetTop + vv.height - host.getBoundingClientRect().top) : H;   // (task SB3, HN1-D3: above a phone's keyboard, once that is up)
+    const held = ([x, y]: [number, number]): [number, number] => [Math.min(W - 8 - blockW, Math.max(8, x)), Math.max(8, Math.min(floor - 8 - blockH, y))];
+    if (open && (spot < 0 || t - spotAt > .6)) { const R = sayGround.rects?.() ?? [], cost = spots.map((s, i) => { const [x, y] = held(s); let c = i * .5 + (i > 3 ? 2 : 0) + Math.hypot(x - s[0], y - s[1]) / px * .8;
+        for (const r of R) c += Math.max(0, Math.min(x + blockW, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + blockH, r.y1) - Math.max(y, r.y0)) / (px * px) * 1.5; return c; });
+      const best = cost.indexOf(Math.min(...cost)); if (spot < 0) { spot = best; goX = goY = 0; } else if (best !== spot && cost[spot] > cost[best] + 5) { const [x0, y0] = held(spots[spot]), [x1, y1] = held(spots[best]); goX += x0 - x1; goY += y0 - y1; spot = best; } spotAt = t; }
+    let [bx, by] = held(spots[Math.max(0, spot)]); { const k = Math.exp(-(t - spotT) * 7); spotT = t; goX *= k; goY *= k; bx += goX; by += goY; }   // (task SB3: it glides there)
+    box = { x0: bx, y0: by, x1: bx + blockW, y1: by + blockH }; if (keyed || onScreen) sayGround.box = mine = box;   // (task SB3)
     const out = leaving >= 0 ? Math.min(1, leaving / .5) : 0, grow = open ? Math.min(1, t / .3) : 1, alpha = (open ? Math.min(1, t / .18) : 1) * (1 - out);
     const tint = new T.Color(look.tint), lightC = tint.clone().lerp(new T.Color('#ffffff'), .72), inkC = new T.Color(look.ink);
     const rgba = (c: T.Color, al: number) => `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${al})`;
@@ -92,7 +131,7 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     // a thread of light from his chest ring to where his words go: the line is his, it leaves from the ring
     const rowY = (r: number) => by + r * lh + lh * .55, lineX0 = bx + padX, lineY = rowY(0) + px * .55;
     if (seen) {
-      const ex = ax + (lineX0 - ax) * grow, ey = ay + (lineY - ay) * grow, cx = (ax + ex) / 2 + (ex > ax ? -1 : 1) * px * .4, cy = Math.min(ay, ey) - px * .8;
+      const ex = ax + (lineX0 - ax) * grow, ey = ay + (lineY - ay) * grow, cx = (ax + ex) / 2 + (ex > ax ? -1 : 1) * px * .4, cy = ey > ay + px ? (ay + ey) / 2 + px * .3 /* (task SB3: down to it, when it stands low) */ : Math.min(ay, ey) - px * .8;
       for (const [wd, al, blur] of [[px * .32, .22, px * .8], [Math.max(1.2, px * .1), .75, px * .3]] as const) {
         g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = blur; g.strokeStyle = rgba(wd > 2 ? tint : lightC, al); g.lineWidth = wd;
         g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke(); g.restore(); }
@@ -110,8 +149,9 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     // the words: first the air's dark round them (their contrast on a bright sky, never a box), then their light
     g.textBaseline = 'alphabetic';
     const letter = (s: string, wx: number, base: number, al: number, haloAl = al) => {
-      g.save(); g.globalAlpha = alpha * haloAl; g.shadowColor = rgba(inkC, .95); g.shadowBlur = px * .75; g.fillStyle = rgba(inkC, .5); g.fillText(s, wx, base); g.fillText(s, wx, base); g.restore();
-      g.save(); g.globalAlpha = alpha * al; g.shadowColor = rgba(tint, .9); g.shadowBlur = px * .45; g.fillStyle = rgba(lightC, 1); g.fillText(s, wx, base); g.restore(); };
+      g.save(); g.globalAlpha = alpha * haloAl; g.shadowColor = rgba(inkC, .95); g.shadowBlur = px * .75; g.fillStyle = rgba(inkC, .5); letterWord(g, s, wx, base, px, rgba(inkC, .5), dpr); letterWord(g, s, wx, base, px, rgba(inkC, .5), dpr); /* (task SB3) */ g.restore();
+      g.save(); g.globalAlpha = alpha * haloAl; g.strokeStyle = rgba(inkC, .85); g.lineWidth = px * .15; g.strokeText(s, wx, base); g.restore();   // (task SB3, MI1-R12: an ink edge close round each letter, over pale paving and water)
+      g.save(); g.globalAlpha = alpha * al; g.shadowColor = rgba(tint, .9); g.shadowBlur = px * .45; g.fillStyle = rgba(lightC, 1); letterWord(g, s, wx, base, px, rgba(lightC, 1), dpr); /* (task SB3) */ g.restore(); };
     for (const q of words) {
       const wx = bx + padX + q.x, base = rowY(q.row) + px * .32, m = marks[q.i];
       letter(q.s, wx, base, m === 'fell' ? look.fellAlpha : 1);
@@ -122,11 +162,11 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     }
     if (hinting && open) letter(look.hint, bx + padX, rowY(0) + px * .32, .85 * grow, grow);
     // where the next word goes: a mote of light, breathing
-    if (open) { const cx = bx + padX + (empty ? (hinting ? hintW + px * .3 : px * .2) : x - space + px * .3), cy = rowY(row) - px * .05, b = .55 + .45 * Math.sin(t * 4.4);
+    if (open) { const cx = bx + padX + (empty ? (hinting ? hintW + px * .3 : px * .2) : x - space + px * .3), cy = rowY(row) - px * .05, b = keyed && document.activeElement !== input ? 0 /* (task SB3: the keys are the game's now) */ : .55 + .45 * Math.sin(t * 4.4);
       g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = px * .9; g.fillStyle = rgba(lightC, .5 + .5 * b); g.beginPath(); g.ellipse(cx, cy, Math.max(1.6, px * .1), px * .5, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
     // the microphone mark at the stroke's end, drawn in light (no disc under it); listening: rings of light
     if (micOn && open) {
-      const mx = bx + blockW - padX - micW * .45, my = rowY(row) - px * .05, r = px * .62; micBox = { x: mx, y: my, r: Math.max(22, r * 2.2) };
+      const mx = bx + blockW - padX - micW + markW * .55, my = rowY(row) - px * .05, r = px * .62; micBox = { x: mx, y: my, r: Math.max(22, r * 2.2) };
       const mic = (c: string, lw: number) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.ellipse(mx, my - r * .25, r * .3, r * .55, 0, 0, Math.PI * 2); g.stroke();
         g.beginPath(); g.arc(mx, my - r * .1, r * .62, .2, Math.PI - .2); g.stroke(); g.beginPath(); g.moveTo(mx, my + r * .52); g.lineTo(mx, my + r * .8); g.stroke(); };
       g.save(); g.shadowColor = rgba(inkC, .95); g.shadowBlur = px * .7; mic(rgba(inkC, .55), Math.max(3, px * .3)); g.restore();
@@ -134,6 +174,14 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
       if (listening) for (let k = 0; k < 2; k++) { const u = (t * 1.2 + k * .5) % 1; g.globalAlpha = alpha * (1 - u) * .8; g.strokeStyle = rgba(lightC, 1); g.lineWidth = Math.max(1.5, px * .1); g.beginPath(); g.arc(mx, my - r * .2, r * (1 + u * 1.4), 0, Math.PI * 2); g.stroke(); }
       g.globalAlpha = alpha;
     } else micBox = { x: 0, y: 0, r: 0 };
+    if (keysOn) {   // (task SB3, HN1-D3)
+      const kx = bx + blockW - padX - (micW - markW) * .45, ky = rowY(row) - px * .05, w = px * 1.15, h = px * .74; keysBox = { x: kx, y: ky, r: Math.max(22, px * 1.3) };
+      const keys = (c: string, lw: number) => { g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; g.beginPath(); g.roundRect(kx - w / 2, ky - h / 2, w, h, h * .24); g.stroke();
+        for (const [ry, xs] of [[-.17, [-.3, -.1, .1, .3]], [.05, [-.2, 0, .2]]] as [number, number[]][]) for (const q of xs) { g.beginPath(); g.arc(kx + q * w, ky + ry * h, lw * .62, 0, Math.PI * 2); g.fill(); }
+        g.beginPath(); g.moveTo(kx - w * .2, ky + h * .28); g.lineTo(kx + w * .2, ky + h * .28); g.stroke(); };
+      g.save(); g.shadowColor = rgba(inkC, .95); g.shadowBlur = px * .7; keys(rgba(inkC, .55), Math.max(2.4, px * .22)); g.restore();
+      g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = px * .4; keys(rgba(lightC, 1), Math.max(1.2, px * .09)); g.restore();
+    } else keysBox = { x: 0, y: 0, r: 0 };
     g.restore();
   }
 
@@ -144,17 +192,19 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     get box() { return { ...box }; },
     /** the microphone mark's centre and touch radius on screen (r 0: not shown) */
     get mic() { return { ...micBox }; },
+    /** (task SB3, HN1-D3) the small keyboard's mark, the same */
+    get keys() { return { ...keysBox }; },
     on(o: Partial<typeof handlers>) { Object.assign(handlers, o); },
     /** open the line beside `at` (focus goes to the input, so a keyboard comes up: call from the player's own tap or key) */
     /** `noKeys`: lettered and tapped into only (a phone's keyboard is not called up: words come from the owner's taps) */
     open(at: () => T.Vector3 | null, o: { mic?: boolean; text?: string; noKeys?: boolean } = {}) {
-      open = true; anchor = at; t = 0; leaving = -1; micOn = !!o.mic; marks = []; input.value = o.text ?? '';
+      open = true; asked = false; /* (task SB3) */ spot = -1; spotT = 0; keyed = !o.noKeys; /* (task SB3) */ anchor = at; t = 0; leaving = -1; micOn = !!o.mic; marks = []; input.value = o.text ?? '';
       if (!o.noKeys) try { input.focus({ preventScroll: true }); } catch { input.focus(); }
       handlers.change(input.value);
     },
     /** close it: `sent` keeps its words up a moment as they leave for the world */
     close(sent = false) {
-      if (!open) return; open = false; listening = false; sentText = input.value; if (sent && sentText.trim()) taught = true; leaving = sent ? 0 : 0.35; input.value = ''; input.blur();
+      if (!open) return; clearTimeout(step); /* (task SB3) */ open = false; listening = false; sentText = input.value; if (sent && sentText.trim()) taught = true; leaving = sent ? 0 : 0.35; input.value = ''; input.blur();
     },
     /** the marks shown now (tests) */
     get markList() { return marks.slice(); },
@@ -165,9 +215,12 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     set listening(on: boolean) { listening = on; },
     get listening() { return listening; },
     /** a point on screen is on the microphone mark */
-    onMic(x: number, y: number) { return micBox.r > 0 && Math.hypot(x - micBox.x, y - micBox.y) <= micBox.r; },
+    onMic(x: number, y: number) { const d = Math.hypot(x - micBox.x, y - micBox.y); return micBox.r > 0 && d <= micBox.r && !(keysBox.r > 0 && Math.hypot(x - keysBox.x, y - keysBox.y) < d); },   // (task SB3, HN1-D3: the nearer of the two marks)
+    onKeys(x: number, y: number) { const d = Math.hypot(x - keysBox.x, y - keysBox.y); return open && keysBox.r > 0 && d <= keysBox.r && !(micBox.r > 0 && Math.hypot(x - micBox.x, y - micBox.y) <= d); },
+    /** (task SB3, HN1-D3) take the keys: call it inside the finger's own pointerup, or a phone keeps its keyboard down */
+    takeKeys() { if (!open) return; keyed = asked = true; input.blur(); input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); },
     tick(dt: number) { t += dt; if (leaving >= 0) { leaving += dt; if (leaving > .5) leaving = -1; } draw(); },
-    dispose() { cv.remove(); input.remove(); },
+    dispose() { window.removeEventListener('keydown', again, true); /* (task SB3) */ cv.remove(); input.remove(); },
   };
 }
 export type SayLine = ReturnType<typeof createSayLine>;

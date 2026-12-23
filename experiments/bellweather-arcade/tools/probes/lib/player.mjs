@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync, readFileSync, readdirSync, utimesSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';   // (supervisor, 23 Dec: liftGame)
 import { pathToFileURL } from 'node:url';
 import { offlineChromeArgs } from '../../lib/offline-chrome.mjs';
 import { row, HEAD } from '../../trace.mjs';
@@ -19,14 +20,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /** the level as a player meets it (tools/probes/pf2look.mjs), with music and voices */
 export const LEVEL = { quality: 'high', level: 'city', city: 1, portal: 1, hud: 'world', dream: 1, title: 0, adaptive: 0, simlife: 1, music: 1, voices: 1 };
 
-const LOCK = 'E:/Projects/VibeLearn/_scratch_review/gamelock';
+const LOCK = process.env.VL_LOCK_BASE || 'E:/Projects/VibeLearn/_scratch_review/gamelock';   // (supervisor, 23 Dec: VL_LOCK_BASE is for trying the lock itself on a folder of its own; a run never sets it)
 // (supervisor, 22 Dec; Desmic: "why can't we use two or 3 game instance for dev work or debug, sure framerate would take a hit but
 // things may move faster, and use only one game instance for things that require it by nature") two kinds of hold:
 //   a LOOK run (VL_LOOK=1, or takeLock(who, log, { look: true })): stills, walks, does-it-work. Up to VL_LOOK_SLOTS (3) at once, each
 //     holding gamelock-look-<n>. Its frame times, stalls and load times mean nothing: never report a number from one.
 //   a TIMING run (the default, as before): holds gamelock alone. It waits for the look runs to finish; no look run starts while it waits or runs.
 // A look run also waits while the video card's memory is nearly full (6 GB; a lost picture means it ran out).
-const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 2), VRAM_FULL = Number(process.env.VL_LOOK_VRAM) || 3000;   // (22 Dec 18:27: three windows held 5,527 of 6,144 MiB, so two)
+// (supervisor, 23 Dec 19:30) THREE slots. Two were chosen on 22 Dec because three windows had held 5,527 of 6,144 MiB. On 23 Dec the look queue was two
+//   hours deep (37 runs waiting, 7 to 12 ending per half hour) while two windows held about 2,200 MiB. The third window opens only when the card
+//   holds no more than VL_LOOK_VRAM and no other window opened in the last VL_LOOK_STAGGER ms (a new window's memory is not on the card at once).
+const SLOTS = Math.max(1, Number(process.env.VL_LOOK_SLOTS) || 3), VRAM_FULL = Number(process.env.VL_LOOK_VRAM) || 3000, STAGGER = Number(process.env.VL_LOOK_STAGGER) || 75000;
 const cpuBusy = () => { try { return Math.round(Number(String(execSync('powershell -NoProfile -Command "(Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter \\"Name=\'_Total\'\\").PercentProcessorTime"', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 })).trim()) || 0); } catch { return -1; } };
 const slot = n => `${LOCK}-look-${n}`, looksOpen = () => { for (let n = 1; n <= SLOTS + 3; n++) if (existsSync(slot(n))) return true; return false; };
 const vramUsed = () => { try { return Number(String(execSync('nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 })).trim().split(/\s+/)[0]) || 0; } catch { return 0; } };
@@ -44,7 +48,23 @@ const freeDead = (d, log) => { try { const pid = Number(readFileSync(d + '/pid',
 //   unlucky ones waited over an hour while later ones got in. A waiting look run writes a ticket (gamelock-queue/<ms>-<pid>-<who>) and keeps
 //   touching it; only the oldest ticket that is still being touched may take a slot. A ticket untouched for 45 s (its run was killed) is moved aside.
 const QUEUE = `${LOCK}-queue`, QDONE = `${LOCK}-queue-done`;
-const ticketOpen = who => { try { mkdirSync(QUEUE, { recursive: true }); const t = `${QUEUE}/${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}`; writeFileSync(t, ''); return t; } catch { return ''; } };
+// (supervisor, 23 Dec 19:30) a run that knows the third slot says so in its ticket's name (it ends in .s3). Runs started while there were two slots
+//   cannot take slot 3, so the oldest ticket that CAN may take it without waiting for them; slots 1 and 2 go on in the order asked, for everybody.
+const S3 = '.s3';
+// (supervisor, 24 Dec, about 00:20) VL_LOOK_FIRST=1 puts a look run at the head of the line: its ticket's name begins with 0, which sorts before every other ticket,
+//   also for the runs that started with older code. The line was 65 runs and over five hours deep that night (a run that asked at 18:51 got its window at
+//   00:07). It is for the supervisor's joined build only, whose stills stand in for many workers' own runs. A worker never sets it.
+const ticketOpen = who => { try { mkdirSync(QUEUE, { recursive: true }); const t = `${QUEUE}/${process.env.VL_LOOK_FIRST === '1' ? '0' : ''}${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}${SLOTS >= 3 ? S3 : ''}`; writeFileSync(t, ''); return t; } catch { return ''; } };
+const thirdTurn = t => {
+  if (!t || !t.endsWith(S3)) return false;
+  try {
+    const mine = path.basename(t);
+    for (const f of readdirSync(QUEUE).sort()) { if (!f.endsWith(S3)) continue; if (f === mine) return true; let age = 0; try { age = Date.now() - statSync(`${QUEUE}/${f}`).mtimeMs; } catch { continue; } if (age > 45000) continue; return false; }
+  } catch { /* no queue folder */ }
+  return false;
+};
+/** how long ago each held look slot was taken, in ms */
+const heldFor = () => { const a = []; for (let n = 1; n <= SLOTS + 3; n++) { try { a.push(Date.now() - statSync(slot(n)).mtimeMs); } catch { /* free */ } } return a; };
 const ticketDone = t => { if (!t) return; try { mkdirSync(QDONE, { recursive: true }); renameSync(t, `${QDONE}/${path.basename(t)}`); } catch { /* gone already */ } };
 const myTurn = t => {
   if (!t) return true;
@@ -56,12 +76,28 @@ const myTurn = t => {
 };
 const LOGIC_SLOTS = Math.max(1, Number(process.env.VL_LOGIC_SLOTS) || 1), lslot = n => `${LOCK}-logic-${n}`;
 export const logicRun = () => process.env.VL_CHIP === 'intel';
+// (supervisor, the evening of 23 Dec) the logic lane had no order of turns: its waiters raced every 1.5 s, so a script that runs several logic runs in a row took the
+//   slot again at once while others waited four hours (WK1 from 16:42, MU1's logic7). Now as for looks: a ticket per waiter in gamelock-logic-queue, and only
+//   the oldest ticket that is still being touched may take the slot. Runs started before this change hold no ticket and go on racing as they did.
+const LQUEUE = `${LOCK}-logic-queue`, LQDONE = `${LOCK}-logic-queue-done`;
+const lticketOpen = who => { try { mkdirSync(LQUEUE, { recursive: true }); const t = `${LQUEUE}/${Date.now()}-${process.pid}-${String(who).replace(/[^\w.-]/g, '_')}`; writeFileSync(t, ''); return t; } catch { return ''; } };
+const lticketDone = t => { if (!t) return; try { mkdirSync(LQDONE, { recursive: true }); renameSync(t, `${LQDONE}/${path.basename(t)}`); } catch { /* gone already */ } };
+const lmyTurn = t => {
+  if (!t) return true;
+  try {
+    const now = new Date(); utimesSync(t, now, now); const mine = path.basename(t);
+    for (const f of readdirSync(LQUEUE).sort()) { if (f === mine) return true; let age = 0; try { age = Date.now() - statSync(`${LQUEUE}/${f}`).mtimeMs; } catch { continue; } if (age > 45000) { lticketDone(`${LQUEUE}/${f}`); continue; } return false; }
+  } catch { /* no queue folder, or the ticket was moved: nobody to wait for */ }
+  return true;
+};
 async function takeLogic(who, log) {
   const hm = () => new Date().toTimeString().slice(0, 8); let said = 0, held = '';
+  const ticket = lticketOpen(who); process.on('exit', () => lticketDone(ticket));   // (supervisor, the evening of 23 Dec: first come, first served)
   for (;;) {
-    let got = 0; for (let n = 1; n <= LOGIC_SLOTS && !got; n++) { try { mkdirSync(lslot(n)); sign(lslot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(lslot(n), log); } }
-    if (got) { held = lslot(got); log(hm(), `logic slot ${got} of ${LOGIC_SLOTS} taken (the Intel chip at the Low tier: for what the game does; never judge look, motion or speed from this run)`); break; }
-    if (Date.now() - said > 120000) { said = Date.now(); log(hm(), 'waiting for the logic slot (the Intel chip takes one window at a time)'); } await sleep(1500);
+    const turn = lmyTurn(ticket);
+    let got = 0; for (let n = 1; turn && n <= LOGIC_SLOTS && !got; n++) { try { mkdirSync(lslot(n)); sign(lslot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(lslot(n), log); } }
+    if (got) { held = lslot(got); lticketDone(ticket); log(hm(), `logic slot ${got} of ${LOGIC_SLOTS} taken (the Intel chip at the Low tier: for what the game does; never judge look, motion or speed from this run)`); break; }
+    if (Date.now() - said > 120000) { said = Date.now(); log(hm(), turn ? 'waiting for the logic slot (the Intel chip takes one window at a time)' : 'waiting for the logic slot: logic runs that asked earlier go first'); } await sleep(1500);
   }
   let given = false; const give = () => { if (given) return; given = true; renameSync(held, `${LOCK}-logicdone-${Date.now()}-${who}`); log(hm(), 'logic slot given back'); };
   process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));
@@ -85,11 +121,17 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
   } else {
     const ticket = ticketOpen(who); process.on('exit', () => ticketDone(ticket));   // (supervisor, 23 Dec: first come, first served)
     for (;;) {
-      if (!myTurn(ticket)) { await wait('look runs that asked earlier go first'); continue; }
+      const turn = myTurn(ticket), extra = !turn && thirdTurn(ticket);   // (supervisor, 23 Dec 19:30: `extra` = not the oldest of all, but the oldest that can take slot 3)
+      if (!turn && !extra) { await wait('look runs that asked earlier go first'); continue; }
       if (existsSync(LOCK)) { freeDead(LOCK, log); await wait('a timing run holds it or waits for it'); continue; }
+      // (supervisor, 23 Dec 22:15) the slots are looked at BEFORE the card is asked. Asking starts two programs (cmd and nvidia-smi), and the run that
+      //   was first in line asked every 1.5 s for as long as every slot was taken: all evening, on the evening starting a program took a minute.
+      let room = false; for (let n = extra ? 3 : 1; n <= SLOTS; n++) { if (!existsSync(slot(n))) room = true; else freeDead(slot(n), log); }
+      if (!room) { await wait(extra ? 'the third look slot is taken' : 'every look slot is taken'); continue; }
       const used = vramUsed(); if (used > VRAM_FULL) { await wait(`the video card holds ${used} MiB`); continue; }
-      let got = 0; for (let n = 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); sign(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(slot(n), log); } }
-      if (!got) { await wait('every look slot is taken'); continue; }
+      const open = heldFor(); if (open.length >= 2 && open.some(ms => ms < STAGGER)) { await wait('a window has just opened and its memory is not on the card yet (the third waits for it)'); continue; }
+      let got = 0; for (let n = extra ? 3 : 1; n <= SLOTS && !got; n++) { try { mkdirSync(slot(n)); sign(slot(n)); got = n; } catch (e) { if (e.code !== 'EEXIST') throw e; freeDead(slot(n), log); } }
+      if (!got) { await wait(extra ? 'the third look slot is taken' : 'every look slot is taken'); continue; }
       if (existsSync(LOCK)) { renameSync(slot(got), `${LOCK}-lookdone-${Date.now()}-${who}-yielded`); await wait('a timing run asked for it'); continue; }
       held = slot(got); ticketDone(ticket); log(hm(), `look slot ${got} of ${SLOTS} taken (shared card: the frame times, stalls and load times of this run mean nothing)`); break;
     }
@@ -98,6 +140,21 @@ export async function takeLock(who, log = console.log, { look = process.env.VL_L
   process.on('exit', give); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));   // (a run cut short gives it back too)
   return give;
 }
+
+// (supervisor, 23 Dec 21:17 to 21:50; Desmic: "also keep a eye out on system resources and bottlenecks") VL_GAME_PRIO=1 runs the game's own Chrome at
+//   ABOVE NORMAL priority in a look or logic run. OFF unless asked for: it was tried for half an hour on the evening the processor was full (about fifty
+//   workers, 1,300 processes, 580 threads waiting for 16) and measured back to back on one build, off, on, off, on: the window showed its page after
+//   128, 174, 194 and 215 s (Chrome's own start, which this cannot reach), then ran at 6.6, 7.2, 6.5 and 6.4 frames a second. No gain, so it is not the
+//   mend; what was slow that evening was starting any process at all (26 to 95 s each). NEVER in a timing run (the timing lock is held then: its
+//   numbers must be what a player gets). Whatever fails in here is swallowed and changes nothing; it gives up after 5 s.
+const liftGame = browser => Promise.race([sleep(5000).then(() => 0), (async () => {
+  try {
+    const s = await browser.newBrowserCDPSession(), { processInfo } = await s.send('SystemInfo.getProcessInfo'); s.detach().catch(() => {});
+    const UP = os.constants.priority.PRIORITY_ABOVE_NORMAL; let n = 0;
+    for (const p of processInfo) { try { if (os.getPriority(p.id) > UP) { os.setPriority(p.id, UP); n++; } } catch { /* it has gone, or it is not ours to change */ } }
+    return n;
+  } catch { return 0; }
+})()]);
 
 export async function openGame({ root, out, size = '844x390', query = {}, trace = true, stills = true, prep = null /* (task WL1) async page => ...: before the page opens (slow a file, fail it once) */ } = {}) {
   const folder = path.resolve(root), [width, height] = size.split('x').map(Number), touch = width < 1200, T0 = Date.now();
@@ -111,6 +168,7 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
 
   const browser = await chromium.launch({ headless: false, channel: 'chrome', args: [logic ? '--force_low_power_gpu' : '--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
   const quit = async () => { for (const c of browser.contexts()) await c.close().catch(() => {}); /* (a recording is written when its context closes) */ await browser.close().catch(() => {}); };
+  const lift = process.env.VL_GAME_PRIO === '1' && !existsSync(LOCK) ? () => liftGame(browser) : async () => 0; let lifted = await lift();   // (supervisor, 23 Dec: see liftGame; OFF unless asked for, and never while a timing run holds the card)
   try {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: { width, height } } } : {}) });   // (VL_VIDEO=<folder>: a silent .webm of the whole run, for showing; a look run, never a timing)
     await ctx.setOffline(true);
@@ -122,7 +180,9 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
     await page.addInitScript(() => localStorage.setItem('bellweather.gpuhint', '1'));
     if (prep) await prep(page, folder);   // (task WL1)
     await page.goto('http://gpu.test/?' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    lifted += await lift(); if (lifted) log('priority', `the game's own Chrome runs above normal priority (${lifted} processes; asked for with VL_GAME_PRIO=1)`);   // (supervisor, 23 Dec: the page's own process exists from here)
     await page.waitForFunction(() => window.__vlPlay && window.__vlRun && window.__vlDebug && document.getElementById('loading')?.hidden, null, { timeout: 180000 });
+    await page.waitForFunction(() => !window.__vlDebug.renderer.getContext().isContextLost(), null, { timeout: 60000 });   // (task WL1) a probe may take the graphics away during the load
     const card = await page.evaluate(() => { const gl = window.__vlDebug.renderer.getContext(); return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL); });
     log('card', card); if (logic ? !/Intel/i.test(card) : !/RTX/i.test(card)) throw Error((logic ? 'not the Intel chip: ' : 'not the RTX: ') + card);
     if (logic) {   // (supervisor, 23 Dec) its first half minute crawls while the chip builds its programs: wait until the game runs at speed (at most 90 s)
@@ -184,6 +244,7 @@ export async function openGame({ root, out, size = '844x390', query = {}, trace 
         const open = () => ev(() => !!window.__vlDream.line.isOpen);
         if (!(await open())) { await page.keyboard.press('Enter'); await sleep(250); }
         if (!(await open())) { log('REMOTE say', text, '(Enter did not open his say line: sent straight to the game)'); await g.why(3); return ev(t => window.__vlDream.send(t), text); }
+        if (!(await ev(() => document.activeElement?.matches('.say-input')))) await ev(() => document.querySelector('.say-input:last-of-type')?.focus());   // (task SB3: an arrow key gives the open line's keys back to the walk; a player would press Enter)
         const left = await ev(() => window.__vlDream.line.text.length); for (let i = 0; i < left; i++) await page.keyboard.press('Backspace');
         await page.keyboard.type(text, { delay: 45 }); const got = await ev(() => window.__vlDream.line.text); if (got.trim().toLowerCase() !== text.toLowerCase()) log('NOTE typed', text, 'the line reads', got);
         log('say', text); await page.keyboard.press('Enter');

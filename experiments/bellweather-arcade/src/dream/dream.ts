@@ -80,9 +80,9 @@ export function buildDream(o: DreamOpts) {
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
   // prop models: loaded once, on first need (the kit's loader, because half of them are Draco-packed)
-  const props = new Map<string, T.Object3D | null>(), loading = new Set<string>();
+  const props = new Map<string, T.Object3D | null>(), loading = new Set<string>(), tries = new Map<string, number>();   // (task QM2, AS1-R6) tries
   const loadProp = (name: string) => { if (props.has(name) || loading.has(name)) return; loading.add(name);
-    loaderFor().loadAsync(`/props/${name}.glb`).then(g => props.set(name, g.scene)).catch(() => props.set(name, null)).finally(() => loading.delete(name)); };
+    loaderFor().loadAsync(`/props/${name}.glb`).then(g => props.set(name, g.scene)).catch(() => { const n = (tries.get(name) ?? 0) + 1; tries.set(name, n); if (n < 3) setTimeout(() => loadProp(name), 4000); }).finally(() => loading.delete(name)); };   // (task QM2, AS1-R6) one lost request made it a plain box for the whole session: asked again, twice, and once more whenever he makes one
   for (const l of Object.values(DREAM_LOOKS)) if ('prop' in l) loadProp(l.prop);
 
   // ── time ──
@@ -135,23 +135,26 @@ export function buildDream(o: DreamOpts) {
   // touch: a tap on Zip's chest ring opens the line (and, open, sends it); a tap on the microphone mark listens
   const pv = new T.Vector3();
   const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 38; };
-  let downChest = false, downMic = false;
+  let downChest = false, downMic = false, downKeys = false;   // (task QM2, HN1-D3) downKeys
+  const lineKeys = line as typeof line & { onKeys?(x: number, y: number): boolean; takeKeys?(): void };   // (task QM2, HN1-D3) the keyboard's mark on his line, on a phone (kit/say-line.ts draws it; without it nothing changes)
   const onDown = (e: PointerEvent) => {
     // A world control can project onto Zip. Its tap belongs to that control alone.
     if (e.target instanceof Element && e.target.closest('button,input,textarea,select,[role="button"]')) return;
     const r = o.host.getBoundingClientRect();
     downMic = line.isOpen && line.onMic(e.clientX - r.left, e.clientY - r.top);
-    downChest = !downMic && (line.isOpen || canOpen()) && onChest(e.clientX, e.clientY);
-    if (downMic || downChest) { e.stopPropagation(); e.preventDefault(); }
+    downKeys = !downMic && line.isOpen && !!lineKeys.onKeys?.(e.clientX - r.left, e.clientY - r.top);   // (task QM2, HN1-D3)
+    downChest = !downMic && !downKeys /* (task QM2, HN1-D3) */ && (line.isOpen || canOpen()) && onChest(e.clientX, e.clientY);
+    if (downMic || downChest || downKeys /* (task QM2, HN1-D3) */) { e.stopPropagation(); e.preventDefault(); }
   };
   const onUp = (e: PointerEvent) => {
-    if (!downMic && !downChest) return; e.stopPropagation(); e.preventDefault();
+    if (!downMic && !downChest && !downKeys /* (task QM2, HN1-D3) */) return; e.stopPropagation(); e.preventDefault();
+    if (downKeys) { downKeys = false; lineKeys.takeKeys?.(); return; }   // (task QM2, HN1-D3) inside the finger's own touch: a phone shows its keyboard for nothing else
     if (downMic) startMic();
     else if (line.isOpen) { if (line.text.trim()) send(line.text); else line.close(false); }
-    else openLine(true);
+    else if (openLine(e.pointerType !== 'mouse') && e.pointerType !== 'mouse') { const mine = (k: KeyboardEvent) => { if (!line.isOpen || document.activeElement?.matches('input')) { window.removeEventListener('keydown', mine, true); return; } if (k.ctrlKey || k.altKey || k.metaKey || (k.key.length !== 1 && !['Enter', 'Backspace', 'Escape'].includes(k.key))) return; k.stopPropagation(); if (k.key === 'Escape') { k.preventDefault(); line.close(false); limits?.close(); } else if (k.key === 'Enter' && line.text.trim()) { k.preventDefault(); send(line.text); } else o.host.querySelector<HTMLInputElement>('.say-input')?.focus({ preventScroll: true }); }; window.addEventListener('keydown', mine, true); }   // (task QM2, BP1-D1) the argument means "do not call up the phone's keyboard": it also left the line deaf to real keys. A mouse opens it as Enter does; opened by a finger, the first real key takes the line
     downMic = downChest = false;
   };
-  const onCancel = () => { downMic = downChest = false; };   // (task PL1, CR3a-09: a touch the phone took away stayed down, and the next finger lifted opened or sent his line)
+  const onCancel = () => { downMic = downChest = downKeys = false; };   // (task QM2, HN1-D3) downKeys   // (task PL1, CR3a-09: a touch the phone took away stayed down, and the next finger lifted opened or sent his line)
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onCancel, true);   // (task PL1)
 
   // ── the microphone: the browser's own recogniser, asked for only now ──
@@ -252,9 +255,9 @@ export function buildDream(o: DreamOpts) {
   let seed = 11; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const recolour = (obj: T.Object3D, colour: string | null | undefined, mat: { color?: string; opacity?: number; emissive?: number } | null, glow: number) => {
     obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const list = (Array.isArray(me.material) ? me.material : [me.material]).map(m0 => {
-      const m = (m0 as T.MeshLambertMaterial).clone(); const c = m0.userData.keep || me.userData.keep ? null : colour ?? mat?.color; if (c && m.color) { const to = new T.Color(c), own = m.vertexColors && m.emissive ? Math.max(m.emissive.r, m.emissive.g, m.emissive.b) : 0; m.color.lerp(to, m.vertexColors ? .92 : .75); if (own) m.emissive.copy(to).multiplyScalar(own); if (m.vertexColors) me.geometry = lightOnly(me.geometry); }   // (task QM2, AS1-R1) a red kite is red: the painted planes give up their old hue and their own light takes the word's (the kite's sail is white, with a beige light through it); eyes and gold keep theirs
+      const m = (m0 as T.MeshLambertMaterial).clone(); const c = m0.userData.keep || me.userData.keep ? null : colour ?? mat?.color; if (c && m.color) { const to = new T.Color(c), own = m.vertexColors && m.emissive ? Math.max(m.emissive.r, m.emissive.g, m.emissive.b) : 0; m.color.lerp(to, m.vertexColors ? .92 : .75); if (own) { const lum = (q: T.Color) => q.r * .3 + q.g * .6 + q.b * .1, was = lum(m.emissive), shines = own * m.emissiveIntensity > .5; m.emissive.copy(shines ? to.clone().lerp(new T.Color('#ffffff'), .2) : to).multiplyScalar(own); if (shines) m.emissiveIntensity *= T.MathUtils.clamp(was / Math.max(.01, lum(m.emissive)), 1, 2.2); /* (task QM2, AS1-R45) blue is a dark colour: at the same strength a blue star gave no light at all */ } if (m.vertexColors) me.geometry = lightOnly(me.geometry); }   // (task QM2, AS1-R1) a red kite is red: the painted planes give up their old hue and their own light takes the word's (the kite's sail is white, with a beige light through it); eyes and gold keep theirs
       if (mat?.opacity !== undefined && mat.opacity < 1) { m.transparent = true; m.opacity = mat.opacity; m.depthWrite = false; }
-      if ((glow > 0 || mat?.emissive) && m.emissive) { m.emissive.copy(m.color ?? new T.Color('#ffffff')); m.emissiveIntensity = glow * .5 + (mat?.emissive ?? 0); }
+      if ((glow > 0 || mat?.emissive) && m.emissive && !m0.userData.keep && !me.userData.keep) { const had = Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity; m.emissive.copy(m.color ?? new T.Color('#ffffff')); m.emissiveIntensity = Math.max(had, glow * .5 + (mat?.emissive ?? 0)) + (glow > 0 && had > .5 ? glow * .5 : 0); } else if (glow > 0 && m.emissive) m.emissiveIntensity *= 1 + glow * .7; /* (AS1-R29, AS1-R30) a glowing star outshines a star, and a glowing house's windows burn warmer in their own colour */   // (task QM2, AS1 code-1, code-2) a word never dims the light a thing has of its own (a gold star shone less than a star), and leaves what keeps its colour alone
       return m; }); me.material = Array.isArray(me.material) ? list : list[0]; });
   };
   /** the thing for a reading, at its own size (exported for the lab: lab=utter&dream=1 builds its places' things with it) */
@@ -266,7 +269,7 @@ export function buildDream(o: DreamOpts) {
     else if ('parts' in look) one = buildParts(look.parts, { colour: r.colour, mat, glow: glow + (t.archetype === 'light' ? .4 : 0) });
     else if ('maker' in look) { one = (MAKERS[look.maker] ?? MAKERS.loaf)(rng, {}); recolour(one, r.colour, mat, glow); }
     else {
-      const src = props.get(look.prop);
+      const src = props.get(look.prop); if (!src) loadProp(look.prop);   // (task QM2, AS1-R6)
       if (src) { one = src.clone(true); const b = new T.Box3().setFromObject(one), h = Math.max(.01, b.max.y - b.min.y); one.scale.multiplyScalar(look.height / h); one.position.y -= b.min.y * look.height / h;
         const wrap = new T.Group(); wrap.add(one); one = wrap; recolour(one, r.colour, mat, glow); }
       else one = buildParts([{ s: 'box', d: [.8, look.height, .8], at: [0, look.height / 2, 0], c: '#c99a4e', main: true }], { colour: r.colour, mat, glow });
@@ -488,7 +491,7 @@ export function buildDream(o: DreamOpts) {
   // (task PF2) the city level's play owns what is said there (?play=old: the earlier making)
   play = !o.crossing && !o.lab && new URLSearchParams(location.search).get('level') === 'city' && new URLSearchParams(location.search).get('play') !== 'old' ? buildPlay({
     root, camera: o.camera, host: o.host, guide: o.guide, tier: o.tier, zip: o.zip, zipYaw: o.zipYaw, walkable: o.walkable, groundY: o.groundY, ride: o.ride, solid: o.solid,
-    spec: reader, buildThing: r => buildThing(r), compile: (obj, word) => { compiling.push(compileObject(obj, compileLook, { word })); },
+    spec: reader, buildThing: r => buildThing(r), compile: (obj, word) => { const c = compileObject(obj, compileLook, { word }); obj.userData.drawing = c; compiling.push(c); },   // (task QM2, MI1's line) `drawing`: it can be stopped half made
     line: { open: () => openLine(false), get isOpen() { return line.isOpen; }, get text() { return line.text; }, setText: t => line.setText(t), close: (sent?: boolean) => line.close(sent), send: t => send(t) }, lift: o.lift,
   }) : null;
   return api;

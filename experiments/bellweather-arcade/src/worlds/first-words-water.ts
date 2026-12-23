@@ -21,21 +21,21 @@ export const POOL_WATER: StyledWaterLook = {
 
 /** the channel across the court's south end (worlds/first-words-court-garden.ts stream): running, foam at the stones */
 export const CHANNEL_WATER: StyledWaterLook = {
-  deep: '#0b8099', shallow: '#48d2c8', /* (task WL1, D1222-54: the lake's teal, it was bluer than the lake and the pool) */ foam: '#fff0da', skyLow: '#6fd6d4', skyHigh: '#c8f0f8',
-  opacity: [.94, .72], reflection: .2, shoreGlow: .14, shoreFoam: .45, specular: [200, 1.3], glint: 1.4, depth: .8, flecks: .55,
+  deep: '#0a7c94', shallow: '#33bdbb', /* (task WL1, D1222-54: the lake's teal, it was bluer than the lake and the pool) */ foam: '#fff0da', skyLow: '#6fd6d4', skyHigh: '#c8f0f8',
+  opacity: [.94, .72], reflection: .2, shoreGlow: .14, shoreFoam: .45, specular: [200, 1.3], glint: 1.4, depth: .95 /* (task WL1, WL1-R11: nearer the lake's depth of colour) */, flecks: .4,
   rippleBoost: 9, flowSpeed: .55, scale: 1.2, drops: .2,
 };
 
 /** (task WL1, D1222-54) the round pool on the way north (src/city/inward-place.ts): the lily pool's water, a little shallower
  *  and without a mirror; it was slate blue with a grid of white dots */
-export const QUIET_POOL_WATER: StyledWaterLook = { ...POOL_WATER, mirror: undefined, reflection: .14, opacity: [1, .94], shoreFoam: .22, flecks: 0, glint: 1, drops: .3 };
+export const QUIET_POOL_WATER: StyledWaterLook = { ...POOL_WATER, mirror: undefined, reflection: .14, opacity: [1, .94], shoreFoam: .22, flecks: 0, glint: 1, drops: .7, patches: [.2, 1.3, .8], glitter: [.42, .5, 3.2] /* (task WL1, WL1-R13: it was one flat disc) */ };
 
 /** (WT2) the lake between the court and the wall's foot (court-paint.ts buildLake, over OA_LAKE's rectangle): deep teal, its
  *  sky band the wall's own turquoise low and the pale sky high (it mirrors the wall), a long slow swell rolling away from the
  *  wall's foot, the sun's glint; a shore of foam under the court's rim; fading at its far ends into the cloud sea */
 export const LAKE_WATER: StyledWaterLook = {
   deep: '#0a7f96', shallow: '#35c2c4', foam: '#f4fbff', skyLow: '#2aaab8', skyHigh: '#7ccfd6',
-  opacity: [1, 1], reflection: .18, shoreGlow: .06, shoreFoam: .85, specular: [60, .3], glint: .2, flecks: 0, patches: [.34, 6, 17], glitter: [.75, .3] /* (task WL1, D1222-52: a livelier tone, and the sun on it) */, fog: .35,
+  opacity: [1, 1], reflection: .18, shoreGlow: .06, shoreFoam: .85, specular: [60, .3], glint: .2, flecks: 0, patches: [.34, 6, 17], glitter: [.8, .3] /* (task WL1, D1222-52: a livelier tone, and the sun on it) */, fog: .35,
   rippleBoost: 1.3, flowSpeed: .5, scale: .1, drops: 0, swell: [.22, 46, 2.4, -1, .15],
 };
 /** (WT2) the lake's shape: shallow over `shore` m from its court edge (OA_LAKE.x[0]), fading out over the last `fade` m of its

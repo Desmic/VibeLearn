@@ -188,8 +188,11 @@ export function buildCourtScene(scene: T.Scene, o: {
   };
   const SLOT_NEAR = 2.6;
   const t0 = () => performance.now() / 1000;
-  const ci = createCloseIn(COURT_CLOSE_IN, o.clear, (a, b) => !!(window as unknown as { __vlPlay?: { barsLens?: (a: T.Vector3, b: T.Vector3) => boolean } }).__vlPlay?.barsLens?.(a, b) /* (task CM2) */);
+  const ci = createCloseIn(COURT_CLOSE_IN, o.clear, (a, b) => !!(window as unknown as { __vlPlay?: { barsLens?: (a: T.Vector3, b: T.Vector3) => boolean } }).__vlPlay?.barsLens?.(a, b) /* (task CM2) */,
+    // (task CM2) the others standing in the way of a lens there, or right by it
+    (lens, sub) => { let c = 0; const ax = sub.at.x - lens.x, az = sub.at.z - lens.z, L2 = ax * ax + az * az || 1; for (const a of actors) { if (a.d.id === sub.id) continue; const x = a.at.x - lens.x, z = a.at.z - lens.z, u = Math.max(0, Math.min(1, (x * ax + z * az) / L2)); if (u < .85 && Math.hypot(x - ax * u, z - az * u) < (u < .4 ? .8 : .45)) c += .4; } return c; });
   const subjects = actors.map(a => ({ id: a.d.id, at: a.at, head: a.eyes, get facing() { return a.p.root.rotation.y; } }));
+  let stageSide: number | null = null /* (task CM2, CM2-R10) which side of the staged close shot this talk takes: 1, -1, or 0, none */, madeT = 99 /* (task CM2, AS1-R14) s since something was made here */;
   const tmp = new T.Vector3(), tmp2 = new T.Vector3(), focus = new T.Vector4(), keep = new T.Vector4(), him = new T.Vector4() /* (task CM2) */;
   let pale = new Set<string>(), gazeAt: T.Vector3 | null = null; const home = new Map<string, T.Vector3>(), walking = new Set<string>();
   const downAt = (a: Actor, out: T.Vector3) => { const y = a.p.root.rotation.y; return out.set(a.at.x - Math.sin(y) * 1.1, .2, a.at.z - Math.cos(y) * 1.1); };
@@ -252,10 +255,12 @@ export function buildCourtScene(scene: T.Scene, o: {
       });
       // the film coming in
       yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y, lens: o.camera.position, half: Math.atan(Math.tan(28 * Math.PI / 180) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)) /* (task CM2) */ }, subjects, busy || stillK > .05 || yieldT > 0);
+      const half = Math.atan(Math.tan(28 * Math.PI / 180) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)); madeT += dt;   // (task CM2)
       const k = ci.k, sub = ci.subject ? byId.get(ci.subject.id) ?? null : null;
       if (sub !== on) {
         if (sub) { o.zipLook(sub.eyes); o.zipWind(ZIP_V3_WIND.dir.map(v => v * ZIP_V3_WIND.strength * COURT_ZIP.wind) as [number, number, number]); }
         else { o.zipLook(null); o.zipWind(null); o.zipFeel('calm', COURT_ZIP.feelSecs); lastCue = null; }
+        stageSide = null;   // (task CM2)
         if (on) on.p.root.userData.shotSubject = false;
         if (sub) sub.p.root.userData.shotSubject = true;
         on = sub;
@@ -268,13 +273,15 @@ export function buildCourtScene(scene: T.Scene, o: {
       }
       // (task SN1) the close shot staged for the contact: to one side of the line from their face to Zip, a little up, and
       // aimed between their eyes and what their hands are doing (the glass flower leaving the hand, the sleeve)
-      if (on && k > 0 && on.d.lens) {
-        const L = on.d.lens; tmp.copy(ci.pos).sub(on.eyes).setY(0); const len = tmp.length() || 1; tmp.divideScalar(len);
+      if (on && k > 0 && on.d.lens && !ci.flat /* (task CM2) */) {
+        const L = on.d.lens; tmp.copy(ci.pos).sub(ci.head /* (task CM2: their head at rest, not each nod) */).setY(0); const len = tmp.length() || 1; tmp.divideScalar(len);
         tmp2.set(tmp.z, 0, -tmp.x);   // Zip's right as he faces them (the lens is behind him, looking at them)
-        lensTo.copy(ci.pos).addScaledVector(tmp2, L.side).setY(ci.pos.y + (L.lift ?? 0));
-        const full = lensTo.distanceTo(on.eyes), c = o.clear(on.eyes, lensTo); if (c < full - .1) lensTo.sub(on.eyes).multiplyScalar(Math.max(.4, (c - .15) / full)).add(on.eyes);
-        ci.pos.lerp(lensTo, k);
-        if (L.aim && lookAt(on, L.aim, aimAt)) ci.look.lerp(aimAt.lerp(on.eyes, 1 - (L.mix ?? .4)), k);
+        // (task CM2, CM2-R10) its own side, else the other, else the unstaged place, which holds them both: the first whose lens, short of the walls, has the two of them in the picture. Chosen once
+        const staged = (s: number) => { lensTo.copy(ci.pos).addScaledVector(tmp2, L.side * s).setY(ci.pos.y + (L.lift ?? 0)); const full = lensTo.distanceTo(ci.head), c = o.clear(ci.head, lensTo); if (c < full - .1) lensTo.sub(ci.head).multiplyScalar(Math.max(.4, (c - .15) / full)).add(ci.head); return lensTo; };
+        if (stageSide === null) stageSide = [1, -1].find(s => ci.holds(staged(s), half)) ?? 0;
+        if (stageSide) ci.pos.lerp(staged(stageSide), k);
+        if (L.aim && lookAt(on, L.aim, aimAt)) ci.look.lerp(aimAt.lerp(ci.head, 1 - (L.mix ?? .4)), k);
+        ci.hold(half);   // (task CM2, CM2-R17: the staged lens and its aim put him out of the picture again)
       }
       // (task SN1) the empty places for a recorded breath or laugh: the court's sound leaves room for them
       for (const a of actors) { const t = a.f?.t ?? 0, was = lastT.get(a.d.id) ?? t; lastT.set(a.d.id, t);
@@ -284,7 +291,8 @@ export function buildCourtScene(scene: T.Scene, o: {
           o.sound()?.slot(sl.id, sl.secs, sl.kind, pitch, T.MathUtils.clamp((a.at.x - on.at.x) * .4, -.6, .6));
         } }
       // the lens: their face kept, the rest soft
-      soft += ((on ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
+      const plain = madeT < 5 || !!(window as unknown as { __vlPlay?: { pieces?: { wheel?: { isOpen?: boolean } } } }).__vlPlay?.pieces?.wheel?.isOpen;   // (task CM2, TS4-R11, AS1-R14) while he looks for a word on the wheel, and at what has just been made, all of it is sharp
+      soft += ((on && !plain ? COURT_CLOSE_IN.soft * k : 0) - soft) * Math.min(1, dt * 4);
       const lens = o.lens();
       if (lens) {
         if (on) { o.camera.updateMatrixWorld(); tmp.copy(on.eyes).project(o.camera); const ry = COURT_CLOSE_IN.focus, rx = ry / o.camera.aspect * 1.25; focus.set(tmp.x * .5 + .5, tmp.y * .5 + .5, rx * 1.4, ry * 1.6);
@@ -299,6 +307,7 @@ export function buildCourtScene(scene: T.Scene, o: {
       for (const a of actors) { const gone = pale.has(a.d.id); a.p.soul(gone ? 1 : whiteK, gone ? .85 : drainK); }
     },
     offer(at, obj, radius) {
+      madeT = 0;   // (task CM2)
       let best: Actor | null = null, bd = 3.2;
       for (const a of actors) { const d = Math.hypot(a.at.x - at.x, a.at.z - at.z); if (d < bd) { bd = d; best = a; } }
       if (stillK > .1) return false;

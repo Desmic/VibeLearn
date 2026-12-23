@@ -39,13 +39,13 @@ export function buildRiders(S: WallSurface, parent: T.Object3D, D: (typeof RIDE_
   const skin = new T.MeshLambertMaterial({ vertexColors: true, emissive: new T.Color('#554a55'), emissiveIntensity: .35 });
   const all = D.map((d, i) => {
     const g = new T.Group(), body = new T.Mesh(surfer(d), skin), sc = scarf(d.cloth, S.time); body.name = 'wall-rider'; g.add(body, sc); g.traverse(o => { o.frustumCulled = false; }); g.scale.setScalar(1.12); parent.add(g);
-    return { g, d, i, body, sc, seat: steeredSeat(S.surface, { ...RIDE_FEELS.board, gravity: 9.5 }, RIDE_LENS, reduced), wake: buildWake(S, parent, 90, .8), ph: i * 2.3, k: 0 };
+    return { g, d, i, body, sc, seat: steeredSeat(S.surface, { ...RIDE_FEELS.board, gravity: 9.5 }, RIDE_LENS, reduced), wake: buildWake(S, parent, 90, 1, true), ph: i * 2.3, k: 0 };
   });
   return {
     all,
     /** put them round a rider, already going */
     place(s: SteeredSeat) { for (const r of all) { const c = Math.cos(s.state.way), n = Math.sin(s.state.way); r.seat.state.t = S.time.value; r.seat.set(s.state.a + c * r.d.ahead - n * r.d.side, Math.max(-60, s.state.b + n * r.d.ahead + c * r.d.side), s.state.way, 22); r.wake.clear(); r.k = 0; } },
-    tick(dt: number, s: SteeredSeat, phase: string) {
+    tick(dt: number, s: SteeredSeat, phase: string, eye: T.Vector3) {   // (task LW1, round 2: `eye`, where the lens is)
       const P = s.state;
       for (const r of all) {
         const R = r.seat.state, c = Math.cos(P.way), n = Math.sin(P.way), sway = Math.sin(S.time.value * .33 + r.ph);
@@ -55,12 +55,15 @@ export function buildRiders(S: WallSurface, parent: T.Object3D, D: (typeof RIDE_
         if (far > 210) { R.a = clampTo(P.a - c * 60 + (r.i % 2 ? 30 : -30), S.surface.ends[0], S.surface.ends[1]); R.b = clampTo(P.b - n * 60, S.surface.ends[2], S.surface.ends[3]); r.wake.clear(); r.k = 0; }
         r.k = Math.min(1, r.k + dt * .8); R.t = S.time.value - dt;
         r.seat.tick(dt, { x: r.seat.toward(Math.atan2(db, da), .8), y: clampTo((far - 26) / 40, -.8, 1) }, phase === 'rest' || phase === 'calm' ? 15 : null);
-        r.g.position.copy(r.seat.pos).addScaledVector(r.seat.up, .16); r.g.quaternion.copy(r.seat.quat); r.g.scale.setScalar(1.12 * r.k + .001); r.wake.tick(S.time.value, R.a, R.b, R.off ? 0 : .8 * r.k, .8);
+        r.g.position.copy(r.seat.pos).addScaledVector(r.seat.up, .16);
+        off.subVectors(r.g.position, eye); const gap = off.length(); if (gap < 11) { off.addScaledVector(r.seat.up, -off.dot(r.seat.up)); if (off.lengthSq() > 1e-6) r.g.position.addScaledVector(off.normalize(), 11 - gap); }   // (task LW1, round 2: nobody rides through the lens)
+         r.g.quaternion.copy(r.seat.quat); r.g.scale.setScalar(1.12 * r.k + .001); r.wake.tick(S.time.value, R.a, R.b, R.off ? 0 : .8 * r.k, .8);
       }
     },
     dispose() { for (const r of all) { r.wake.dispose(); r.body.geometry.dispose(); r.sc.geometry.dispose(); (r.sc.material as T.Material).dispose(); r.g.removeFromParent(); } skin.dispose(); },
   };
 }
+const off = new T.Vector3();   // (task LW1, round 2)
 const clampTo = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 /** herons in a loose line low over the water, slow wings, legs behind */
@@ -96,24 +99,30 @@ export function buildHerons(parent: T.Object3D, D: typeof RIDE_COMPANY.herons) {
 }
 
 /** paper lanterns on a hoop standing out of the still water, their light in long strokes under them */
-export function buildLanternRing(S: WallSurface, parent: T.Object3D, D: { at: [number, number]; ring: number; lanterns: number; color: string; glow: string }) {
-  const g = new T.Group(); g.name = 'wall-ride-calm'; parent.add(g); const lan = merged([[(() => { const b = new T.CylinderGeometry(.3, .27, .95, 18, 7); const p = b.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .22 * (1 - (p.getY(i) / .475) ** 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } b.computeVertexNormals(); return b; })(), '#ffffff'], [new T.CylinderGeometry(.17, .24, .09, 16).translate(0, .51, 0), '#6a3a22'], [new T.CylinderGeometry(.27, .24, .1, 10).translate(0, -.52, 0), '#6a3a22']]);
+export function buildLanternRing(S: WallSurface, parent: T.Object3D, D: { at: [number, number]; ring: number; lanterns: number; behind: number; rows: { each: number; from: number; to: number; wide: number; open: number }; rising: number; tall: number; color: string; glow: string }) {
+  const NR = D.rows.each * 2, ALL = D.lanterns + NR + D.rising, g = new T.Group(); g.name = 'wall-ride-calm'; parent.add(g); const lan = merged([[(() => { const b = new T.CylinderGeometry(.3, .27, .95, 18, 7); const p = b.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .22 * (1 - (p.getY(i) / .475) ** 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } b.computeVertexNormals(); return b; })(), '#ffffff'], [new T.CylinderGeometry(.17, .24, .09, 16).translate(0, .51, 0), '#6a3a22'], [new T.CylinderGeometry(.27, .24, .1, 10).translate(0, -.52, 0), '#6a3a22']]);
   { const P = lan.attributes.position, K = lan.attributes.color, hot = new T.Color('#fff3c4'), warm = new T.Color('#ff9a3c'), c = new T.Color(); for (let i = 0; i < P.count; i++) if (K.getX(i) > .9) { c.copy(warm).lerp(hot, 1 - Math.min(1, Math.abs(P.getY(i) + .06) / .42)); K.setXYZ(i, c.r, c.g, c.b); } }   // (lit from inside: pale at the flame, amber at the ends)
-  const mat = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.25, 1.2, 1.1), fog: false }), lamps = new T.InstancedMesh(lan, mat, D.lanterns); lamps.frustumCulled = false; g.add(lamps);
+  const mat = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.25, 1.2, 1.1), fog: false }), lamps = new T.InstancedMesh(lan, mat, ALL); lamps.frustumCulled = false; g.add(lamps);
   const hoop = new T.Mesh(new T.TorusGeometry(D.ring, .035, 6, 90), new T.MeshBasicMaterial({ color: '#8a5a34', fog: false })); g.add(hoop);
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const x = cv.getContext('2d')!, r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.25, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); }
-  const tex = new T.CanvasTexture(cv), gm = new T.SpriteMaterial({ map: tex, color: D.glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5, fog: false }), glows = Array.from({ length: D.lanterns }, () => { const s = new T.Sprite(gm); s.scale.setScalar(2.8); g.add(s); return s; });
+  const tex = new T.CanvasTexture(cv), // (task LW1, round 2: one draw for every lamp's glow; from far off a glow is never smaller than a few pixels, so the place reads from high on the wall)
+    gm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uM: { value: tex }, uC: { value: new T.Color(D.glow) } }, vertexShader: 'varying vec2 vQ; varying float vK; void main(){ vQ = uv; vec4 mv = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float s = length(instanceMatrix[0].xyz); vK = smoothstep(40., 130., -mv.z); mv.xy += position.xy * max(2.8 * s, -mv.z * .034 * min(1., s)); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform sampler2D uM; uniform vec3 uC; varying vec2 vQ; varying float vK; void main(){ gl_FragColor = vec4(uC, texture2D(uM, vQ).r * texture2D(uM, vQ).a * mix(.5, 1., vK));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' }), glows = new T.InstancedMesh(new T.PlaneGeometry(1, 1), gm, ALL); glows.frustumCulled = false; glows.renderOrder = 7; g.add(glows);
   // the light on the water: one long broken stroke a lantern
   const fm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: S.time, uC: { value: new T.Color(D.glow) } }, vertexShader: 'varying vec2 vQ; varying float vI; void main(){ vQ = uv; vI = float(gl_InstanceID); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
     fragmentShader: 'uniform float uT; uniform vec3 uC; varying vec2 vQ; varying float vI; void main(){ float y = vQ.y, x = abs(vQ.x - .5) * 2.; float w = .35 + .4 * sin(y * 46. - uT * 1.9 + vI * 2.) * sin(y * 19. + uT * 1.1 + vI); float a = smoothstep(w + .25, w - .1, x) * smoothstep(0., .1, y) * pow(1. - y, 1.3); gl_FragColor = vec4(uC * 1.1, a * .55);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' });
   const strokes = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), fm, D.lanterns); strokes.frustumCulled = false; strokes.renderOrder = 5; g.add(strokes);
   // (an arch, its two feet on the water: nothing hangs in front of him where he comes to rest)
-  const mid = S.surface.at(D.at[0], D.at[1], 0, new T.Vector3()), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1), e = new T.Euler(), y0 = D.ring * .8;
-  g.position.copy(mid); hoop.position.y = y0; g.rotation.y = Math.PI / 2; // (it faces the wall, so it is a ring from high on the water)
+  const mid = S.surface.at(D.at[0], D.at[1] - D.behind, 0, new T.Vector3()), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1), e = new T.Euler(), w = new T.Vector3(), u = new T.Vector3(), y0 = D.ring * .8;
+  g.position.copy(mid); hoop.position.y = y0; g.rotation.y = Math.PI / 2; g.updateWorldMatrix(true, false); // (it faces the wall, so it is a ring from high on the water)
   for (let i = 0; i < D.lanterns; i++) { const a = -.93 + i / (D.lanterns - 1) * (Math.PI + 1.86); p.set(Math.cos(a) * D.ring, .36, 0); strokes.setMatrixAt(i, m.compose(p.setZ(3.4 + (i % 3) * .4), q.identity(), new T.Vector3(.8, 1, 7 + (i % 4)))); }
   return {
     group: g,
-    tick(t: number) { for (let i = 0; i < D.lanterns; i++) { const a = -.93 + i / (D.lanterns - 1) * (Math.PI + 1.86); p.set(Math.cos(a) * D.ring, y0 + Math.sin(a) * D.ring - .55, 0); if (p.y < .75) p.y = .75 + Math.sin(t * .9 + i) * .05; q.setFromEuler(e.set(Math.sin(t * 1.1 + i) * .1, i, Math.sin(t * .9 + i * 1.7) * .1)); lamps.setMatrixAt(i, m.compose(p, q, s.setScalar(1.15))); glows[i].position.copy(p); } lamps.instanceMatrix.needsUpdate = true; },
-    dispose() { lan.dispose(); mat.dispose(); lamps.dispose(); hoop.geometry.dispose(); (hoop.material as T.Material).dispose(); tex.dispose(); gm.dispose(); fm.dispose(); strokes.geometry.dispose(); strokes.dispose(); g.removeFromParent(); },
+    tick(t: number, him: T.Vector3 | null = null, lens: T.Vector3 | null = null) { for (let i = 0; i < D.lanterns; i++) { const a = -.93 + i / (D.lanterns - 1) * (Math.PI + 1.86); p.set(Math.cos(a) * D.ring, y0 + Math.sin(a) * D.ring - .55, 0); if (p.y < .75) p.y = .75 + Math.sin(t * .9 + i) * .05; q.setFromEuler(e.set(Math.sin(t * 1.1 + i) * .1, i, Math.sin(t * .9 + i * 1.7) * .1)); lamps.setMatrixAt(i, m.compose(p, q, s.setScalar(1.15))); glows.setMatrixAt(i, m); }
+      // (task LW1, round 2) the two rows on the water that lead in from the wall's foot, bobbing on its swell and making way for him; and the few that rise
+      const R = D.rows; for (let i = 0; i < NR; i++) { const k = Math.floor(i / 2) / (R.each - 1), sd = i % 2 ? 1 : -1, b = R.from + (R.to - R.from) * k, a = D.at[0] + sd * (R.wide + R.open * (1 - k)); S.surface.at(a, b, Math.max(0, S.surface.wave!(a, b, t)) + .75, w); if (him) { const d = w.distanceTo(him); if (d < 4) { u.subVectors(w, him).setY(0).normalize(); w.addScaledVector(u, 4 - d); } } const near = lens ? T.MathUtils.smoothstep(w.distanceTo(lens), 3, 9) : 1; g.worldToLocal(w); q.setFromEuler(e.set(Math.sin(t * 1.3 + i) * .12, i, Math.sin(t + i * 1.7) * .12)); lamps.setMatrixAt(D.lanterns + i, m.compose(w, q, s.setScalar(1.35 * near + .001))); glows.setMatrixAt(D.lanterns + i, m); }
+      for (let i = 0; i < D.rising; i++) { const k = (t * .022 + i / D.rising) % 1, j = D.lanterns + NR + i; p.set(Math.sin(i * 2.4 + k * 3) * (3 + 5 * k), 14 + k * D.tall, Math.cos(i * 1.7 + k * 2) * (2 + 4 * k)); q.setFromEuler(e.set(Math.sin(t + i) * .1, i, 0)); lamps.setMatrixAt(j, m.compose(p, q, s.setScalar(1.2 * T.MathUtils.smoothstep(k, 0, .08) * (1 - T.MathUtils.smoothstep(k, .85, 1)) + .001))); glows.setMatrixAt(j, m); }
+      lamps.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true; },
+    dispose() { lan.dispose(); mat.dispose(); lamps.dispose(); hoop.geometry.dispose(); (hoop.material as T.Material).dispose(); tex.dispose(); gm.dispose(); glows.geometry.dispose(); glows.dispose(); fm.dispose(); strokes.geometry.dispose(); strokes.dispose(); g.removeFromParent(); },
   };
 }

@@ -68,6 +68,7 @@ const vert = /* glsl */`
     vec3 pos = aFoot.xyz + (position - aFoot.xyz) * grow;
     vec4 wp = modelMatrix * vec4(pos, 1.); vec3 dv = wp.xyz - cameraPosition; vDir = dv * inversesqrt(max(dot(dv, dv), 1e-6));
     gl_Position = projectionMatrix * viewMatrix * wp;
+    gl_Position.z = gl_Position.w * .99998;   // (task WL1, WL1-D4; the lake wall itself is held at .99995) they stand at the world's edge: whatever the world holds is before them (a bank lay across a wall of water, cut off where the two met)
   }`;
 const frag = /* glsl */`
   uniform sampler2D uAtlas; uniform vec3 uSunDir, uKey, uShade, uHorizon, uMid, uTint; uniform float uOpacity;

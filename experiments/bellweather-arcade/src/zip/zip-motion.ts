@@ -30,7 +30,10 @@ export interface MoveFrame { s: number; turn: number; accel: number; lead: numbe
 
 /** (task AN1) an acted clip over the locomotion: once (default), looped, or held on its last frame; its pace; the dead
  *  blend in (s); a clip to go on to */
-export interface ActOpts { loop?: boolean; hold?: boolean; speed?: number; blend?: number; then?: string | null; thenOpts?: ActOpts; from?: number; weight?: number }
+export interface ActOpts { loop?: boolean; hold?: boolean; speed?: number; blend?: number; then?: string | null; thenOpts?: ActOpts; from?: number; weight?: number;
+  /** (task ZM1, HA1-R4) reduced motion: the share of the clip (0..1) whose frame means it. He stands in that frame at once (no cross-fade); a clip acted
+   *  once is over at once. Left out: the first frame of a looped clip, the last of a held one */
+  still?: number }
 /** the bones the shared clips move (the dead blend carries these) */
 const CLIP_BONES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpperArmL', 'LowerArmL', 'HandL', 'UpperArmR', 'LowerArmR', 'HandR', 'UpperLegL', 'LowerLegL', 'FootL', 'UpperLegR', 'LowerLegR', 'FootR'];
 
@@ -79,6 +82,9 @@ export function createZipMotion(o: {
     home: new T.Vector3(J[`Foot${S}`][0], J[`Foot${S}`][1], J[`Foot${S}`][2]), from: new T.Vector3(), to: new T.Vector3(), prev: new T.Vector3(), u: 1, dur: .1, lift: 0 }));
   const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), ac = new T.Vector3(), ab = new T.Vector3(), ba = new T.Vector3(), bc = new T.Vector3(), to = new T.Vector3(),
     ax = new T.Vector3(), ax2 = new T.Vector3(), loc = new T.Vector3(), qa = new T.Quaternion(), qb = new T.Quaternion(), qi = new T.Quaternion();
+  /** (task ZM1, FT1-D1) how high the lowest point of his soles stands (the ball and the heel of each foot; in the hips' own frame); `lift`: what his hips are raised by so that it is not under the ground */
+  const SOLE = [-.13, .045], solePt = new T.Vector3(), hipsUp = bones.Hips.parent ?? root; let lift = 0;   // (task ZM1)
+  const soleLow = () => { let low = Infinity; for (const L of legs) { L.foot.updateWorldMatrix(true, false); for (const z of SOLE) low = Math.min(low, hipsUp.worldToLocal(L.foot.localToWorld(solePt.set(0, -L.ankle, z))).y); } return low; };   // (task ZM1)
   const acos = (x: number) => Math.acos(T.MathUtils.clamp(x, -1, 1));
   /** bend one leg so its foot is at `at` again, turned as `turn` (world): the knee's angle from the hip-to-foot
    *  distance, then the whole leg aimed at the foot */
@@ -115,7 +121,7 @@ export function createZipMotion(o: {
     if (pendingAct) startAct(pendingAct.name, pendingAct.o);
     if (act) {
       act.t += dt;
-      const a = act.a, finished = !act.o.loop && (!a.isRunning() || a.time >= a.getClip().duration - 1e-3);
+      const a = act.a, finished = !act.o.loop && (reduced || !a.isRunning() || a.time >= a.getClip().duration - 1e-3);   // (task ZM1, HA1-R4)
       if (finished && !act.done) { if (act.o.hold) act.done = true; else if (act.o.then) startAct(act.o.then, act.o.thenOpts ?? {}); else endAct(); }
       // he walks off: the act gives way
       if (act && smooth > .6 && !act.o.hold) endAct(.3);
@@ -125,10 +131,13 @@ export function createZipMotion(o: {
     const loco = 1 - actK;
     actions.Idle?.setEffectiveWeight(wIdle * loco); actions.Walk?.setEffectiveWeight(wWalk * loco); actions.Jog?.setEffectiveWeight(wJog * loco);
     life?.set(reduced ? 0 : wIdle * (1 - stopK) * (act ? .35 : 1), reduced ? 0 : wIdle * (1 - stopK) * (1 - actK));
+    // (task ZM1, HA1-R4) with reduced motion the clip's clock stands: a loop or a held clip is put in its one frame, a clip acted once is over
+    if (reduced && act) { if (act.o.loop || act.o.hold) act.a.time = (act.o.still ?? (act.o.loop ? 0 : 1)) * act.a.getClip().duration * .999; }   // (task ZM1)
     // feet keep their place on the ground: the clips' pace follows his speed (his legs are k of the clips')
     if (actions.Walk) actions.Walk.timeScale = Math.max(.6, s / (1.2 * k)) * (stop || held ? .2 : 1);
     if (actions.Jog) actions.Jog.timeScale = Math.max(.7, s / (2.9 * k)) * (stop || held ? .2 : 1);
-    mixer.update(reduced ? 0 : dt); base.keep(); blend.apply(reduced ? 0 : dt); afterMix?.();
+    mixer.update(reduced ? 0 : dt); base.keep(); blend.apply(reduced ? 9 : dt);   // (task ZM1, HA1-R4: no cross-fade with reduced motion)
+    afterMix?.();
     const yawNow = root.rotation.y, dYaw = Math.atan2(Math.sin(yawNow - lastYaw), Math.cos(yawNow - lastYaw)), turn = T.MathUtils.clamp(dYaw / Math.max(dt, 1e-3), -6, 6); lastYaw = yawNow;
     yawOff = Math.atan2(Math.sin(yawOff - dYaw), Math.cos(yawOff - dYaw)) * Math.exp(-dt / M.pivot); if (settled) { settled = false; yawOff = 0; }
     if (moveOn && !reduced && Math.abs(yawOff) > 1e-4) { bones.Hips.quaternion.premultiply(q.setFromAxisAngle(UP, yawOff)); bones.Hips.position.applyAxisAngle(UP, yawOff); }
@@ -146,6 +155,8 @@ export function createZipMotion(o: {
         // (the stride opened: each leg bone's turn from rest grown by stride x the run's weight)
         const bq = bones[n].quaternion; bq.slerp(still, -M.stride * wJog);
       }
+      // (task ZM1, FT1-D1) no sole goes under the ground: between a walk and a jog the two clips together sank him 8 cm into it
+      lift += ((s > .05 ? Math.max(0, -.005 - soleLow()) * Math.min(1, s) * (1 - holdK) : 0) - lift) * Math.min(1, dt * 25); bones.Hips.position.y += lift;   // (task ZM1)
       if (M.walkArms && wWalk > .01) for (const S of ['L', 'R'] as const) bones[`UpperArm${S}`].quaternion.slerp(still, M.walkArms * wWalk);
       if (wJog > .01) for (const S of ['L', 'R'] as const) {
         bones[`UpperArm${S}`].quaternion.slerp(still, M.swing * wJog).multiply(q.setFromEuler(e.set(M.armFwd * wJog, 0, 0)));

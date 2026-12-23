@@ -1,0 +1,134 @@
+What the first level keeps, and what stands when he comes back (task SV1). Printed by tools/probes/sv1-places.mjs; the level here is made up, no game ran.
+
+MORNING   Continue: The morning
+  kept       {"v":1,"stood":[-1.2,5.6],"morning":{"stage":"waiting","last":"none","given":false,"page":"waiting","playT":40,"own":30,"his":2,"done":2,"leaves":null,"things":[{"word":"whale","kind":"floats","painted":false,"n":1,"facts":{"count":1},"at":[1.2,0,2]}]}}
+  he stands  [-1.2,5.6], facing -0.35; run play, his words: all
+  morning    Mira: rail; the page: hers; whale made
+  needs      Mira's scene part-way and the clock's counts: MI1. The things he made, whole and not counted as makings: the play's core (QM1). Until then: the morning from its start, the film passed
+
+SHELL   Continue: The quiet court
+  kept       {"v":1,"stood":[0.4,0.9],"page":"ground","solved":{},"opened":0,"met":[],"borrowed":[]}
+  he stands  [0.4,0.9], facing 0; run after, his words: lost
+  the court  as the scene leaves it, Mira gone; page ground; shell closed; solved none
+  the way    pool not on yet; seal shut; pages flown on []
+  words      his []; lent []; engine reads from {"court":[],"pool":[],"seal":[]}
+  needs      the world as the scene leaves it: AF1. The shell already closed, without its closing: trap-place.ts (TS4)
+
+PAGE   Continue: The quiet court
+  kept       {"v":1,"stood":[0.4,0.9],"page":"read","solved":{},"opened":0,"met":[["kite",1]],"borrowed":[]}
+  he stands  [0.4,0.9], facing 0; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell closed; solved none
+  the way    pool not on yet; seal shut; pages flown on []
+  words      his [["kite",1]]; lent []; engine reads from {"court":[],"pool":[],"seal":[]}
+  needs      as shell. The engine's lines and how often a word was met: the play's core (QM1)
+
+OUT   Continue: The quiet court
+  kept       {"v":1,"stood":[1.6,-2.4],"page":"read","solved":{},"opened":0,"met":[["kite",1],["long",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [1.7,-2.6], facing 0; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved none
+  the way    pool not on yet; seal shut; pages flown on [0]
+  words      his [["kite",1],["long",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener"],"pool":[],"seal":[]}
+  needs      as page. The shell already open: trap-place.ts (TS4)
+
+DARK   Continue: Past the bells
+  kept       {"v":1,"stood":[2.3,-6.5],"page":"read","solved":{"dark":"light"},"opened":0,"met":[["kite",1],["long",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [2.3,-6.5], facing 0; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light)
+  the way    pool not on yet; seal shut; pages flown on [0]
+  words      his [["kite",1],["long",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener"],"pool":[],"seal":[]}
+  needs      as out
+
+DOOR   Continue: The edge
+  kept       {"v":1,"stood":[2.5,-10.6],"page":"read","solved":{"dark":"light","door":"sing"},"opened":0,"met":[["kite",1],["long",1],["bird",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [2.5,-9.6], facing 0; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light), door (sing)
+  the way    pool not on yet; seal shut; pages flown on [0,1]
+  words      his [["kite",1],["long",1],["bird",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener","bird-perch"],"pool":[],"seal":[]}
+  needs      as out
+
+GAP   Continue: By the water
+  kept       {"v":1,"stood":[-0.6,-29.6],"page":"read","solved":{"dark":"light","door":"sing","gap":"span"},"opened":1,"met":[["kite",1],["long",1],["bird",1],["lily",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [1.2,-28.2], facing -0.375; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light), door (sing), gap (span)
+  the way    pool on, 1 locks open; seal shut; pages flown on [0,1,2,3,4]
+  words      his [["kite",1],["long",1],["bird",1],["lily",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener","bird-perch"],"pool":["lily"],"seal":[]}
+  needs      as out. Locks already open: IN1
+
+POOL   Continue: Past the water
+  kept       {"v":1,"stood":[2.5,-39],"page":"read","solved":{"dark":"light","door":"sing","gap":"span"},"opened":3,"met":[["kite",1],["long",1],["bird",1],["lily",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [2.5,-38.4], facing 0; run after, his words: words
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light), door (sing), gap (span)
+  the way    pool solved; seal shut; pages flown on [0,1,2,3,4,5]
+  words      his [["kite",1],["long",1],["bird",1],["lily",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener","bird-perch"],"pool":["lily","fisher"],"seal":[]}
+  needs      as gap
+
+SEAL   Continue: The way on
+  kept       {"v":1,"stood":[2.5,-39],"page":"read","solved":{"dark":"light","door":"sing","gap":"span"},"opened":3,"met":[["kite",1],["long",1],["bird",1],["lily",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [2.5,-41.4], facing 0; run after, his words: all
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light), door (sing), gap (span)
+  the way    pool solved; seal open; pages flown on [0,1,2,3,4,5,6]
+  words      his [["kite",1],["long",1],["bird",1],["lily",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener","bird-perch"],"pool":["lily","fisher"],"seal":["sleeper"]}
+  needs      as pool. The seal already open: seal-place.ts (IN1)
+
+END   Continue: The way on
+  kept       {"v":1,"stood":[2.5,-39],"page":"read","solved":{"dark":"light","door":"sing","gap":"span"},"opened":3,"met":[["kite",1],["long",1],["bird",1],["lily",1]],"borrowed":[["bell",3],["dark",4]]}
+  he stands  [2.5,-41.4], facing 0; run after, his words: all; finished
+  the court  as the scene leaves it, Mira gone; page read; shell open; solved dark (light), door (sing), gap (span)
+  the way    pool solved; seal open; pages flown on [0,1,2,3,4,5,6]
+  words      his [["kite",1],["long",1],["bird",1],["lily",1]]; lent [["bell",3],["dark",4]]; engine reads from {"court":["long-ribbon","gardener","bird-perch"],"pool":["lily","fisher"],"seal":["sleeper"]}
+  needs      as seal. What follows the name: GT2
+
+CHECKS
+  ok  morning: the level is read as this place
+  ok  morning: written
+  ok  shell: the level is read as this place
+  ok  shell: written
+  ok  page: the level is read as this place
+  ok  page: written
+  ok  out: the level is read as this place
+  ok  out: written
+  ok  dark: the level is read as this place
+  ok  dark: written
+  ok  door: the level is read as this place
+  ok  door: written
+  ok  gap: the level is read as this place
+  ok  gap: written
+  ok  pool: the level is read as this place
+  ok  pool: written
+  ok  seal: the level is read as this place
+  ok  seal: written
+  ok  end: the level is read as this place
+  ok  end: written
+  ok  the places are a sound spec
+  ok  every place has clear ground
+  ok  by the water with one lock open: he comes back by the water, one lock open
+  ok  a word the seal had taken is still his
+  ok  another part's own fact comes back
+  ok  while he is being put back nothing is written
+  ok  an earlier place never replaces a later one in one game
+  ok  in the Warden's scene nothing is written, and safe ground is where he is
+  ok  hiding the page writes
+  ok  closing the page writes
+  ok  seen: film not from here, the Warden yes
+  ok  an untouched new morning does not replace a save
+  ok  a morning with something made does
+  ok  D1: Continue on a finished game leaves it finished
+  ok  D2: his first word aloud is still said after Continue and a write
+  ok  D3: a part that cannot be written is left out alone, and told once
+  ok  D4: the court's lily and the pool's are two
+  ok  D6: a lent word uses up only voices; one that is his, its sign or thing too
+  ok  D7: past the pool he has heard the fisher
+  ok  D5: an untouched morning leaves a later build's save
+  ok  D5: before a real write it is set aside, whole
+  ok  an old-story save: this level offers nothing
+  ok  and it is still there, untouched
+  ok  a damaged save (cut short): nothing to continue, nothing thrown
+  ok  a damaged save (a place that does not exist): nothing to continue, nothing thrown
+  ok  a damaged save (not a save): nothing to continue, nothing thrown
+  ok  a save with nothing kept: the place alone says what stands
+  ok  a save with nonsense kept: the place alone says what stands
+  ok  no storage at all: nothing to continue, nothing thrown, never called saved
+  ok  a test start writes nothing
+  ok  nothing was reported as an error
+
+51 checks, 0 failed

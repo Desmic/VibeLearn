@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { footShade } from './kit/foot-shade';   // (task CT1)
 import type { Overlay } from './kit/overlay';
 import { mulberry32 } from './vendor/rng';
 import { buildMira } from './companions';
@@ -175,6 +176,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const miraP: Townsperson | RealPerson | null = realMira ? buildRealPerson('mira', opts.clips, 97) : opts.kit ? buildTownsperson(97, opts.clips, opts.kit, miraLook) : null;
   const miraR = realMira ? miraP as RealPerson : null;
   const mira = miraP ? { root: miraP.root, animate: (_t: number, _s: number, _r: boolean) => {} } : buildMira(); mira.root.name = 'Mira'; mira.root.userData.fade = { halfW: .4, y0: 0, y1: 1.9, dither: !!miraP }; mira.root.position.set(5.3, .13, -10.95); mira.root.rotation.y = Math.PI - .5; root.add(mira.root); solid(5.3, -10.95, .38);
+  const miraWas = mira.root.position.clone(); let miraV = 0;   // (task QM2, MF2-R2) her own speed over the ground
+  mira.root.add(contactShade(mira.root.position));   // (task CT1, MF2-D3) her drawn shadow stays where she first stood
   const miraHome = mira.root.rotation.y; if (miraP) { miraP.speaker = 'Mira'; if (!miraR) miraP.face?.rest('warm'); }
   const miraTop = new T.Object3D(); miraTop.position.set(0, 2.05, 0); mira.root.add(miraTop);
   const miraG: Greeter = { who: miraP, pos: () => mira.root.position, lines: LINES.mira, voice: 'Mira', cool: 0, timer: -1, spoken: 0, wave: false,
@@ -319,6 +322,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     // strollers advance unless greeting
     const clear = root.userData.clear as { at: T.Vector3; r: number } | null | undefined;   // (task TS4) a place people keep out of (first-run.ts: the thin place, while he is shut in)
     for (const s of strollers) {
+      if (!clear && shy.has(s.p)) { shy.delete(s.p); s.p.lookAt(null); }   // (task QM2, TS4-R3) the place is open again while one stood at its edge: they walk on looking where they go
       // (task SB3) the next stride (.35 m ahead) would put them before the letters: they stop and read; one already there walks on out of it, though the Warden's passing had them standing
       const ease = (u: number) => { const c = u % 2, k = c < 1 ? c : 2 - c; return k * k * (3 - 2 * k); }, len = s.a.distanceTo(s.b), put = (u: number) => inSight(s.a.x + (s.b.x - s.a.x) * ease(u), s.a.z + (s.b.z - s.a.z) * ease(u));
       const aside = !alarm && put(s.u), greeting = (s.g.timer >= 0 || !!alarm || after) && !aside;   // (task SB3)
@@ -400,7 +404,8 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         if (cue.offering) miraP.feel('warm');
       } else miraP.feel(cue.answering ? 'warm' : 'worried');
       if (miraR) miraP.setBase(cue.stepping && !sh.on ? 'Stroll' : chatting && !cue.offering && !alarm ? 'Talk' : 'Idle');
-      if (mira.root.visible) { miraP.update(dt, sh.on ? 0 : cue.stepping ? 1.35 : cue.departing ? .75 : 0, reduced); if (sh.on) sh.at.copy(mira.root.position); }
+      { const way = Math.hypot(mira.root.position.x - miraWas.x, mira.root.position.z - miraWas.z); miraWas.copy(mira.root.position); if (dt > 0 && way < .5) miraV = T.MathUtils.damp(miraV, way / dt, 8, dt); }   // (task QM2, MF2-R2) half a metre in one frame is a cut
+      if (mira.root.visible) { miraP.update(dt, sh.on ? 0 : cue.stepping ? miraV /* (task QM2, MF2-R2: was 1.35, so her feet slid) */ : cue.departing ? .75 : 0, reduced); if (sh.on) sh.at.copy(mira.root.position); }
     } else if (!reduced && mira.root.visible) mira.animate(t, 0, false);
     flock(t);
   };
@@ -414,12 +419,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   return Object.assign(tick, { bystanders: miraP ? [...folk, miraP] : folk, miraWave, late });
 }
 
-let shadeGeo: T.CircleGeometry | undefined, shadeMat: T.MeshBasicMaterial | undefined;
-function contactShade() {
-  shadeGeo ??= new T.CircleGeometry(.34, 18).rotateX(-Math.PI / 2);
-  shadeMat ??= new T.MeshBasicMaterial({ color: '#3a3358', transparent: true, opacity: .28, depthWrite: false });
-  const m = new T.Mesh(shadeGeo, shadeMat); m.position.y = .015; m.renderOrder = 2; return m;
-}
+const contactShade = (from?: T.Vector3) => footShade({ from });   // (task CT1, TS4-R17: it was drawn solid, kit/foot-shade.ts says why; `from`: only once they have left that place, MF2-D3)
 
 // Turn toward a heading, optionally never further than `limit` from home.
 function rotateToward(o: T.Object3D, want: number, step: number, home?: number, limit?: number) {

@@ -3,7 +3,8 @@ import { sfx } from '../sfx';
 import { meets } from '../kit/word-kind';
 import { glowTexture } from '../kit/letter-creature';
 import { preloadActing } from '../people/clip-library';
-import { PIECE_TRAP } from '../worlds/first-words-pieces';
+import { PIECE_PICTURES, PIECE_TRAP } from '../worlds/first-words-pieces';   // (task TS4)
+import { BLANK_GLSL } from '../kit/blank';   // (task TS4)
 import type { RowThing } from './pieces-place';
 
 // The Warden's trap (task AG1; docs/THE-WHOLE-GAME.md 2.11, docs/briefs/task-AG1.md part 4). At the end of his scene the pale
@@ -31,51 +32,48 @@ export function buildTrap(o: {
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
     uniforms: { uK: { value: 0 }, uT: { value: 0 }, uOpen: { value: 0 }, uC: { value: new T.Vector3(cx, 0, cz) }, uR: { value: R }, uCam: { value: new T.Vector3() },
-      uSeamA: { value: P.seam }, uDoor: { value: new T.Vector2(P.door.half, P.door.top) }, uStir: { value: 0 },
+      uSeamA: { value: P.seam }, uFrom: { value: 99 } /* (task TS4) (99: everywhere at once) */, uDoor: { value: new T.Vector2(P.door.half, P.door.top) }, uStir: { value: 0 },
       uP: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uPT: { value: new T.Vector2(99, 99) },
       uW: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uWA: { value: new T.Vector2(0, 0) }, uRun: { value: new T.Vector2(P.run.speed, P.run.every) } },
     vertexShader: `uniform vec4 uP[2]; uniform vec3 uC; varying vec3 vW; varying vec3 vN;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vec3 out3 = normalize(w.xyz - vec3(uC.x, w.y - (w.y - uC.y) * .35, uC.z));
         vec3 at = w.xyz; for (int i = 0; i < 2; i++) { float d = distance(at, uP[i].xyz); w.xyz += out3 * uP[i].w * exp(-d * d / .55); }
         vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir; uniform vec2 uDoor, uPT, uWA, uRun; uniform vec3 uC, uCam; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
-      const float PI = 3.14159265, N = 21.;                // (N: the web's cells round the foot, a whole number: no seam behind)
-      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir, uFrom; uniform vec2 uDoor, uPT, uWA, uRun; uniform vec3 uC, uCam; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
+      const float PI = 3.14159265; ${BLANK_GLSL}           // (task TS4) (the shell is drawn as he is: even arcs, white, a thin red line in each)
       float door(vec2 m, float w){ return m.y < uDoor.y ? abs(m.x) - w : length(vec2(m.x, m.y - uDoor.y)) - w; }
       void main(){
         vec3 d = vW - uC; float y = d.y / uR, up = uK * 1.04;
+        if (uFrom < 50.) { float t0 = mod(atan(d.z, d.x) - uFrom, 2. * PI), s0 = mod(uSeamA - uFrom, 2. * PI); up = clamp(uK * 2. - (t0 < s0 ? t0 / s0 : (2. * PI - t0) / (2. * PI - s0)), 0., 1.) * 1.04; }   // (task TS4) (for AF1: it rises first at uFrom and goes round both ways; the thin place is reached last)
         if (y > up) discard;                               // it closes from the ground up
         vec3 V = normalize(uCam - vW); float fres = pow(1. - abs(dot(normalize(vN), V)), 3.5);
         float breathe = .5 + .5 * sin(uT * .9), half_ = uDoor.x * (1. + .05 * breathe + .22 * uStir);
         // the wall laid flat, in metres, the thin place in its middle
         float a = mod(atan(d.z, d.x) - uSeamA + PI, 2. * PI) - PI; vec2 m = vec2(a * uR, max(d.y, 0.)); float away = abs(m.x);
         float sd = door(m, half_), inside = 1. - smoothstep(-.12, .02, sd);
-        // (task TS1) the web is drawn aside from the opening, as a curtain is: inside it one cell is stretched wide, and the
-        // strands that would have crossed it lie gathered along its edge
+        // (task TS1) the arcs are drawn aside from the opening, as a curtain is: inside it one bay is stretched wide, and what
+        // would have crossed it lies gathered along its edge: the one place where their order gives (TS4)
         vec2 c = vec2(0., min(m.y, uDoor.y)), r = m - c; float l = length(r) + 1e-3, L = l < half_ ? l * .22 : l < half_ * 3. ? half_ * .22 + (l - half_) * 1.39 : l;
         m = c + r / l * L;
-        vec2 q = vec2(m.x * N / (2. * PI * uR) + N * .5, m.y * .9), qi = floor(q), qf = fract(q); float f1 = 9., f2 = 9.;
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), id = vec2(mod(qi.x + g.x, N), qi.y + g.y), o = vec2(h(id), h(id + 17.3));
-          float calm = 1. - smoothstep(1.2, 3.2, abs(id.x + .5 - N * .5) + max(0., id.y - 1.5));   // the wall is never still; the thin place hardly moves
-          o = .5 + .36 * sin(uT * mix(.55, .1, calm) + 6.2831 * o) + calm * uStir * .16 * sin(uT * 9. + 6.2831 * o.yx);
-          float dd = length(g + o - qf); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
+        m.x += exp(-away * away / 5.) * uStir * .05 * sin(uT * 9. + m.y * 5.);   // (task TS4) (nothing else in it moves by itself: only the thin place trembles when it is reached)
         // what the wall feels: pushes and rings of a bell
         float press = 0., ripple = 0.; for (int i = 0; i < 2; i++) { float pd = distance(vW, uP[i].xyz), t = i == 0 ? uPT.x : uPT.y, k = clamp(abs(uP[i].w) * 3., 0., 1.);
           press += k * exp(-pd * pd / .9); float fr = (pd - t * 3.2) / .22; ripple += exp(-fr * fr) * exp(-t * 1.5) * step(pd, 6.); }
         float ring = 0.; for (int i = 0; i < 2; i++) { float fr = (distance(vW, uW[i].xyz) - uW[i].w) / .34; ring += exp(-fr * fr) * 1.2 * (i == 0 ? uWA.x : uWA.y); }
         float felt = clamp(press + ripple * .8 + ring, 0., 1.8);
-        float sheen = .5 + .5 * sin(atan(d.z, d.x) * 3. + y * 5. + uT * .3), wide = mix(.075 + .05 * felt, .016, inside), vein = 1. - smoothstep(wide * .25, wide, f2 - f1);
-        float al = (.085 + fres * .24 + vein * (.3 + .1 * sheen)) * (1. - inside * .8) + felt * (.05 + vein * .5) * (1. - inside * .5);
+        float px = max(length(fwidth(vW)) * .6, 1e-4), dm = blankArcs(m, uR), wide = BLANK_BAND * (1. + .8 * min(felt, 1.)), vein = blankBand(dm, wide, px) * (1. - inside), red = blankBand(dm, BLANK_LINE, px) * (1. - inside);   // (task TS4)
+        float al = (.05 + fres * .22 + vein * .5) * (1. - inside * .8) + felt * (.05 + vein * .4) * (1. - inside * .5);   // (task TS4)
         // (task TS2) its light goes along the strands to the thin place, from both sides, warmer the nearer it is
-        float rp = (fract((away + uT * uRun.x) / uRun.y) - .5) * uRun.y, run = exp(-rp * rp / (rp > 0. ? 2.6 : .3)) * smoothstep(5.4, 2.2, d.y) * step(.999, uK), toward = exp(-away / 5.5) * smoothstep(5., 1.5, d.y);
+        float rp = (fract((away + uT * uRun.x) / uRun.y) - .5) * uRun.y, run = exp(-rp * rp / (rp > 0. ? 2.6 : .3)) * smoothstep(5.4, 2.2, d.y) * step(.999, uK), lit = smoothstep(.985, 1., uK), toward = exp(-away / 5.5) * smoothstep(5., 1.5, d.y) * lit;   // (task TS4) (lit, agreed with AF1: no warm light while it still forms; it comes when all but the thin place is shut)
         al += vein * run * (.3 + .3 * toward) * (1. - inside);
         float edge = smoothstep(up - .05, up, y) * step(uK, .999);   // the closing edge, bright
-        vec3 col = mix(vec3(.80,.90,.98), vec3(.98,.90,.97), sheen) + edge * .6 + vein * (.2 + felt * .5);
-        col = mix(col, vec3(1., .80, .48) * (1. + .35 * run), vein * clamp(run * (.45 + .5 * toward) + toward * .55, 0., 1.));
+        float warmth = clamp(run * (.3 + .6 * toward) + toward * .6, 0., 1.), rim = smoothstep(up - .009, up - .006, y) * step(uK, .999);   // (task TS4) (the closing edge carries his red line too)
+        vec3 col = BLANK_WHITE * (1. + edge * .5 + vein * (.12 + felt * .4));   // (task TS4)
+        col = mix(col, vec3(1., .80, .48) * (1. + .35 * run), vein * warmth); red *= 1. - smoothstep(.12, .5, warmth); col = mix(col, BLANK_RED, max(red, rim)); al = max(al, max(red, rim) * .85);   // (task TS4) (the red goes out where the warm light has the arc)
         // (task WL1, D1222-25) each strand has a soft violet edge, so the pale net reads on the pale rock and the bright west sky; it is lost on the dark, where the strand's own light does
-        float shade = smoothstep(wide * 2.6, wide * .8, f2 - f1) * (1. - vein) * (1. - inside); col = mix(col, vec3(.34, .24, .50), shade * .85); al = max(al, shade * .34);
+        float shade = smoothstep(wide * 2.2, wide * .9, dm) * (1. - vein) * (1. - inside); col = mix(col, vec3(.34, .24, .50), shade * .85); al = max(al, shade * .34);
         // the thin place's hem: the gathered strands, lit from the other side
-        float hem = exp(-sd * sd / .006), halo = exp(-max(sd, 0.) / .34) * (1. - inside), ink = exp(-pow((sd - .3) / .2, 2.)) * smoothstep(0., .3, m.y + .05), warm = clamp(hem + halo * .75 + inside, 0., 1.);
+        float hem = exp(-sd * sd / .006), halo = exp(-max(sd, 0.) / .34) * (1. - inside), ink = exp(-pow((sd - .3) / .2, 2.)) * smoothstep(0., .3, m.y + .05), warm = clamp(hem + halo * .75 + inside, 0., 1.) * lit; hem *= lit; halo *= lit; ink *= lit;   // (task TS4)
         col = mix(col, vec3(1., .84, .56) * (1. + hem * (.15 + uStir * .5)), warm);
         al += edge * .5 + hem * (.5 + .12 * breathe + .4 * uStir) + halo * (.12 + .05 * breathe + .25 * uStir);
         // (task TS2) a line of the paint's own dark round it, so its light reads on the pale sky and the water as on the arch's shade
@@ -104,6 +102,7 @@ export function buildTrap(o: {
         gl_FragColor = vec4(vec3(1., .70, .34) * (k * .32 + rim * .2) * air * far * (1. + .9 * uStir) * smoothstep(0., .25, vP.y), uOn); }` });
   const pool = (() => { const geo = new T.PlaneGeometry(2 * (P.door.half + P.pool.spread) + 1.4, P.pool.length + .6); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (P.pool.length + .6) / 2);
     const m = new T.Mesh(geo, poolMat); m.name = 'warden-trap-light'; m.renderOrder = 7; m.visible = false; m.rotation.y = Math.atan2(-seamDir.x, -seamDir.z); o.root.add(m); return m; })();
+  let led: (() => number) | null = null;   // (task TS4) (who raises it, in the scene)
   let state: 'off' | 'closing' | 'closed' | 'opening' | 'open' = 'off', k = 0, t = 0, check = 0, refused = -99, how = '';
   const solids: unknown[] = [];
   // (task AG2) the lens stays inside with him: while the shell stands, the follow camera's collision (main.ts asks the camera
@@ -173,25 +172,64 @@ export function buildTrap(o: {
   type Borne = { holder: T.Object3D; body: { home: T.Vector3 }; place: T.Vector3 | null; slide: object | null; grow: object | null };   // (task TS4)
   const goes = (th: RowThing) => ['runs', 'running', 'flies', 'floats'].some(p => (th.props[p] ?? 0) > .3), bear = (m: Borne, x: number, z: number, secs: number) => { const at = m.holder.position, place = new T.Vector3(x, at.y, z), k = m.holder.scale.x; m.place = place; m.slide = { from: at.clone(), to: place }; m.grow = { t: 0, dur: secs, from: k, to: k }; m.body.home.copy(place); };   // (task TS4)
   const seen = new WeakMap<RowThing, 'by' | 'off' | 'drawn'>();   // (task TS4) each thing: made while he stood by the thin place, or not; already drawn in
+  const before = new WeakSet<RowThing>(); let opener: RowThing | null = null;   // (task TS4) what stood before the shell closed (the loss is still draining it: a lantern of the morning's opened the shell half a second after he was free); the thing that opened it
   const pic = new T.Vector3(), inPicture = (p: { x: number; z: number }) => { pic.set(p.x, o.ground() + 1, p.z).project(o.camera); return pic.z < 1 && Math.abs(pic.x) < .8; };   // (task TS4)
+  // (task TS4, TS4-R13) ...and with nothing between it and the lens (at desktop size the bell formed behind a post of flowers): rays from the lens to its middle and its foot, against what
+  // is drawn solid. Looked up when it is asked for, a few times in a shell; `folk` are those a sliding thing must not pass through
+  let screens: T.Object3D[] = [], folk: T.Object3D[] = [], lookedAt = -99; const rc = new T.Raycaster(), eyeAt = new T.Vector3();   // (task TS4)
+  function lookRound() {   // (task TS4)
+    if (t - lookedAt < 1 && lookedAt >= 0) return; lookedAt = t; screens = []; folk = []; let top: T.Object3D = o.root; while (top.parent) top = top.parent; const mine = new Set(o.things().flatMap(th => th.members.map(m => m.holder)));   // (task TS4)
+    const walk = (x: T.Object3D) => { if (!x.visible || mine.has(x) || x === shell) return; if (x.userData.person) { folk.push(x); return; } const m = x as T.Mesh, mt = m.material as T.Material | undefined;   // (task TS4)
+      if (m.isMesh && !(m as T.SkinnedMesh).isSkinnedMesh && mt && !Array.isArray(mt) && !mt.transparent && mt.depthTest) screens.push(m); for (const c of x.children) walk(c); };   // (task TS4)
+    walk(top);   // (task TS4)
+  }   // (task TS4)
+  const clearLine = (x: number, z: number, r: number) => { lookRound(); o.camera.getWorldPosition(eyeAt); rc.layers.enableAll(); rc.near = .3;   // (task TS4)
+    return [1.3, .5].every(h => { pic.set(x, o.ground() + h, z).sub(eyeAt); rc.far = pic.length() - r - .15; if (rc.far < .4) return true; rc.set(eyeAt, pic.normalize()); return !rc.intersectObjects(screens, false).length; }); };   // (task TS4)
+  /** how badly a thing of radius `r` sliding from a to b would pass through someone: 10 for Zip, 1 for each other person; one it only leaves behind does not count */   // (task TS4)
+  const through = (ax: number, az: number, bx: number, bz: number, r: number) => { lookRound(); const z = o.zip(), vx = bx - ax, vz = bz - az, ll = vx * vx + vz * vz || 1;   // (task TS4)
+    const hit = (px: number, pz: number) => { const u = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / ll)), d = Math.hypot(ax + vx * u - px, az + vz * u - pz); return d < Math.min(.35 + r, Math.hypot(ax - px, az - pz) - .05); };   // (task TS4)
+    return (hit(z.x, z.z) ? 10 : 0) + folk.reduce((n, f) => { f.getWorldPosition(eyeAt); return n + (Math.hypot(eyeAt.x - z.x, eyeAt.z - z.z) > .1 && hit(eyeAt.x, eyeAt.z) ? 1 : 0); }, 0); };   // (task TS4)
   function drawIn(th: RowThing, s: T.Vector3) {   // (task TS4)
     const D = P.draw, z = o.zip(), was = seen.get(th); if (!was) { seen.set(th, Math.hypot(z.x - s.x, z.z - s.z) < D.by ? 'by' : 'off'); return; } if (was !== 'by') return; seen.set(th, 'drawn');   // (task TS4) (asked at its second look, half a second on: it has begun to stand)
-    const ans = P.answers.find(a => meets(th.props, a.when, th.facts)); if (!ans) return; stir = 1; if (goes(th) || th.members.length !== 1) { setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }   // (task TS4)
-    const spots = [1, -1].map(g => [s.x - seamDir.x * D.into - seamDir.z * D.out * g, s.z - seamDir.z * D.into + seamDir.x * D.out * g]).filter(p => o.walkable(p[0], p[1])).sort((a, b) => Number(inPicture({ x: b[0], z: b[1] })) - Number(inPicture({ x: a[0], z: a[1] })) || Math.hypot(b[0] - z.x, b[1] - z.z) - Math.hypot(a[0] - z.x, a[1] - z.z)), to = spots[0] ?? [s.x, s.z];   // (task TS4) (where it is seen; then the side he is not on)
-    bear(th.members[0] as unknown as Borne, to[0], to[1], D.secs); sfx.whoosh();   // (task TS4)
+    const ans = P.answers.find(a => meets(th.props, a.when, th.facts)); if (!ans) return; stir = 1;   // (task TS4)
+    const m = th.members[0] as unknown as Borne, r = th.members[0].body.radius, at = m.holder.position;   // (task TS4)
+    // where it is seen, nobody in its way, and nearest the opening (the data's order): one of the places round the thin place   // (task TS4)
+    const spots = goes(th) || th.members.length !== 1 ? [] : D.at.map(([along, into], i) => { const x = s.x - seamDir.x * into - seamDir.z * along, w = s.z - seamDir.z * into + seamDir.x * along; return { x, z: w, i }; })   // (task TS4)
+      .filter(p => o.walkable(p.x, p.z) && Math.hypot(p.x - z.x, p.z - z.z) > .45 + r).map(p => ({ ...p, bad: through(at.x, at.z, p.x, p.z, r) * 4 + (inPicture(p) ? clearLine(p.x, p.z, r) ? 0 : 2 : 3) + p.i * .01 })).filter(p => p.bad < 40).sort((a, b) => a.bad - b.bad);   // (task TS4)
+    if (!spots[0]) { opener = th; setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }   // (task TS4) (it goes by itself, or there is no way round him: it is answered where it stands)
+    bear(m, spots[0].x, spots[0].z, D.secs); sfx.whoosh(); o.look?.(doorMid()); lookT = D.secs + .6;   // (task TS4) (and he looks round to where it goes)
   }   // (task TS4)
-  let asideAt = -1; function bearAside() {   // (task TS4)
-    const s = seamAt(), G = P.give2, room = (x: number, z: number) => [0, 1, 2, 3, 4, 5].every(i => o.walkable(x + Math.cos(i * Math.PI / 3) * .7, z + Math.sin(i * Math.PI / 3) * .7));   // (task TS4)
-    for (const th of o.things()) { if (th.gone || th.members.length !== 1 || goes(th)) continue;   // (task TS4)
-      const m = th.members[0] as unknown as Borne, at = m.holder.position; if (Math.hypot(at.x - s.x, at.z - s.z) > P.reach + th.members[0].body.radius + .5) continue;   // (task TS4)
-      const far = (p: [number, number]) => Math.hypot(p[0] - at.x, p[1] - at.z), to = G.to.filter(p => room(p[0], p[1])).sort((a, b) => far(a) - far(b))[0]; if (!to) return; bear(m, to[0], to[1], G.secs); return; }   // (task TS4)
+  // (task TS4, TS4-R1) the one that opened it is borne aside first, then any other single thing still standing between him and the way on: an older thing the shell had
+  // refused was carried off in its place. Each has a spot of its own, and waits while he stands in its path   // (task TS4)
+  let asideAt = -1, asideN = 0, toBear: RowThing[] | null = null; const put: [number, number][] = []; function bearAside() {   // (task TS4)
+    const s = seamAt(), G = P.give2, z = o.zip(), room = (x: number, w: number) => [0, 1, 2, 3, 4, 5].every(i => o.walkable(x + Math.cos(i * Math.PI / 3) * .7, w + Math.sin(i * Math.PI / 3) * .7));   // (task TS4)
+    const single = (th: RowThing) => !th.gone && !before.has(th) && th.members.length === 1 && !goes(th), off = (th: RowThing) => { const h = th.members[0].holder.position; return Math.hypot(h.x - s.x, h.z - s.z) - th.members[0].body.radius; };   // (task TS4)
+    toBear ??= o.things().filter(th => single(th) && off(th) < (th === opener ? P.reach + .5 : 1.7)).sort((a, b) => Number(b === opener) - Number(a === opener) || off(a) - off(b));   // (task TS4)
+    const others = o.things().filter(th => !th.gone && !toBear!.includes(th)); toBear = toBear.filter(th => { if (th.gone) return false;   // (task TS4)
+      const m = th.members[0] as unknown as Borne, r = th.members[0].body.radius, at = m.holder.position, far = (p: [number, number]) => Math.hypot(p[0] - at.x, p[1] - at.z);   // (task TS4)
+      const to = G.to.filter(p => room(p[0], p[1]) && Math.hypot(p[0] - z.x, p[1] - z.z) > .45 + r && put.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5) && others.every(q => q.members.every(w => Math.hypot(w.holder.position.x - p[0], w.holder.position.z - p[1]) > w.body.radius + r)))   // (task TS4)
+        .map(p => ({ p, bad: through(at.x, at.z, p[0], p[1], r) })).sort((a, b) => a.bad - b.bad || far(a.p) - far(b.p))[0]; if (!to) return false; if (to.bad >= 10) return true;   // (task TS4)
+      put.push(to.p); bear(m, to.p[0], to.p[1], G.secs); return false; });   // (task TS4)
+    if (toBear.length && asideN++ < 30) asideAt = .4;   // (task TS4)
   }   // (task TS4)
   const seamAt = () => new T.Vector3(cx + seamDir.x * (R - .55), o.ground(), cz + seamDir.z * (R - .55));
+  // (task TS4, BP1-D5) how long he has been left standing in here, for whoever acts him (his restlessness is his body's: nothing here is lit, marked or said for it):
+  // seconds since the player's last touch, key or turn of the view, 0 while a key or a finger is down, while a line is being typed, and whenever he is not shut in
+  let waited = 0; const down = new Set<string>(), stirred = () => { waited = 0; }, offs: (() => void)[] = [];   // (task TS4)
+  const hear = (n: string, f: (e: Event) => void) => { window.addEventListener(n, f, { capture: true, passive: true }); offs.push(() => window.removeEventListener(n, f, true)); };   // (task TS4)
+  hear('keydown', e => { down.add((e as KeyboardEvent).code); stirred(); }); hear('keyup', e => { down.delete((e as KeyboardEvent).code); stirred(); }); hear('wheel', stirred); hear('blur', () => down.clear());   // (task TS4)
+  hear('pointerdown', e => { down.add('p' + (e as PointerEvent).pointerId); stirred(); }); for (const n of ['pointerup', 'pointercancel']) hear(n, e => { down.delete('p' + (e as PointerEvent).pointerId); stirred(); });   // (task TS4)
+  hear('pointermove', () => { if (down.size || document.pointerLockElement) stirred(); });   // (task TS4)
+  const bells = PIECE_PICTURES.find(p => p.id === 'pic-bell')!.at, typing = () => !!document.activeElement?.matches?.('input,textarea');   // (task TS4)
+  const fact = { get waited() { return waited; }, get shut() { return state === 'closed'; }, /** on the drawn shell, chest high, where it is thin */ get thin() { return doorMid(); }, /** where he can stand to lay a hand on it */ get stand() { return seamAt(); }, /** the bells over the gate */ get bell() { return new T.Vector3(bells[0], o.ground() + bells[1], bells[2]); }, centre: new T.Vector3(cx, 0, cz), radius: R, walkable: o.walkable };   // (task TS4)
+  (window as unknown as { __vlShell?: typeof fact }).__vlShell = fact;   // (task TS4)
   const api = {
     get state() { return state; }, get how() { return how; }, get seam() { return seamAt(); },
     /** close it over the court (the Warden's scene ends) */
-    close() {
-      if (state !== 'off') return; state = 'closing'; k = 0; preloadActing(); holdLens(true); shell.visible = true; shell.position.set(cx, o.ground() - .05, cz); sfx.swell?.();
+    // (task TS4) AF1's one handle on it: `lead` says how far up it is (0 to 1, never back; closed at 1), `from` the angle round the centre it rises from. Without them it closes by itself, as in play
+    close(lead?: () => number, from?: number) {
+      if (state !== 'off') return; led = lead ?? null; mat.uniforms.uFrom.value = from ?? 99;   // (task TS4)
+      for (const th of o.things()) before.add(th); /* (task TS4) */ state = 'closing'; k = 0; preloadActing(); holdLens(true); shell.visible = true; shell.position.set(cx, o.ground() - .05, cz); sfx.swell?.();
       // its wall: a ring of boxes along the shell's foot (TS1: just outside what is drawn, so he stops with his hands on it, not a
       // metre short of it; deeper at the thin place, which gives)
       if (o.solid) for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2, off = Math.abs(Math.atan2(Math.sin(a - P.seam), Math.cos(a - P.seam))) * R, r = R + W + (off < P.door.half ? P.give.deeper : 0), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; solids.push(o.solid.add(x - .28, x + .28, z - .28, z + .28)); }
@@ -235,36 +273,37 @@ export function buildTrap(o: {
     tick(dt: number) {
       tickPage(dt);   // (task TS3)
       if (asideAt >= 0 && (asideAt -= dt) < 0) bearAside(); if (state === 'opening' && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS4) (the wait below is not reached once it opens)
-      if (state === 'off' || state === 'open') return;
+      if (state === 'off' || state === 'open') { waited = 0; return; }   // (task TS4)
       if (state !== 'opening' /* (task TS4) */ && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS3)
       if (wait_ >= 0 && (wait_ -= dt) < 0) carryPage(-1);   // (task TS3)
+      waited = state === 'closed' && !down.size && !typing() ? waited + dt : 0;   // (task TS4)
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
       { const c = mat.uniforms.uCam.value as T.Vector3; o.camera.getWorldDirection(vd); view = facing(c.x, c.z, vd.x, vd.z); }
-      pool.visible = true; pool.position.set(cx + seamDir.x * (R + .1), o.ground() + .03, cz + seamDir.z * (R + .1)); poolMat.uniforms.uOn.value = state === 'closed' ? 1 : state === 'closing' ? k * k : Math.max(0, 1 - k * 1.6);
-      if (state === 'closing') { k = Math.min(1, k + dt / P.close); mat.uniforms.uK.value = 1 - Math.pow(1 - k, 2.4); if (k >= 1) state = 'closed'; }
+      pool.visible = true; pool.position.set(cx + seamDir.x * (R + .1), o.ground() + .03, cz + seamDir.z * (R + .1)); poolMat.uniforms.uOn.value = state === 'closed' ? 1 : state === 'closing' ? T.MathUtils.smoothstep(mat.uniforms.uK.value, .985, 1) : Math.max(0, 1 - k * 1.6);   // (task TS4)
+      if (state === 'closing') { k = led ? Math.max(k, Math.min(1, led())) : Math.min(1, k + dt / P.close); mat.uniforms.uK.value = led ? k : 1 - Math.pow(1 - k, 2.4); /* (task TS4) */ if (k >= 1) state = 'closed'; }
       if (state === 'opening') { k = Math.min(1, k + dt / 3.4); const e = k * k; mat.uniforms.uOpen.value = e; shell.position.y = o.ground() - .05 + e * 9; shell.scale.setScalar(1 + e * .25); seamGlow.visible = false; for (const m of motes) m.visible = false; if (k >= 1) { state = 'open'; shell.visible = false; pool.visible = false; } return; }
       if (state === 'closed' && !lens) holdLens(true);
       tickPush(dt); tickWaves(dt);
-      { const s0 = seamAt(), br = .5 + .5 * Math.sin(t * 1.6), on = state === 'closed' ? 1 : state === 'closing' ? k : 0;
+      { const s0 = seamAt(), br = .5 + .5 * Math.sin(t * 1.6), on = state === 'closed' ? 1 : state === 'closing' ? T.MathUtils.smoothstep(mat.uniforms.uK.value, .985, 1) : 0;   // (task TS4)
         seamGlow.visible = on > 0; seamGlow.position.set(s0.x + seamDir.x * 1.1, o.ground() + 1.3, s0.z + seamDir.z * 1.1); seamGlow.scale.set(1.6 + br * .4, 3.2 + br * .6, 1); (seamGlow.material as T.SpriteMaterial).opacity = on * (.07 + .05 * br + .2 * stir); /* (TS1: from beyond it, and faint: at .22-.42 it washed out the page and the opening) */
         for (const m of motes) { const u = (t * .12 + m.userData.ph) % 1; m.visible = on > 0; { const go = -.9 + u * 2.6, sw = Math.sin(u * 7 + m.userData.ph * 20) * .4; m.position.set(s0.x + seamDir.x * go - seamDir.z * sw, o.ground() + .35 + u * 1.5, s0.z + seamDir.z * go + seamDir.x * sw); } /* (TS1: they drift out through it) */ (m.material as T.SpriteMaterial).opacity = on * Math.sin(u * Math.PI) * .8; } }
       // the seam: what stands near it is asked (every half second)
       if ((check += dt) < .5) return; check = 0;
       const s = seamAt();
       for (const th of o.things()) {
-        if (th.gone) continue;
+        if (th.gone || before.has(th) /* (task TS4) */) continue;
         const near = th.members.some(m => Math.hypot(m.holder.position.x - s.x, m.holder.position.z - s.z) < P.reach + m.body.radius);
-        const w = seen.get(th), unseen = near && w !== 'off' && w !== 'drawn' && th.members.length === 1 && !goes(th) && !inPicture(th.members[0].holder.position) && P.answers.some(a => meets(th.props, a.when, th.facts));   // (task TS4) (it would answer him from outside the picture)
+        const w = seen.get(th), unseen = near && w !== 'off' && w !== 'drawn' && th.members.length === 1 && !goes(th) && P.answers.some(a => meets(th.props, a.when, th.facts)) && !(inPicture(th.members[0].holder.position) && clearLine(th.members[0].holder.position.x, th.members[0].holder.position.z, th.members[0].body.radius));   // (task TS4) (it would answer him from outside the picture, or from behind a post)
         if (!near || unseen) { drawIn(th, s); if (state !== 'closed') return; continue; }   // (task TS4)
         const ans = P.answers.find(a => meets(th.props, a.when, th.facts));
-        if (ans) { setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }
+        if (ans) { opener = th; /* (task TS4) */ setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }
         const no = P.refuse.find(a => meets(th.props, a.when, th.facts));
         // (task TS2, CR2-05) a thud each time a thing is brought here (not over and over while it lies here); his line about it once in P.again
         const came = t - (atSeam.get(th) ?? -99) > 1.2; atSeam.set(th, t);
         if (no && came) { if (t - refused > P.again) { refused = t; o.bark(no.line, 2.8); } api.thuds++; sfx.thud(); }
       }
     },
-    dispose() { holdLens(false); shell.removeFromParent(); pool.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
+    dispose() { for (const f of offs) f(); /* (task TS4) */ holdLens(false); shell.removeFromParent(); pool.removeFromParent(); for (const h of solids) o.solid?.remove(h); },
   };
   return api;
 }

@@ -29,14 +29,14 @@ export const ZIP_MOOD_SKIN: Record<string, ZipMoodSkin> = {
   // gold thrown outward, nearly every plate up and lit
   joy: { paint: { light: '#ffd27a', warm: '#ff9f1c', deep: '#8a3408', rim: '#ffe08a' }, mix: .85, plates: .2, shimmer: 1.6, pace: 3.2, gap: .1, line: 2.2, seam: 2.2, loose: .62, lift: .16, rise: .16, glow: 1.7, fill: .14 },
   // sea-green climbing him in curls
-  curiosity: { paint: { light: '#bfeed6', warm: '#6fdcb4', deep: '#066a6b', rim: '#7dfff0' }, mix: .75, plates: .04, shimmer: 1.2, pace: 1.7, gap: 0, line: 2.2, seam: 1.8, loose: .34, lift: .1, rise: .1, glow: 1.3, fill: .06 },
+  curiosity: { paint: { light: '#bfeed6', warm: '#6fdcb4', deep: '#055458', rim: '#7dfff0' }, mix: .68, /* (task ZM1) */ plates: .04, shimmer: 1.2, pace: 1.7, gap: 0, line: 2.2, seam: 1.8, loose: .34, lift: .1, rise: .1, glow: 1.3, fill: .06 },
   // slate, and light running down it like rain on glass; what comes loose falls
   sorrow: { paint: { light: '#8d92b4', warm: '#7b7fa6', deep: '#1c2350', rim: '#7f9bff' }, mix: .96, plates: -.12, shimmer: .25, pace: .3, gap: 0, line: 2.6, seam: .6, loose: .22, lift: .035, rise: -.34, glow: .9 },
   // ember: straight and hot, the plates locked
   courage: { paint: { light: '#f2a878', warm: '#ef6a32', deep: '#6d0f1c', rim: '#ff8a4a' }, mix: .9, plates: .08, shimmer: 1.1, pace: 2.4, gap: 0, line: 2.4, seam: 2.4, loose: .3, lift: .07, rise: .12, glow: 1.6, fill: .08 },
   // pale violet, drawn in: the plates shut from the edges and shiver
   fear: { paint: { light: '#c9bfee', warm: '#a294dc', deep: '#33246b', rim: '#cdbdff' }, mix: .88, plates: -.2, shimmer: 1.3, pace: 6.5, gap: .12, line: 2, seam: 1.4, loose: .4, lift: .05, rise: 0, glow: .9 },
-  surprise: { paint: { light: '#e2f6f2', warm: '#a8efe2', deep: '#0b7d8c', rim: '#e6ffff' }, mix: .8, plates: .16, shimmer: 1.3, pace: 2.8, gap: .22, line: 2.2, seam: 2, loose: .7, lift: .18, rise: .08, glow: 1.5, fill: .03 },
+  surprise: { paint: { light: '#e2f6f2', warm: '#a8efe2', deep: '#075c6c', rim: '#e6ffff' }, mix: .72, plates: .10, shimmer: 1.3, pace: 2.8, gap: .08, /* (task ZM1: with a fifth of his plates away and the rest near white he looked see-through in talks) */ line: 2.2, seam: 2, loose: .7, lift: .18, rise: .08, glow: 1.5, fill: .03 },
   doubt: { paint: { light: '#b5b1b2', warm: '#968f9c', deep: '#3a4257', rim: '#a9b8c8' }, mix: .75, plates: -.1, shimmer: .4, pace: .6, gap: .06, line: 1.6, seam: .7, loose: .14, lift: .04, rise: 0, glow: .4 },
 };
 

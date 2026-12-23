@@ -8,7 +8,7 @@ import * as T from 'three';
 /** a thing's size where its foot is 0: half its width, how far it reaches below and above */
 export interface Size { r: number; lo: number; hi: number }
 export type Box = [number, number, number, number];   // in the picture, 0..1: x0, y0, x1, y1
-export interface Spot { x: number; y: number; z: number; bad: number }
+export interface Spot { x: number; y: number; z: number; bad: number; /** (task WL1) a long flat thing's own turn */ yaw?: number }
 export interface PlaceAsk {
   /** the player's own view, standing where it stands behind him */
   lens: T.PerspectiveCamera; zip: T.Vector3; ground: number;
@@ -18,6 +18,14 @@ export interface PlaceAsk {
   bounds: [number, number, number, number];
   /** the made things standing on the ground */
   stands: { x: number; z: number; r: number }[];
+  /** (task WL1) how far from the lens, along its look, a wall stands that hides what is stood beyond it */
+  wall?: number;
+  /** (task WL1, WL1-D5) what hangs near the lens and hides the head of a tall thing behind it, in the picture */
+  sign?: Box;
+  /** (task WL1, PL1's gravestone) how much of a thing standing there a wall, a bed or a bowl hides from the lens, 0..1 */
+  hid?: (x: number, y: number, z: number, s: Size) => number;
+  /** (task WL1, AS1-R22) what it costs to stand this wide a thing there: over the stream */
+  wet?: (x: number, z: number, r: number) => number;
 }
 const v = new T.Vector3();
 /** the picture's box of an upright thing at x, y (its foot), z; null: behind the lens */
@@ -35,22 +43,26 @@ const HIM: Size = { r: .4, lo: 0, hi: 1.9 }, WHO: Size = { r: .28, lo: 0, hi: 1.
 
 /** `air`: how high its lowest part should hang over the ground (undefined: it stands); `stir`: how far it moves about its place;
  *  `beside`: how far from him it may stand before it counts against the place (a picture of the two together);
+ *  (task WL1, WL1-R3) `long`: a long flat thing on the ground, half its length and half its width, and the turns it may lie at (0: square across the view): all of it lies on
+ *  ground that can be walked, off the way `way` (x, z to x, z), turned so its top shows;
  *  `wall`: what it costs to hang where nobody can walk; `keep`: what is read or used in the picture, and stays uncovered */
-export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: number; beside?: number; wall?: number; keep?: Box[] } = {}): Spot {
+export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: number; beside?: number; wall?: number; keep?: Box[]; long?: { half: number; wide: number; yaws?: number[] }; way?: [number, number, number, number] /* (task WL1) */ } = {}): Spot {
   const L = A.lens, z = A.zip, dx = z.x - L.position.x, dz = z.z - L.position.z, dl = Math.hypot(dx, dz) || 1; L.getWorldDirection(v);
   // (along the lens's own look: he may stand to one side of the picture)
   const fl = Math.hypot(v.x, v.z), fx = fl > .1 ? v.x / fl : dx / dl, fz = fl > .1 ? v.z / fl : dz / dl, stir = o.stir ?? 0, r = s.r + stir;
-  const him = boxIn(L, z.x, z.y, z.z, HIM), dZip = dx * fx + dz * fz, near = Math.max(1.7, s.r + 1.1), [bx0, bx1, bz0, bz1] = A.bounds;
+  const him = boxIn(L, z.x, z.y, z.z, HIM), dZip = dx * fx + dz * fz, near = o.long ? 2 : /* (task WL1) */ Math.max(1.7, s.r + 1.1), [bx0, bx1, bz0, bz1] = A.bounds;
   const folk = A.folk.map(p => ({ p, b: boxIn(L, p.x, p.y, p.z, WHO), d: (p.x - L.position.x) * fx + (p.z - L.position.z) * fz }));
   const grow: Size = { r, lo: s.lo - stir * .15, hi: s.hi + stir * .15 };
   // the canopy as it stands in the picture: a thing beyond it is hidden by it
   const leaves = A.canopy.map(t => ({ b: boxIn(L, t.at.x, t.at.y - t.r * .8, t.at.z, { r: t.r * .9, lo: 0, hi: t.r * 1.6 }), d: (t.at.x - L.position.x) * fx + (t.at.z - L.position.z) * fz })).filter(t => t.b && t.b[2] > 0 && t.b[0] < 1 && t.b[3] > 0);
+  const across = Math.atan2(-fx, -fz), turns = o.long ? (o.long.yaws ?? [.6, -.6, .35, -.35, .9, -.9, 1.2, -1.2].map(t => across + t)) : [];   // (task WL1)
   let best: Spot = { x: z.x + fx * near, y: A.ground, z: z.z + fz * near, bad: 1e9 };
   for (let k = 0; k < 13; k++) for (let i = 0; i < 13; i++) {
     const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .2, rho = near + k * (k < 5 ? .7 : 1.3) - (k >= 5 ? 3 : 0), c = Math.cos(a), sn = Math.sin(a);
     const x = z.x + (fx * c - fz * sn) * rho, q = z.z + (fz * c + fx * sn) * rho, d = (x - L.position.x) * fx + (q - L.position.z) * fz;
-    let bad = k * .22 + Math.abs(a) * .35 + Math.max(0, rho - (o.beside ?? 99)) * 4;
+    let bad = (o.air === undefined && A.wall !== undefined && d > A.wall - .3 ? 6 : 0) /* (task WL1) */ + k * .22 + Math.abs(a) * .35 + Math.max(0, rho - (o.beside ?? 99)) * 4;
     if (x < bx0 || x > bx1 || q < bz0 || q > bz1) continue;
+    if (o.long) { for (const yaw of turns) { const p = lie(x, q, yaw, bad); if (p < best.bad) best = { x, y: A.ground, z: q, bad: p, yaw }; } continue; }   // (task WL1)
     let y = A.ground, b = null as Box | null;
     if (o.air === undefined) { if (!A.walkable(x, q)) continue; for (const [e, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!A.walkable(x + e * Math.min(r, 1.6), q + f * Math.min(r, 1.6))) bad += .5; b = boxIn(L, x, y, q, grow); }
     else {
@@ -60,16 +72,35 @@ export function placeInView(A: PlaceAsk, s: Size, o: { air?: number; stir?: numb
     }
     if (!b) continue;
     bad += Math.max(0, .03 - b[0]) * 30 + Math.max(0, b[2] - .97) * 30 + Math.max(0, .045 - b[1]) * 40 + Math.max(0, b[3] - .98) * 8;
-    if (him) bad += over(b, him) * (d < dZip ? 9 : 4);
+    if (him) bad += over(b, him) * (d < dZip ? 9 : o.air === undefined ? 7 : 4);   // (task WL1, QM1-D2, WK1: what stands behind his back is not seen)
     for (const t of A.taken) bad += over(b, t) * 1.6;
     for (const t of o.keep ?? []) bad += over(b, t) * 5;
+    if (A.sign && o.air === undefined) bad += cover([b[0], b[1], b[2], b[1] + (b[3] - b[1]) * .45], A.sign) * 6;   // (task WL1, WL1-D5)
+    if (o.air === undefined) for (const f of folk) if (f.b && f.d < d) bad += cover(b, f.b) * (s.r > 1.5 ? 7 : 6);   // (task WL1, WL1-R4, AS1-D4) the people before it hide it, a wide thing a piece at a time
     for (const f of folk) { if (o.air === undefined && Math.hypot(f.p.x - x, f.p.z - q) < s.r + .45) bad += 4; if (f.b && f.d > d) bad += over(b, f.b) * 1.2; }
     if (o.air === undefined) for (const t of A.stands) { const gap = s.r + t.r + .15 - Math.hypot(t.x - x, t.z - q); if (gap > 0) bad += 2 + gap * 2; }
     for (const t of A.canopy) { const cy = Math.max(y + s.lo, Math.min(y + s.hi, t.at.y)); if (Math.hypot(t.at.x - x, t.at.y - cy, t.at.z - q) < t.r + r) bad += 12; }
     let hid = 0; for (const t of leaves) if (t.d < d) hid = Math.max(hid, cover(b, t.b!)); bad += hid * 8;
+    if (o.air === undefined && bad < best.bad) bad += (A.wet?.(x, q, s.r) ?? 0) + (A.hid?.(x, y, q, s) ?? 0) * 7;   // (task WL1) last, and only for a place that could be the best: it asks the walls
     if (bad < best.bad) best = { x, y, z: q, bad };
   }
   return best;
+  /** (task WL1, WL1-R3) what is wrong with a long flat thing lying here at this turn: looked at all along it (it lay through the stone bowl before the gate, its rails in the air past the rim) */
+  function lie(x: number, q: number, yaw: number, bad: number): number {
+    const { half, wide } = o.long!, ux = Math.cos(yaw), uz = -Math.sin(yaw), n = Math.max(2, Math.ceil(half * 2 / .45)), t = Math.abs(ux * -fz + uz * fx), met = new Set<object>(); bad += Math.abs(Math.acos(Math.min(1, t)) - .6) * .6;
+    for (let i = 0; i <= n; i++) { const k = -half + i / n * half * 2, sx = x + ux * k, sz = q + uz * k;
+      for (const e of [-wide, wide]) if (!A.walkable(sx - uz * e, sz + ux * e)) bad += 4;
+      if (Math.hypot(sx - z.x, sz - z.z) < wide + .7) bad += 6;
+      if (o.way) { const [ax, az, bx, bz] = o.way, L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, u = Math.max(0, Math.min(1, ((sx - ax) * (bx - ax) + (sz - az) * (bz - az)) / L)); if (Math.hypot(sx - ax - u * (bx - ax), sz - az - u * (bz - az)) < wide + .45) bad += 1.2; }
+      for (const f of A.folk) if (!met.has(f) && Math.hypot(f.x - sx, f.z - sz) < wide + .4) { met.add(f); bad += 4; }
+      for (const f of A.stands) if (!met.has(f) && Math.hypot(f.x - sx, f.z - sz) < f.r + wide + .1) { met.add(f); bad += 2.5; }
+      if (bad >= best.bad) return bad; }
+    const end: Size = { r: wide, lo: s.lo, hi: s.hi }, b0 = boxIn(L, x - ux * half, A.ground, q - uz * half, end), b1 = boxIn(L, x + ux * half, A.ground, q + uz * half, end); if (!b0 || !b1) return 1e9;
+    const b: Box = [Math.min(b0[0], b1[0]), Math.min(b0[1], b1[1]), Math.max(b0[2], b1[2]), Math.max(b0[3], b1[3])], d = (x - L.position.x) * fx + (q - L.position.z) * fz;
+    bad += Math.max(0, .03 - b[0]) * 30 + Math.max(0, b[2] - .97) * 30 + Math.max(0, b[3] - .98) * 20; if (him) bad += over(b, him) * 9;
+    for (const h of A.taken) bad += cover(b, h) * 4; for (const h of o.keep ?? []) bad += over(b, h) * 5; for (const f of folk) if (f.b && f.d < d) bad += cover(b, f.b) * 4;
+    return bad;
+  }
 }
 /** how much of the thing is out of the picture at a place (0: whole) */
 export function outOf(lens: T.PerspectiveCamera, p: { x: number; y: number; z: number }, s: Size) { const b = boxIn(lens, p.x, p.y, p.z, s); return b ? Math.max(0, -b[0]) + Math.max(0, b[2] - 1) + Math.max(0, -b[1]) + Math.max(0, b[3] - 1.02) : 1; }

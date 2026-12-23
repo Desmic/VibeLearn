@@ -11,8 +11,9 @@ import { labRoom } from './film/film-sound';   // (task FS1)
 const P = new URLSearchParams(location.search);
 const wanted = P.get('study') === 'facade' && P.get('finish') === 'daylight' && P.get('render') === 'painted' && P.get('puzzle') !== '0' && P.get('story') !== '0' &&
   !P.get('lab') && !P.get('beat') && P.get('title') !== '0' && !P.get('capture') && !P.get('bench') && P.get('titlelab') !== '0' &&
-  // (a first visit on Auto measures the card and may open the page again: a press must not be lost to that)
-  ['low', 'medium', 'high'].includes(P.get('quality') ?? '');
+  // (a first visit on Auto measures the card and may open the page again: a press must not be lost to that; an Auto that already names its level,
+  // auto=medium, measures nothing: PH1-R17)   (task UI1)
+  (['low', 'medium', 'high'].includes(P.get('quality') ?? '') || (P.get('quality') === 'auto' && ['medium', 'high'].includes(P.get('auto') ?? '')));   // (task UI1)
 
 export interface TitleGame { start: () => void; resume: (at: NonNullable<ReturnType<typeof save.loadVerified>>['at']) => void; settings: () => void; reduced: () => boolean; speak: (who: string, text: string) => number }
 let game: TitleGame | null = null, kept: ((g: TitleGame) => void) | null = null;
@@ -24,7 +25,7 @@ function open() {
   const over = () => app!.classList.remove('title-first');
   // (task FS1, CR3c-04) the lab's room is heard from the first touch, not when the city has been built
   const wake = () => { for (const e of ['pointerdown', 'keydown']) removeEventListener(e, wake, true); if (!game) labRoom(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, true);
-  return buildTitle({
+  const title = buildTitle({   // (task UI1)
     host: app!, resume: saved ? PLACE[saved.at] : null,
     onStart: () => { over(); if (!game && titleLeadsToFilm) lab.ahead(); act(g => g.start()); },
     onContinue: () => { over(); if (!game && titleLeadsToFilm) lab.light(); /* (task FS1, F16) the light gathers there too */ act(g => { if (saved) g.resume(saved.at); lab.lifted(); }); },
@@ -33,6 +34,10 @@ function open() {
     reduced: () => game?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches,
     speak: (who, text) => game?.speak(who, text) ?? 0,
   });
+  // (task UI1, UI1-R23) Escape from the page's opening: the title's own Settings row, which says it waits and opens them when it can. main.ts listens only
+  // once the city is built; from `ready` on Escape is its
+  addEventListener('keydown', e => { if (e.code !== 'Escape' || game) return; e.preventDefault(); if (title.active && !title.starting && !document.querySelector('#loading[data-held]')) document.querySelector<HTMLElement>('.title-menu [data-act=graphics]')?.click(); });
+  return title;
 }
 export const titleFirst = wanted && app ? {
   title: open(),

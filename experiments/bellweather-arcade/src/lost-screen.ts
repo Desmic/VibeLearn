@@ -19,3 +19,7 @@ export function noPicture(l: HTMLElement, lines: string[], button?: string, smal
   if (small) say(small, 'small');
   l.replaceChildren(box); box.querySelector('button')?.focus({ preventScroll: true });
 }
+
+/** (task UI1) for any task: something the game cannot go on without did not load. Called while the city loads, it also stops the load there (main.ts's
+ *  `pictureBack` waits while the monitor is held), so the message stays until the player opens the game again. It does not pause a game already in play */
+export const couldNotLoad = (line = 'The game could not load.') => noPicture(document.getElementById('loading')!, [line], 'Try again');

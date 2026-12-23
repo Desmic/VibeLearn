@@ -1,0 +1,26 @@
+name: page
+secs: 20
+peak dBFS: -20.6
+clipped: 0
+LUFS: -35.4
+quietest s: -121 @12
+loudest s: -34.1 @4
+most players: 6
+most osc: 0
+jumps off a note: 0
+late: 0
+MB of sounds: 1.9
+
+sections, LUFS: a -38.6  a -42.9
+
+between the marks:
+  13.0  farther on: -45.5 LUFS for 7 s
+
+what it did:
+   0.6  page begins
+   0.6  page section a
+  10.7  page has ended
+  13.0  farther on
+  13.1  farther begins
+  13.1  farther section a
+  19.4  farther has ended

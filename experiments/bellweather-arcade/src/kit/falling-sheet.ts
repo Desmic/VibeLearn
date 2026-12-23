@@ -80,7 +80,7 @@ const BODY = /* glsl */`
       // the churn where it meets the water (task WL1, D1222-53: soft billows read as a bank of cloud): splashes thrown up the foot, higher where a sheet
       // lands, their edges torn into short strokes and holes, the thin of them the streaks' own turquoise
       float cn = fallN(vec2(m.x / 6. + 3.1, rise / 5. - uTime * .55)) * .4 + fallN(vec2(m.x / 1.5 + 9.4, rise / 3.2 - uTime * 1.3)) * .36 + fallN(vec2(m.x / .55 + 5.2, rise / 1.5 - uTime * 2.1)) * .24;
-      float thick = ((cn - .5) * 1.25 + (streak - .5) * .7 + .4 - rise / uFallChurn) * step(-2., rise);
+      float thick = ((cn - .5) * 1.25 + (streak - .5) * .7 + .4 + ((fallN(vec2(m.x / 52. + 7.7, uTime * .02)) - .5) * 1.5 + (fallN(vec2(m.x / 13. + 2.9, uTime * .05)) - .5) * .7 - .2) /* (task WL1: whole stretches of it low or gone) */ - rise / uFallChurn) * step(-2., rise);
       f = mix(f, mix(uFallStreak, uFallFoam * (.8 + .25 * uFallSunCol), smoothstep(.05, .24, thick)), smoothstep(0., .09, thick) * uFallChurnK);
       c = f;
     }

@@ -158,8 +158,9 @@ export function createLivingPatterns(opts: { low?: boolean; muteBand?: [number, 
         U.pMarkArea.value[i].set(M.regions[0], M.regions[1], M.lanes, M.speed);
       }
     },
-    update(dt: number) {
-      U.pT.value += dt;
+    /** `still` (reduced motion): the lines stand where they are, but a new look and a taken voice still arrive (task ZM1, MF2-R27) */
+    update(dt: number, still = false) {
+      if (!still) U.pT.value += dt;
       const k = 1 - Math.exp(-dt * rate);
       for (let i = 0; i < now.length; i++) now[i] += (want[i] - now[i]) * k;
       apply();

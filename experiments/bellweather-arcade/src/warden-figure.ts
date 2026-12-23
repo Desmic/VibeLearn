@@ -54,6 +54,14 @@ export const WARDEN_RING = {
   band: '#eef0f3', bowl: '#e4e8ee', dot: '#d8847e', dotK: .5, dotR: .075, spin: .008,
 };
 
+/** (task AF1) going, and one hand led along a thing as he passes it: radians at full; all of it is nothing until `go` or `hand` is called */   // (task AF1)
+export const WARDEN_GO = {   // (task AF1)
+  /** the body leans into the way he goes, the head lower; the hem and the cloth trail behind; how slowly he comes into it (1/s) */   // (task AF1)
+  lean: .07, head: .08, drag: .3, rate: .9,   // (task AF1)
+  /** the led arm: out to the side, forward, the elbow, the hand laid flat, the fingers open; how slowly it comes up and sinks (1/s) */   // (task AF1)
+  arm: { out: .62, fore: .5, elbow: .3, hand: .3, up: 1.3, down: .7 },   // (task AF1)
+};   // (task AF1)
+
 interface WardenInfo {
   height: number; head: [number, number, number]; heart: [number, number, number];
   hinge: Record<string, [number, number, number]>; curl: Record<'L' | 'R', [number, number, number]>;
@@ -148,6 +156,7 @@ export function buildCourtWarden() {
   let mixer: T.AnimationMixer | null = null; const acts: Record<string, T.AnimationAction> = {};
   let talkK = 0, takeK = 0, taking = false, spellPhase: 'none' | 'enter' | 'idle' | 'exit' = 'none', clipK = 0;
   const C = WARDEN_CLIPS;
+  const G = WARDEN_GO, led = { L: 0, R: 0 }, ledTo = { L: 0, R: 0 }; let going = 0, goingTo = 0, ringK = 0; const palm = { L: new T.Vector3(), R: new T.Vector3() };   // (task AF1)
   const pose = () => {
     const J = joints; if (!J || !info) return;
     const over = clipK > .001, armK = 1 - clipK * (1 - C.armsOver);
@@ -155,24 +164,24 @@ export function buildCourtWarden() {
     const breath = Math.sin(t * Math.PI * 2 / A.breath.secs) * .5 + .5, sway = Math.sin(t * Math.PI * 2 / A.sway.secs);
     const c = (1 - open) * (1 - A.arm.low) + A.arm.low, cf = 1 - fing;
     J.Root?.begin().turn(FWD, sway * A.sway.root).end();
-    J.Spine2?.begin().turn(X, A.lean.rest * .5 + A.lean.bow * .4 * bow).end();
-    J.Spine3?.begin().turn(X, A.lean.rest + A.lean.bow * bow - A.breath.chest * breath).end();
+    J.Spine2?.begin().turn(X, A.lean.rest * .5 + A.lean.bow * .4 * bow).turn(X, G.lean * going).end();   // (task AF1: the last turn)
+    J.Spine3?.begin().turn(X, A.lean.rest + A.lean.bow * bow - A.breath.chest * breath).turn(X, G.lean * going).end();   // (task AF1: the last turn)
     J.Neck?.begin().turn(X, A.neck.rest + A.neck.bow * bow + .012 * breath + A.neck.yield * sink).turn(FWD, A.neck.aside * (.5 + .5 * bow)).end();
-    J.Head?.begin().turn(X, A.head.rest + A.head.bow * bow).turn(FWD, A.head.aside * (.5 + .5 * bow)).turn(Y, A.head.turn).end();
+    J.Head?.begin().turn(X, A.head.rest + A.head.bow * bow).turn(FWD, A.head.aside * (.5 + .5 * bow)).turn(Y, A.head.turn).turn(X, G.head * going).end();   // (task AF1: the last turn)
     J.Jaw?.begin().turn(X, jaw).end();
     for (const [side, s] of [['L', 1], ['R', -1]] as const) {
       J['Shoulder' + side]?.begin().turn(Y, -s * (A.shoulders.rest + A.shoulders.bow * bow)).turn(Z, s * A.breath.shoulders * breath).end();
       const hinge = info.hinge, curl = info.curl[side];
-      J['UpperArm' + side]?.begin().turn(hinge['UpperArm' + side], A.arm.upper * c * armK).end();
-      J['ForeArm' + side]?.begin().turn(hinge['ForeArm' + side], (A.arm.fore * c + .02 * breath) * armK).end();
-      J['Hand' + side]?.begin().turn(hinge['Hand' + side], (A.arm.hand * c + (side === 'R' ? sink : sink * .25)) * armK).end();
-      const f = A.fingers.rest + A.fingers.closed * cf;
+      J['UpperArm' + side]?.begin().turn(hinge['UpperArm' + side], A.arm.upper * c * armK).turn(X, -G.arm.fore * led[side]).turn(FWD, s * G.arm.out * led[side]).end();   // (task AF1: the last two turns)
+      J['ForeArm' + side]?.begin().turn(hinge['ForeArm' + side], (A.arm.fore * c + .02 * breath) * armK).turn(hinge['ForeArm' + side], G.arm.elbow * led[side]).end();   // (task AF1: the last turn)
+      J['Hand' + side]?.begin().turn(hinge['Hand' + side], (A.arm.hand * c + (side === 'R' ? sink : sink * .25)) * armK).turn(hinge['Hand' + side], G.arm.hand * led[side]).end();   // (task AF1: the last turn)
+      const f = (A.fingers.rest + A.fingers.closed * cf) * (1 - .8 * led[side]);   // (task AF1: a led hand is open)
       J['Fingers' + side]?.begin().turn(curl, f).end();
       J['FingerTips' + side]?.begin().turn(curl, f * .9).end();
     }
     const hs = A.sway.hem * sway;
-    J.HemF?.begin().turn(X, hs).end(); J.HemB?.begin().turn(X, hs * .8).end();
-    J.HemL?.begin().turn(FWD, hs * .6).end(); J.HemR?.begin().turn(FWD, hs * .6).end();
+    J.HemF?.begin().turn(X, hs + G.drag * .6 * going).end(); J.HemB?.begin().turn(X, hs * .8 + G.drag * going).end();   // (task AF1: the cloth trails)
+    J.HemL?.begin().turn(FWD, hs * .6).turn(X, G.drag * .8 * going).end(); J.HemR?.begin().turn(FWD, hs * .6).turn(X, G.drag * .8 * going).end();   // (task AF1: the cloth trails)
   };
   const fadeMats = (force = false) => {
     for (const m of [...mats, bandMat, bowlMat, dotMat]) {
@@ -194,6 +203,15 @@ export function buildCourtWarden() {
     /** how much of him is there (0 … 1: he goes into the light) */
     show(k: number, now = false) { fadeTo = k; if (now) fade = k; },
     get shown() { return fade; },
+    /** (task AF1) he goes (0 … 1): leaning into it, his cloth behind him. Where he goes is his caller's: this moves nothing but him in himself */   // (task AF1)
+    go(k: number) { goingTo = k; },   // (task AF1)
+    /** (task AF1) one hand led out along something as he passes (0 … 1); 0: it sinks back */   // (task AF1)
+    hand(side: 'L' | 'R', k: number) { ledTo[side] = k; },   // (task AF1)
+    /** (task AF1) where that hand is now (world); null until the model is in */   // (task AF1)
+    palm(side: 'L' | 'R') { const b = joints?.['Fingers' + side]?.bone ?? joints?.['Hand' + side]?.bone; return b ? b.getWorldPosition(palm[side]) : null; },   // (task AF1)
+    /** (task AF1) the light of his ring over its own (0: as built) */   // (task AF1)
+    ringLight(k: number) { ringK = k; bandMat.emissiveIntensity = .2 + .35 * k; bowlMat.emissiveIntensity = .18 + .45 * k; dotMat.color.set(R.dot).multiplyScalar(R.dotK * (1 + 1.2 * k)); },   // (task AF1)
+    get going() { return { go: +going.toFixed(2), L: +led.L.toFixed(2), R: +led.R.toFixed(2), ring: ringK }; },   // (task AF1)
     tick(dt: number) {
       t += dt; const k = 1 - Math.exp(-dt * W.slow);
       open += (openTo - open) * k; bow += (bowTo - bow) * k;
@@ -224,6 +242,8 @@ export function buildCourtWarden() {
         for (const j of Object.values(joints)) j.bone.quaternion.copy(j.rest);
         mixer.update(dt);
       }
+      going += (goingTo - going) * (1 - Math.exp(-dt * G.rate)); if (goingTo === 0 && going < 1e-3) going = 0;   // (task AF1)
+      for (const q of ['L', 'R'] as const) { led[q] += (ledTo[q] - led[q]) * (1 - Math.exp(-dt * (ledTo[q] > led[q] ? G.arm.up : G.arm.down))); if (ledTo[q] === 0 && led[q] < 1e-3) led[q] = 0; }   // (task AF1)
       pose();
       fade += (fadeTo - fade) * (1 - Math.exp(-dt * .9));
       body.position.y = Math.sin(t * .4) * .003 * H; ring.rotation.z += dt * R.spin;

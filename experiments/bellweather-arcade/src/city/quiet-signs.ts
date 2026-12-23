@@ -31,7 +31,7 @@ export function inked(word: T.Mesh): T.Mesh {
 }
 
 /** (task SB3) the words that glow on things now, and how much of each the lens is shown: speech keeps off them (his line lay across "bird") */
-export const wordsUp = new Map<T.Object3D, { at: number; shown: number }>();
+export const wordsUp = new Map<T.Object3D, { at: number; shown: number; /** (task SB3) a painted line lies over it now, and how far it has gone out for it (0 .. 1) */ under?: boolean; out?: number }>();
 
 type WordOn = { word: T.Mesh | null; at: T.Vector3; done: boolean };
 type Tried = { mode: string; vel: T.Vector3; home: T.Vector3; props: Record<string, number | undefined>; obj: T.Object3D };
@@ -50,7 +50,8 @@ export function quietSigns() {
     /** how large a word is drawn, and how much of it is left, with the lens this near it */
     byLens(word: T.Object3D, lens: T.Vector3, size = 1): number {   // (task SB3: `size`, its own scale: a word on its way to him is asked too)
       const W = QUIET.word, d = word.position.distanceTo(lens); word.scale.setScalar(size * Math.max(.3, Math.min(1, d / W.full)));   // (task SB3)
-      const shown = Math.max(0, Math.min(1, (d - W.gone) / (W.full * .7 - W.gone))); wordsUp.set(word, { at: performance.now(), shown }); return shown;   // (task SB3)
+      const shown = Math.max(0, Math.min(1, (d - W.gone) / (W.full * .7 - W.gone))); const u = wordsUp.get(word) ?? { at: performance.now(), shown }, now = performance.now(), dt = Math.min(.1, (now - u.at) / 1000);
+      u.out = Math.max(0, Math.min(1, (u.out ?? 0) + (u.under ? dt / .14 : -dt / .4))); u.at = now; u.shown = shown; wordsUp.set(word, u); return shown * (1 - u.out);   // (task SB3, SB3-D2: it goes out under a spoken line)
     },
     /** he has come up against a place (`at`: he stands at it, `d` m off): true once each time he comes back to it */
     comes(id: string, at: boolean, d: number): boolean {

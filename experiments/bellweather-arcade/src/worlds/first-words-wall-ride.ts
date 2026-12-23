@@ -8,16 +8,19 @@ import { OA_LAKE } from './first-words-city';
 export const WALL_RIDE = {
   water: OA_LAKE.y,
   /** where he may go (a from, a to, b from, b to) and how far inside the turning back begins */
-  ends: [-150, 420, -72, 262] as [number, number, number, number], soft: 46,   // (past -110 or so a green hill of the town stands in the water)
+  ends: [-66, 420, -72, 262] as [number, number, number, number], soft: 46,   // (past -110 or so a green hill of the town stands in the water: held toward it he is turned well before; task LW1, round 2)
   /** the still water where the ride comes to rest (a natural place for a shore, should there be one): its middle, how far the
-   *  quiet reaches, and the ring of lanterns that stands over it and can be seen from high on the wall */
-  calm: { at: [150, -34] as [number, number], r: 34, ring: 7.5, lanterns: 12, color: '#ffb45e', glow: '#ffd99a' },
-  /** let go of the stick: after `after` s it rides by itself, long bends between these heights, and after `home` s it goes to the calm */
-  lazy: { after: 1.1, ease: 1.6, mid: 122, swing: 92, every: 34, home: 58 },
+   *  quiet reaches; the arch of lanterns stands `behind` metres past it on the town's side, so he rests before it; two rows of
+   *  lamps on the water lead in to it from the foot of the wall, and a few rise over it: what can be read from high on the wall (task LW1, round 2) */
+  calm: { at: [150, -34] as [number, number], r: 34, ring: 7.5, lanterns: 13, behind: 19, rows: { each: 9, from: 46, to: -16, wide: 7.5, open: 11 }, rising: 9, tall: 46, color: '#ffb45e', glow: '#ffd99a' },
+  /** let go of the stick: after `after` s it rides by itself. A player who never steered has the long ride: bends between these heights
+   *  and along the wall (`along`), and after `home` s it goes to the calm. One who has steered (`steered` s of a real push in all) is
+   *  taken there at once, at a pace that brings him in after about `homeIn` s, never faster than `homeMost` (task LW1, round 2) */
+  lazy: { after: 1.1, ease: 1.6, mid: 122, swing: 92, every: 34, home: 58, along: [-20, 310] as [number, number], steered: .5, homeIn: 5.5, homeMost: 46 },
   /** the way on to the water: s on the edge, s in the air, where it touches (metres out from the edge, metres along), how fast it then goes */
   leap: { gather: .9, fall: 3.1, out: 58, along: 34, speed: 32, lag: .5, lensHome: 1.5 },
   /** down: s at rest before it goes on, and s the lift back to the walk takes */
-  rest: 6, ashore: 6.5,
+  rest: 6, ashore: 6.5, back: 1.3,   // (`back`: s the lens takes from the rest to behind him again; task LW1, round 2)
 };
 
 /** the swell on the face, the same in the shader and under the rider: heading (a, b), length (m), speed (m/s), height (m) */
@@ -36,9 +39,9 @@ export const WALL_WATER = {
   flow: 7,
 };
 export const WALL_WAKE = { samples: 230, every: .033, life: 7.5, wide: .55, open: 1.35, most: 9, foam: '#f7fffc', air: '#7fe9da' };
-export const WALL_DROPS = { count: 2800, countLow: 900, foam: '#f7fffd', warm: '#ffe6bd' };
+export const WALL_DROPS = { count: 1900, countLow: 700, foam: '#f4fffd', warm: '#ffe6bd', sheet: { rows: 46, every: .022, life: .85 } };   // (`sheet`: the thin torn sheet off the rail in a hard turn; task LW1, round 2)
 
-export const RIDE_LENS: SeatLens = { back: 4.9, high: 1.55, side: 1.1, ahead: 14, aim: 1.05, tilt: .66, follow: 2.2, fov: 52, rush: 16, swing: 2.2 };
+export const RIDE_LENS: SeatLens = { back: 4.9, high: 1.55, side: 1.1, ahead: 14, aim: 1.05, tilt: .66, follow: 2.2, fov: 52, rush: 16, swing: 2.2, keep: .82, tall: 1.9, rise: 1.4 };   // (`keep`, `tall`, `rise`: up the great crest; task LW1, round 2)
 
 const BASE: SeatFeel = { cruise: 21, top: 42, hold: .42, fall: 4.6, push: 1.32, brake: .5, turn: 1.15, ease: .16, grip: 3.1, scrub: .3, lean: .7, gravity: 10.5, length: 2.6, over: 0, bob: [.03, .5] };
 /** what a thing is like to ride, by what it is: the first that fits (see `feelFor` in city/wall-ride.ts). `on`: laid flat like a
@@ -56,7 +59,7 @@ export const RIDE_FEELS: Record<'board' | 'afloat' | 'towed' | 'heavy' | 'odd', 
   odd: { ...BASE, turn: 1.3, ease: .2, grip: 2.0, gravity: 8, bob: [.12, 1.3], length: 1.8, lean: .8 },
 };
 /** how big the thing is under him (m): its radius is brought between these */
-export const RIDE_SIZE = { least: .95, most: 1.7, tall: 2, board: 1.35, towed: 1.15, heavy: 2.1 };
+export const RIDE_SIZE = { least: .95, most: 1.7, tall: 2, board: 1.6, towed: 1.15, heavy: 2.1 };
 
 export const RIDE_COMPANY = {
   riders: [ { side: -26, ahead: 34, board: '#ff8a4c', cloth: '#e2443c', skin: '#8a5a44', suit: '#f3e6cf' }, { side: 34, ahead: 62, board: '#ffd06a', cloth: '#3f6fd0', skin: '#c98f6c', suit: '#e9573f' }, { side: 58, ahead: 12, board: '#f6efe0', cloth: '#ffb23e', skin: '#5a3a30', suit: '#24788a' } ],
@@ -74,4 +77,4 @@ export const VOICE_LINES: { speaker: string; text: string; direction: string }[]
 ];
 
 /** the workbench (`?wallride=1`): where he goes from (the way past the seal) and where he is set down again */
-export const WALL_RIDE_TRY = { from: [3.6, .13, -54] as [number, number, number], yaw: -Math.PI / 2, ashore: { at: [2.5, .13, -56] as [number, number, number], yaw: 0 } };
+export const WALL_RIDE_TRY = { from: [3.6, .13, -54] as [number, number, number], yaw: -Math.PI / 2, ashore: { at: [2.5, .13, -53.2] as [number, number, number], yaw: 0, aside: 2.6 } };

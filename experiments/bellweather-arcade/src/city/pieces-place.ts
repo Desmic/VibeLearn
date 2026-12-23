@@ -96,23 +96,33 @@ export function buildPiecesPlace(o: PiecesOpts) {
   }
   // ── (task TS2, AV4-B12) no word of the wheel on a face, his or a passer-by's: the heads near the lens, on the page ──
   let folk: T.Object3D[] = [];
-  const findFolk = () => { folk = []; dbg()?.scene?.traverse(x => { if (x.name === 'Townsperson' || x.name === 'Mira' || x.name.startsWith('actor-')) folk.push(x); }); };
+  const findFolk = () => { folk = []; boards = []; /* (task TS4) */ dbg()?.scene?.traverse(x => { if (x.name === 'saying-face') boards.push(x); /* (task TS4) */ if (x.name === 'Townsperson' || x.name === 'Mira' || x.name.startsWith('actor-')) folk.push(x); }); };
   const heads = (his = true /* (task TS4) */) => { const r = o.host.getBoundingClientRect(), out: [number, number, number][] = [], cam = o.camera, px = r.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     const put = (w: T.Vector3, rad: number) => { const d = w.distanceTo(cam.position); if (d > 14 || d < .4) return; pv.copy(w).project(cam); if (pv.z > 1) return; out.push([(pv.x * .5 + .5) * r.width, (-pv.y * .5 + .5) * r.height, rad * px / d]); };
-    if (his) put(head(), .24); for (const f of folk) { let v = true; for (let q: T.Object3D | null = f; q && v; q = q.parent) v = q.visible; if (!v) continue;
+    if (his) put(head(), .24); /* (task TS4) */ for (const f of folk) { let v = true; for (let q: T.Object3D | null = f; q && v; q = q.parent) v = q.visible; if (!v) continue;
       const h = (f.userData.person as { head?: T.Object3D } | undefined)?.head; if (h) h.getWorldPosition(tmp2); else { f.getWorldPosition(tmp2); tmp2.y += ((f.userData.fade?.y1 as number | undefined) ?? 1.9) - .25; } put(tmp2, .2); }
     return out; };
+  // (task TS4, TS4-R12) the town's hanging signs, as boxes on the page: a name written across one spoils both
+  let boards: T.Object3D[] = [];   // (task TS4)
+  const signBoxes = () => { const r = o.host.getBoundingClientRect(), cam = o.camera; return boards.flatMap(b => { for (let q: T.Object3D | null = b; q; q = q.parent) if (!q.visible) return []; const g = ((b as T.Mesh).geometry as T.PlaneGeometry).parameters; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;   // (task TS4)
+    for (const [sx, sy] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { b.localToWorld(pv.set(sx * g.width, sy * g.height, 0)); if (pv.distanceTo(cam.position) > 14) return []; pv.project(cam); if (pv.z > 1) return []; const x = (pv.x * .5 + .5) * r.width, y = (-pv.y * .5 + .5) * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }   // (task TS4)
+    return [{ x0, x1, y0, y1 }]; }); };   // (task TS4)
   /** the top piece's name: under it, or over it when a face is under it; with a row set out above and a face below, its picture speaks for it */
   const named = new Map<string, { up: boolean; since: number }>(); let nameClock = 0;
   function keepNamesOff(dt: number) {
     nameClock += dt; if (!wheel.isOpen || wheel.openness < .3) { named.clear(); return; }
+    // (task TS4, TS4-R12) the side a name has taken is its own until the wheel is turned to another piece or closed: heads sway, and it went over and under
+    let ss: ReturnType<typeof signBoxes> | null = null;   // (task TS4)
     let hs: [number, number, number][] | null = null; const r = o.host.getBoundingClientRect();
-    for (const g of wheel.root.children) { if (!g.name.startsWith('piece-') || !g.visible) continue; const lb = g.children[1] as T.Mesh | undefined; if (!lb?.visible) { if (lb) lb.position.y = -.86; continue; }
+    for (const g of wheel.root.children) { if (!g.name.startsWith('piece-') || !g.visible) continue; const lb = g.children[1] as T.Mesh | undefined; if (!lb?.visible) { named.delete(g.name); /* (task TS4) */ if (lb) lb.position.y = -.86; continue; }
       hs ??= heads(); const id = g.name, was = named.get(id), par = (lb.geometry as T.PlaneGeometry).parameters, k = g.scale.x / wheel.layout.wpp * (o.camera.position.distanceTo(chest()) / Math.max(.3, o.camera.position.distanceTo(g.position)));
       pv.copy(g.position).project(o.camera); const x = (pv.x * .5 + .5) * r.width, y = (-pv.y * .5 + .5) * r.height, hw = par.width * k * .34, hh = par.height * k * .3;
+      ss ??= signBoxes(); const onSign = (cy: number) => ss!.some(b => x + hw > b.x0 && x - hw < b.x1 && cy + hh > b.y0 && cy - hh < b.y1);   // (task TS4)
       const covers = (cy: number) => hs!.some(h => Math.abs(h[0] - x) < hw + h[2] && Math.abs(h[1] - cy) < hh + h[2]);
       const low = covers(y + .86 * k), row = wheel.row.some(p => 'piece-' + p.id === id), room = y - .86 * k - hh > 0 && !wheel.row.length;
-      const st = was ?? { up: low, since: nameClock }; if (was && low !== st.up && (wheel.openness < .95 || nameClock - st.since > .8)) { st.up = low; st.since = nameClock; } named.set(id, st);
+      // (a face weighs more than a sign; under the piece when both sides are alike)   // (task TS4)
+      const cost = (cy: number) => (covers(cy) ? 2 : 0) + (onSign(cy) ? 1 : 0), over = room ? cost(y - .86 * k) < cost(y + .86 * k) : low;   // (task TS4)
+      const st = was ?? { up: over, since: nameClock }; if (was && over !== st.up && wheel.openness < .95) { st.up = over; st.since = nameClock; } named.set(id, st);   // (task TS4)
       if (row) continue; if (st.up && !room) lb.visible = false; else lb.position.y = st.up ? .86 : -.86; }
   }
   const wordPieces = new Map<string, Piece>();
@@ -141,6 +151,9 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // ── making: through the play's own making, then the motion a moment gave it ──
   type Mover = { t: RowThing; kind: string; k: number; dir: T.Vector3; dur: number };
   const movers: Mover[] = [];
+  /** (task PL1, PL1-D1) where a run last left its thing. When a ride, a bridge or the page has the thing, it is somewhere else a frame later: the run is over, and what has it keeps it */
+  const ranTo = new WeakMap<RowThing, T.Vector3>();   // (task PL1)
+  const taken = (M: Mover) => { const m = M.t.members[0], at = ranTo.get(M.t); return !!m && M.kind === 'run' && (at ? o.busy() && m.holder.position.distanceTo(at) > .2 : m.body.mode === 'owned'); };   // (task PL1)
   let madeOnce = false;
   function makeRow() {
     const row = wheel.row.slice(); if (!row.length) return;
@@ -161,6 +174,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
   function tickMovers(dt: number) {
     for (const M of [...movers]) {
       if (M.t.gone) { movers.splice(movers.indexOf(M), 1); continue; }
+      if (taken(M)) { M.t.facts.running = 0; movers.splice(movers.indexOf(M), 1); continue; }   // (task PL1, PL1-D1)
       const was = M.k; M.k += dt;
       for (const m of M.t.members) {
         const h = m.holder.position;
@@ -177,6 +191,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
         } else if (M.kind === 'ring' && Math.floor(M.k / 2.2) !== Math.floor(was / 2.2) && m === M.t.members[0] && !o.holdBell?.()) { sfx.bellAt(523.25, .4); pulse(h.clone().setY(h.y + m.body.height * .6)); }
         else if (M.kind === 'clap' && Math.floor(M.k / 1.8) !== Math.floor(was / 1.8) && m === M.t.members[0]) { sfx.knock(.5); setTimeout(() => sfx.knock(.45), 140); pulse(h.clone().setY(h.y + m.body.height * .6), '#ffb3dc'); }
       }
+      if (M.kind === 'run' && M.t.members[0]) ranTo.set(M.t, M.t.members[0].holder.position.clone());   // (task PL1, PL1-D1)
       if (M.kind === 'run' && M.k >= M.dur) movers.splice(movers.indexOf(M), 1);
     }
     for (const r of [...rings]) { r.t += dt; r.m.scale.setScalar(1 + r.t * 4); (r.m.material as T.MeshBasicMaterial).opacity = Math.max(0, .8 - r.t * .8); r.m.quaternion.copy(o.camera.quaternion); if (r.t > 1) { r.m.removeFromParent(); r.m.geometry.dispose(); (r.m.material as T.Material).dispose(); rings.splice(rings.indexOf(r), 1); } }
@@ -184,7 +199,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
 
   // ── input: the hold, the wheel's taps, its turning ──
   const gate = { busy: false }; (window as unknown as { __vlWheel?: typeof gate }).__vlWheel = gate;
-  let hold: { by: 'pointer' | 'key'; t: number; x: number; y: number; fired: boolean } | null = null, flash = 0;
+  let hold: { by: 'pointer' | 'key'; t: number; x: number; y: number; fired: boolean; /** (task PL1) when it began, then when it was last counted (ms, real time) */ at?: number } | null = null, flash = 0, none = 0 /* (task TS4) */;
   let down: { x: number; y: number; moved: number } | null = null;
   const pv = new T.Vector3(), regionBox = new T.Box3();
   const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 40; };
@@ -194,11 +209,13 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (o.line.isOpen) o.line.close(false);   // (the hold wins over the say line it began on) 
     const p = gather.capture();
     if (p) { sfx.snap(); flash = 1; return; }
+    // (BP1-D3) shut in without a word of his, the ring opened with nothing in it and then took his Enter: nothing opens, his chest flickers and he hums   // (task TS4)
+    if (!list().length) { gate.busy = false; none = 1; sfx.hmm(); return; }   // (task TS4)
     wheel.open(true); findFolk(); turnToNewest(); /* (task TS2) */ sfx.whoosh();
   }
   const onDown = (e: PointerEvent) => {
     if (wheel.isOpen) { e.stopPropagation(); e.preventDefault(); down = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
-    if (allowed() && onChest(e.clientX, e.clientY)) hold = { by: 'pointer', t: 0, x: e.clientX, y: e.clientY, fired: false };
+    if (allowed() && onChest(e.clientX, e.clientY)) hold = { by: 'pointer', t: 0, x: e.clientX, y: e.clientY, fired: false, at: performance.now() /* (task PL1) */ };
   };
   const onMove = (e: PointerEvent) => {
     // (AG2) a drag turns the wheel round its middle as the finger goes round it (near the middle: sideways turns it)
@@ -256,7 +273,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); e.stopPropagation(); if (wheel.row.length) makeRow(); else if (wheel.front) { wheel.add(wheel.front); sfx.tap(); } return; }
       if (e.code === 'KeyQ' || e.code === 'KeyR') { e.preventDefault(); wheel.turn(e.code === 'KeyQ' ? .55 : -.55); return; }
     }
-    if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false }; }
+    if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false, at: performance.now() /* (task PL1) */ }; }
   };
   const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space' && hold?.by === 'key') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; } };
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onLost, true); window.addEventListener('blur', onLost);   // (task PL1)
@@ -309,10 +326,10 @@ export function buildPiecesPlace(o: PiecesOpts) {
       root.visible = !scene;
       if (scene) { if (wheel.isOpen) wheel.open(false); hold = null; flash = 0; gate.busy = false; costMs += performance.now() - t0; costN++; return; }
       gather.tick(dt, still > .25, busy || wheel.isOpen);
-      if (hold && !hold.fired) { hold.t += dt; if (hold.t > .35) fireHold(); }
+      if (hold && !hold.fired) { const now = performance.now(); hold.t += Math.min(.25, Math.max(0, (now - (hold.at ?? now)) / 1000)); hold.at = now; /* (task PL1) a hold is counted in real time: the game's own runs slow when frames are long, and a hold of half a second on a slow phone opened nothing */ if (hold.t > .35) fireHold(); }
       if (!wheel.isOpen && !hold) gate.busy = false; else if (wheel.isOpen) gate.busy = true;
-      flash = Math.max(0, flash - dt * 2.5);
-      wheel.glow(Math.max(gather.holdK, flash, hold && !hold.fired ? hold.t / .35 * .6 : 0));
+      flash = Math.max(0, flash - dt * 2.5); none = Math.max(0, none - dt * 1.6);   // (task TS4: none)
+      wheel.glow(Math.max(gather.holdK, flash, none * (.55 + .45 * Math.sin(none * 26)) /* (task TS4) */, hold && !hold.fired ? hold.t / .35 * .6 : 0));
       wheel.tick(dt, list()); keepNamesOff(dt);   // (task TS2)
       micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }

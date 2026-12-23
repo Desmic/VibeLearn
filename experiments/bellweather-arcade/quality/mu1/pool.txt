@@ -1,0 +1,35 @@
+name: pool
+secs: 130
+peak dBFS: -21.9
+clipped: 0
+LUFS: -37.5
+quietest s: -121 @127
+loudest s: -32.2 @93
+most players: 23
+most osc: 2
+jumps off a note: 0
+late: 0
+MB of sounds: 12.3
+
+sections, LUFS: still -40.7  near -41.5  deep -37.5  still -37.0  deep -34.9  open -38.4  near -38.8
+
+between the marks:
+  30.0  answer 1: -38.1 LUFS for 28 s
+  58.0  answer 2: -36.8 LUFS for 28 s
+  86.0  answer 3: -35.6 LUFS for 32 s
+ 118.0  he goes on: -49.5 LUFS for 12 s
+
+what it did:
+   0.6  pool begins
+   0.6  pool section still
+  19.8  pool section near
+  30.0  answer 1
+  39.0  pool section deep
+  58.0  answer 2
+  58.2  pool section still
+  77.4  pool section deep
+  86.0  answer 3
+  96.6  pool section open
+ 111.0  pool section near
+ 118.0  pool stops
+ 118.0  he goes on

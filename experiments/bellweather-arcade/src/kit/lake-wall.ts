@@ -145,6 +145,7 @@ const FRAG = /* glsl */`
     c = mix(c, uHazeCol, hz);
     // its ends fade into the sky drawn behind it (it is drawn just after the sky, blended, before anything solid)
     float alpha = 1. - smoothstep(.5 - uEnds, .5, abs(u - .5));
+    alpha *= 1. - smoothstep(.9, .985, v + (n2(vec2(m.x * .009, 4.7)) - .5) * .06 + (n2(vec2(m.x * .05, lv * .05)) - .5) * .03);   // (task WL1, LW1-D2) the far land thins into the sky (it ended in a straight cut edge)
     gl_FragColor = vec4(c, alpha);
     if (uMask > .5) { gl_FragColor = vec4(1., 0., 1., step(.5, alpha)); return; }
     #include <tonemapping_fragment>

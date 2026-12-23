@@ -35,7 +35,7 @@ Second build `b-38616adb9ee7` carries two repairs of my own first pass: a cloud 
 | CR3a-07 | mended | a hidden bead takes no tap, a shown one does. NOT made to happen on the old build: my first check tapped a bead that was showing |
 | CR3a-08, 09, 11, 12 | mended | catcher hovers again; wheel stays shut; reach/size .3 = .3; twelve counts 12 |
 | CR3a-10 | mended by reading | runs in `tick(dt)`; not looked at at another screen rate, nor in a pause |
-| CR3b-04 | mended | at 28 things he answers 5 of 5 (before 0 of 5); all on the play's side, ZM1 has nothing to change |
+| CR3b-04 | partly | at 28 things he answered 4 of 5 on the RTX (`after1-844x390-limit`: 1, 1, 1, 0, 1), 5 of 5 on the Intel chip (before 0 of 5). I first wrote 5 of 5 (PL1-R15). The one miss: see "Follow-up" |
 | P09 | mended | Enter opens the line during the first making, the lens goes back to him |
 | P10 | mended | `after-P10-...`; sound not heard |
 
@@ -49,3 +49,33 @@ TS4's early bell: still opens the shell and does not clear the dark (logic run, 
 
 ## For CM2
 No shot is needed for the page's catch. If one is wanted: a slow drift in, never a cut, while it is brought (about 2 s).
+
+## Follow-up (23 December, after the landing; review-PL1.json and the supervisor's answers of 15:15)
+Builds: `b-b71498e951a2` (12:24, before the follow-up edits), `b-ed46f74da7e2` (15:43, with them). Own source edits: `src/city/pieces-place.ts` only.
+
+**Which build each sheet in `quality/pl1/` shows**
+- `before-*`: b-50d03f74ada1. `after-01-02`, `after-03`, `after-06`, `after-P09`: b-377320926d25 (the first pass; in `after-03` the cloud never lets him go: superseded). `after-P10`, `after-all-1920x1080`: b-38616adb9ee7.
+- Taken again (PL1-R14), all b-b71498e951a2, RTX: `after2-01-02-the-door-and-the-long-word-844x390.jpg`, `after2-03-the-ride-and-the-gate-844x390.jpg` (he is set down and the cloud leaves him), `after2-06-the-star-by-the-dark-844x390.jpg`, `after2-P09-enter-early-and-late-844x390.jpg`.
+- New looks, same build: `look-the-edge-after-a-ride-*.jpg` (both sizes), `look-the-bird-takes-the-page-1920x1080.jpg` (the game's clock held for each still), `look-enter-late-1920x1080.jpg`, `look-a-tower-catches-the-page.jpg` (NO tower catch in it, see PL1-D4).
+
+**PL1-R15, the one miss.** The probe's count, not the game. In `after1-844x390-limit` the machine ran slow: the third and fourth makings were 1.84 s of game time apart (25.84 and 27.68), and a making of his body lasts 2.1 s. `making()` starts his gesture afresh, so it never went off and on, and the probe counts only off-to-on. By reading and timing: that run did not log the calls. Run again with every call logged: 5 of 5 on the RTX and 5 of 5 on the Intel chip, each call found him free and left him making. No mend needed.
+
+**The wheel that did not open.** Not the window's focus: in the rerun (`f1-844x390-aloud`) it did not open either and no focus was lost. Hold 1 fell while the near shot had the lens; hold 2 took a moment (`snap`) in place of the wheel; 3 and 4 fell in the next near shot. In the first run two holds also fell on frames of 260 to 809 ms: a hold counted game time (at most .05 s a frame). Shown: with each frame made 250 ms longer, 4 of 4 holds of 560 ms opened nothing (b-b71498e951a2, logic run). MENDED: a hold counts real time, at most .25 s a frame. After (b-ed46f74da7e2, logic run, `h1L-844x390-blur`): 4 of 4 opened at that same slowness, 4 of 4 without it.
+
+**PL1-D1.** Made to happen (b-b71498e951a2, logic run): a long kite that runs, at the gap. For 2.2 s of the ride the run held it down: he rode 2.3 to 4.1 m above it instead of a steady 3.2. A bridge that runs carried him over; its own path was not judged. MENDED in `tickMovers`: what a ride, a bridge or the page has taken is no longer run (`taken`, `ranTo`).
+
+**For QM1 (play.ts and first-words-play.ts; not tried in a build)**
+- PL1-D3: `PLAY_SOURCES`, row 'lily': `reach: 1.6` becomes `reach: 2.1`. Chosen over moving it: the lily stays in its bed and he can stand 1.9 m off.
+- PL1-D4: `tickPage`, both lines with `hp.y + C.m.body.height * .9`: `hp.y + Math.max(C.m.body.height * .9, sizeAt(C.m).hi + .25 * pageS)`. No still: at 844 the tower stood too far off ("Nearly."), at 1920 the boat took the page.
+
+**Seen, not mine**
+- PL1-D5: at the seal's edge (2.7, -35.9) plain orange and brown boxes stand between the lens and him. At 1920x1080 they hide him for seconds after a ride, at 844x390 they fill a third of the picture. There before any ride (`look-the-edge-after-a-ride-*.jpg`, first still).
+
+**Not seen yet (15:59)**: the PL1-D1 mend itself (ride, bridge, page), at either size; QM1-D2 (the grown gravestone) measured; what the boxes of PL1-D5 are; a tower catching the page. A blur inside a key hold was not really tested: he could not speak at that moment, so the hold was refused anyway.
+Queued on b-ed46f74da7e2, do not rebuild `game-a` before they end. Logs in `_scratch_review/pl1/`: `h2L.log` (logic: runrow, runspan, runpage, grave), `h1-844x390.log`, `h1-1920x1080.log` (runrow, runspan, runpage), `h2-844x390.log`, `h2-1920x1080.log` (grave, snag2; at 844 also edge). Read: `RUNROW while it carried him` (mended = 0 frames in which it also ran, one steady height), `GRAVE`, `BY THE LENS`.
+QM1-D2 by reading: the new place comes from `placeInView` (play-place.ts, WL1), which knows the canopy, the gate, the people and his other things, but no wall, bed or bowl: it can choose a spot behind the bed. PL1's words in that loop only set the size (`was`). But the loop in play.ts also takes the last place when nothing fits (`to < was * 1.35`), however bad.
+Type check: one error, `src/film/cast.ts(335,184)`, not mine; none in my files.
+
+**Read at 16:25 (logic run `h2L`, 844x390, b-ed46f74da7e2)**
+- PL1-D1 mended for the bridge (he sat a steady .86 m over it, it ran in 0 frames of the ride) and the page (the kite goes straight for it, never runs, the page is caught). The kite's ride: that run broke off at the door after one frame of 13.4 s; asked again as `h3L`.
+- QM1-D2, cause found (`quality/pl1/look-gravestone-bigger-behind-him-logic.jpg`): "bigger" moves the gravestone from (-1.97, 2.57), beside him in the picture, to (-1.39, 1.81), straight behind his back. It is drawn, only hidden by him. After "many" it had not moved and was in the picture. No place scores under 4 here (the first making scored 5.64), so the loop shrinks to 1.35 times and takes the last place. Mend for play.ts, `act`, not tried, just after the `for (;; to *= .88)` loop, inside the same braces: `if (!airy(t.props) && placeFor(A, sizeAt(m, to), t.props, m.holder.rotation.y).bad >= 4) { const h = m.slide?.to ?? m.place ?? m.holder.position; spotTo = { x: h.x, y: h.y, z: h.z }; to = was * 1.8; }` (it grows where it stands).

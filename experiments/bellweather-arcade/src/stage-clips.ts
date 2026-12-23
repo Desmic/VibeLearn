@@ -76,7 +76,7 @@ export function buildClipStage(scene: T.Scene, coreClips: T.AnimationClip[]): Cl
     const mira = buildRealPerson(cmu ? 'braid' : 'mira', coreClips, 3), elder = buildRealPerson(cmu ? 'child' : 'elder', coreClips, 5);
     // left to right as the lens sees them: Mira, Zip, the old man
     for (const [p, s] of [[mira, 1.05], [elder, -1.05]] as const) { p.root.position.copy(centre).addScaledVector(side, s); p.root.rotation.y = face; root.add(p.root); people.push(p); }
-    (q.get('zip') === 'v3' ? loadZipV3() : q.get('zip') === 'v5' ? loadZipV5() : loadZipV4()).then(z => { zip = z; if (!z) return; z.root.position.copy(centre); z.root.rotation.y = face; root.add(z.root); z.useClips(coreClips); });   // (task ZM1)
+    (q.get('zip') === 'v3' ? loadZipV3() : q.get('zip') === 'v4' ? loadZipV4() : loadZipV5()).then(z => { zip = z; if (!z) return; z.root.position.copy(centre); z.root.rotation.y = face; root.add(z.root); z.useClips(coreClips); });   // (task ZM1)
     allClips().then(list => { names = [...new Set(list.map(c => c.name))]; ready = true; });
   }
   const wPlay = (name: string | null, speed: number, u = 0) => {

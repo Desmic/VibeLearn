@@ -6,12 +6,14 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 const [root, out, size, from, to, at, extra = ''] = process.argv.slice(2), want = at.split(',').map(Number);
 const back = await takeLock('ha1'); let g;
 try {
-  g = await openGame({ root, out, size, query: { film: 1, ...Object.fromEntries(new URLSearchParams(extra)) } });
+  g = await openGame({ root, out, size, query: { film: 1, ...Object.fromEntries(new URLSearchParams(extra)) }, prep: page => page.addInitScript(() => { setInterval(() => { const f = window.__vlFilm; if (f?.playing && !window.__ha1go && f.t > 28) f.seek(20); }, 200); }) });   // (task HA1: on a busy PC the film was over before the page was ready: it waits between 20 and 28 s until the run lets it go)
   await g.until('film', () => window.__vlFilm.playing && window.__vlFilm.t > 5, 90000);
+  g.page.on('console', m => { const t = m.text(); if (/^\[film\]/.test(t)) g.log(t.slice(0, 900)); });
+  if (/reduced=1/.test(extra)) await g.ev(() => { const r = document.getElementById('reduced'); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); } });   // (less motion, by the game's own switch)
   await g.wait(6000);   // (its programs linked)
   const cdp = await g.page.context().newCDPSession(g.page), frames = [];
   await g.ev(() => { const L = window.__ha1 = []; const f = () => { requestAnimationFrame(f); L.push([Date.now() / 1000, window.__vlFilm.t, window.__vlFilm.playing]); const t = window.__vlFilm.t, D = window.__ha1d ??= []; if (t > 50 && t < 62 && (!D.length || t - D.at(-1)[0] > .4)) { const z = window.__vlZipV3, st = z?.state?.() ?? {}, r = window.__vlDebug?.zipRig?.root; let lid = null, bl = null, h = null; r?.traverse(o => { if (o.name === 'LidL') lid = +o.quaternion.x.toFixed(2); if (o.name === 'ZipHead') { h = o; bl = o.morphTargetInfluences?.[o.morphTargetDictionary?.blink]?.toFixed(2); } }); D.push([+t.toFixed(2), st.expression, st.feeling, st.acting, lid, bl, h?.visible, h?.castShadow]); } }; f(); });
-  await g.ev(t => window.__vlFilm.seek(t), +from);
+  await g.ev(t => { window.__ha1go = 1; window.__vlFilm.seek(t); }, +from);
   cdp.on('Page.screencastFrame', f => { frames.push([f.metadata.timestamp, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, everyNthFrame: 1 });
   await g.page.waitForFunction(t => window.__vlFilm.t >= t || !window.__vlFilm.playing, +to, { timeout: 200000 }); 

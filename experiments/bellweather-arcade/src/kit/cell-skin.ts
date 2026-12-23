@@ -21,6 +21,7 @@ import type { LivingPatterns } from './living-patterns';
 // numbers, a form picture (r raised 0..1, g how far to the plate's edge, 0..6 mm, b the carving's own shading), and its normal map (task ZM1)
 // (drawn by the material as usual). Everything above then happens to the plates that were carved, and close up each is seen to be (task ZM1)
 // made of cells again. A painted face with `mask` keeps its painting's alpha as "made of closed plates here" (brows, lashes). (task ZM1)
+// On carved plates `cellForm.x` says how far the carving gives way to the cells (0 plates .. 1 one skin of cells): broad plates side by side read as scales. (task ZM1)
 // Its four corners are flat swatches for what is not skin (a mouth's inside, teeth): those are drawn plain, with no cells. (task ZM1)
 // `low`: one size of plate, no film. Game-agnostic: colours and strengths are the caller's.
 
@@ -63,9 +64,14 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
   ${atlas ? `vec3 sF = texture2D(cFormMap, vNormalMapUv).rgb; const float SB = .02; vec4 pl = vec4(texture2D(cPlateMap, vNormalMapUv).xyz, sF.g * .3), big = pl; float S = mix(.011, .03, vCellF.y);` : `const float SB = ${face ? '.0105' : '.021'}, SF = ${face ? '.0044' : '.0085'};`}   // (task ZM1)
   ${face ? 'float mask = cFaceMask; keep *= mix(.25, 1., mask);' : ''}   // (task ZM1)
   ${atlas ? '' : 'vec4 big = cPlate(cP / SB); float S = SB; vec4 pl = big;'}   // (task ZM1)
-  ${low || atlas ? '' : `if (vCellF.y + (big.x - .5) * .5 < .5) { pl = cPlate(cP / SF); S = SF; }`}   // (task ZM1)
+  ${(low && !face) || atlas ? '' : `if (vCellF.y + (big.x - .5) * .5 < .5) { pl = cPlate(cP / SF); S = SF; }`}   // (task ZM1)
+  ${atlas ? 'float calm = vCellF.x; normal = normalize(mix(normal, nonPerturbedNormal, calm * .75)); pl.xyz = mix(pl.xyz, vec3(.5), calm * .8);' : ''}   // (task ZM1: one skin of cells, not scales)
   float vis = 1. - smoothstep(.22, .75, px / S), aa = px / ${atlas ? 'SB' : 'S'};   // (task ZM1)
-  ${(atlas || face) && !low ? `const float SC = .0026; vec4 cell = cPlate(cP / SC); float cellK = (1. - smoothstep(.16, .5, px / SC)) * (1. - keep * .8) * ${face ? '.55' : '1.'};` : ''}   // (task ZM1)
+  ${face ? 'float lid = clamp((vCellF.w - 1.) * 4., 0., 1.); keep = min(keep, 1.); float visF = vis; vis *= 1. - lid;' : ''}   // (task ZM1, R1: skin that is drawn out as a lid carries no plates: they would be stretched into streaks)
+  ${(atlas || face) && !low ? `// (task ZM1, his words of 22 Dec: millions of them) the cells double in size as he goes from the lens, so they are always seen as cells: never one flat plate
+  float sz = clamp(log2(max(px * 3.4 / .0026, 1.)), 0., 2.), sf = smoothstep(.25, .75, fract(sz)), SC = .0026 * exp2(floor(sz)); vec4 cell = cPlate(cP / SC); if (sf > .001) cell = mix(cell, cPlate(cP / (SC * 2.)), sf); SC *= 1. + sf;   // (task ZM1)
+  float cellK = (1. - smoothstep(.24, .62, px / SC)) * (1. - keep * .8) * ${face ? '.5 * (1. - lid)' : '1.'};   // (task ZM1)
+  ${atlas ? 'pl.w = max(0., pl.w + (cell.x - .5) * .15 * cellK * smoothstep(.0, .05, pl.w));' : ''}   // (task ZM1: a plate's edge is a row of them, not a cut)` : ''}   // (task ZM1)
   // -- the lean of the flock: a slow front that turns as it goes --
   float ph = dot(cP, vec3(5.1, 8.3, 3.7)) + 1.6 * sin(dot(cP, vec3(-6.2, 3.1, 7.4)) + cT * .31) - cPace;
   float lean = .5 + .5 * sin(ph + (pl.y - .5) * .9 * vis), crest = pow(lean, 7.);
@@ -77,7 +83,9 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
     float g = exp(-pow((cU - cWave[i].x + (pl.z - .5) * .05) / cWave[i].y, 2.)) * cWave[i].z * side; wK += g; wE += cWaveCol[i] * g; }
   // -- raised or closed --
   float want = ${atlas ? 'mix(.1, .95, sF.r)' : 'vCellF.x'} + cPlates + (lean - .5) * .16 + wK * .6;   // (task ZM1)
-  float up = mix(smoothstep(.22, .78, want), step(.5, want + (pl.x - .5) * .44), vis); up = max(up, keep);${face ? ' up *= mask;' : ''}   // (task ZM1)
+  // (carved plates: the edge between raised and closed is the form picture's own smooth line, about a pixel wide) (task ZM1, R14)
+  ${atlas ? `float wantR = want + (pl.x - .5) * .34${low ? '' : ' + (cell.y - .5) * .5 * cellK'}, wantW = clamp(fwidth(sF.r) * .8, .02, .3);` : ''}   // (task ZM1, R14; supervisor 23 Dec 19:40: the outer quotes are backticks, it held an expression and stopped every type check)
+  float up = mix(smoothstep(.22, .78, want), ${atlas ? 'smoothstep(.5 - wantW, .5 + wantW, wantR)' : 'step(.5, want + (pl.x - .5) * .44)'}, vis); up = max(up, keep);${face ? ' up *= mask;' : ''}   // (task ZM1)
   // -- whose colour: grey where it has not come back --
   float ord = clamp(cU / 1.5, 0., 1.) * .68 + big.y * .3 + .02, has = smoothstep(ord - .012, ord + .012, cBack * 1.02), grey = cGrey * (1. - has);
   float turning = cGrey * exp(-pow((ord - cBack * 1.02) / .035, 2.)) * step(.004, cBack) * step(cBack, .985);
@@ -103,6 +111,7 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
 ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their light on his cheek, soft, never plates of another colour
     if (vPatField.x < 5.) { vec3 hue = nc / max(max(nc.r, nc.g), max(nc.b, .02)); float soft = smoothstep(-.35, .75, f * .8 + cNear[i].w * .8 - .75) * (1. - grey * .8);
       base *= mix(vec3(1.), mix(vec3(1.), hue, .5) * 1.06, soft); nE += hue * soft * .035 * cNear[i].w; continue; }` : ''}   // (task ZM1)
+    ${atlas ? 't = smoothstep(-.25, .45, w) * mix(.62, .25 + .45 * big.x, visB); nc = mix(nc, mix(cNearA[i], cNearB[i], smoothstep(.2, .9, drift)) * max(1., .5 * dot(base, vec3(.3, .59, .11)) / max(dot(mix(cNearA[i], cNearB[i], smoothstep(.2, .9, drift)), vec3(.3, .59, .11)), .02)), .7);' : ''}   // (task ZM1, R5: on carved plates a wash, each plate taking its own share, never a torn patch)
     float beat = pow(.5 + .5 * sin(cT * cNearBeat[i] - cP.y * 7. + big.z * visB), 3.);
     t *= 1. - grey * .8; base = mix(base, nc, t * .92); nE += nc * t * (.10 + .5 * beat) * cNear[i].w; }
   // -- the side that goes pale and shuts --
@@ -120,15 +129,16 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   base *= 1. - patThroat * .72;
   // (the source is set in closed plates, so its light is seen in the sun; the plates round it stand in a halo that breathes)
   float setting = 1. - smoothstep(.030, .052, cU + (pl.x - .5) * .012), halo = exp(-pow((cU - .062) / .02, 2.)) * (.6 + .4 * sin(cT * 1.9)); base = mix(base, cDeep * .35, setting * (1. - .5 * grey));
-  ${atlas ? 'base *= mix(1., clamp(sF.b * 1.5, .3, 1.35), .9) * mix(1., .74 + .26 * smoothstep(.0, .14, pl.w), vis);' : ''}   // (task ZM1)
+  ${atlas ? 'base *= mix(1., clamp(sF.b * 1.5, .3, 1.35), .9 - .6 * calm) * mix(1., .74 + .26 * smoothstep(.0, .14, pl.w), vis * (1. - .85 * calm));' : ''}   // (task ZM1)
   // -- the seams, and what shows between the plates when some are away --
   float awayK = step(1. - cGap * .55 * (.35 + vCellF.z), pl.x) * step(.01, cGap) * (1. - keep);
-  float gapW = .05 + .10 * cGap + pale * .05, seam = (1. - smoothstep(gapW, gapW + max(aa, .05), pl.w)) * vis * (1. - keep * .86);
+  float gapW = .05 + .10 * cGap + pale * .05, seam = (1. - smoothstep(gapW, gapW + max(aa, .05), pl.w)) * vis * (1. - keep * .86)${atlas ? ' * (1. - .85 * calm)' : ''};   // (task ZM1)
   float open = max(seam, awayK * vis);
-  base *= 1. - open * .62; base *= 1. + (smoothstep(gapW, .42, pl.w) - .55) * .22 * vis * (1. - keep);
+  base *= 1. - open * ${atlas ? 'mix(.62, .40, up)' : '.62'};${face ? ' { float hold = (1. - visF) * (1. - smoothstep(.3, 1.1, px / SB)) * (1. - keep) * (1. - lid); base *= 1. - hold * (.20 * (1. - smoothstep(.10, .10 + max(px / SB, .08), big.w)) - .10 * (big.y - .5)); }' : ''}   // (task ZM1, R11: small on the screen, temples and jaw keep a faint pattern, or his face reads as bare skin)
+  base *= 1. + (smoothstep(gapW, .42, pl.w) - .55) * .22 * vis * (1. - keep)${atlas ? ' * (1. - calm)' : ''};   // (task ZM1)
   // -- each plate's own tilt, and the flock's: the light goes over them one by one --
-  ${(atlas || face) && !low ? 'base *= 1. - cellK * (.30 * (1. - smoothstep(.03, .10 + px / SC, cell.w)) - .10 * (cell.x - .5));' : ''}   // (task ZM1)
-  { vec3 tilt = ((pl.xyz - .5) * ${atlas ? '.24' : face ? '.34' : '.62'}${(atlas || face) && !low ? ' + (cell.xyz - .5) * .30 * cellK' : ''}) * ${(atlas || face) && !low ? 'max(vis, cellK)' : 'vis'} * (1. - keep * .9) + vec3(sin(ph), cos(ph * .8 + 1.), 0.) * .13 * (1. - keep * .7);   // (task ZM1)
+  ${(atlas || face) && !low ? 'base *= 1. - cellK * (.34 * (1. - smoothstep(.03, .10 + px / SC, cell.w)) - .26 * (cell.x - .5));' : ''}   // (task ZM1)
+  { vec3 tilt = ((pl.xyz - .5) * ${atlas ? '.24' : face ? '.34' : '.62'}${(atlas || face) && !low ? ' + (cell.xyz - .5) * .46 * cellK' : ''}) * ${(atlas || face) && !low ? 'max(vis, cellK)' : 'vis'} * (1. - keep * .9) + vec3(sin(ph), cos(ph * .8 + 1.), 0.) * .13 * (1. - keep * .7);   // (task ZM1)
     normal = normalize(normal + tilt * (1. - grey * .6)); }
   // -- the pieces that have gone out of him: dark beds with lit edges where they sat, and a spark as each sits down again -- (task ZM1)
   float lentR = max(cLent.x * step(.12, vPatMask.g) * step(vPatMask.g, .6) * step(0., cP.x), cLent.y * step(.03, cU) * step(cU, .75)) * (1. - keep) * ${head ? '0.' : '1.'}, lentA = lentR * .62;
@@ -139,9 +149,11 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   ${low ? '' : `#if NUM_DIR_LIGHTS > 0
   { float sp = pow(max(dot(normal, normalize(directionalLights[0].direction + normalize(vViewPosition))), 0.), 46.); totalEmissiveRadiance += directionalLights[0].color * sp * (.10 + .34 * up) * (1. - keep * .8) * (1. - grey * .85) * mix(vec3(1.), film * 1.5, .4) * .32 * cShim; }
   #endif`}
-  totalEmissiveRadiance += base * cFill + (base * .9 + film * .12) * glint * .42 * (1. - keep * .75)
+  totalEmissiveRadiance += base * cFill + (base * .9 + film * .12) * glint * .42 * (1. - keep * .75)${atlas ? ' * (.35 + .65 * up)' : ''}
     + cRimCol * pow(rimK, 2.6) * cRim * (1. - keep * .35) * (1. - grey * .7)
-    + pColA * (halo * .55 + setting * .25) * (1. - grey * .85) * cLine * .5 + pColA * mix(.16 * (1. - keep), open, vis) * cSeam * (1. - grey) * exp(-cU * 1.1) + lines + nE + wE * (.35 + up) * (1. - keep * .6) + mix(pColA, vec3(1.), .4) * turning * .9;
+    + pColA * (halo * .55 + setting * .25) * (1. - grey * .85) * cLine * .5 + pColA * mix(.16 * (1. - keep), open, vis) * cSeam * (1. - grey) * exp(-cU * 1.1) + lines + nE + wE * (${atlas ? '.10' : '.35'} + up) * (1. - keep * .6) + mix(pColA, vec3(1.), .4) * turning * .9;
+  // (task ZM1) and they are at work: here and there one lights and goes out, more of them where the slow front passes
+  ${(atlas || face) && !low ? 'float tw = fract(cell.z * 7. + cT * (.10 + .16 * cell.y)), lit = pow(max(0., 1. - abs(tw * 2. - 1.) * 3.), 2.) * step(.55, cell.x) * cellK * (.22 + crest) * (1. - open); totalEmissiveRadiance += mix(pColA, cWarm, .45 + .4 * up) * lit * .55 * cShim * (1. - grey);' : ''}   // (task ZM1)
   totalEmissiveRadiance *= 1. - lentK * .9; totalEmissiveRadiance += cWarm * (lentE * .55 + lentHome * .7) * (1. - grey);   // (task ZM1)
   // (his own light has a ceiling, lower over the face: a joy, a pulse and a wave together washed out his smile and his whole chest) (task ZM1, G06)
   { float most = cMost * ${head ? 'mix(1., .5, step(vCellTip, .02))' : '1.'}, l = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); totalEmissiveRadiance *= most * (1. - exp(-l / most)) / max(l, 1e-4); }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { letterWord } from './hand';   // (task SB3)
 
 // Lettering in the air (task P1-H1, the in-world interface): a spoken line is drawn beside its speaker as part of the world,
 // never as a card. Three treatments of the same line, picked by data:
@@ -138,7 +139,7 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
   const grad = c.createLinearGradient(at(0), 0, at(1), 0); grad.addColorStop(0, loaded); grad.addColorStop(.18, base); grad.addColorStop(1, mix(base, light, .45));
   // (task UI1, UI1-R16) the body gives out bristle by bristle, each lane at its own point before `dryU`, and that lane's own bristle carries on from
   // there: it ended in one straight cut, plain to see on a tall stroke
-  const NB = 13, gone = Array.from({ length: NB }, (_, k) => dryU - (1 - dryU) * (.06 + .8 * hash(seed + 131 + k * 4.3)));
+  const NB = 13, gone = Array.from({ length: NB }, (_, k) => dryU - (1 - dryU) * (.05 + .4 * hash(seed + 131 + k * 4.3) + .45 * Math.pow(Math.abs(k / (NB - 1) * 2 - 1), 4)));   // (task UI1, UI1-R26: the outermost first)
   c.beginPath();
   for (let i = 0; i <= n; i++) { const u = i / n * gone[0]; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }   // (task UI1)
   gone.forEach((u, k) => { for (const f of [k / NB, (k + 1) / NB]) c.lineTo(at(u), cy + (f * 2 - 1) * half(u) + wob(u, ph[0], ph[1]) * (1 - f) + wob(u, ph[2], ph[3]) * f); });   // (task UI1)
@@ -148,7 +149,7 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
   c.beginPath(); c.ellipse(at(0) + dir * half(0) * .55, cy + wob(0, ph[4], ph[5]) * .5, half(0) * .7, half(0) * 1.02, 0, 0, 7); c.fill();
   // the wet edge: as gouache dries its pigment gathers at the stroke's rim, a shade deeper there than inside
   for (const sgn of [-1, 1]) { c.strokeStyle = rgba(loaded, .34); c.lineWidth = 1.3; c.beginPath();
-    for (let i = 2; i <= n * .92; i++) { const u = i / n * dryU; c.lineTo(at(u), cy + sgn * (half(u) - .6) + wob(u, sgn < 0 ? ph[0] : ph[2], sgn < 0 ? ph[1] : ph[3])); } c.stroke(); }
+    for (let i = 2; i <= n * .92; i++) { const u = i / n * gone[sgn < 0 ? 0 : NB - 1] /* (task UI1) */; c.lineTo(at(u), cy + sgn * (half(u) - .6) + wob(u, sgn < 0 ? ph[0] : ph[2], sgn < 0 ? ph[1] : ph[3])); } c.stroke(); }
   // broad, soft unevenness of the paint's load (lighter where the brush skipped, deeper where it pressed)
   for (let k = 0; k < 4; k++) { const u = .15 + hash(seed + 91 + k) * .7 * dryU, r = hb * (.5 + hash(seed + 95 + k) * .5), x = at(u), y = cy + (hash(seed + 99 + k) - .5) * hb * .35;
     const rg = c.createRadialGradient(x, y, 0, x, y, r * 1.6); rg.addColorStop(0, rgba(k % 2 ? light : deep, .2)); rg.addColorStop(1, rgba(k % 2 ? light : deep, 0));
@@ -165,7 +166,9 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
     c.stroke();
     // (and in the dry stretch the same bristle carries its paint on, solid, so the parting shows only between bristles)
     c.strokeStyle = rgba(mix(base, light, r1 * .6), .92); c.lineWidth = hb / NB * (1.05 + r2 * .5); c.beginPath();
-    for (let i = 0; i <= 8; i++) { const a = gone[k] - .02, u = a + (endU - a) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * (.96 - Math.max(0, u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }   // (task UI1: from where its lane of the body ends)
+    // (task UI1, UI1-R26) it starts well back in its own lane of the body, on that lane's line, and takes its own way only once it is out of it: no holes between
+    for (let i = 0; i <= 10; i++) { const a = gone[k] - hb * .45 / len, u = a + (endU - a) * i / 10, own = clamp01((u - gone[k]) / Math.max(.01, (endU - gone[k]) * .6)), lane = wob(u, ph[0], ph[1]) * (1 - f) + wob(u, ph[2], ph[3]) * f;   // (task UI1)
+      c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * (1 - .04 * own - Math.max(0, u - dryU) * .6) + lane * (1 - own) + wob(u, ph[0] + k, ph[3]) * own); }   // (task UI1)
     c.stroke();
   }
   // streaks of a lighter and a deeper shade through the body (the colour varies inside it, as a brush lays it)
@@ -188,7 +191,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; quad.renderOrder = 999; quad.name = 'air-letters'; opts.scene.add(quad);   // (see-through: where the view has a late pass, kit/late-pass.ts sorts it onto the late layer)
   }
   const lines = new Map<string, Line>(), readTexts = new Set<string>(); let seq = 0, clock = 0, replaying: Line | null = null, replayQuiet = 0;
-  const fontOf = (px: number, f: AirFace = spec.face) => `${f.weight} ${px.toFixed(1)}px "${f.family}", Georgia, serif`;
+  const fontOf = (px: number, f: AirFace = spec.face) => `${f.weight} ${px.toFixed(1)}px "${f.family}", "Segoe Print", Georgia, serif`;   // (task SB3: Segoe Print, a hand that has the Cyrillic letters, where the system has it)
   const faceOf = (L: Line) => L.style !== 'line' && spec.labelFace ? spec.labelFace : spec.face;
   const xRatio = new Map<string, number>();
   const xr = (f: AirFace = spec.face) => { const k = f.family; let r = xRatio.get(k); if (r === undefined) { g.font = fontOf(100, f); const m = g.measureText('x'); r = (m.actualBoundingBoxAscent || 48) / 100; if (document.fonts.check(fontOf(20, f))) xRatio.set(k, r); } return r; };
@@ -427,16 +430,17 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   function paintCache(L: Line, padX: number) {
     const hb = L.px * 1.12, fromRight = L.side < 0, lh = L.px * 1.3, m = 3;
     const bl = fromRight ? 0 : L.bleed, br = fromRight ? L.bleed : 0;   // (task SB3)
-    const w = Math.ceil(L.bw + padX * 2 + m * 2 + L.bleed), h = Math.ceil(L.bh + L.px * .3 + m * 2), d = dpr;
+    const tail = L.px * .25;   // (task SB3, SB3-R15: a little more paint past the last letter, at the ragged end only)
+    const w = Math.ceil(L.bw + padX * 2 + m * 2 + L.bleed + tail) /* (task SB3) */, h = Math.ceil(L.bh + L.px * .3 + m * 2), d = dpr;
     const cv = document.createElement('canvas'); cv.width = Math.ceil(w * d); cv.height = Math.ceil(h * d); const c = cv.getContext('2d')!;
     c.setTransform(d, 0, 0, d, 0, 0); const rows: { y0: number; y1: number; x0: number; x1: number }[] = [];
     for (let r = 0; r < L.rows; r++) { const ws = L.words.filter(q => q.row === r); if (!ws.length) continue; const rw = ws[ws.length - 1].x + ws[ws.length - 1].w;
-      const x0 = m + (fromRight ? L.bw - rw : 0), x1 = x0 + rw + padX * 2 + bl + br, cy = m + r * lh + L.px * .62;   // (task SB3: bl, br)
+      const x0 = m + (fromRight ? L.bw - rw : 0), x1 = x0 + rw + padX * 2 + bl + br + tail /* (task SB3) */, cy = m + r * lh + L.px * .62;   // (task SB3: bl, br)
       const tilt = (hash(L.seed * 3 + r) - .5) * .03, mx = (x0 + x1) / 2; c.save(); c.translate(mx, cy); c.rotate(tilt); c.translate(-mx, -cy);
       paintRow(c, L.tint, x0, x1, cy, hb * (L.thought ? .96 : 1), fromRight, L.seed * 13 + r * 7); c.restore();
       rows.push({ y0: Math.max(0, cy - hb * .7), y1: Math.min(h, cy + hb * .7), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); }
     // the choices: the same speaker's paint, a deeper load (they are to be touched), each its own stroke
-    L.choices.forEach((q, k) => { const x0 = m + (fromRight ? L.bw - q.w : 0), x1 = x0 + q.w + padX * 2, cy = m + q.y + L.px * .62;
+    L.choices.forEach((q, k) => { const x0 = m + (fromRight ? L.bw - q.w : 0), x1 = x0 + q.w + padX * 2 + tail /* (task SB3) */, cy = m + q.y + L.px * .62;
       paintRow(c, mix(L.tint, '#14c4b4', .25), x0, x1, cy, hb * 1.08, fromRight, L.seed * 17 + 101 + k * 5);
       rows.push({ y0: Math.max(0, cy - hb * .75), y1: Math.min(h, cy + hb * .75), x0: Math.max(0, x0 - 2), x1: Math.min(w, x1 + 2) }); });
     L.cache = { cv, w, h, d, rows };
@@ -454,7 +458,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
   const owes = (L: Line) => !!spec.read && !L.leaving && !L.touch && L.t < spec.read.cap && (L.t < L.len || L.fullFor < L.need);
   function drawPaint(L: Line, ox: number, oy: number, padX: number) {
     if (!L.cache || L.cache.d !== dpr) paintCache(L, padX);
-    const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m - (fromRight ? 0 : L.bleed) /* (task SB3) */, sy = oy - m;
+    const C = L.cache!, m = 3, fromRight = L.side < 0, sx = ox - padX - m - (fromRight ? L.px * .25 : L.bleed) /* (task SB3) */, sy = oy - m;
     // arriving: the brush sweeps each row out from the speaker's side, a row after the one above; leaving: the paint dries back
     // from its far end to where the brush landed and is gone (nothing flies off: no chips, no tail)
     const arrival = paintTime(L), sweep = arrival / .42, gone = L.leaving ? L.tl / spec.out : 0;
@@ -486,7 +490,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       // (leaving, a word goes with the paint under it: the stroke dries back from its far end and takes the words as it passes)
       const R = C.rows[q.row], uq = R ? clamp01((fromRight ? R.x1 - (ox - sx + q.x + dx + q.w / 2) : (ox - sx + q.x + dx + q.w / 2) - R.x0) / (R.x1 - R.x0)) : 0;
       const a = smooth((arrival - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
-      const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a * L.dim /* (task SB3) */; g.fillText(q.s, x, y); L.pos[q.i] = { x, y };
+      const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a * L.dim /* (task SB3) */; letterWord(g, q.s, x, y, L.px, spec.ink, dpr) /* (task SB3) */; L.pos[q.i] = { x, y };
     }
     g.globalAlpha = 1;
   }
@@ -556,7 +560,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     }
     g.globalAlpha = 1; g.shadowBlur = 0;
   }
-  const drawn: { key: string; who: string; box: AirRect; alpha: number; kind: string; choices: AirRect[] }[] = [];
+  const drawn: { /** (task SB3) its words, and its paint's whole reach, run out to the frame and all */ text: string; paint: AirRect; key: string; who: string; box: AirRect; alpha: number; kind: string; choices: AirRect[] }[] = [];
   /** where each line goes this frame (and its choices' boxes), drawn or not: a frame the test does not draw still places its
    *  lines, so what can be touched is where it will be painted */
   function arrange(avoid: AirRect[] = [], paint = false) {
@@ -577,7 +581,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       L.crects = L.choices.map(q => { const x0 = 3 + (L.side < 0 ? L.bw - q.w : 0), x1 = x0 + q.w + r.padX * 2, cy = 3 + q.y + L.px * .62; return { x0: sx + x0 - 2, y0: sy + cy - hb * .75, x1: sx + x1 + 2, y1: sy + cy + hb * .75 }; });
       if (paint) { if (L.style !== 'line') drawLabel(L, ox, oy); else if (spec.kind === 'light') drawLight(L, ox, oy); else if (spec.kind === 'paint') drawPaint(L, ox, oy, r.padX); else drawStrung(L, ox, oy); }
       L.alpha = (L.leaving ? 1 - smooth(L.tl / spec.out) : smooth(L.t / .3)) * L.dim;   // (task SB3: dim)
-      drawn.push({ key: L.key, who: L.who, box: { x0, y0, x1: x0 + r.x1 - r.x0, y1: y0 + r.y1 - r.y0 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
+      drawn.push({ text: L.text, paint: { x0: x0 - (L.side < 0 ? L.px * .25 : L.bleed), x1: x0 + r.x1 - r.x0 + (L.side < 0 ? L.bleed : L.px * .25), y0: y0 - 2, y1: y0 + r.y1 - r.y0 + 2 } /* (task SB3) */, key: L.key, who: L.who, box: { x0, y0, x1: x0 + r.x1 - r.x0, y1: y0 + r.y1 - r.y0 }, alpha: L.alpha, kind: L.style !== 'line' ? L.style : L.thought ? 'thought' : 'line', choices: L.crects.slice() });
     }
     if (paint && tex) tex.needsUpdate = true;
   }

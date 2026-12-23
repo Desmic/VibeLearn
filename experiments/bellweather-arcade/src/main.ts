@@ -98,7 +98,7 @@ import { buildCrossing, crossingStart, type Crossing } from './dream/crossing';
 let crossing: Crossing | undefined;
 import { buildDream, dreamLabOpts, type Dream } from './dream/dream';   // (task D1) say anything, typed or spoken: ?dream=1
 import { NGRAM_LAB, NGRAM_LAB_SOURCES, NGRAM_LAB_VARIANT } from './worlds/ngram-lab';
-import { createLensGlide } from './kit/lens-glide';   // (task CM1)
+import { createLensGlide, type LensGlide } from './kit/lens-glide';   // (task CM1)
 import { CANOPY_FOCUS, CANOPY_HEAD, SIGHT_SHOT, clearSight } from './canopy';
 import { collectFaders, fadeOccluders, adoptFaders } from './occluders';
 import { frameGovernor, budget } from './kit/budget';
@@ -107,7 +107,7 @@ import { boxClass, duckHeight, easeDuck, LOW, OVER, SOLID } from './kit/camera-c
 import { buildPromenade } from './painted-promenade';
 import { quality, saveChoice, autoBenchmark, autoWasMeasured, TIER_FLOORS, isPhoneLike, type Choice } from './quality';
 import { menuTabs, goTo } from './kit/menu-tabs';
-import { noPicture } from './lost-screen';   // (task UI1, FS1-R8)
+import { noPicture, couldNotLoad } from './lost-screen';   // (task UI1, FS1-R8)
 import { onSetting, settingsPanel, setting } from './kit/settings';
 import { capFromNumber, capFps, frameGate, refreshFrom, resRange } from './kit/frame-cap';
 // look speed and up/down direction (Settings › Controls)
@@ -151,12 +151,32 @@ const renderer=await (async()=>{
     for(const o of tries){try{return new T.WebGLRenderer(o)}catch{/* next */}}
     await new Promise(r=>setTimeout(r,1200));
   }
-  noPicture(get('loading'),['Your browser has switched off 3D graphics for this page for a moment, after a graphics reset.'],'Try again','If it keeps happening, close this tab and open the game again, or restart the browser.');   // (task UI1, FS1-R8)
+  noPicture(get('loading'),['This browser is not giving the game any 3D graphics.'],'Try again','Try again, restart the browser, or turn on hardware acceleration in its settings.');   // (task UI1, FS1-R8, PH1-R24)
   throw new Error('no WebGL context (shown to the player)');
 })();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.domElement.setAttribute('aria-label','Explore the Bellweather garden arcade');worldElement.appendChild(renderer.domElement);
 gpuLabel();   // (task FZ1) the card's name is read now, while nothing is queued on it: asked 1.5 s later it waited 3.5 s for every shader in the queue
 // the benchmark's render-target memory estimate (kit/bench.ts): every target drawn into from here on
 const benchTargets=new URLSearchParams(location.search).get('bench')?trackTargets(renderer):null;
+// (task UI1, UI1-R21, UI1-R22, WL1-D3: moved here from below the pause card, and rewritten) If the browser drops the graphics (driver reset, memory
+// pressure, too many tabs), say so instead of leaving a blank screen. They are usually given back in a moment: hold the game, wait, carry on at the
+// same quality. Only if they don't come back, offer a reload. Listened for from here on: most of a load lies before the pause card is made.
+// While the city still loads there is nothing to pause: the load itself waits for the picture (`pictureBack`), and the message stays up till then.
+let drawn=false/* the first picture has been drawn */,timesLost=0,lostAt=0,lostTimer=0,resumeAfter=false,focusAfter:HTMLElement|null=null;const pictureWaits:(()=>void)[]=[];   // (task UI1)
+const pictureBack=()=>renderer.getContext().isContextLost()||get('loading').dataset.held?new Promise<void>(r=>pictureWaits.push(r)):Promise.resolve();   // (task UI1)
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const l=get('loading'),again=!!l.dataset.held;timesLost++;clearTimeout(lostTimer);if(!again)lostAt=performance.now();   // (task UI1)
+  if(drawn&&!again){resumeAfter=!paused;focusAfter=paused&&get('menu').contains(document.activeElement)?document.activeElement as HTMLElement:null;if(!paused)pause(true);/* (an open card keeps its page) */get('menu').inert=true}   // (task UI1)
+  noPicture(l,['The picture dropped out. Bringing it back…']);console.warn('[vl] webgl context lost');   // (task UI1, UI1-R28)
+  lostTimer=window.setTimeout(()=>noPicture(l,['The picture didn\'t come back by itself.'],'Reload the game'),6000)});   // (task UI1, FS1-R8)
+renderer.domElement.addEventListener('webglcontextrestored',async()=>{clearTimeout(lostTimer);const l=get('loading'),turn=timesLost;   // (task UI1)
+  // three re-sends textures and buffers on its own; the sky's reflection was drawn on the GPU: draw it again
+  try{scene.environment=outdoorReflection(renderer).texture}catch{/* reflections stay dark */}
+  renderer.shadowMap.needsUpdate=true;   // (task UI1)
+  // (task UI1, WL1-D3) every program is gone too: built one by one inside the first picture they stopped the page for a long while. Asked for together, with the message still up
+  if(drawn){noPicture(l,['The picture dropped out. Bringing it back…']);const prev=renderer.getRenderTarget();try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,12000))])}catch{renderer.setRenderTarget(prev)}   // (task UI1)
+    if(turn!==timesLost)return;/* lost again meanwhile: the next return ends it */render()}   // (task UI1)
+  console.warn('[vl] webgl context restored after',Math.round(performance.now()-lostAt),'ms');
+  if(drawn)l.hidden=true;l.innerHTML='<i></i>'/* (the black and its caret again, if the city still loads) */;l.style.cursor='';l.onclick=null;delete l.dataset.held;for(const f of pictureWaits.splice(0))f();if(!drawn)return;   // (task UI1, UI1-R21)
+  get('menu').inert=false;if(resumeAfter)pause(false);else if(paused)(focusAfter??get(get('menu').classList.contains('from-title')?'menu-back':'resume')).focus();resumeAfter=false;focusAfter=null});   // (task UI1, UI1-R22)
 
 const reflectedSky=outdoorReflection(renderer);scene.environment=reflectedSky.texture;scene.environmentIntensity=.36;
 const ambient=new T.HemisphereLight('#9cbdff','#5e4d83',.72);scene.add(ambient);
@@ -240,9 +260,9 @@ const ZIP_V3=paintedStudy&&!['old','code','sculpt','hero'].includes(ZIP_PICK??''
 const zipSculptLoad=paintedStudy&&ZIP_SCULPT&&!ZIP_HERO&&!ZIP_V3&&gfx.tier!=='low'?loadZipSculpt():null;
 const zipHeroLoad=ZIP_HERO?loadZipHero():null;
 // (task ZC1) Zip v3 (the default since 20 Dec; ?zip=v3 still names him): on every tier (Low draws his patterns without the cells); the usual Zip stands in if he fails to load
-const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):ZIP_PICK==='v5'?loadZipV5(gfx.tier):loadZipV4(undefined,gfx.tier==='low')):null;   // (task ZM1)
+const zipV3Load=ZIP_V3?(ZIP_PICK==='v3'?loadZipV3(undefined,gfx.tier==='low'):ZIP_PICK==='v4'?loadZipV4(undefined,gfx.tier==='low'):loadZipV5(gfx.tier)):null;   // (task ZM1)
 try { townRoot=await buildWorld(scene) ?? null; }
-catch(error){/* (task FZ1: `held` shows it over the lab's black) */noPicture(get('loading'),['The game could not load.'],'Try again');/* (task UI1, FS1-R8) */throw error;}
+catch(error){/* (task FZ1: `held` shows it over the lab's black) */couldNotLoad();/* (task UI1, FS1-R8) */throw error;}
 
 // All camera solids in this study are static. Cache conservative world bounds
 // so each orbit ray only tests detailed geometry it could actually reach.
@@ -596,7 +616,7 @@ function closeInBlend(){/* (task CM1) the close shot is the lens's place from th
 // (rad/s), `lineDown`: and looks down no further than this (rad) in a spoken line; `keep`: he stays within this share of half the
 // picture's height; `thin`: a thing with clear air this far (m) to both sides of the line is passed, not come in for (what it hides fades)
 const CAM_WAY={soon:[.25,.5],soonRate:3.5,overAfter:.35,spring:5,hold:.35,tilt:40*Math.PI/180,lineDown:.3,keep:.62,thin:.8,duckIn:9};
-let overT=0,overV=0,clearT=0,liftNow=0,viewTilt=NaN,tiltPitch=0;const wayV=new T.Vector3(),wayP=new T.Vector3(),wayLast=new T.Vector3(1e9,0,0),wayO=new T.Vector3(),wayD=new T.Vector3();
+let pinT=0,roomPin=false,crowdT=0,crowdUp=0/* (task CM2) */;let overT=0,overV=0,clearT=0,liftNow=0,viewTilt=NaN,tiltPitch=0;const wayV=new T.Vector3(),wayP=new T.Vector3(),wayLast=new T.Vector3(1e9,0,0),wayO=new T.Vector3(),wayD=new T.Vector3();
 const lineUp=()=>!!hudWorld?.air.drawn.some(d=>d.alpha>.1&&d.key!=='goal'&&d.key!=='toast');
 /** the room behind him from `from` toward the lens (camDir, `full` m): three rays a shoulder apart; a thin thing well behind him leaves the way open */
 function wayRoom(from:T.Vector3,full:number,rise=0){let c=full;wayD.copy(camDir).multiplyScalar(full);
@@ -622,6 +642,16 @@ function widerSide(at:T.Vector3):number{const far=2.6,room=[far,far];
     ray.set(roomO,roomDir);ray.near=0;ray.far=far;for(const{o,b}of slender){if(!ray.ray.intersectBox(b,sHit)||(!b.containsPoint(roomO)&&sHit.distanceTo(roomO)>far)||!shown(o))continue;const d=meshFirstHit(o,ray.ray,0,far,.05);if(typeof d==='number')room[i]=Math.min(room[i],d)}
     const w=firstCameraHit(roomO,thinS.copy(roomDir).multiplyScalar(far),.05);if(w)room[i]=Math.min(room[i],w.distance)}
   const d=room[1]-room[0];return Math.abs(d)>(roomSide?.3:.7)?Math.sign(d):0}
+/** (task CM2, CM2-D2) standing still: how far back the lens may be so that a pier or a jamb it stands behind (one of the things that thin out) does not fill a side of the picture (m; `full`: nothing does).
+ *  Asked from the lens's full distance, so coming in does not change the answer */
+let pierLim=1e9,pierT=0,pierStill=0;
+function pastPier(from:T.Vector3,whole:number):number{let lim=whole;/* (a pier is deeper than the face it shows: asked again from where the first answer puts the lens) */for(let n=0;n<3;n++){const w=pierAt(from,lim);if(w>=lim)break;lim=w}return lim}
+function pierAt(from:T.Vector3,full:number):number{roomO.copy(from).addScaledVector(camDir,full);thinS.set(camDir.z,0,-camDir.x).normalize();if(steady)roomO.addScaledVector(thinS,shoulderOff);let lim=full;
+  for(const s of [-1,1]){let n=0,most=0;for(const a of [.15,.3,.45,.6]){roomDir.copy(camDir).setY(0).normalize().multiplyScalar(-Math.cos(a)).addScaledVector(thinS,s*Math.sin(a)).normalize();ray.set(roomO,roomDir);let d=3.4;
+    for(const{o,b}of slender){if(!ray.ray.intersectBox(b,sHit)||(!b.containsPoint(roomO)&&sHit.distanceTo(roomO)>d)||!shown(o))continue;const h=meshFirstHit(o,ray.ray,0,d,.05);if(typeof h==='number')d=Math.min(d,h)}
+    if(d<3.4){n++;most=Math.max(most,d*Math.cos(a))}}
+    if(n>=2)lim=Math.min(lim,Math.max(Math.min(full,2.4),full-most-.5))}
+  return lim}
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
   if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);if(Math.abs(camera.fov-ciLaid)<1e-6){camera.fov=ciFov;camera.updateProjectionMatrix()}/* (task CM1) */}
   const started=performance.now();
@@ -651,7 +681,9 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     // past him or down at it): with the way behind him blocked close by, the camera slips round a little to the side
     // with room, and a drag that keeps pushing into the wall stops there. Once he walks, what is seen is his heading.
     // (only when the camera is already short of room: in the open this costs nothing)
-    if((camDist<CAMERA_ROOM.want+.3||roomSlip!==0||dt>=.5)&&(!steady||dragging||dt>=.5)){const walking=moveAmount>0&&!dragging;/* the search (up to 13 angles x 3 rays) runs ten times a second, or at once under a finger: the slip eases at 5/s anyway */roomT-=dt;if(roomT<=0||dragging||dt>=.5){roomWant=roomySlip(yaw,roomAt,walking&&roomSpent>0?{...CAMERA_ROOM,walkSlip:Math.max(0,CAMERA_ROOM.walkSlip-roomSpent)}:CAMERA_ROOM,roomSlip,walking);roomT=ROOM_EVERY}const want=roomWant;if(want!==0&&roomSlip===0)camLog('room',{slip:+want.toFixed(2)});const was=yaw+roomSlip,r=stepSlip(yaw,roomSlip,want,dt,!!dragging,CAMERA_ROOM);yaw=r.yaw;roomSlip=r.slip;camTurn.room+=Math.abs(yaw+roomSlip-was);/* walking: what is seen becomes his heading (at most walkSlip a squeeze, as the whiskers were) */if(walking&&roomSlip!==0){roomSpent+=Math.abs(roomSlip);yaw+=roomSlip;roomWant-=roomSlip;roomSlip=0}if(want===0)roomSpent=Math.max(0,roomSpent-dt*.25)}else{roomSpent=Math.max(0,roomSpent-dt*.25);/* (steady: a slip a drag made stays; walking folds it into the yaw, the view unchanged) */if(steady&&moveAmount>0&&roomSlip!==0){yaw+=roomSlip;roomWant-=roomSlip;roomSlip=0}}
+    /* (task CM2, CM2-R8) he has stopped with something solid close behind him: the lens went in to .9 m and looked 43 degrees down at his head. It goes round, slowly, to the nearest side with room */
+    pinT=camDist<1.5&&moveAmount<=0&&!dragging&&!(court&&court.k>0)?pinT+dt:0;const pinned=pinT>.3||(moveAmount<=0&&roomPin);roomPin=pinned;
+    if((camDist<CAMERA_ROOM.want+.3||roomSlip!==0||dt>=.5)&&(!steady||dragging||dt>=.5||pinned)){const walking=moveAmount>0&&!dragging;/* the search (up to 13 angles x 3 rays) runs ten times a second, or at once under a finger: the slip eases at 5/s anyway */roomT-=dt;if(roomT<=0||dragging||dt>=.5){roomWant=roomySlip(yaw,roomAt,walking&&roomSpent>0?{...CAMERA_ROOM,walkSlip:Math.max(0,CAMERA_ROOM.walkSlip-roomSpent)}:CAMERA_ROOM,roomSlip,walking);roomT=ROOM_EVERY}const want=roomWant;if(want!==0&&roomSlip===0)camLog('room',{slip:+want.toFixed(2)});const was=yaw+roomSlip,r=stepSlip(yaw,roomSlip,want,dt,!!dragging,pinned&&!dragging?{...CAMERA_ROOM,rate:1.8}:CAMERA_ROOM);yaw=r.yaw;roomSlip=r.slip;camTurn.room+=Math.abs(yaw+roomSlip-was);/* walking: what is seen becomes his heading (at most walkSlip a squeeze, as the whiskers were) */if(walking&&roomSlip!==0){roomSpent+=Math.abs(roomSlip);yaw+=roomSlip;roomWant-=roomSlip;roomSlip=0}if(want===0)roomSpent=Math.max(0,roomSpent-dt*.25)}else{roomSpent=Math.max(0,roomSpent-dt*.25);/* (steady: a slip a drag made stays; walking folds it into the yaw, the view unchanged) */if(steady&&moveAmount>0&&roomSlip!==0){yaw+=roomSlip;roomWant-=roomSlip;roomSlip=0}}
     const target=orbitAt(yaw+roomSlip);
     // (K3) an arch, a beam or a crown over the line back to the lens: the lens drops so the line passes under it (at once
     // as Zip walks on under it, back up slowly once it is clear), instead of coming in to its underside
@@ -678,9 +710,16 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
     if(framingOn){let lim=full;slenderT-=dt;if(slenderT<=0){gatherSlender();slenderT=4}
       for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);const dx=sP.x-pivot.x,dz=sP.z-pivot.z;if(dx*dx+dz*dz>full*full+4)continue;const r=(o.userData.fade?.halfW??.4)*.85,lens=pivot.clone().addScaledVector(camDir,full);
         const g=figureGap(pivot.x,pivot.y,pivot.z,lens.x,lens.y,lens.z,sP.x,sP.z,sP.y-1,sP.y+3,.25,1.12),tt=((sP.x-pivot.x)*(lens.x-pivot.x)+(sP.z-pivot.z)*(lens.z-pivot.z))/Math.max(1e-6,(lens.x-pivot.x)**2+(lens.z-pivot.z)**2);/* (beside the lens counts too: a figure a metre to its side filled the frame, town walk 27 Nov) */if(g<r+(tt>.6?1.1:.45)){const t=((sP.x-pivot.x)*(lens.x-pivot.x)+(sP.z-pivot.z)*(lens.z-pivot.z))/Math.max(1e-6,(lens.x-pivot.x)**2+(lens.z-pivot.z)**2);lim=Math.min(lim,Math.max(2.2,t*full-r-.6))}}
+      /* (task CM2, CM2-R4) somebody between the lens and him, off to the side, whose feet the picture's foot cuts off, stood large in front of him: the lens goes in past them where that leaves it 2.6 m from him, else it rises, so they stand lower in the picture */
+      let cut=0,past=full;if(moveAmount>0||crowdUp>.02||crowdT>0){const tanV=Math.tan(camera.fov*Math.PI/360),tanH=tanV*camera.aspect,L=Math.hypot(camDir.x,camDir.z)||1,ax=camDir.x/L,az=camDir.z/L,D=Math.min(full,clear)*L;
+        for(const o of people){if(!shown(o))continue;o.getWorldPosition(sP);const dx=sP.x-pivot.x,dz=sP.z-pivot.z,along=dx*ax+dz*az,a=D-along,side=Math.abs(dx*az-dz*ax);if(along<.5||a<.3||a>3||side>a*tanH+.3)continue;
+          cut=Math.max(cut,1-T.MathUtils.smoothstep(a,2,2.9));if(along-.55>2.6)past=Math.min(past,(along-.55)/L)}}
+      /* (task CM2, CM2-D2) */if(moveAmount>0||dragging){pierStill=0;pierLim=1e9}else{pierStill+=dt;pierT-=dt;if(pierStill>.6&&pierT<=0){pierT=.4;pierLim=Math.min(pierLim,pastPier(pivot,full))/* (kept until he moves or turns the view: the pier thins out for the lens, is not found the next time, and the lens went 3 to 4.3 m and back every 1.2 s) */}}lim=Math.min(lim,pierLim);
+      crowdT=cut>.1?Math.min(1,crowdT+dt):Math.max(0,crowdT-dt*2);if(crowdT>.3&&past<full)lim=Math.min(lim,past);
+      crowdUp=dt>=.5?0:crowdUp+((crowdT>.3&&past>=full?cut*.8:0)-crowdUp)*(1-Math.exp(-dt*2));
       camPerson=dt>=.5||!(camPerson>0)?lim:camPerson+(lim-camPerson)*(1-Math.exp(-dt*(lim<camPerson?3:1.2)));if(camPerson<camDist)camDist=camPerson}
     const tight=1-T.MathUtils.smoothstep(camDist,1.3,3.2);
-    desired.copy(pivot).addScaledVector(camDir,camDist);desired.y+=camOver;
+    desired.copy(pivot).addScaledVector(camDir,camDist);desired.y+=camOver+(framingOn?crowdUp:0)/* (task CM2) */;
     // Whiskers: squeezed against a wall, the camera eases round to the side with more room
     // (only while Zip moves and the player isn't steering the camera), like third-person games do.
     // only when really pinned, and only a little (up to ~50°): wider swings while walking read as "the camera
@@ -1128,6 +1167,14 @@ faders=paintedStudy?collectFaders(scene):null;lastFade=performance.now();if(smoo
 // child at the outlook stood opaque between the lens and Zip)
 const folkFade=new URLSearchParams(location.search).get('folkfade')!=='0';let fadeSweepAt=0;
 /** people by the lens fade in the follow camera only (not in a directed shot, a talk or an override) */
+/** (task CM2, CM2-R12) while the lens goes from one picture to another, who is out of it is settled once, from the picture it goes to, and kept until it has arrived: they came and
+ *  went as dots in the middle of the move */
+let folkOf:LensGlide|null=null,folkMove=0;const folkP=new T.Vector3(),folkQ=new T.Quaternion();
+function settleFolk(list:ReturnType<typeof collectFaders>):''|'keep'{const pg=(window as any).__vlPlay?.glide as LensGlide|undefined,G=handOver.active?handOver:pg?.active?pg:null;if(!G){folkOf=null;return ''}
+  const E=G.end;if(E&&(folkOf!==G||folkMove!==G.starts)){folkOf=G;folkMove=G.starts;folkP.copy(camera.position);folkQ.copy(camera.quaternion);const f=camera.fov;
+    camera.position.copy(E.pos);camera.quaternion.copy(E.q);camera.fov=E.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld();fadeOccluders(list,camera,zip.position,0,fadeNear(),'settle');
+    camera.position.copy(folkP);camera.quaternion.copy(folkQ);camera.fov=f;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+  return folkOf?'keep':''}
 const fadeNear=()=>folkFade&&SIGHT_SHOT.value===0&&!camOverride;
 function sweepFaders(now:number){if(!faders||!folkFade||now<fadeSweepAt)return;fadeSweepAt=now+1000;adoptFaders(faders,scene)}
 if(paintedStudy&&paintedParams.get('camgrid')!=='0'){
@@ -1205,7 +1252,7 @@ function render(){
     }
   }
   camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
-  if(faders){const t=performance.now();sweepFaders(t);warmFades(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear());lastFade=t;}
+  if(faders){const t=performance.now();sweepFaders(t);warmFades(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear(),settleFolk(faders));lastFade=t;}
   // (task MT1) one walk of the world a frame, redoing only what moved, and every pass drawn from it (`walk=0`: three's own walk in every pass)
   const passes=()=>{promenade?.beforeRender();hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera)};
   if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
@@ -1254,9 +1301,9 @@ if(paintedStudy){
   {const tb=document.createElement('button');tb.type='button';tb.className='quiet';tb.id='bench-run'/* (task UI1, UI1-R8: small words beside the build's name) */;tb.textContent='Run frame-rate test';tb.addEventListener('click',()=>{const hv=(window as any).__vlVariant,q=gfx.choice;if(hv)location.hash=`${hv}&quality=${q}&bench=1&title=0&story=0`;else{const u=new URL(location.href);for(const [k,v] of [['quality',q],['bench','1'],['title','0'],['story','0']])u.searchParams.set(k,v);location.replace(u.toString())}});box.appendChild(tb)}
   // the card, and on a PC's built-in chip the way to the fast one (kit/gpu-hint.ts, docs/GPU-CHOICE.md), here before any slow play
   {const name=gpuName();const g=document.createElement('p');g.className='gfx-note gfx-gpu';g.textContent=name?GPU_TEXT.card(name):GPU_TEXT.cardUnknown;box.appendChild(g);
-   if(gpuClass(name)==='integrated-pc'){const fast=document.createElement('button');fast.type='button';fast.className='gfx-option gpu-fast';fast.textContent=GPU_TEXT.useFast;fast.style.cssText='width:100%;margin-top:2px';fast.setAttribute('aria-expanded','false');
+   if(gpuClass(name)==='integrated-pc'){const fast=document.createElement('button');fast.type='button';fast.className='gfx-option gpu-fast';fast.innerHTML='<span></span>';fast.firstElementChild!.textContent=GPU_TEXT.useFast;/* (task UI1, UI1-R24: its brackets on the title) */fast.style.cssText='width:100%;margin-top:2px';fast.setAttribute('aria-expanded','false');
      const panel=gpuChoicePanel();panel.hidden=true;fast.addEventListener('click',()=>{panel.hidden=!panel.hidden;fast.setAttribute('aria-expanded',String(!panel.hidden))});box.append(fast,panel)}}
-  const note=document.createElement('p');note.className='gfx-note gfx-reload'/* (task UI1) */;note.textContent=gfx.choice==='auto'?`Auto chose ${gfx.tier[0].toUpperCase()+gfx.tier.slice(1)} for this device. Changing reloads the scene.`:'Changing reloads the scene.';box.appendChild(note);
+  const note=document.createElement('p');note.className='gfx-note gfx-reload'/* (task UI1) */;note.textContent=gfx.choice==='auto'?`Auto chose ${gfx.tier[0].toUpperCase()+gfx.tier.slice(1)}. Changing graphics reloads.`:'Changing graphics reloads the scene.'/* (UI1-R25, UI1-R27) */;box.appendChild(note);
   const statsLabel=document.createElement('label');const statsBox=document.createElement('input');statsBox.type='checkbox';statsBox.id='frame-stats';
   statsLabel.append(statsBox,' Show frame rate');box.appendChild(statsLabel);
   {const bl=document.createElement('p');bl.className='gfx-note build-id';bl.textContent=`Build ${BUILD}`;const foot=document.createElement('div')/* (task UI1) */;foot.className='gfx-foot';foot.append(box.querySelector('#bench-run')!,bl);box.appendChild(foot);(window as any).__vlBuild=BUILD;}
@@ -1376,7 +1423,7 @@ get('pause').addEventListener('click',()=>pause(!paused));get('resume').addEvent
 
 // Play-test shortcuts: Ctrl+Shift+1..5 restart at a story beat (hash survives the claude.ai frame).
 window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&/^Digit[1-5]$/.test(e.code)){const b=['attack','spark','skiff','isle','land'][+e.code.slice(5)-1];const keep=location.hash.slice(1).split('&').filter(p=>p&&!p.startsWith('beat='));location.hash=[...(keep.length?keep:['painted']),'beat='+b].join('&');if(!('__vlSearch' in window))location.search='?'+new URLSearchParams({...Object.fromEntries(new URLSearchParams(location.search)),beat:b});e.preventDefault()}});
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();/* (task FS1, CR3c-01) in the lab's black and the film the pause card cannot be seen: the game stopped behind it and the film never came */if(appHost.classList.contains('vl-film')||appHost.classList.contains('vl-lab')||(title?.active&&title.starting&&!paused)/* (task UI1, UI1-R1: the monitor is going out) */||get('loading').dataset.held/* (task UI1: no picture to go back to) */)return;if(!title&&titleFirst?.title.active){/* (task UI1, UI1-R12) the city is still being built: the title's own Settings row, which opens them when it can */document.querySelector<HTMLElement>('.title-menu [data-act=graphics]')?.click();return}pause(!paused);return}if(paused)return;const focused=document.activeElement as HTMLElement|null;if(focused?.matches('input'))return;if(focused?.matches('button')&&['Space','Enter'].includes(e.code))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);guideTargetT=null}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('Shift');if(e.code==='KeyE'&&!e.repeat&&guide?.actNow())e.preventDefault()});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('Shift')});window.addEventListener('blur',()=>{keys.clear();held.clear();guideTargetT=null});document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();guideTargetT=null;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{last=performance.now();schedule()}});
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();/* (task FS1, CR3c-01) in the lab's black and the film the pause card cannot be seen: the game stopped behind it and the film never came */if(appHost.classList.contains('vl-film')||appHost.classList.contains('vl-lab')||(title?.active&&title.starting&&!paused)/* (task UI1, UI1-R1: the monitor is going out) */||get('loading').dataset.held/* (task UI1: no picture to go back to) */)return;if(!drawn)return;/* (task UI1, UI1-R12, UI1-R23) the city is still being built: nothing to pause; on the title title-first.ts answers */pause(!paused);return}if(paused)return;const focused=document.activeElement as HTMLElement|null;if(focused?.matches('input'))return;if(focused?.matches('button')&&['Space','Enter'].includes(e.code))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);guideTargetT=null}if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.add('Shift');if(e.code==='KeyE'&&!e.repeat&&guide?.actNow())e.preventDefault()});window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys.delete('Shift')});window.addEventListener('blur',()=>{keys.clear();held.clear();guideTargetT=null});document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();guideTargetT=null;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{last=performance.now();schedule()}});
 
 renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging={id:e.pointerId,x:e.clientX,y:e.clientY};flightDrag=0;renderer.domElement.setPointerCapture(e.pointerId)});/* a look drag that starts on a button riding the world (the one-button offer, its brackets) still looks: run 34's courtyard
    drags began on "Absorb …" over the words and were cancelled (the button acts only on a tap: guide.ts) */window.addEventListener('pointerdown',e=>{if(paused||e.pointerType==='mouse'||dragging)return;if((e.target as Element|null)?.closest?.('.context-act,.target-brackets'))dragging={id:e.pointerId,x:e.clientX,y:e.clientY}},true);window.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;lastDragT=elapsed;/* (task P1-G) riding, a drag across the view banks the craft, as the stick does */if(ridePos){flightDrag+=e.clientX-dragging.x;dragging.x=e.clientX;dragging.y=e.clientY;return}yaw-=(e.clientX-dragging.x)*.004*lookK;pitch=T.MathUtils.clamp(pitch+(e.clientY-dragging.y)*.0035*lookK*lookY,-.13,.6);dragging.x=e.clientX;dragging.y=e.clientY;get('hint').style.opacity='0'});const stopDrag=(e:PointerEvent)=>{if(dragging&&e.pointerId===dragging.id)dragging=null};/* in the capture phase (blind runs 35-37, "'Turn toward the goal' barely did anything"): the one-button offer stops its
@@ -1386,19 +1433,6 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(paused)return;dragging
 window.addEventListener('resize',()=>{renderer.setPixelRatio(adaptRes?adaptRes.ratio():Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);post?.resize();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyLens();cameraUpdate(1);if(paused&&!document.hidden)render()});
 
 // Diagnostics for performance profiling (scene graph access only).
-// If the browser drops the GPU context (driver reset, memory pressure, too many
-// tabs), say so plainly instead of leaving a blank screen.
-// Lost, the context is usually given back in a moment (three rebuilds what it holds): pause, wait for
-// it, carry on at the same quality. Only if it doesn't come back, offer a reload (progress is saved).
-let lostAt=0,lostTimer=0;
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=performance.now();const wasPaused=paused;pause(true);
-  /* (task UI1, UI1-R11, FS1-R8) on the lab's monitor; the card under it takes no keys meanwhile */const l=get('loading');get('menu').inert=true;noPicture(l,['The browser paused the graphics for a moment. Bringing them back…']);
-  console.warn('[vl] webgl context lost');(l as any).__resume=!wasPaused;
-  lostTimer=window.setTimeout(()=>{noPicture(l,['The graphics didn\'t come back by themselves.'],'Reload the game')/* (task UI1, FS1-R8) */},6000)});
-renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lostTimer);const l=get('loading');/* (task WL1, WL1-D3: lost and given back during the load, it opened the picture on a half-built city) */if(performance.getEntriesByName('vl:first frame').length)l.hidden=true;l.textContent='';l.style.cursor='';get('menu').inert=false;/* (task UI1) */delete l.dataset.held;l.onclick=null;
-  // three re-sends textures and buffers on its own; the sky's reflection was drawn on the GPU: draw it again
-  try{scene.environment=outdoorReflection(renderer).texture}catch{/* reflections stay dark */}
-  console.warn('[vl] webgl context restored after',Math.round(performance.now()-lostAt),'ms');if((l as any).__resume)pause(false);render()});
 (window as any).__vlGuide=guide;(window as any).__vlDebug={get steer(){return {path:steerPath,t:steerT,hold:+steerHold.toFixed(2)}},get camState(){return {clamped:viewClamped,/* (K5) the walk's bearing: what the push's "forward" means in the world */bearing:+facadeMoveYaw.toFixed(3),dist:+camDist.toFixed(2),over:+camOver.toFixed(2),zoom,pitch:+pitch.toFixed(2),yaw:+yaw.toFixed(2),slip:+roomSlip.toFixed(2),side:+camSlide.toFixed(2),sideWant:slideWant,shoulder:+shoulder.k.toFixed(2),duck:+camDuck.toFixed(2),rise:+camRise.toFixed(2)}},/** the lens is behind a surface, seen from Zip's head: how far along the surface is (null: clear) */lensBehind(){/* from where the camera's own line starts: risen over a low hedge or planter (camOver), the lens looks down over it on purpose */camOrigin.copy(zip.position).y+=CAM_HEAD+camOver;cameraDelta.subVectors(camera.position,camOrigin);const L=cameraDelta.length(),h=firstCameraHit(camOrigin,cameraDelta,.05) as any;if(!h||h.distance>=L-.08)return null;/* a hit on the voxel grid alone (no surface) within its one-cell margin is the margin, not the wall: the lens is behind the wall only once it is past where the surface can be */if(!h.object&&h.distance>L-.3){const g=cameraGrid;cameraGrid=null;const m=firstCameraHit(camOrigin,cameraDelta,.05);cameraGrid=g;if(!m||m.distance>=L-.08)return null}return +h.distance.toFixed(2)},camHit:(a?:number)=>{const y=a??yaw;camOrigin.copy(zip.position).y+=CAM_HEAD;cameraDelta.set(Math.sin(y)*Math.cos(pitch)*zoom,CAM_BASE+Math.sin(pitch)*zoom-CAM_HEAD,Math.cos(y)*Math.cos(pitch)*zoom);const h=firstCameraHit(camOrigin,cameraDelta,.15) as any;return h?{d:+h.distance.toFixed(2),name:(()=>{const o=h.object;if(!o)return "?";const b=new T.Box3().setFromObject(o),sz=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());const chain=[];for(let q=o;q&&chain.length<4;q=q.parent)chain.push(q.name||q.type);return chain.join("<")+" size "+[sz.x,sz.y,sz.z].map(v=>v.toFixed(2)).join("x")+" at "+[c.x,c.y,c.z].map(v=>v.toFixed(1)).join(",")})()}:null},get faders(){return faders},/** (K4, probes) step the camera fades as the frame loop does at 60 Hz for `sec` (lazy drawing runs them only on a draw) */fadeStep(sec:number){camera.updateMatrixWorld();sweepFaders(performance.now());if(faders)for(let t=0;t<sec-1e-6;t+=1/60)fadeOccluders(faders,camera,zip.position,1/60,fadeNear())},/** three itself, for probes that measure in the page (tools/framing.mjs) */get THREE(){return T},/** what posts and trunks clear by dithering (probes model it): the lines to his chest and head */sightModel:'chest+head',/** the K2 slide's view of things now: Zip's cover from the lens slid by each step (NaN: a wall), and what it watches */framingState(){const pivot=zip.position.clone();pivot.y+=CAM_HEAD;const base=camera.position.clone().sub(slideV),right=new T.Vector3(camDir.z,0,-camDir.x).normalize();const at:Record<string,number>={};for(const s of [-1.2,-.9,-.6,-.3,0,.3,.6,.9,1.2])at[s]=+coverFrom(base.clone().addScaledVector(right,s),base,pivot,right).toFixed(2);return {slender:slender.length,people:people.length,slide:camSlide,want:slideWant,camDist,camOver,cover:at}},/** how far a shot's camera line from a to b is clear (as story shots measure it) */clear:(a:number[],b:number[])=>{const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),h=firstCameraHit(A,d,.15,true);return +(h?h.distance:d.length()).toFixed(2)},scene,renderer,camera,sun,walkable,tryPush,solidsNear:(facade as any).solidsNear,get zipRig(){return zipRig},
   // for tests: what squeezes the follow camera (how far it sits, and what stands between Zip and where it wants to be)
   /** (K3) how the camera classes the world: raycast solids by kind, the pieces that thin out, the grid's classes at a height */
@@ -1417,6 +1451,8 @@ renderer.domElement.addEventListener('webglcontextrestored',()=>{clearTimeout(lo
 Object.defineProperty(window,'__arcade',{value:{
   snapshot:()=>({elapsed:+elapsed.toFixed(2),zipYaw:+zip.rotation.y.toFixed(3),view:{yaw:+yaw.toFixed(3),pitch:+pitch.toFixed(3),zoom:+zoom.toFixed(2)},zipFade:+zipFade.toFixed(2),study:facadeStudy?'facade':'arcade',standingY:standingY0+groundLift,contactY:contactY0+groundLift,position:zip.position.toArray(),routeT:nearestRoute(zip.position).t,paused,guided:guideTargetT!==null,guideTargetT,reduced,frames,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,cameraSolids:cameraSolids.length,camera:camera.position.toArray(),cameraMetrics:{...cameraMetrics},camTurn:{...camTurn},camGuard,camThin/* (task CM2) */,shot:!!(story?.shot??utterLab?.shot),place:positionText}),
   /** (task LN1, CR2-03) the player's own heading alone */ viewYaw:()=>yaw,
+  /** (task CM2, TS4-R14) somebody at (x, z) is about to speak: if they stand outside the picture the view comes round him in one move until he and they are both in it. False: they were in it already, or the lens is not the player's */
+  seeSpeaker:(x:number,z:number)=>{if(dragging||camOverride||SIGHT_SHOT.value||handOver.active)return false;const d0=Math.atan2(zip.position.x-x,zip.position.z-z)-yaw-roomSlip,d=Math.atan2(Math.sin(d0),Math.cos(d0));if(Math.abs(d)<.6)return false;yaw+=roomSlip+d-Math.sign(d)*.35;roomSlip=roomWant=0;facadeMoveYaw=yaw;handOver.start(HAND.out.secs,0,undefined,HAND.out.rate);followSnap=true;return true},
   invalidateCameraGeometry,
   // read-only probe for automated checks: is this spot walkable for Zip?
   walkable:(x:number,z:number)=>walkable(new T.Vector3(x,(standingY0+groundLift),z)),
@@ -1505,7 +1541,7 @@ if(paintedStudy&&!paintedParams.get('capture')&&!paintedParams.get('bench')){con
 // First visit on Auto: measure the device behind the loading screen; a device
 // that can hold High reloads straight into it (once; the result is kept).
 if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('capture')){
-  const bench=await autoBenchmark(renderer,scene,camera);(window as any).__vlAutoBench=bench;
+  await pictureBack();/* (task UI1, UI1-R21) */const bench=await autoBenchmark(renderer,scene,camera);(window as any).__vlAutoBench=bench;
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
 }
 // (task FZ1, AV4-F01) once more, all together, just before the first picture: what arrived since the compile above changed
@@ -1515,9 +1551,11 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
 // (task WL1, ZN1-D5) the first picture waits for the place itself: on a slow load the great tree, the isles and the hall came ten seconds and more
 // after it, and the player stood in a bare court. All in within 25 s; past that the game opens with what there is
 if(paintedStudy&&!paintedParams.get('capture'))await Promise.race([Promise.all([(city as any)?.ready,(window as any).__vlCourtPlace?.ready].map(p=>Promise.resolve(p).catch(()=>{}))),new Promise(r=>setTimeout(r,25000))]);
+for(let n=-1;n!==timesLost;){await pictureBack();n=timesLost;   // (task UI1, UI1-R21, WL1-D3) no picture to draw on: the load waits for it, and builds the programs again
 if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));if(faders&&folkFade){adoptFaders(faders,scene,true);if(smoothFade)smoothFades(scene)}/* (task SM1: bodies that came in since the scan too) *//* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
+}   // (task UI1)
 performance.mark('vl:linked');
-render();get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
+render();drawn=true/* (task UI1) */;get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}

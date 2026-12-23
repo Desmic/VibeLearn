@@ -10,7 +10,8 @@ for j in node_modules public; do [ -e "$D/$j" ] || powershell.exe -NoProfile -Co
 for f in index.html tsconfig.json tsconfig.build.json package.json; do cp "$G/$f" "$D/"; done
 mkdir -p "$D/src"; cp -r "$G/src/." "$D/src/"
 cp -r "$G/tools/." "$D/tools/"
-PYTHONUTF8=1 python "$G/tools/probes/as1-wire.py" "$D/src" || exit 1
+W=as1-wire.py; [ -f "$G/src/run/run-ctx.ts" ] && W=as1-wire-split.py   # (task AS1) this file is there only after the split of play.ts (SP1) the lines stand in other files
+PYTHONUTF8=1 python "$G/tools/probes/$W" "$D/src" || exit 1   # (task AS1)
 cd "$D" && bash tools/build.sh > build.log 2>&1; rc=$?; PYTHONUTF8=1 python tools/fiximports.py >> build.log 2>&1 || rc=$?
-[ -d out/props ] && [ ! -L out/props ] && mkdir -p out/props/made-old && cp ../old/*.glb out/props/made-old/   # (task AS1) the models as the review saw them, for made=old
+[ -d out/props ] && [ ! -L out/props ] && mkdir -p out/props/made-old && cp ../old3/*.glb out/props/made-old/   # (task AS1) the models as the review saw them, for made=old
 grep -i "error" build.log | head -5; cat out/build.json; echo; exit $rc

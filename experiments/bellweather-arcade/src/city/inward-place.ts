@@ -3,7 +3,7 @@ import { sfx } from '../sfx';
 import type { Guide } from '../guide';
 import type { Ngram } from '../kit/ngram';
 import { addWalkRegion } from '../facade';
-import { glyph, setHolo } from '../kit/holo';
+import { glyph, setHolo } from '../kit/holo'; import { inked } from './quiet-signs';   // (task SB3)
 import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
 import { inwardRing, litWord, lockOfLight, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
@@ -74,7 +74,7 @@ export function madeOf(look: InwardSource['look'], mk: NonNullable<InwardOpts['m
     const seat = mk.thing(lie ? 'bench' : 'stool'); if (seat) { if (!lie) seat.scale.multiplyScalar(.8); gr.add(seat); }
     p.root.position.set(0, 0, lie ? -.05 : -.05); gr.add(p.root); p.setBase('Idle'); p.act = sit(lie); if (lie) p.feel('eased');
     if (!lie) { const pole = new T.Mesh(new T.CylinderGeometry(.01, .018, 2.2, 6), lam('#6b4a2e')); const rod = new T.Group(); rod.position.set(.28, 0, .95); pole.position.set(0, 1.1, 0); pole.rotation.x = 1.05; rod.add(pole);
-      const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.position.set(0, .95, .95); rod.add(line); gr.add(clears(rod, 1.1, 2)); }
+      const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1.3, 4), lit('#ffffff', 1)); line.name = 'fishing-line'; /* (task WL1) */ line.position.set(0, .95, .95); rod.add(line); gr.add(clears(rod, 1.1, 2)); }
     return { obj: gr, top: lie ? 1.45 : 1.85, look: lie ? undefined : at => p.lookAt?.(at), anim: (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; p.update(dt, 0, false, lie ? .9 : 0); void poke; } };
   }
   return null;
@@ -173,7 +173,8 @@ export function buildInward(o: InwardOpts) {
   // the water: still, a little light moving on it (task WL1, D1222-54: the same water as the lily pool's, in the lake's teal; it had a shader of its own, slate blue)
   const waterMask = new WaterMask(pc.x - P.r - .2, pc.x + P.r + .2, pc.z - P.r - .2, pc.z + P.r + .2, 24); waterMask.paintCircle(pc.x, pc.z, P.r * .92, P.r * .16);   // (task WL1)
   const pond = styledWater({ geometry: new T.CircleGeometry(P.r, 64).rotateX(-Math.PI / 2).translate(pc.x, g() + .02, pc.z), mask: waterMask, look: QUIET_POOL_WATER, tier: quality().tier, y: g() + .02, rippleSpeed: .5, seed: 21 });   // (task WL1)
-  pond.mesh.name = 'inward-pool'; root.add(pond.mesh);   // (task WL1)
+  const rings = [0, 1].map(() => { const r = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#dff8f2', transparent: true, depthWrite: false, opacity: 0 })); r.name = 'line-ring'; r.visible = false; r.renderOrder = 3; r.userData.at = -99; root.add(r); return r; }); let ringN = 0;   // (task WL1, WL1-R13) the rings a fishing line makes
+  pond.mesh.name = 'inward-pool'; root.add(pond.mesh); let ringAt = 0; const tip = new T.Vector3();   // (task WL1)
   const S = INWARD_WAY.seal;
   const beyond = new T.Group(); root.add(beyond); beyond.visible = false;
   {
@@ -213,11 +214,12 @@ export function buildInward(o: InwardOpts) {
   let ghosts: Ghost[] = [];
   const flying: { m: T.Mesh; from: T.Vector3; to: () => T.Vector3; t: number; dur: number; end?: () => void }[] = [];
   function flyGlyph(w: string, from: T.Vector3, to: () => T.Vector3, colour: string, dur = .7, end?: () => void) {
-    const m = glyph(w, { height: .28, color: colour, intensity: 2.6, backing: false }); (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to, t: 0, dur, end });
+    const m = inked(glyph(w, { height: .28, color: colour, intensity: 1.6, backing: false })) /* (task SB3: pale pink light at 8 px could not be read on a phone: the town's brush with its dark edge, and never smaller than `least`) */; (m.material as T.Material).depthTest = false; m.renderOrder = 35; m.position.copy(from); root.add(m); flying.push({ m, from: from.clone(), to, t: 0, dur, end });
   }
 
   /** he touches a thing: it says its next line; he hears it (his engine reads it, its words go on his ribbon) */
   function touch(S: Src) {
+    if (api.sealed && SEAL.sources.includes(S.s)) return;   // (task WL1, from TS4) the seal is won: its speakers have no more to give, and words would fly over its last line
     const line = S.s.lines[S.turn % S.s.lines.length]; S.turn++; S.poke = 0;
     o.guide.quiet(S.name); o.guide.bark(S.name, line, Math.max(2.6, line.length * .07), { anon: true });
     o.engine.read(readable(line)); sfx.grain();
@@ -362,7 +364,8 @@ export function buildInward(o: InwardOpts) {
     pushWord(w: string, kind: Heard['kind'] = 'heard') { push(w, kind); },
     flyGlyph, later, get busy() { return flying.length > 0 || timers.length > 0; },
     tick(dt: number) {
-      clock += dt; pond.tick(dt); /* (task WL1) */
+      clock += dt; pond.tick(dt); /* (task WL1) */ if (clock > ringAt) { ringAt = clock + 1.7; const F = srcs.find(q => q.s.look === 'fisher'), f = F?.obj.getObjectByName('fishing-line'); if (f) { f.localToWorld(tip.set(0, -.65, 0)); const up = tip.y - g() - .01; if (up > .02) { f.scale.y *= 1 + up / (1.3 * f.scale.y); f.position.y -= up / 2; } pond.ripple(tip.x, tip.z, .8); rings[ringN = (ringN + 1) % rings.length].userData.at = clock; rings[ringN].position.set(tip.x, g() + .035, tip.z); } }
+      for (const r of rings) { const k = (clock - r.userData.at) / 3.2, on = k >= 0 && k < 1; r.visible = on; if (on) { r.scale.setScalar(.06 + .62 * Math.sqrt(k)); (r.material as T.MeshBasicMaterial).opacity = .6 * (1 - k) * (1 - k); } } /* (task WL1, WL1-R13: a ring where the line goes in) */
       for (const e of timers.filter(x => x.t <= clock)) { timers.splice(timers.indexOf(e), 1); e.fn(); }
       const z = o.zip(), dPool = Math.hypot(z.x - pc.x, z.z - pc.z);
       const want = api.active && ((!solved && dPool < INWARD.openWithin) || api.forceOpen);
@@ -383,7 +386,7 @@ export function buildInward(o: InwardOpts) {
       for (const S of srcs) { S.poke += dt; S.stir += dt; const d = Math.hypot(z.x - S.at.x, z.z - S.at.z), on = api.active && d < tapReach(S) - (S.near ? -.4 : .1); if (on !== S.near) { S.near = on; if (on) { S.stir = 0; sfx.grain(); } S.look?.(on ? eyes : null); }
         S.anim(clock, Math.min(S.poke, S.stir)); }
       eyes.copy(z).setY(z.y + 1.4);
-      for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion);
+      for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(Math.max(1, .062 * viewAt(o.camera, f.m.position, preV).h / .28)); /* (task SB3) */
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },
     dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); root.removeFromParent(); },

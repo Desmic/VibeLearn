@@ -26,7 +26,9 @@ node tools/lock.mjs logic <who> -- node tools/playserver.mjs --port 7791 --root 
 
 - **The tester's brief** at a keyboard is `tools/playtest/tester-keys.md`: any key, typing, holding a key or the mouse button. By touch it stays
   `tester.md`, which gained a held finger. Neither says that this game wants words.
-- **What the tester reads:** lines painted in the world are in `writing`, those that came and went are in `meanwhile`.
+- **How long:** a tester has 250 looks by default on this level (`--max`); 80 ended in the shell. The title and the film take about 12, the morning and the Warden about 60.
+- **What the tester reads:** lines painted in the world are in `writing` once they are written out to the last word; those that came and went are in
+  `meanwhile`, in the order they came. No speaker is named: the lettering in the picture names none.
 - **The clock** is held while the tester thinks, and only while the player can act. The title, the lab, the film, the Warden's scene and the Gate
   play on: their voices and parts of their pictures run on the page's own time and would part from the game's. The next look brings
   `earlier`, up to eight pictures of what passed. A tester who is slow therefore misses nothing of a film, but sees it as stills.

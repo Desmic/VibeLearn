@@ -1,7 +1,7 @@
 // Task BP1: a lost player, seen. A few people who do not know the answers are taken to each place of the first level and play it
 // wrong with real keys and taps; for each wrong move this writes down what the game did first, after how many game seconds, and the
 // longest stretch in which it did nothing. It is for seeing, not a pass mark: a silence may be right.
-//   node tools/lock.mjs logic bp1 -- node tools/probes/bp1-wrong.mjs --root <build>/out --out <folder> --session morning|hands|shell|empty|way|gap|pool|seal [--only a,b] [--stand 120]
+//   node tools/lock.mjs logic bp1 -- node tools/probes/bp1-wrong.mjs --root <build>/out --out <folder> --session morning|idle|hands|shell|empty|way|gap|pool|seal [--only a,b] [--stand 120]
 //   node tools/probes/bp1-wrong.mjs --table <folder> [<folder> ...]      the runs' rows as one markdown table, the longest silences first
 // What counts as "something": a line, a voice, a named sound, a word made or fallen, a change of the play, the lens taken (all from the
 // recorder, trace=1), and what this probe samples itself (the shell's wall, his wheel, his say line, the words round him, him moved
@@ -30,6 +30,8 @@ const PLACES = {
     ['wander', 'walks away from everyone, 9 s', { push: 's', for: 9, secs: 12 }],
     ['wait', 'stands until somebody comes', { stand: STAND + 30, stop: 'scene' }],
   ] },
+  // (R9) nobody says or touches anything from the first moment until the Warden comes
+  idle: { query: { film: 0 }, moves: [['wait', 'morning: stands still until somebody comes', { stand: 300, stop: 'scene' }]] },
   hands: { query: { film: 0 }, moves: [
     ['touch', 'morning: clicks on Zip with the mouse, types “boat”, Enter', { mouse: true, type: 'boat', secs: 10 }],
     ['touch', 'morning: the same with a finger on Zip and a real keyboard', { finger: true, type: 'boat', secs: 10 }],
@@ -68,7 +70,9 @@ const PLACES = {
     ['wait', 'door: stands before it', { at: [2.5, -9.6], stand: 60 }],
   ] },
   // the gap on its own: “kite” is one of its answers (he is carried over), so it comes last
+  // `walk`: the way there counts, for his line about a place comes as he arrives (R13)
   gap: { query: { film: 0, run: 'warden' }, reach: ['scene', 'out', 'page', 'dark', 'door'], moves: [
+    ['wander', 'gap: walks through the open door to the edge', { walk: true, at: [2.5, -11.4], secs: 12 }],
     ['wait', 'gap: stands before it', { at: [2.8, -10.6], stand: STAND }],
     ['wander', 'gap: walks at the edge, 5 s', { push: 'n', for: 5, secs: 10 }],
     ['guess', 'gap: says “jump”', { at: [2.8, -10.6], say: 'jump', secs: 16 }],
@@ -163,12 +167,13 @@ const sampler = () => {
     }
     was = now; } catch { /* the page is between two states */ } }, 400);
 };
-const OWN = /^(tap|tick|step|whoosh|key|type|speak)/;   // sounds of his own hand and mouth: they say the press was taken, not that the place answered
+const OWN = /^(tap|tick|step|key|type|speak)/, OWN_AIR = /openLine|fireHold|wheel|pieces/i;   // sounds of his own hand and mouth: they say the press was taken, not that the place answered
 const events = (g, t0) => g.ev(t0 => [...(window.__vlTrace?.since(t0) ?? []), ...window.__bpLog.filter(e => e.t >= t0)].sort((a, b) => a.t - b.t).map(e => ({ t: e.t, kind: e.kind, what: e.what, data: e.data ?? null })), t0);
 const told = (e, typed) => { const d = e.data ?? {}, by = d.who ? d.who + ' ' : '';
   if (e.kind === 'seen') return e.what === 'his say line closes' || (typed && /^his say line/.test(e.what)) ? null : e.what;   // (his own hand)
   if (e.kind === 'line' && e.what === 'shown') return `${d.where === 'greeting' ? 'a passer-by, ' : ''}${by}“${d.text}”`;
   if (e.kind === 'voice' && e.what === 'plays') return `voice, ${by}“${d.text}”`;
+  if (e.kind === 'sound' && /^whoosh/.test(e.what)) return OWN_AIR.test(JSON.stringify(d.by ?? '')) ? null : `air: ${/onGust/.test(JSON.stringify(d.by)) ? 'a gust' : /carryPage/.test(JSON.stringify(d.by)) ? 'a page carried to him' : /WayPages/.test(JSON.stringify(d.by)) ? 'pages point the way' : 'moves (' + (d.by?.[0] ?? '?') + ')'}`;   // (R7: the wind and the pages are the game's; only his line's and his ring's own rush is his hand)
   if (e.kind === 'sound' && !OWN.test(e.what) && d.silent !== 'no audio yet') return `sound ${e.what.split(' > ')[0]}`;
   if (e.kind === 'word' && e.what === 'made') return `“${d.word}” stands there`; if (e.kind === 'word' && e.what === 'letters fell') return `its letters fall (${d.letters})`; if (e.kind === 'word' && e.what === 'gone') return `“${d.word}” is gone`;
   if (e.kind === 'word' && /^words/.test(e.what)) return `${e.what}: ${JSON.stringify(d.to)}`;
@@ -197,7 +202,7 @@ async function main() {
       if (m.reach && !(await get(m.reach))) throw Error('could not reach ' + m.reach);
       if (only && !only.has(i + 1)) continue; n++;
       for (const v of m.via ?? []) await go(...v);
-      const there = m.at ? await go(...m.at) : true; if (m.at) await wait(900);
+      const setOff = await T(), there = m.at ? await go(...m.at) : true; if (m.at) await wait(900);
       if (m.until === 'page') await g.until('the page is loose', () => window.__vlPlay.page.state === 'loose' || window.__vlRun.phase !== 'play', 90000);
       const pics = [], notes = there ? [] : ['did not get to the spot']; let t0 = await T(); pics.push([await shoot('before', t0), 0]);
       if (m.say !== undefined) {   // his line, by the keyboard alone: whatever Enter does here is what the player gets
@@ -215,16 +220,18 @@ async function main() {
         notes.push(`at ${q.map(Math.round)}: line open ${a.open}, keys go to ${a.keysGoTo}; after typing it holds "${b.text}"; after Enter open ${c.open}, holds "${c.text}"`);
       }
       else if (m.wheel) { t0 = await T(); await page.keyboard.down('Space'); await wait(900); await page.keyboard.up('Space'); await wait(1200); pics.push([await shoot('wheel', await T()), 1]); notes.push(await ev(() => window.__vlPlay.pieces.wheel.isOpen) ? 'the wheel opened' : 'the wheel did not open'); await page.keyboard.press('Enter'); await wait(900); await page.keyboard.press('Enter'); }
-      else if (m.push) { const key = { n: 'KeyW', s: 'KeyS', on: 'KeyW' }[m.push]; if (m.push === 'on') { const a = await g.at(), dx = a[0] - SHELL.centre[0], dz = a[2] - SHELL.centre[1]; await W(true); await g.face(a[0] + dx * 3, a[2] + dz * 3); await W(false); } else if (m.push === 'n') { const a = await g.at(); await W(true); await g.lookAt(a[0], a[2] - 6); await g.face(a[0], a[2] - 6); await W(false); }   // (W goes where the picture looks: turn the view first)
+      else if (m.push) { const key = { n: 'KeyW', s: 'KeyS', on: 'KeyW' }[m.push]; if (m.push === 'on') { const a = await g.at(), dx = a[0] - SHELL.centre[0], dz = a[2] - SHELL.centre[1]; await W(true); await g.lookAt(a[0] + dx * 3, a[2] + dz * 3) /* (R2: without it he walked back across the court) */; await g.face(a[0] + dx * 3, a[2] + dz * 3); await W(false); } else if (m.push === 'n') { const a = await g.at(); await W(true); await g.lookAt(a[0], a[2] - 6); await g.face(a[0], a[2] - 6); await W(false); }   // (W goes where the picture looks: turn the view first)
         t0 = await T(); await W(true); await page.keyboard.down(key); for (let k = 0; k < m.for; k++) { await wait(1000); if (k === 2) pics.push([await shoot('pushing', await T()), (await T()) - t0]); } await page.keyboard.up(key); await W(false); }
-      const secs = m.stand ?? m.secs, marks = m.stand ? [m.stand * .25, m.stand * .5, m.stand * .75] : [1.5, 4, 8]; let t = await T(), ended = '';
+      if (m.walk) t0 = setOff;
+      const secs = (m.stand ?? m.secs) + (m.walk ? (await T()) - t0 : 0), marks = m.stand ? [m.stand * .25, m.stand * .5, m.stand * .75] : [1.5, 4, 8]; let t = await T(), ended = '';
       while (t - t0 < secs) { if (marks.length && t - t0 >= marks[0]) { marks.shift(); pics.push([await shoot('after', t), t - t0]); } if (m.stop && await ev(s => window.__vlRun.phase === s, m.stop)) { ended = m.stop; break; } await wait(300); const t2 = await T(); if (t2 === t && await ev(() => window.__arcade.snapshot().paused)) { notes.push('the game is paused'); await page.keyboard.press('Escape'); } t = t2; }
       pics.push([await shoot('end', t), t - t0]); if (ended) notes.push('ended by: ' + ended);
-      const all = (await events(g, t0)).filter(e => e.t <= t + .01).map(e => ({ after: +(e.t - t0).toFixed(2), what: told(e, m.say !== undefined) })).filter(e => e.what);
+      const evs = (await events(g, t0)).filter(e => e.t <= t + .01), town = evs.filter(e => e.kind === 'music' && /^life-/.test(e.what)).map(e => ({ after: +(e.t - t0).toFixed(1), what: e.what.slice(5) }));   // (R7: the town's faint life, apart)
+      const all = evs.map(e => ({ after: +(e.t - t0).toFixed(2), what: told(e, m.say !== undefined) })).filter(e => e.what);
       let silence = { secs: 0, from: 0 }, last = 0; for (const e of [...all, { after: t - t0 }]) { if (e.after - last > silence.secs) silence = { secs: +(e.after - last).toFixed(1), from: +last.toFixed(1) }; last = e.after; }
-      const row = { build, session, place: /^[a-z ]+: /.test(what) ? what.split(':')[0] : session, who, what: what.replace(/^[a-z ]+: /, ''), first: all[0] ?? null, silence, watched: +(t - t0).toFixed(1), reached, notes, all, pics, at: (await g.at()).map(v => +v.toFixed(1)) };
+      const row = { build, session, place: /^[a-z ]+: /.test(what) ? what.split(':')[0] : session, who, what: what.replace(/^[a-z ]+: /, ''), first: all[0] ?? null, silence, watched: +(t - t0).toFixed(1), reached, notes, all, town, pics, at: (await g.at()).map(v => +v.toFixed(1)) };
       appendFileSync(out + '/rows.jsonl', JSON.stringify(row) + '\n');
-      g.log(`${String(i + 1).padStart(2)} ${row.place} / ${who}: ${row.what}  →  ${row.first ? `${row.first.after.toFixed(1)} s: ${row.first.what}` : 'NOTHING'}  | silence ${silence.secs} s from ${silence.from}, of ${row.watched} ${notes.length ? '| ' + notes.join('; ') : ''}`);
+      g.log(`${String(i + 1).padStart(2)} ${row.place} / ${who}: ${row.what}  →  ${row.first ? `${row.first.after.toFixed(1)} s: ${row.first.what}` : 'NOTHING'}  | silence ${silence.secs} s from ${silence.from}, of ${row.watched} ${notes.length ? '| ' + notes.join('; ') : ''}${town.length ? ` | the town behind it: ${town.map(e => `${e.what} ${e.after.toFixed(0)}`).join(', ')}` : ''}`);
       for (const e of all.slice(0, 14)) g.log('      ', e.after.toFixed(1), e.what.slice(0, 150));
       if (ended) break;
       // each move starts from the same place: a say line that a tap left open would swallow the next one's keys (the first shell run did that)

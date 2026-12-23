@@ -22,13 +22,22 @@ try { for (const P of JSON.parse(readFileSync(arg('plays', ''), 'utf8'))) {
     const mesh = []; mira.traverse(o => { if (o.isSkinnedMesh && o.morphTargetInfluences) mesh.push(o); });
     if (P.hide) { const re = new RegExp(P.hide); D.scene.traverse(o => { if (re.test(o.name)) o.traverse(q => { q.layers.mask = 0; }); }); }
     if (P.lens) { const rr = D.renderer, was = rr.render.bind(rr), W = new T.Vector3(); D.renderer.render = (s, c) => { const t = window.__vlRun.t, L = c === D.camera && P.lens.find(l => t >= l.from && t < l.to);
-      if (L) { const z = window.__arcade.snapshot().position, m = mira.position, to = W.set(m.x - z[0], 0, m.z - z[2]).normalize().clone(), sd = new T.Vector3(to.z, 0, -to.x);
+      if (L && L.z) { const z = new T.Vector3(...window.__arcade.snapshot().position), wx = P.warden ?? [.6, 17.5], to = new T.Vector3(wx[0] - z.x, 0, wx[1] - z.z).normalize(), sd = new T.Vector3(to.z, 0, -to.x), at = q => z.clone().addScaledVector(sd, q[0]).addScaledVector(to, q[2]).setY(z.y + q[1]);
+        c.position.copy(at(L.z)); c.fov = L.fov; c.updateProjectionMatrix(); c.lookAt(at(L.aim)); c.updateMatrixWorld(); }
+      else if (L) { const z = window.__arcade.snapshot().position, m = mira.position, to = W.set(m.x - z[0], 0, m.z - z[2]).normalize().clone(), sd = new T.Vector3(to.z, 0, -to.x);
         c.position.set(z[0], z[1] + L.pov[1], z[2]).addScaledVector(to, L.pov[0]).addScaledVector(sd, L.pov[2]); c.fov = L.fov; c.updateProjectionMatrix(); c.lookAt(m.x + sd.x * L.look[0], m.y + L.look[1], m.z + sd.z * L.look[0]); c.updateMatrixWorld(); }
       return was(s, c); }; }
+    if (P.hideMat) { const re = new RegExp(P.hideMat); D.scene.traverse(o => { for (const m of [].concat(o.material ?? [])) if (re.test(m.name)) m.visible = false; }); }
+    // (what is drawn at a place of the picture: the nearest things along the way there; sprites and see-through things too)
+    const asks = [...(P.ask ?? [])], R0 = window.__mr1; R0.asked = [];
+    const path = o => { const p = []; for (; o && p.length < 6; o = o.parent) p.push(o.name || o.type); return p.join(' < '); };
+    const pick = (x, y) => { const rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), D.camera); rc.camera = D.camera; rc.layers.enableAll(); const L = []; D.scene.traverseVisible(o => { if (o.isSkinnedMesh || !(o.isMesh || o.isSprite) || !o.layers.mask) return; try { const h = []; o.raycast(rc, h); h.sort((a, b) => a.distance - b.distance); if (h[0]) L.push([+h[0].distance.toFixed(2), path(o), [].concat(o.material)[h[0].face?.materialIndex ?? 0]?.name || [].concat(o.material)[0]?.name || [].concat(o.material)[0]?.type, h[0].instanceId ?? -1]); } catch {} }); return L.sort((a, b) => a[0] - b[0]).slice(0, 9); };
     let k = 0;
     const f = () => {
       const run = window.__vlRun, t = run.t; if (run.phase !== 'scene') { R.done = true; return; }   // (the scene is over: its clock stands)
       const V = window.__vlVoice; R.voice.push([t, +(V?.level?.('Mira') ?? 0).toFixed(3), +(V?.level?.('Warden') ?? 0).toFixed(3), +(V?.level?.('Zip') ?? 0).toFixed(3), performance.now() | 0]);
+      while (asks.length && t >= asks[0].at) { const a = asks.shift(); for (const q of a.pts) R0.asked.push({ t, at: q, hits: pick(...q) }); }
+      if (P.hideLate) { const re = new RegExp(P.hideLate); D.scene.traverse(o => { if (re.test(o.name)) o.traverse(q => { q.layers.mask = 0; }); }); }   // (things that come later than the start)
       if (k < at.length && t >= at[k] - .004) {
         const want = at[k]; while (k < at.length && t >= at[k] - .004) k++;
         const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const x = c.getContext('2d'); x.drawImage(gl, 0, 0, c.width, c.height); if (air) x.drawImage(air, 0, 0, c.width, c.height);
@@ -48,11 +57,11 @@ try { for (const P of JSON.parse(readFileSync(arg('plays', ''), 'utf8'))) {
     };
     requestAnimationFrame(f);
   }, { at, P });
-  await g.page.waitForFunction(() => window.__mr1.done && !window.__mr1.blobs, null, { timeout: 120000 });
+  await g.page.waitForFunction(() => window.__mr1.done && !window.__mr1.blobs, null, { timeout: 300000 });
   const n = await g.ev(() => window.__mr1.shots.length);
   for (let i = 0; i < n; i++) { const s = await g.ev(async i => { const s = window.__mr1.shots[i]; const u = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(s.bl); }); return { n: s.n, u }; }, i); writeFileSync(`${out}/${s.n}.jpg`, Buffer.from(s.u.split(',')[1], 'base64')); }
-  const d = await g.ev(() => ({ rows: window.__mr1.rows, voice: window.__mr1.voice })); writeFileSync(out + '/rows.json', JSON.stringify(d));
-  const vs = d.voice.map((r, i) => i ? r[4] - d.voice[i - 1][4] : 0).slice(1).sort((a, b) => a - b); g.log('stills', n, 'frames', vs.length, 'median ms', vs[vs.length >> 1], 'p95', vs[Math.floor(vs.length * .95)]);
+  const d = await g.ev(() => ({ rows: window.__mr1.rows, voice: window.__mr1.voice, asked: window.__mr1.asked })); writeFileSync(out + '/rows.json', JSON.stringify(d));
+  for (const a of d.asked) console.log('ASK', P.name, a.t.toFixed(2), a.at.join(','), '\n   ' + a.hits.map(h => h.join(' | ')).join('\n   ')); const vs = d.voice.map((r, i) => i ? r[4] - d.voice[i - 1][4] : 0).slice(1).sort((a, b) => a - b); g.log('stills', n, 'frames', vs.length, 'median ms', vs[vs.length >> 1], 'p95', vs[Math.floor(vs.length * .95)]);
   await g.close(); g = null; }
 } finally { if (g) await g.close(); give(); }
 process.exit(0);

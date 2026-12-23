@@ -1,0 +1,28 @@
+Listening note for the small sounds (task SD1, 23 December 2026)
+
+Nobody has heard these. They were made and levelled from numbers and pictures only. Please listen on headphones first, then on a phone's own speaker.
+All of it is made in code: no recording is in it. After each listen, write what you heard before you read the next line of this page.
+
+1. morning.wav (62 s). The court in the morning, with its music and people under it. Listen once without this list.
+   What happens: 1.5 s he walks, 6 s runs, 10 s stops; 12 s a kite is made; 18 s he walks; 21.5 s a fountain; 28 s he runs; 32 s twelve birds are made
+   beside him; 41 s he walks, 43 s up onto letters laid in a row, 45.6 s down again; 47.5 s a dragon is made, 50.5 to 58.5 s it carries him, 58.5 s he is set down.
+   - Are those his feet, on that ground, or a sound laid over a picture? Do they have weight without being heavy?
+   - Does a made thing arrive? Does the gathering before it help, or is it only a delay?
+   - Do twelve birds become a noise you want gone?
+2. alone.wav (24 s). Just after the loss. Three breaths, his own steps, and an empty square that gives them back.
+   - Is he alone in it? Is any breath too much: a sigh, an actor's breath, a machine's?
+   - The first two seconds hold a little of the town's bed; that is this file's cold start, not the game.
+3. step-*-walk.wav and step-*-run.wav. Four grounds: paving, a letter, letters laid as a bridge, wood. Could you name them without the file names?
+   Play one of them for a minute in a loop: does it tire?
+4. land-*.wav, make-*.wav: each twice, small and then big. Is the second bigger, or only louder?
+5. turn.wav, stop-*.wav: his scarf. Is it cloth?
+6. The rest, when there is time: creatures, people, and the seven close-shot sounds (close-*.wav).
+
+What I doubt most, in this order:
+ a. The breaths. Filtered noise can be a breath or a hiss, and numbers do not tell which.
+ b. The laughs (close-*-laugh*.wav). They use the town's babble voice, sped up. They may be comic where they should be warm.
+ c. The steps on paving and wood: whether enough of them is left on a phone's speaker, which carries little under about 300 Hz.
+ d. The air of the ride. It was a plain hiss at first and was lowered; it may still be one.
+ e. The purr and the frog.
+
+feet.jpg shows where the steps fall on his real feet; sheet.jpg shows every sound as a picture; table-all.txt has the numbers.

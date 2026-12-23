@@ -66,10 +66,10 @@ earT = (ft * b[..., 0]).sum(1)[sub] > .5; part2 = part[big]; part2[earT] = 2
 
 # the plates: fine on the body, whole blades in the hair; the face's own are drawn by the game. Small ones laid where there are none
 L = np.where(part2 == 1, big + fine.max() + 1, fine); L[part2 == 2] = L.max() + 1; L = np.unique(L, return_inverse=True)[1]; cnt = np.bincount(L); mn = means(L, P); r = np.sqrt(means(L, ((P - mn[L]) ** 2).sum(1)[:, None]))[:, 0]; rbL = means(L, col); rbL = rbL[:, 0] / rbL[:, 2]
-hand = np.abs(P[:, 0]) > .575; plain = (part2 == 0) & ((hand & (r[L] > .0075)) | ((rbL[L] < 1.02) & (r[L] > .017)))
+hand = np.abs(P[:, 0]) > .562; plain = (part2 == 0) & (hand | ((rbL[L] < 1.02) & (r[L] > .017)))      # (task ZM1, R15: the whole hand, or the sculpt's own pits stay between the laid plates)
 rng = np.random.default_rng(7); q = np.nonzero(plain)[0]; seeds = []; left = q.copy(); rng.shuffle(left); taken = np.zeros(n, bool); kd = cKDTree(P)
 for i in left:
-    if not taken[i]: seeds.append(i); taken[kd.query_ball_point(P[i], .0052 if hand[i] else .0085)] = 1
+    if not taken[i]: seeds.append(i); taken[kd.query_ball_point(P[i], np.interp(abs(P[i, 0]), (.562, .62, .70), (.0150, .0135, .0105)) if hand[i] else .0085)] = 1      # (task ZM1, R15: large at the wrist, as his forearm's, smaller by degrees to the finger ends)
 ss = np.array(seeds); near = cKDTree(np.c_[P[ss], Np[ss] * .006]).query(np.c_[P[q], Np[q] * .006])[1]; L[q] = L.max() + 1 + near; L = np.unique(L, return_inverse=True)[1]
 print('[v5] points', n, 'plates', L.max() + 1, 'laid', len(ss), 'ears', ear.sum(), 'parts', np.bincount(vk))
 np.savez(os.path.join(W, 'seg.npz'), T=T, B=B, Pf=Pf.astype(np.float32), Nf=Nf.astype(np.float32), sub=sub, P=P, N=Np, L=L, big=big, part=part2, laid=plain, col=col, lum=lum, vk=vk, ear=ear, V=V3, ij=np.c_[ii, jj].astype(np.int32), blade=np.where(vk == 1, vl, -1))

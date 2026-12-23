@@ -13,7 +13,7 @@ import { buildWallRide, type WallRide } from './wall-ride';
 interface Page {
   __vlStory?: { tick(dt: number): void; readonly shot: unknown; readonly frozen: boolean };
   __vlDebug?: { zipRig: { root: T.Object3D; lookAt(w: T.Vector3 | null): void; feel(n: string | null): void }; scene: T.Scene; camera: T.PerspectiveCamera };
-  __vlPlay?: { say(text: string): void; phase: string; world: { bodies: { obj: T.Object3D; props: Record<string, number>; radius: number; height: number; mode: string; id: number }[] } };
+  __vlPlay?: { say(text: string): void; phase: string; world: { bodies: { obj: T.Object3D; props: Record<string, number>; radius: number; height: number; mode: string; id: number; home?: T.Vector3 }[] } };
   __vlLakeWall?: import('../kit/lake-wall').LakeWall; __vlZipV3?: { act(n: string | null, o?: object): void }; __vlRide?: unknown;
   __arcade?: { snapshot(): { reduced: boolean } };
 }
@@ -22,7 +22,7 @@ const P = window as unknown as Page, wait = (ms: number) => new Promise(r => set
 export async function tryWallRide() {
   const q = new URLSearchParams(location.search);
   while (!(P.__vlStory && P.__vlDebug?.zipRig && P.__vlPlay && P.__vlLakeWall && P.__arcade && P.__vlPlay.phase === 'all' && !P.__vlStory.frozen && document.getElementById('loading')?.hidden)) await wait(200);
-  await useClipFiles('acting');
+  await useClipFiles('acting', 'zipRide');
   const story = P.__vlStory!, dbg = P.__vlDebug!, play = P.__vlPlay!, zip = dbg.zipRig, keys = new Set<string>(); let ride: WallRide | null = null, forced: { x: number; y: number } | null = null, drag: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   const stick = () => {
     if (forced) return forced; const k = (...n: string[]) => +n.some(c => keys.has(c));
@@ -47,9 +47,9 @@ export async function tryWallRide() {
     if (word) { const n = Math.max(0, ...play.world.bodies.map(b => b.id)); play.say(word); for (let i = 0; i < 40 && !play.world.bodies.some(b => b.id > n); i++) await wait(100); await wait(6200); }   // (the play's own lens stands at a word being made for 5.8 s, and would carry the ride's first picture round him)
     const b = play.world.bodies.reduce<(typeof play.world.bodies)[number] | null>((a, c) => !a || c.id > a.id ? c : a, null); if (!b) return false; const mode0 = b.mode; b.mode = 'owned'; kept = b.obj;
     ride?.dispose(); ride = buildWallRide({ scene: dbg.scene, camera: dbg.camera, wall: P.__vlLakeWall!, zip: { root: Z, lookAt: w => zip.lookAt(w), feel: n => zip.feel(n), act: (n, o) => P.__vlZipV3?.act(n, o) }, input: stick, reduced: () => P.__arcade!.snapshot().reduced, low: quality().tier === 'low',
-      ashore: { at: new T.Vector3(...E.ashore.at), yaw: E.ashore.yaw }, on: w => { said.push(w); }, onDown: () => { b.mode = mode0; said.push('down'); } });
+      ashore: { at: new T.Vector3(...E.ashore.at), yaw: E.ashore.yaw, aside: E.ashore.aside }, on: w => { said.push(w); }, onDown: () => { b.mode = mode0; b.home?.copy(b.obj.position); said.push('down'); } });
     const at = new T.Vector3(...E.from); Z.position.copy(at); (dbg as unknown as { renderer?: T.WebGLRenderer }).renderer && ((dbg as unknown as { renderer: T.WebGLRenderer }).renderer.debug.checkShaderErrors = true); return ride.begin({ obj: b.obj, props: b.props, radius: b.radius, height: b.height, word: word ?? undefined }, at, E.yaw);
   }
-  P.__vlRide = { get ride() { return ride; }, go, stick(v: { x: number; y: number } | null) { forced = v; }, said, get fit() { return ride?.fit; } };
+  P.__vlRide = { get ride() { return ride; }, go, stick(v: { x: number; y: number } | null) { forced = v; }, said, get fit() { return ride?.fit; }, get thing() { return kept; }, raycaster: (() => { const r = new T.Raycaster(); r.layers.mask = 0xffffffff; return r; })() };
   const w = q.get('ride') ?? 'red kite'; if (w !== 'none' && w !== 'wait') { await wait(600); void go(w); }
 }

@@ -5,9 +5,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from made_kit import *
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-SKIN = Mat('Skin', '#ffffff', sides=2, glow=.3, lift='#ffd2b0'); GOLD = Mat('Gold', '#ffd98a', keep=True); RIB = Mat('Ribbon', '#ffe9c0', sides=2)
-coral, rose, gold, ice, turq, blue, lilac = (lin(c) for c in ('#f0402e', '#ff7f5a', '#ffd268', '#c8fbe6', '#14c4c8', '#2a78e4', '#b47cf0'))
-# (task AS1) the light comes through the skins (their glow), and the paint is stronger, so that the side away from the sun stays bright
+SKIN = Mat('Skin', '#ffffff', sides=2, glow=.17, lift='#ff9468'); GOLD = Mat('Gold', '#ffd98a', keep=True); RIB = Mat('Ribbon', '#ffe9c0', sides=2)
+coral, rose, gold, ice, turq, blue, lilac = (lin(c) for c in ('#e8261c', '#ff5c3a', '#ffb430', '#8ef0da', '#05a6b6', '#1a58d6', '#924ce4'))
+# (task AS1) the light comes through the skins (their glow), and the paint is stronger, so that the side away from the sun stays bright; third round: deeper panes and less light, for the light whitened them
 bone = lambda m, n: mix(lin('#c8843a'), lin('#ffe6a8'), n.z * .5 + .5)
 N, K, A, B, C = V((.0, -.02, 1.18)), V((.05, .0, .62)), V((1.02, .1, 1.62)), V((.62, .06, 1.0)), V((-.72, .1, .74))
 parts = {}
@@ -16,7 +16,7 @@ def part(name, pivot, parent='Kite'):
 
 
 k = part('Kite', (.05, 0, 1.05))
-big = lambda u, v, m: mix(ramp(v * .75 + u * .3 + noise(m * 2.6) * .3, (0, gold), (.25, ice), (.5, lilac), (.72, turq), (1, blue)), ice, max(0, noise(m * 5)) * .7)
+big = lambda u, v, m: mix(ramp(v * .75 + u * .3 + noise(m * 2.6) * .3, (0, gold), (.25, ice), (.5, lilac), (.72, turq), (1, blue)), ice, max(0, noise(m * 5)) * .25)   # (task AS1)
 small = lambda u, v, m: ramp(u * .7 + v * .4 + noise(m * 3) * .3, (0, coral), (.45, rose), (.75, lilac), (1, gold))
 fwd = (0, -1, 0)
 paint_skin(k, skin([K, N], [B, A], 9, 7, .0, .13, fwd), SKIN, big, .13)
@@ -35,5 +35,5 @@ for s, nm, cols in ((1, 'RibbonA', (coral, rose, gold, ice)), (-1, 'RibbonB', (t
             t0, t1 = i + j / g, i + (j + 1) / g; a, b = at(t0), at(t1); w = lambda t: V((0, .012 * math.sin(t * 2), .034 * (1 - t / n * .75)))
             c = lambda m, k: ramp(t0 / n * 1.1, (0, cols[0]), (.35, cols[1]), (.7, cols[2]), (1, cols[3]))
             p.paint([(a - w(t0), b - w(t1), b + w(t1)), (a - w(t0), b + w(t1), a + w(t0))], RIB, c, shade=0, jitter=.08)
-motes(k, [t[:3] for t in k.tris if t[4] is SKIN], 12, .009, lambda m, n: True)
+# (task AS1) no lights of its own left on it: the one mark of a thing made by a word is MW1's
 export(list(parts.values()), OUT)

@@ -5,7 +5,7 @@ import * as T from 'three';
 // screen space: a fader nearer the camera than Zip whose projected outline
 // overlaps Zip's fades out. Each fader owns its material, and a fully visible
 // fader goes back to opaque so it costs nothing extra.
-interface Fader { root: T.Object3D; mats: (T.Material & { opacity: number })[]; halfW: number; y0: number; y1: number; o: number; dither?: boolean; /** (task SM1) what `whole` took out of the picture */ hid?: T.Object3D[]; /** where o is heading (for probes) */ want?: number; /** (task SM1) a person: taken out of the picture, and for how long (s) that has stood */ out?: boolean; held?: number }
+interface Fader { root: T.Object3D; mats: (T.Material & { opacity: number })[]; halfW: number; y0: number; y1: number; o: number; dither?: boolean; /** (task SM1) what `whole` took out of the picture */ hid?: T.Object3D[]; /** where o is heading (for probes) */ want?: number; /** (task SM1) a person: taken out of the picture, and for how long (s) that has stood */ out?: boolean; held?: number; /** (task CM2) how long (s) they have stood across most of him from farther off; which rule last took them (for probes) */ cov?: number; rule?: string }
 
 // Anything tagged with userData.fade = { halfW, y0, y1 } (its outline around the
 // object's origin, in metres) can fade. Materials are cloned per fader so one
@@ -77,7 +77,8 @@ const NEAR_FIGURE = 3;
 /** (task SM1; LN1-D2, TS3-D5) a person is in the picture whole or not at all: at a sixth of themselves they stood at its edges as pale
  *  columns. `over`: how much of Zip they cover, `lens`: how much of the frame they take as they stand by the lens, `front`: the same from
  *  farther off but nearer than he (each: goes past the first, comes back under the second); `secs` to go or come, `hold` s at least between */
-const PERSON = { over: [.2, .06], lens: [.1, .065], front: [.2, .13], secs: .22, hold: .6 };
+const PERSON = { over: [.2, .06], lens: [.1, .065], front: [.2, .13], secs: .22, hold: .6, /** (task CM2, CM2-R5) from farther than `past` m only once most of him (`most`) has been covered for `wait` s: the lens slides first, and most have walked on by then */ past: 3, most: .5, wait: .8,
+  /** (task CM2, CM2-R15) in the shot of what he makes: somebody between the lens and him is kept out sooner */ making: [.07, .04] };
 const zr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 }, fr: Rect = { x0: 0, x1: 0, y0: 0, y1: 0, depth: 0 };
 
 /** (task CM2, SM1-D6) somebody beside or behind the lens is not in the picture, though the plane test above calls them endless: they were taken away unseen and
@@ -96,7 +97,7 @@ function whole(f: Fader) {
 }
 /** `near` (the follow camera only; not in directed shots or talks, where a close figure is the subject): a person by the
  *  lens that fills the frame fades even when they stand no nearer than Zip */
-export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector3, dt: number, near = false) {
+export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector3, dt: number, near = false, /** (task CM2, CM2-R12) the lens is on its way from one picture to another: `settle`, who is out is decided now, from the picture it goes to (`camera` stands there); `keep`, nobody goes or comes until it has arrived */ move: '' | 'settle' | 'keep' = '') {
   camera.getWorldPosition(camPos); right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
   rect(zipFeet, .3, .05, 1.5, camera, zr);
   const zipArea = Math.max((zr.x1 - zr.x0) * (zr.y1 - zr.y0), 1e-6);
@@ -150,8 +151,12 @@ export function fadeOccluders(list: Fader[], camera: T.Camera, zipFeet: T.Vector
     if (f.root.userData.shotSubject || scene && f.dither) { f.o = want = 1; f.out = false; }
     if (!Number.isFinite(want)) want = 1;
     if (f.dither && !f.root.userData.shotSubject && !scene) {   // (task SM1) a person: there, or not there; never resting between
-      const n = f.out ? 1 : 0, off = beside(P, f.halfW, camera) /* (task CM2) */, out = off ? Math.hypot(P.x - camPos.x, P.z - camPos.z) < (f.out ? BESIDE.back : BESIDE.out) : want === 0 || over > PERSON.over[n] || byLensC > PERSON.lens[n] || front > PERSON.front[n]; f.held = (f.held ?? 9) + dt;
-      if (out !== !!f.out && (off || f.held > PERSON.hold || want === 0)) { f.out = out; f.held = off ? 9 : 0; if (off) f.o = out ? 0 : 1; }   // (task CM2: off the picture, at once)
+      const n = f.out ? 1 : 0, away = Math.hypot(P.x - camPos.x, P.z - camPos.z), off = beside(P, f.halfW, camera) /* (task CM2) */, shown = !near && making; f.held = (f.held ?? 9) + dt;
+      // (task CM2, CM2-R5) over him from farther off
+      f.cov = over > PERSON.most ? (f.cov ?? 0) + dt : 0; const far = !shown && away > PERSON.past, across = far && !f.out ? move === 'settle' ? over > PERSON.most : f.cov > PERSON.wait : over > PERSON.over[n];
+      // (task CM2, CM2-R15) in the making's shot one outside the picture and nearer than he is stays out: they walk past unseen, not in and out
+      const rule = off ? away < (f.out ? BESIDE.back : BESIDE.out) || shown && away < zr.depth - .4 ? 'beside' : '' : want === 0 ? 'at the lens' : across ? 'over him' : byLensC > PERSON.lens[n] ? 'by the lens' : front > (shown ? PERSON.making : PERSON.front)[n] ? 'in front' : '', out = !!rule;
+      if (move === 'settle' && off ? false : move === 'keep' ? away < .7 && !f.out : out !== !!f.out && (move === 'settle' || off || f.held > PERSON.hold || want === 0)) { f.out = move === 'keep' || out; if (f.out) f.rule = move === 'keep' ? 'in the way of the move' : rule; f.held = off ? 9 : 0; if (off || move === 'keep') f.o = f.out ? 0 : 1; }   /* (task CM2: outside the picture a move ends in, he is left as he is: in view as it begins, he would go before our eyes) */   // (task CM2: off the picture, at once)
       want = f.out ? 0 : 1; f.o = T.MathUtils.clamp(f.o + Math.sign(want - f.o) * dt / PERSON.secs, Math.min(f.o, want), Math.max(f.o, want));
     } else f.o += (want - f.o) * Math.min(1, dt * 8);
     f.want = want; if (!Number.isFinite(f.o)) f.o = want;

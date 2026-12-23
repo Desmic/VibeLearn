@@ -28,7 +28,7 @@ export interface WallRideOpts {
   /** silence it (default: it sounds) */
   sound?: boolean;
   /** where it sets him down after the rest (world; the walk), or null: he stays on the still water */
-  ashore?: { at: T.Vector3; yaw: number } | null;
+  ashore?: { at: T.Vector3; yaw: number; /** metres to his left where the thing he rode is set (minus: to his right) (task LW1, round 2) */ aside?: number } | null;
   /** he is down: the ride is over */
   onDown?(): void;
   /** something happened worth a line or a face: 'leap', 'land', 'carve', 'touch' (first on the water), 'high' (first near the shore), 'rest' */
@@ -115,6 +115,7 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
     varying vec2 vAB, vCr; varying vec3 vUpN; varying float vRim, vH, vSteep;
     uniform float uT; uniform vec4 uHull; uniform vec3 uNSun, uNSunCol, uNSky, nDeep, nBody, nLight, nThin, nFoam, nLake, nCoral, nGold, uCalm, uSrEa, uSrTw;
     float nv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+    float nf(vec2 p){ vec2 d = fwidth(p); return mix(nv(p), .5, smoothstep(.22, .62, max(d.x, d.y))); }   // (task LW1, round 2: a stroke thinner than a pixel melts to its mean, where it broke into dots and steps)
   `;
   // near him: strokes of a broad knife lying along the swell, light coming through the crests, the sky and the sun in it
   const near = /* glsl */`
@@ -125,12 +126,12 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       float ca = cos(.5), sa = sin(.5); vec2 q = vec2(ca * fl.x + sa * fl.y, -sa * fl.x + ca * fl.y);
       // the strokes: long along q.x, warped a little, in a few tones with soft torn edges
       vec2 w1 = vec2(nv(q * vec2(.05, .11)), nv(q * vec2(.06, .1) + 9.));
-      float s1 = nv(q * vec2(.055, .34) + w1 * 2.6), s2 = nv(q * vec2(.16, 1.15) + w1 * 3.4 + 4.), s3 = nv(q * vec2(.55, 3.6) + w1 * 5.);
-      float knife = s1 * .55 + s2 * .3 + s3 * .15, tone = mix((floor(knife * 6.) + smoothstep(.35, .65, fract(knife * 6.))) / 5.5, knife, .3);
+      float s1 = nv(q * vec2(.055, .34) + w1 * 2.6), s2 = nf(q * vec2(.16, 1.15) + w1 * 3.4 + 4.), s3 = nf(q * vec2(.55, 3.6) + w1 * 5.);
+      float knife = s1 * .55 + s2 * .3 + s3 * .15, kw = clamp(fwidth(knife) * 6., 0., .45), tone = mix((floor(knife * 6.) + smoothstep(.35 - kw * .7, .65 + kw * .7, fract(knife * 6.))) / 5.5, knife, .3 + 1.5 * kw);
       // ripples turn the surface; finer ones only close by
       float close = 1. - smoothstep(9., 42., vDist), midd = 1. - smoothstep(30., 95., vDist); s3 = mix(.5, s3, midd); s2 = mix(.5, s2, .35 + .65 * midd);
       vec3 eb = normalize(cross(vUpN, uSrEa));
-      vec2 rp = vec2(s2 - .5, s1 - .5) * .5 + vec2(nv(q * vec2(1.3, 4.6) + uT * .4) - .5, nv(q * vec2(1.7, 5.4) - uT * .5 + 7.) - .5) * .42 * close;
+      vec2 rp = vec2(s2 - .5, s1 - .5) * .5 + vec2(nf(q * vec2(1.3, 4.6) + uT * .4) - .5, nf(q * vec2(1.7, 5.4) - uT * .5 + 7.) - .5) * .42 * close;
       vec3 N = normalize(vUpN + (uSrEa * rp.x + eb * rp.y) * mix(1., .35, calm)), V = normalize(cameraPosition - vW), S = normalize(uNSun);
       float ndv = max(dot(N, V), 0.), fres = .03 + .97 * pow(1. - ndv, 5.), lit = max(dot(N, S), 0.);
       vec3 body = mix(nDeep, nBody, smoothstep(.12, .62, tone + (vH - 1.2) * .07)), lakeC = mix(nDeep, nLake, smoothstep(.05, .7, tone));
@@ -138,7 +139,7 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       body = mix(body, nLight, smoothstep(.6, .9, tone) * .42);
       body = mix(body, nLight, up1 * .14);
       // cut facets near him, crisp: what a fast lens low over the water sees
-      vec2 fq = q + w1 * 3.; float f1 = nv(fq * vec2(.42, 2.1) + 21.), f2 = nv(fq * vec2(1.15, 6.4) + 40.), wf = .5 + .5 * close;
+      vec2 fq = q + w1 * 3.; float f1 = nf(fq * vec2(.42, 2.1) + 21.), f2 = nf(fq * vec2(1.15, 6.4) + 40.), wf = .5 + .5 * close;
       float cut = smoothstep(.5, .54, f1) * .55 + smoothstep(.58, .62, f1) * .45, chip = smoothstep(.6, .64, f2);
       body = mix(body, mix(nDeep, nBody, .35), (1. - cut) * .42 * wf * midd); body = mix(body, nLight, cut * chip * .5 * wf * midd); body = mix(body, nThin, chip * smoothstep(.7, .74, f1) * .4 * close);
       body *= .5 + .62 * lit;
@@ -148,10 +149,10 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       // what it mirrors: the pale sky low, blue above; the town's coral and gold in long broken strokes
       vec3 R = reflect(-V, N); vec3 sky = mix(vec3(.98, .86, .74), uNSky * 1.15, smoothstep(-.05, .55, R.y)); sky = mix(nBody * .8, sky, smoothstep(-.35, .1, R.y));
       vec3 n1 = mix(body, mix(sky, nLight * 1.05, .45), clamp(fres * .6, 0., .42));
-      float warm = smoothstep(.5, .7, nv(q * vec2(.045, .3) + 31.)) * smoothstep(.56, .63, nv(q * vec2(.3, 3.4) + w1 * 2. + 17.)) * smoothstep(.4, .5, f2) * (smoothstep(150., 262., vAB.y) * .5 + .5);
+      float warm = smoothstep(.5, .7, nv(q * vec2(.045, .3) + 31.)) * smoothstep(.56, .63, nf(q * vec2(.3, 3.4) + w1 * 2. + 17.)) * smoothstep(.4, .5, f2) * (smoothstep(150., 262., vAB.y) * .5 + .5);
       n1 = mix(n1, mix(nCoral, nGold, smoothstep(.35, .65, nv(q * vec2(.1, 1.1) + 60.))) * 1.12, warm * .85 * smoothstep(2.5, 11., vDist) * (1. - calm * .6));
       // threads of light: a loose net on the sunlit water
-      float net = 1. - smoothstep(.0, .055 + .05 * (1. - close), abs(nv(q * vec2(.42, .7) + w1 * 2. + uT * .12) - .5)); net *= 1. - smoothstep(.0, .11, abs(nv(q * vec2(.3, .55) - uT * .1 + 14.) - .5));
+      float nq = nv(q * vec2(.42, .7) + w1 * 2. + uT * .12), nw = fwidth(nq); float net = (1. - smoothstep(.0, .055 + .05 * (1. - close) + nw, abs(nq - .5))) * (1. - smoothstep(.05, .2, nw)); net *= 1. - smoothstep(.0, .11, abs(nv(q * vec2(.3, .55) - uT * .1 + 14.) - .5));
       n1 = mix(n1, nThin, net * .75 * (.35 + .65 * lit) * (1. - smoothstep(50., 110., vDist)));
       // the sun: broken into short strokes
       float gl = pow(max(dot(R, S), 0.), 70.); n1 += uNSunCol * (smoothstep(.2, .6, gl * (.3 + s3 * 1.4)) * .75 * midd + gl * .22);
@@ -161,7 +162,7 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       float ck = clamp(vCr.y / 9., 0., 1.), face = smoothstep(-2., 4., vCr.x) * (1. - smoothstep(7., 16., vCr.x)); n1 = mix(n1, nThin * (.55 + .4 * lit), ck * face * .4);
       float lipw = smoothstep(-5. - 9. * s2, -.4, vCr.x) * (1. - smoothstep(.6, 2.4 + 6. * f2 * f2, vCr.x)); n1 = mix(n1, nFoam * (.74 + .36 * lit), ck * lipw * smoothstep(.42, .6, f2 * .6 + s2 * .4) * .85);
       // specks and lines of froth going down with it: what shows the speed
-      float fr = midd * smoothstep(.76, .84, nv(q * vec2(.5, 2.7) + 51.)) * smoothstep(.5, .7, nv(q * vec2(.13, .3) + 3.)); n1 = mix(n1, nFoam * (.7 + .35 * lit), fr * .42 * (1. - calm));
+      float fr = midd * smoothstep(.76, .84, nf(q * vec2(.5, 2.7) + 51.)) * smoothstep(.5, .7, nv(q * vec2(.13, .3) + 3.)); n1 = mix(n1, nFoam * (.7 + .35 * lit), fr * .42 * (1. - calm));
       // the shade of what rides over it
       float hd = length(vAB - uHull.xy); n1 *= 1. - uHull.w * .5 * exp(-hd * hd / (uHull.z * uHull.z));
       float k = vRim * (1. - smoothstep(60., 135., vDist)); c = mix(mix(c, lakeC * (.75 + .4 * lit), lakeK), n1, k);
@@ -180,8 +181,9 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
 }
 
 // ───────────────────────────── a wake: what the water remembers of where he was ─────────────────────────────
-export function buildWake(S: WallSurface, parent: T.Object3D, samples: number, scale = 1) {
-  const K = WALL_WAKE, X = 7, pos = new Float32Array(samples * X * 3), aux = new Float32Array(samples * X * 4), idx: number[] = [];
+/** `rough`: foam that is more, torn and gone sooner (another rider's, seen from further off); task LW1, round 2 */
+export function buildWake(S: WallSurface, parent: T.Object3D, samples: number, scale = 1, rough = false) {
+  const K = rough ? { ...WALL_WAKE, life: 3, open: 2.1, wide: .4 } : WALL_WAKE, X = 7, pos = new Float32Array(samples * X * 3), aux = new Float32Array(samples * X * 4), idx: number[] = [];
   for (let i = 0; i < samples - 1; i++) for (let j = 0; j < X - 1; j++) { const p = i * X + j; idx.push(p, p + 1, p + X, p + 1, p + X + 1, p + X); }
   const geo = new T.BufferGeometry(), aP = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage), aA = new T.BufferAttribute(aux, 4).setUsage(T.DynamicDrawUsage); geo.setAttribute('position', aP); geo.setAttribute('aW', aA); geo.setIndex(idx);
   const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...S.uniforms, uSunCol: waterLight.uSunCol, uFoam: { value: new T.Color(K.foam) }, uAir: { value: new T.Color(K.air) } },
@@ -200,7 +202,8 @@ export function buildWake(S: WallSurface, parent: T.Object3D, samples: number, s
         float foam = clamp(arm * (.35 + .95 * lace) * young + mid * (.12 + .95 * smoothstep(.4 + .12 * smoothstep(0., 1.2, vWk.x), .6, n)), 0., 1.) * vWk.z;
         float air = (1. - smoothstep(.2, .95, x + (n2 - .5) * .7)) * young * young * .42 * vWk.z;
         vec3 col = mix(uAir * .85, uFoam * (.72 + .33 * uSunCol), clamp(foam * 1.3, 0., 1.));
-        float a = clamp(max(foam, air), 0., 1.) * smoothstep(.015, .11, vWk.x) * smoothstep(0., .02, young) * (.6 + .4 * smoothstep(1.5, 6.5, 1. / gl_FragCoord.w)); if (a < .01) discard;
+${rough ? `        { float torn = nv(vAt * 1.7 + 3.) * .6 + n2 * .4, edge = 1. - smoothstep(.45, .95, x + (torn - .5) * 1.1); foam = clamp(edge * (smoothstep(.34 + .4 * (1. - young), .56 + .4 * (1. - young), torn * .55 + n * .45)) * 1.25, 0., 1.) * vWk.z; air = edge * young * .3 * vWk.z; }
+` : ''}        float a = clamp(max(foam, air), 0., 1.) * smoothstep(.015, .11, vWk.x) * smoothstep(0., .02, young) * (.6 + .4 * smoothstep(1.5, 6.5, 1. / gl_FragCoord.w)); if (a < .01) discard;
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -235,20 +238,22 @@ export function buildDrops(S: WallSurface, parent: T.Object3D, count: number) {
   const grav = { value: new T.Vector3(0, -9.8, 0) };
   const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: S.time, uG: grav, uSunCol: waterLight.uSunCol, uSunDir: waterLight.uSunDir, uFoam: { value: new T.Color(WALL_DROPS.foam) }, uWarm: { value: new T.Color(WALL_DROPS.warm) } },
     vertexShader: /* glsl */`
-      attribute vec3 aP, aV; attribute vec4 aD; uniform float uT; uniform vec3 uG, uSunDir; varying vec2 vQ; varying float vA, vSoft, vBack;
-      void main(){
+      attribute vec3 aP, aV; attribute vec4 aD; uniform float uT; uniform vec3 uG, uSunDir; varying vec2 vQ; varying float vA, vSoft, vBack, vSeed;
+      void main(){ vSeed = fract(float(gl_InstanceID) * .618034) * 40.;
         float t = uT - aD.x, k = t / max(aD.y, .01); if (k < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float drag = (1. - exp(-t * aD.w * 2.2)) / max(aD.w * 2.2, .01); vec3 at = aP + aV * mix(t, drag, step(.02, aD.w)) + uG * .5 * t * t * (1. - aD.w * .85), vel = aV * exp(-t * aD.w * 2.2) + uG * t * (1. - aD.w * .85);
         vec4 mv = viewMatrix * vec4(at, 1.); vec2 sv = (viewMatrix * vec4(vel, 0.)).xy; float sl = length(sv); vec2 dir = sl > .01 ? sv / sl : vec2(0., 1.);
-        float size = aD.z * (1. + k * aD.w * 2.6) * (1. - smoothstep(.75, 1., k) * (1. - aD.w)); float stretch = 1. + min(sl * .22, 4.) * (1. - aD.w);
+        float size = aD.z * (1. + k * aD.w * 2.6) * (1. - smoothstep(.75, 1., k) * (1. - aD.w)); float stretch = 1. + min(sl * .3, 5.5) * (1. - aD.w); size *= mix(mix(.38, 1., smoothstep(2., 13., -mv.z)), 1., aD.w);   // (task LW1, round 2: finer near the lens)
+       
         vec2 o = position.x * vec2(dir.y, -dir.x) * size + position.y * dir * size * stretch; mv.xy += o; vQ = position.xy * 2.; vSoft = aD.w;
         vA = smoothstep(0., .05, k) * mix(1., (1. - k) * .2, step(.02, aD.w)); vBack = pow(max(dot(normalize(at - cameraPosition), normalize(uSunDir)), 0.), 3.);
         // (nothing large right against the lens)
         vA *= smoothstep(1., 3., -mv.z) * (1. - smoothstep(.02, .05, size / -mv.z) * (1. - aD.w)) * (1. - smoothstep(.35, .7, size / -mv.z)); gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uSunCol, uFoam, uWarm; varying vec2 vQ; varying float vA, vSoft, vBack;
-      void main(){ float r = length(vQ); if (r > 1.) discard; float a = mix(smoothstep(1., .55, r), pow(1. - r, 1.4), vSoft) * vA; gl_FragColor = vec4(mix(uFoam * .92, uWarm * uSunCol, .3 + .5 * vBack), a);
+      uniform vec3 uSunCol, uFoam, uWarm; varying vec2 vQ; varying float vA, vSoft, vBack, vSeed; float h(float x){ return fract(sin(x * 91.7) * 4371.5); } float n1(float x){ float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
+      // (task LW1, round 2) a drop is a torn streak: ragged at its sides, broken along its length, heavier at its head; white with the sun behind it only
+      void main(){ float r = length(vQ); if (r > 1.) discard; float y = vQ.y * .5 + .5, side = abs(vQ.x + (n1(y * 5. + vSeed) - .5) * .9) / (.16 + .62 * y * sqrt(max(0., 1.02 - y))); float streak = smoothstep(1.15, .6, side) * smoothstep(.12, .42, n1(y * 7. + vSeed * 3.) + y * .55); float a = mix(streak, pow(1. - r, 1.4), vSoft) * vA; if (a < .01) discard; gl_FragColor = vec4(mix(uFoam * .96, uWarm * uSunCol, .06 + .5 * vBack), a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -259,6 +264,39 @@ export function buildDrops(S: WallSurface, parent: T.Object3D, count: number) {
     /** one drop: where, how fast, how long (s), how big (m), and how much of a mist it is (0 a drop … 1) */
     throw(at: T.Vector3, vel: T.Vector3, life: number, size: number, soft = 0) { const i = cur++ % count; at.toArray(p, i * 3); vel.toArray(v, i * 3); d.set([S.time.value, life, size, soft], i * 4); dirty = true; },
     tick() { if (dirty) { for (const a of A) a.needsUpdate = true; dirty = false; } },
+    dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); },
+  };
+}
+
+/** (task LW1, round 2) the thin sheet of water a rail cuts in a hard turn: rows thrown off it one after another, each a line of water from
+ *  slow at its foot to fast at its edge, falling as the drops do and torn to strands as it thins */
+export function buildSheet(S: WallSurface, parent: T.Object3D, grav: { value: T.Vector3 }) {
+  const D = WALL_DROPS.sheet, H = 9, n = D.rows, geo = new T.BufferGeometry(), at = new Float32Array(n * H * 3), ve = new Float32Array(n * H * 3), au = new Float32Array(n * H * 4), idx: number[] = [];
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < H - 1; j++) { const p = i * H + j; idx.push(p, p + 1, p + H, p + 1, p + H + 1, p + H); }
+  const A = [new T.BufferAttribute(at, 3), new T.BufferAttribute(ve, 3), new T.BufferAttribute(au, 4)]; A.forEach(a => a.setUsage(T.DynamicDrawUsage)); geo.setAttribute('position', A[0]); geo.setAttribute('aV', A[1]); geo.setAttribute('aD', A[2]); geo.setIndex(idx);
+  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uT: S.time, uG: grav, uSunCol: waterLight.uSunCol, uSunDir: waterLight.uSunDir, uFoam: { value: new T.Color(WALL_DROPS.foam) }, uThin: { value: new T.Color(WALL_WATER.thin) } },
+    vertexShader: 'attribute vec3 aV; attribute vec4 aD; uniform float uT; uniform vec3 uG; varying vec4 vD; varying float vT, vNear; void main(){ float t = max(0., uT - aD.x); vT = t; vD = aD; vec4 mv = viewMatrix * vec4(position + aV * t + uG * .5 * t * t, 1.); vNear = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: /* glsl */`
+      uniform vec3 uSunCol, uFoam, uThin; varying vec4 vD; varying float vT, vNear;
+      float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float nv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+      // vD: when it left, how far up the sheet (0 … 1), how strong, metres along
+      void main(){ float k = vT / ${f3(D.life)}; if (k > 1.) discard; float y = vD.y, strand = nv(vec2(vD.w * 1.5 + y * 5., y * 7. - vT * 2.)) * .45 + nv(vec2(vD.w * 5. + y * 14., y * 16. - vT * 4.)) * .55, hole = nv(vec2(vD.w * .7 - y * 2., y * 4. - vT * 3.));
+        float need = .34 + .34 * y + .42 * k; float a = smoothstep(need, need + .16, strand * .7 + hole * .4) * vD.z * (1. - k) * smoothstep(1.5, 5., vNear); if (a < .01) discard;
+        gl_FragColor = vec4(mix(uThin, uFoam * (.75 + .3 * uSunCol), clamp(.35 + y * .8 + k * .4, 0., 1.)), a * .72);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }); mat.name = 'wall-ride-sheet';
+  const mesh = new T.Mesh(geo, mat); mesh.name = 'wall-ride-sheet'; mesh.frustumCulled = false; mesh.renderOrder = 5; parent.add(mesh);
+  let last = -9, run = 0, was = 0; const v = new T.Vector3(), p = new T.Vector3();
+  return {
+    mesh, clear() { au.fill(0); for (let i = 0; i < n * H; i++) au[i * 4] = -99; for (const a of A) a.needsUpdate = true; last = -9; },
+    tick(k: number, seat?: SteeredSeat, wide = 1) {
+      const t = S.time.value; if (!seat || t - last < D.every) return; run += seat.state.speed * Math.min(.1, t - last); last = t; const side = -(Math.sign(seat.state.turning) || 1); if (side !== was) { was = side; k = 0; }
+      at.copyWithin(H * 3, 0, (n - 1) * H * 3); ve.copyWithin(H * 3, 0, (n - 1) * H * 3); au.copyWithin(H * 4, 0, (n - 1) * H * 4);
+      p.copy(seat.pos).addScaledVector(seat.right, side * wide * .8).addScaledVector(seat.fwd, -.1).addScaledVector(seat.up, -.05);
+      for (let j = 0; j < H; j++) { const y = j / (H - 1), q = Math.sin(run * 1.3) * .5 + Math.sin(run * 3.7) * .3; v.copy(seat.way).multiplyScalar(seat.state.speed * (.5 + .34 * y)).addScaledVector(seat.right, side * (1.4 + 6.5 * y)).addScaledVector(seat.up, (.3 + 3.7 * Math.sqrt(y) + q * y) * (.5 + .5 * k)); p.toArray(at, j * 3); v.toArray(ve, j * 3); au.set([t, y, k, run], j * 4); }
+      for (const a of A) a.needsUpdate = true;
+    },
     dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); },
   };
 }
@@ -283,19 +321,37 @@ export function fitThing(th: RideThing) {
   const long = word ? size.x / 2 / 1.25 : kind === 'board' ? dims[order[2]] / 2 : Math.max(size.x, size.z) / 2, want = kind === 'board' ? RIDE_SIZE.board : kind === 'towed' ? RIDE_SIZE.towed : kind === 'heavy' ? RIDE_SIZE.heavy : clamp(long * keep.s.x, RIDE_SIZE.least, RIDE_SIZE.most), k = Math.min(want / Math.max(.05, long), kind === 'board' || kind === 'towed' || kind === 'heavy' ? 99 : RIDE_SIZE.tall / Math.max(.2, size.y));
   // where his feet go: rays down through it; the broadest low place near the middle with nothing over it
   let seat = new T.Vector3(mid.x, box.max.y, mid.z);
-  if (kind === 'board') seat = mid.clone();
-  else if (word) seat.y = box.max.y - size.y * .08;
+  const cast = (at: T.Vector3, dir: T.Vector3, first = true) => { const r = new T.Raycaster(); r.layers.mask = 0xffffffff; const w = o.matrixWorld, a = at.clone().applyMatrix4(w); r.set(a, at.clone().add(dir).applyMatrix4(w).sub(a).normalize()); const h = r.intersectObjects(solid, false); return (first ? h.slice(0, 1) : h).map(q => q.point.clone().applyMatrix4(inv)); };   // (task LW1, round 2)
+  let floor = NaN, plank: { y: number; wide: number } | null = null;
+  if (kind === 'board') {
+    // (task LW1, round 2) the middle of the sail itself, not of its box: a kite's tail is in the box, and he stood at the back corner
+    const l = along.clone(), s = x.clone(), hits: T.Vector3[] = [], L = dims[order[2]], M = dims[order[1]]; seat = mid.clone();
+    for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const h = cast(mid.clone().addScaledVector(l, i / 6.5 * L / 2).addScaledVector(s, j / 6.5 * M / 2).addScaledVector(up, size.length()), up.clone().negate())[0]; if (h) hits.push(h); }
+    if (hits.length > 6) { seat.set(0, 0, 0); for (const h of hits) seat.add(h); seat.multiplyScalar(1 / hits.length); const top = hits.reduce((a, h) => h.distanceTo(seat) < a.distanceTo(seat) ? h : a); seat.addScaledVector(up, top.dot(up) - seat.dot(up)); }
+  } else if (word) {
+    // (task LW1, round 2) his feet on the letters under him: he stands at their height, not at the top of the tallest one's eyes
+    const ls: T.Object3D[] = []; o.traverse(c => { if (c.userData.ch) ls.push(c); });
+    const at = ls.map(c => c.getWorldPosition(new T.Vector3()).applyMatrix4(inv)), nearest = at.map((a, i) => [Math.abs(a.x - mid.x), i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(a => a[1]);
+    if (nearest.length) { const LOW = /[acegmnopqrsuvwxyz]/; seat.set(nearest.reduce((a, i) => a + at[i].x, 0) / nearest.length, 0, mid.z); seat.y = nearest.reduce((a, i) => { const c = ls[i], h = c.getWorldScale(new T.Vector3()).y / keep.s.y; return a + at[i].y + h * (LOW.test(c.userData.ch as string) ? .16 : .36); }, 0) / nearest.length; }
+    else seat.y = box.max.y - size.y * .2;
+  }
+  else if (kind !== 'towed' && o.getObjectByName('Stand')) { o.getObjectByName('Stand')!.getWorldPosition(seat).applyMatrix4(inv); floor = seat.y; }   // (task LW1, round 2) a body that says where one stands on it: there, on its own deck, and no plank is laid
   else if (kind !== 'towed') {
     const ray = new T.Raycaster(); ray.layers.mask = 0xffffffff; const hits: T.Vector3[] = [], w = o.matrixWorld, s = new T.Vector3();
     const lx = size.x >= size.z * .95, ax = kind === 'heavy' && !lx ? .1 : .3, az = kind === 'heavy' && lx ? .1 : .3;   // (a thing that carries is stood in along its middle: a boat's oars reach out over the water, low and flat)
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { s.set(mid.x + i / 3 * size.x * ax, box.max.y + 1, mid.z + j / 3 * size.z * az).applyMatrix4(w); ray.set(s, new T.Vector3(0, -1, 0)); const h = ray.intersectObjects(solid, false)[0]; if (h) hits.push(h.point.clone().applyMatrix4(inv)); }
     let best = Infinity; for (const h of hits) { const near = hits.filter(q => Math.hypot(q.x - h.x, q.z - h.z) < size.x * .25), rough = near.reduce((a, q) => a + Math.abs(q.y - h.y), 0) / near.length / Math.max(.1, size.y), cost = rough * 3 + (h.y - box.min.y) / Math.max(.1, size.y) * .5 + Math.hypot(h.x - mid.x + (kind === 'heavy' && lx ? size.x * .26 : 0), h.z - mid.z) / Math.max(.1, size.x) * (kind === 'heavy' ? 3 : 1);   // (in the stern of a boat, where the lens sees him past the sail)
       if (cost < best) { best = cost; seat.copy(h); } }
+    // (task LW1, round 2) in a hull he stands on the stern seat, at the rim, not down on the floor where only his hair showed
+    if (kind === 'heavy' && (P.carries ?? 0) >= .5) { floor = seat.y; let rim = floor; const half: number[] = [];
+      const top = (z: number) => cast(new T.Vector3(seat.x, box.max.y + 1, z), new T.Vector3(0, -1, 0), false).find(h => h.y < box.min.y + size.y * .5)?.y ?? -1e9;
+      for (let j = 1; j <= 14; j++) { const d = j / 14 * size.z * .5, y = Math.min(top(seat.z + d), top(seat.z - d)); if (y < -1e8) continue; if (y > rim) rim = y; if (y > floor + .02) half.push(d); }   // (the lower of the two sides: a sail or a boom hangs on one, the rim is on both)
+      if (rim - floor > size.y * .06) { seat.y = floor + (rim - floor) * .86; plank = { y: seat.y, wide: 2 * (half.length ? Math.min(...half) : size.z * .2) }; } }
   }
   o.position.copy(keep.p); o.quaternion.copy(keep.q); o.updateWorldMatrix(true, true);
-  const under = kind === 'board' ? 0 : (seat.y - box.min.y) * k;
+  const lowest = kind === 'board' ? Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => new T.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).dot(up))) : 0, under = (kind === 'board' ? seat.dot(up) - lowest : seat.y - box.min.y) * k, deep = (Number.isNaN(floor) ? seat.y : floor) - box.min.y;   // (task LW1, round 2)
   // `lift`: from the water to his feet; `foot`: the point of the thing that sits there
-  return { kind, dims: dims.map(d => +d.toFixed(2)), feel: ((flat || word) && airy && !wings ? 'afloat' : kind) as RideKind, turn, scale: k, foot: seat, lift: kind === 'board' ? dims[order[0]] * k * .5 + .32 : kind === 'towed' ? 0 : (kind === 'heavy' ? .3 : 0) + under * (kind === 'heavy' ? .82 : kind === 'afloat' ? .74 : .9) + (kind === 'odd' ? .4 : 0), wide: Math.max(.5, dims[order[1]] * k * .5), keep };
+  return { kind, dims: dims.map(d => +d.toFixed(2)), feel: ((flat || word) && airy && !wings ? 'afloat' : kind) as RideKind, turn, scale: k, foot: seat, plank, lift: kind === 'board' ? under + .3 : kind === 'towed' ? 0 : kind === 'heavy' ? under + .3 - .18 * deep * k : under * (kind === 'afloat' ? .74 : .9) + (kind === 'odd' ? .4 : 0), wide: Math.max(.5, dims[order[1]] * k * .5), keep };
 }
 
 // ───────────────────────────── the ride ─────────────────────────────
@@ -308,6 +364,8 @@ export function buildWallRide(o: WallRideOpts) {
   const riders = buildRiders(S, group, RIDE_COMPANY.riders, o.reduced), herons = buildHerons(group, RIDE_COMPANY.herons), ring = buildLanternRing(S, group, D.calm), fish = flyingFish(RIDE_COMPANY.fish); group.add(fish.mesh); const crest = buildCrest(S, group, drops, o.reduced);
   // (the wall's little far sails are made to be seen from the court: a hundred metres off they are boats, beside him bare triangles)
   const farSails = o.wall.root.getObjectByName('lake-wall-riders');
+  // (task LW1, round 2: and so are the lake's three big boats, sails 22 m high that crossed the lens (LW1-D7): gone from the touchdown to the lift back)
+  const farBoats: T.Object3D[] = []; o.scene.traverse(x => { if (x.name.startsWith('oa-boat-') || x.name === 'far-net') farBoats.push(x); });   // (`far-net`: the old game's tower of light on the horizon, src/story.ts, a speckled purple slab from up here: LW1-R24)
   // (and the spray at the wall's foot is points made for that distance: from within it they are discs, so near it his own thrown water stands for it)
   const farSpray = ['lake-wall-spray', 'lake-wall-droplets'].flatMap(n => { const f: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === n) f.push(x); }); return f; });
   const lens = { ...RIDE_LENS, ...o.lens }; let seat: SteeredSeat = steeredSeat(sur, RIDE_FEELS.board, lens, o.reduced);
@@ -315,12 +373,20 @@ export function buildWallRide(o: WallRideOpts) {
   const shot = { pos: new T.Vector3(), look: new T.Vector3(), raw: true, rate: 1000, shake: 0, cut: undefined as number | undefined };
   const from = new T.Vector3(), out = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), hit = new T.Vector3(), p = new T.Vector3(), q = new T.Quaternion(), v = new T.Vector3(), v2 = new T.Vector3(), up = new T.Vector3(), prev = new T.Vector3(), vel = new T.Vector3(), aLens = new T.Vector3(), aLook = new T.Vector3(), aUp = new T.Vector3(), fwd = new T.Vector3(), right = new T.Vector3(), m = new T.Matrix4(), worldUp = new T.Vector3(0, 1, 0);
   let fovWas = 56, touch: [number, number, number] = [0, 0, 0], stance = 0, homeAt = new T.Vector3(), zipQ = new T.Quaternion();
+  // (task LW1, round 2) `tl` is the thread's own (it wrote over the place the lens comes from: the view flew off to the town); the lens's way back from the rest; whether the player has steered
+  const tl = new T.Vector3(), bPos = new T.Vector3(), bLook = new T.Vector3(), bUp = new T.Vector3(); let bt = 1e9, steer = 0, steered = false, homeT = 0, clock = 0, level = 0; const flatQ = new T.Quaternion();
   const say = (w: string) => o.on?.(w), loud = () => o.sound !== false;
 
   // ── the thread to a thing that tows him ──
   const N = 18, tg = new T.BufferGeometry(), tp = new Float32Array(N * 2 * 3); tg.setAttribute('position', new T.BufferAttribute(tp, 3).setUsage(T.DynamicDrawUsage)); tg.setIndex(Array.from({ length: N - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
   const thread = new T.Mesh(tg, new T.MeshBasicMaterial({ color: '#fff0c4', side: T.DoubleSide, fog: false })); thread.name = 'wall-ride-thread'; thread.frustumCulled = false; group.add(thread);
-  function drawThread(a: T.Vector3, b: T.Vector3) { for (let i = 0; i < N; i++) { const k = i / (N - 1); v.lerpVectors(a, b, k).addScaledVector(up, -Math.sin(k * Math.PI) * .35); v2.subVectors(b, a).cross(aLens.subVectors(o.camera.position, v)).normalize().multiplyScalar(.018); v.clone().add(v2).toArray(tp, i * 6); v.clone().sub(v2).toArray(tp, i * 6 + 3); } tg.attributes.position.needsUpdate = true; }
+  function drawThread(a: T.Vector3, b: T.Vector3) { for (let i = 0; i < N; i++) { const k = i / (N - 1); v.lerpVectors(a, b, k).addScaledVector(up, -Math.sin(k * Math.PI) * .35); v2.subVectors(b, a).cross(tl.subVectors(o.camera.position, v)).normalize().multiplyScalar(.018); v.clone().add(v2).toArray(tp, i * 6); v.clone().sub(v2).toArray(tp, i * 6 + 3); } tg.attributes.position.needsUpdate = true; }
+
+  // ── (task LW1, round 2) a hull's stern seat, and the thin sheet of water a hard turn cuts off the rail ──
+  const plank = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: '#c98d5a', emissive: '#5a3218', emissiveIntensity: .3 })); plank.name = 'wall-ride-seat'; plank.visible = false; plank.castShadow = plank.receiveShadow = true; group.add(plank);
+  const sheet = buildSheet(S, group, drops.grav);
+  /** from one place round him to another (both from him): by angle and distance, never through him */
+  function round(a: T.Vector3, b: T.Vector3, k: number, into: T.Vector3) { const a0 = Math.atan2(a.z, a.x), a1 = Math.atan2(b.z, b.x), an = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * k, r0 = Math.hypot(a.x, a.z), r = r0 + (Math.hypot(b.x, b.z) - r0) * k, y = a.y + (b.y - a.y) * k; return into.set(Math.cos(an) * r, y, Math.sin(an) * r); }
 
   // ── the sound of the water: one bed of noise, its pitch and strength from the speed ──
   let bed: { src: AudioBufferSourceNode; band: BiquadFilterNode; gain: GainNode; hiss: GainNode } | null = null, washT = 0;
@@ -334,44 +400,53 @@ export function buildWallRide(o: WallRideOpts) {
   // ── thrown water ──
   let owed = 0;
   function spray(dt: number, k: number) {
-    if (o.reduced() || seat.state.off) return; const s = seat.state, sp = clamp(s.speed / 22, 0, 1.8), w = fit!.wide; owed += dt * (70 * sp + 1500 * Math.max(0, s.slide - .22) * sp) * k; const side = Math.sign(s.turning) || 1;
+    if (o.reduced() || seat.state.off) return; const s = seat.state, sp = clamp(s.speed / 22, 0, 1.8), w = fit!.wide; owed += dt * (60 * sp + 760 * Math.max(0, s.slide - .22) * sp) * k; const side = Math.sign(s.turning) || 1;
     while (owed >= 1) { owed--; const hard = Math.random() < s.slide * 1.1, sd = hard ? -side : Math.random() < .5 ? 1 : -1, r = Math.random(), r2 = Math.random();
       // off the outside rail in a turn, a fan; else a little from both sides of the stern
       p.copy(seat.pos).addScaledVector(seat.right, sd * w * (.5 + .4 * r)).addScaledVector(seat.fwd, (hard ? .3 : -.7) - r2 * 1.1).addScaledVector(seat.up, .05);
       vel.copy(seat.way).multiplyScalar(s.speed * (hard ? .82 : .5) * (.72 + r * .4)).addScaledVector(seat.right, sd * (hard ? 2.5 + r2 * 7 : 1 + r2 * 2.2)).addScaledVector(seat.up, hard ? 2.2 + (1 - r2) * r * 9 : 1 + r * 2.6);
-      const mist = Math.random() < (hard ? .08 : .05); drops.throw(p, vel, mist ? .9 : .55 + r * .7, mist ? .8 + r * 1.3 : (.022 + r2 * r2 * r2 * .05) * (hard ? 1.35 : 1), mist ? 1 : 0); }
+      const mist = Math.random() < (hard ? .08 : .05); drops.throw(p, vel, mist ? .9 : .55 + r * .7, mist ? .8 + r * 1.3 : (.03 + r2 * r2 * r2 * .1) * (hard ? 1.3 : 1), mist ? 1 : 0); }
   }
   /** a burst where he comes down */
   function splash(n: number, k: number) { if (o.reduced()) n *= .25; for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = Math.random(), r2 = Math.random(); p.copy(seat.pos).addScaledVector(seat.right, Math.cos(a) * fit!.wide).addScaledVector(seat.fwd, Math.sin(a) * fit!.wide);
-    vel.copy(seat.way).multiplyScalar(seat.state.speed * .45 * r).addScaledVector(seat.right, Math.cos(a) * (2 + 6 * r2) * k).addScaledVector(seat.fwd, Math.sin(a) * 3 * k).addScaledVector(seat.up, (2 + 8 * r * r2 + 2 * r) * k); const mist = i % 6 === 0; drops.throw(p, vel, mist ? 1.1 : .7 + r * .7, mist ? 1 + r * 1.3 : .04 + r2 * r2 * .11, mist ? 1 : 0); } }
+    vel.copy(seat.way).multiplyScalar(seat.state.speed * .45 * r).addScaledVector(seat.right, Math.cos(a) * (2 + 6 * r2) * k).addScaledVector(seat.fwd, Math.sin(a) * 3 * k).addScaledVector(seat.up, (2 + 8 * r * r2 + 2 * r) * k); const mist = i % 6 === 0; drops.throw(p, vel, mist ? 1.1 : .7 + r * .7, mist ? 1 + r * 1.3 : .045 + r2 * r2 * .13, mist ? 1 : 0); } }
 
   // ── him and the thing, on the seat's place ──
-  const crouch = { on: false }; let side = 1;   // (which shoulder leads: his chest is to the open water, where the lens is)
+  /** (task LW1, round 2) where the thing he rode is set when he is down: to his side, on the walk; one with wings waits higher and further off */
+  const asideAt = (into: T.Vector3) => { const A = o.ashore!, side = A.aside ?? 0, far = fit!.kind === 'towed' ? 1.7 : 1; return into.set(-Math.cos(A.yaw), 0, Math.sin(A.yaw)).multiplyScalar(side * far).add(A.at).setY(far > 1 ? A.at.y + 2.2 : fit!.keep.p.y); };
+  let doing = '', airT = 0, weight = 0, side = 1;   // (which shoulder leads: his chest is to the open water, where the lens is)
   function pose(dt: number, wobble = 0) {
     const F = fit!, s = seat.state, obj = th!.obj; q.copy(seat.quat); up.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q); right.set(1, 0, 0).applyQuaternion(q);
     spinV += (-spin * 26 - spinV * 3.4) * dt; spin += spinV * dt;
     const tw = F.kind === 'odd' ? Math.sin(t * 3.1) * .16 * (1 + s.slide) : F.kind === 'afloat' ? Math.sin(t * 1.1) * .2 : 0;
-    p.copy(seat.pos);
+    p.copy(seat.pos); const setAside = phase === 'ashore' && o.ashore ? sm(t / D.ashore, .8, 1) : 0;
     if (F.kind === 'towed') {
       // ahead and above, swaying, its pull felt in a turn
       const lead = 5.2, k = 1 - Math.exp(-dt * 4); v.copy(p).addScaledVector(fwd, lead).addScaledVector(up, 3.3 + Math.sin(t * 1.7) * .25).addScaledVector(right, s.turning * 2.1 + Math.sin(t * .9) * .35);
       if (homeAt.lengthSq() === 0 || homeAt.distanceTo(v) > 14) homeAt.copy(v); else homeAt.lerp(v, Math.max(k, 1 - Math.exp(-dt * s.speed * .5)));
-      obj.position.copy(homeAt); obj.quaternion.copy(q).multiply(zipQ.setFromAxisAngle(v.set(0, 0, 1), -s.turning * .5)).multiply(F.turn); obj.scale.setScalar(F.scale);
+      obj.position.copy(homeAt); if (setAside) obj.position.lerp(asideAt(v), setAside); obj.quaternion.copy(q).multiply(zipQ.setFromAxisAngle(v.set(0, 0, 1), -s.turning * .5)).multiply(F.turn); obj.scale.setScalar(F.scale);
       o.zip.root.position.copy(p).addScaledVector(up, .04); drawThread(v.copy(p).addScaledVector(up, .78).addScaledVector(fwd, .22).clone(), homeAt);
     } else {
       // the thing's foot point sits `lift` over the water, turned with the seat
-      const wob = zipQ.setFromAxisAngle(v.set(0, 1, 0), tw + spin + wobble); obj.quaternion.copy(q).multiply(wob); if (F.kind === 'board') obj.quaternion.multiply(nose); obj.quaternion.multiply(F.turn); obj.scale.setScalar(F.scale);
-      v.copy(F.foot).multiplyScalar(F.scale).applyQuaternion(obj.quaternion); const feet = p.addScaledVector(up, F.lift); obj.position.copy(feet).sub(v); o.zip.root.position.copy(feet).addScaledVector(up, F.kind === 'board' ? .05 : 0);
+      const wob = zipQ.setFromAxisAngle(v.set(0, 1, 0), tw + spin + wobble); obj.quaternion.copy(q).multiply(wob); level += ((phase === 'rest' ? 1 : 0) - level) * (1 - Math.exp(-dt * 2.5)); if (F.kind === 'board') obj.quaternion.multiply(flatQ.copy(nose).slerp(noQ, level)); obj.quaternion.multiply(F.turn); obj.scale.setScalar(F.scale);
+      v.copy(F.foot).multiplyScalar(F.scale).applyQuaternion(obj.quaternion); const feet = p.addScaledVector(up, F.lift); obj.position.copy(feet).sub(v); o.zip.root.position.copy(feet).addScaledVector(up, F.kind === 'board' ? .03 : 0);
+      // (task LW1, round 2) set down: he steps off it on to the walk, and it goes to his side, clear of the lens
+      if (setAside > 0) { const k = setAside; obj.scale.setScalar(F.scale + (F.keep.s.x - F.scale) * k); obj.position.lerp(asideAt(v), k); obj.quaternion.slerp(F.keep.q, k); o.zip.root.position.addScaledVector(up, -F.lift * k); }
     }
     thread.visible = F.kind === 'towed';
     // he stands across it, one shoulder ahead, and leans further than it does; towed, he faces his pull and leans back
-    const face = Math.cos(s.way); if (Math.abs(face) > .25) side = Math.sign(face); const want = F.kind === 'towed' ? 0 : phase === 'rest' ? .35 : -1.0 * side; stance += (want - stance) * (1 - Math.exp(-dt * 3)); const lean = -s.lean * .32, back = F.kind === 'towed' ? .24 : -.06 + clamp(s.slope, -.6, .6) * .22 - (s.off ? .1 : 0);
+    const surfs0 = F.kind === 'board' || F.kind === 'odd', face = Math.cos(s.way); if (Math.abs(face) > .25) side = Math.sign(face); const want = F.kind === 'towed' ? 0 : phase === 'rest' && !(surfs0 && t < 3.3) ? .35 : phase === 'ashore' && t > D.ashore * .74 ? 0 : F.plank ? -.4 * side : -1.0 * side; stance += (want - stance) * (1 - Math.exp(-dt * 3)); const lean = -s.lean * (F.kind === 'board' ? .1 : .32), back = F.kind === 'towed' ? .24 : F.kind === 'board' && !s.off ? .15 * (1 - level) + clamp(s.slope, -.6, .6) * .06 : -.06 + clamp(s.slope, -.6, .6) * .22 - (s.off ? .1 : 0);
     o.zip.root.quaternion.copy(q).multiply(zipQ.setFromEuler(e.set(back, 0, -lean, 'YXZ'))).multiply(zipQ.setFromAxisAngle(worldUp, stance));
-    obj.updateMatrixWorld(true);
-    const low = phase === 'ride' || phase === 'calm'; if (low !== crouch.on) { crouch.on = low; o.zip.act?.(low ? 'CrouchIdle' : null, { loop: true, blend: .45, speed: .8 }); }
-    if (phase !== 'ashore') o.zip.lookAt?.(v.copy(seat.pos).addScaledVector(seat.way, 14).addScaledVector(up, 1.2 + s.turning * .2).addScaledVector(right, s.turning * 5));
+    obj.updateMatrixWorld(true); if (F.plank) { plank.position.copy(F.foot).setY(F.plank.y).multiplyScalar(obj.scale.x).applyQuaternion(obj.quaternion).add(obj.position).addScaledVector(up, -.035); plank.quaternion.copy(q); plank.scale.set(F.plank.wide * obj.scale.x, .06, .42); plank.visible = phase !== 'ashore' || t < D.ashore * .8; }   // (task LW1, round 2)
+    // (task LW1, round 2; ZM1's surfing clips, LW1-R19) on a board or a word he surfs: low and side on, his weight to his toes or heels in a turn, tucked in the air.
+    // At the rest he flings an arm up once and looks back, then stands easy. On a ball, in a boat or towed he only crouches. A clip not loaded yet leaves what he does going.
+    const low = phase === 'ride' || phase === 'calm', surfs = surfs0, joy = surfs && phase === 'rest' && t > .5 && t < 3.1, k = s.turning * side, lead = side > 0 ? 'L' : 'R';
+    airT = low && s.off ? airT + dt : 0; if (Math.abs(k) > .4) weight = Math.sign(k); else if (Math.abs(k) < .22) weight = 0;
+    const want1 = surfs ? joy ? 'SurfJoy' + lead : low ? (airT > .18 ? 'SurfTuck' : weight > 0 ? 'SurfToes' : weight < 0 ? 'SurfHeels' : 'SurfRide') + lead : (phase === 'leap' && t > .5) || (phase === 'rest' && t <= .5) || (phase === 'ashore' && t < D.ashore * .74) ? 'SurfRide' + lead : '' : low ? 'CrouchIdle' : '';
+    if (want1 !== doing) { if (surfs && low && !doing.startsWith('Surf')) o.zip.act?.('CrouchIdle', { loop: true, blend: .45, speed: .06 }); doing = want1; o.zip.act?.(want1 || null, { loop: !joy, hold: joy, blend: want1 ? .35 : .5, speed: want1 === 'CrouchIdle' ? .8 : 1 }); }
+    if (joy) o.zip.lookAt?.(null); else if (phase !== 'ashore') o.zip.lookAt?.(v.copy(seat.pos).addScaledVector(seat.way, 14).addScaledVector(up, 1.2 + s.turning * .2).addScaledVector(right, s.turning * 5));
   }
-  const e = new T.Euler(), nose = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), .15);
+  const e = new T.Euler(), nose = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), .15), noQ = new T.Quaternion();
 
   // ── the way on to the water, and off it ──
   function bez(k: number, a: T.Vector3, b: T.Vector3, c: T.Vector3, d: T.Vector3, into: T.Vector3) { const i = 1 - k; return into.set(0, 0, 0).addScaledVector(a, i * i * i).addScaledVector(b, 3 * i * i * k).addScaledVector(c, 3 * i * k * k).addScaledVector(d, k * k * k); }
@@ -379,19 +454,19 @@ export function buildWallRide(o: WallRideOpts) {
   function carry(at: T.Vector3, dt: number, bank = 0) { v.subVectors(at, prev); if (v.lengthSq() > 1e-7) { v.normalize(); fwd.lerp(v, dt ? 1 - Math.exp(-dt * 7) : 1).normalize(); } prev.copy(at); right.crossVectors(fwd, worldUp).normalize(); up.crossVectors(right, fwd).normalize(); up.multiplyScalar(Math.cos(bank)).addScaledVector(right, Math.sin(bank)).normalize(); right.crossVectors(fwd, up).normalize(); m.makeBasis(right, up, v.copy(fwd).negate()); seat.quat.setFromRotationMatrix(m); seat.pos.copy(at); seat.up.copy(up); seat.fwd.copy(fwd); seat.way.copy(fwd); seat.right.copy(right); }
 
   const lazyStick = () => {
-    const s = seat.state, [ca, cb] = D.calm.at; if (lazyT > D.lazy.home) return { x: seat.toward(Math.atan2(cb - s.b, ca - s.a), .7), y: 0 };
-    if (s.a > D.ends[1] - 110) aDir = -1; else if (s.a < D.ends[0] + 110) aDir = 1;
+    const s = seat.state, [ca, cb] = D.calm.at; if (lazyT > D.lazy.home || steered) return { x: seat.toward(Math.atan2(cb - s.b, ca - s.a), steered ? .85 : .7), y: 0 };
+    if (s.a > D.lazy.along[1]) aDir = -1; else if (s.a < D.lazy.along[0]) aDir = 1;
     const to = D.lazy.mid + D.lazy.swing * Math.sin(lazyT / D.lazy.every * Math.PI * 2 - .4); return { x: seat.toward(Math.atan2(clamp((to - s.b) * .022, -1.5, 1.5), aDir), .55), y: 0 };
   };
 
   const api = {
-    group, surface: S, water, crest, get seat() { return seat; }, get phase() { return phase; }, get active() { return phase !== 'off'; }, get kind() { return fit?.kind ?? null; }, get fit() { return fit; }, wake, riders, get lazy() { return +lazyT.toFixed(1); },
+    group, surface: S, water, crest, get seat() { return seat; }, get phase() { return phase; }, get active() { return phase !== 'off'; }, get kind() { return fit?.kind ?? null; }, get fit() { return fit; }, wake, riders, get lazy() { return +lazyT.toFixed(1); }, /** s of this ride so far */ get clock() { return +clock.toFixed(1); }, get steered() { return steered; },
     /** how high on the wall he is, 0 … 1 (for the music) */
     get height() { return phase === 'ride' || phase === 'calm' ? clamp(seat.state.b / 262, 0, 1) : 0; },
     get shot() { return phase === 'off' ? null : shot; },
     /** he goes: on `thing`, from `at` (the edge of the walk), facing `yaw` */
     begin(thing: RideThing, at: T.Vector3, yaw?: number) {
-      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...o.feel }, lens, o.reduced); group.visible = true; phase = 'leap'; t = 0; if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; crouch.on = false;
+      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...o.feel }, lens, o.reduced); group.visible = true; phase = 'leap'; t = 0; bt = 1e9; steer = homeT = clock = level = 0; steered = false; sheet.clear(); plank.visible = !!fit.plank; if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; doing = ''; airT = weight = 0;
       from.copy(at); if (yaw !== undefined) out.set(-Math.sin(yaw), 0, -Math.cos(yaw)); else out.copy(S.tw); fwd.copy(out); prev.copy(at); fovWas = o.camera.fov;
       const a = (at.x - S.foot.x) * S.ea.x + (at.z - S.foot.z) * S.ea.z + D.leap.along, x = (at.x - S.foot.x) * S.tw.x + (at.z - S.foot.z) * S.tw.z + D.leap.out; let b = -140; while (sur.point(b)[0] < x && b < 0) b += 1;
       touch = [a, b, Math.atan2(D.leap.out, D.leap.along)]; seat.state.t = D.leap.gather + D.leap.fall; seat.set(a, b, touch[2], D.leap.speed); hit.copy(seat.pos); const way = seat.way.clone();
@@ -402,7 +477,7 @@ export function buildWallRide(o: WallRideOpts) {
     },
     /** `dt`: the game's step */
     tick(dt: number) {
-      if (phase === 'off' || !fit || !th || dt <= 0) return; t += dt; S.time.value += dt; const s = seat.state, stick = o.input(), push = Math.hypot(stick.x, stick.y), L = D.leap;
+      if (phase === 'off' || !fit || !th || dt <= 0) return; t += dt; clock += dt; S.time.value += dt; const s = seat.state, stick = o.input(), push = Math.hypot(stick.x, stick.y), L = D.leap;
       if (phase === 'leap') {
         const k = clamp((t - L.gather) / L.fall, 0, 1), u = k * k * (1.9 - .9 * k);   // slow over the edge, quick at the bottom
         if (t < L.gather) { const g = sm(t, 0, L.gather); v2.copy(from).addScaledVector(worldUp, .55 * g + Math.sin(t * 5) * .04 * g); fwd.lerp(S.tw, 1 - Math.exp(-dt * 5)).normalize(); prev.copy(v2).addScaledVector(fwd, -.01); carry(v2, dt); }
@@ -417,11 +492,12 @@ export function buildWallRide(o: WallRideOpts) {
         if (k >= 1) { phase = 'ride'; t = 0; s.t = S.time.value; seat.set(touch[0], touch[1], touch[2], L.speed); seat.drop(7); splash(150, 1.25); if (loud()) sfx.surf(true); say('touch'); riders.place(seat); }
       } else if (phase === 'ride' || phase === 'calm') {
         // let go: after a moment it rides by itself
-        idle = push > .12 ? 0 : idle + dt; if (push > .12) lazyT = Math.max(0, lazyT - dt * 4); else if (idle > D.lazy.after) lazyT += dt; auto += ((idle > D.lazy.after ? 1 : 0) - auto) * (1 - Math.exp(-dt / D.lazy.ease * 2)); if (push > .12) auto = 0;
+        idle = push > .12 ? 0 : idle + dt; if (push > .3) steer += dt; else if (idle > .6 && !steered) steer = 0; if (steer > D.lazy.steered) { steered = true; if (push > .3) homeT = 0; } if (steered && idle > D.lazy.after) homeT += dt;   // (task LW1, round 2: a small touch neither makes it his nor puts the way home off)
+        if (idle > D.lazy.after) lazyT += dt; auto += ((idle > D.lazy.after ? 1 : 0) - auto) * (1 - Math.exp(-dt / D.lazy.ease * 2)); if (push > .12) auto = 0;
         const mine = lazyStick(), x = stick.x + (mine.x - stick.x) * auto, y = stick.y; coolCalm = Math.max(0, coolCalm - dt);
-        const [ca, cb] = D.calm.at, dc = Math.hypot(s.a - ca, s.b - cb); let pace: number | null = null, sx = x;
+        const [ca, cb] = D.calm.at, dc = Math.hypot(s.a - ca, s.b - cb); let pace: number | null = null, sx = x; if (steered && idle > D.lazy.after) { coolCalm = 0; if (dc > D.calm.r) pace = clamp((dc - D.calm.r * .6) / Math.max(1.5, D.lazy.homeIn - homeT), RIDE_FEELS[fit.feel].cruise, Math.min(D.lazy.homeMost, 11 + (dc - D.calm.r * .5) * 1.1)) * Math.min(1, .7 + homeT * .3); }   // (task LW1, round 2)
         if (phase === 'ride' && !coolCalm && dc < D.calm.r && (push < .3 || s.speed < 9)) { phase = 'calm'; if (loud()) sfx.bellAt(392, .5); }
-        if (phase === 'calm') { if (push > .45 && idle === 0) { phase = 'ride'; coolCalm = 7; } else { pace = clamp(dc * .42, 0, 17); if (dc > 3) sx = seat.toward(Math.atan2(cb - s.b, ca - s.a), 1.2); if (dc < 5 && s.speed < 1.6) { phase = 'rest'; t = 0; say('rest'); } } }
+        if (phase === 'calm') { if (push > .45 && idle === 0) { phase = 'ride'; coolCalm = 7; } else { const gone = Math.cos(s.way) * (ca - s.a) + Math.sin(s.way) * (cb - s.b) < 0 && dc < 15; pace = gone ? 0 : clamp(dc * .42, 0, 17); if (dc > 3 && !gone) sx = seat.toward(Math.atan2(cb - s.b, ca - s.a), 1.2); if (dc < 15 && s.speed < 1.6) { phase = 'rest'; t = 0; say('rest'); } } }
         s.t = S.time.value - dt; seat.tick(dt, { x: sx, y: pace === null ? y : 0 }, pace); const on = seat.events;
         if (on.includes('carve')) { if (loud()) sfx.surf(true); fish.launch(seat, S); say('carve'); }
         if (on.includes('leap')) { if (loud()) sfx.whoosh(); say('leap'); }
@@ -432,30 +508,32 @@ export function buildWallRide(o: WallRideOpts) {
         // the lens: the seat's own, and over the first seconds from the edge down to it
         const h = phase === 'ride' ? sm(t, 0, L.lensHome) : 1; if (t < L.lensHome && !homeDone) { shot.pos.lerpVectors(aLens, seat.lens.pos, h).addScaledVector(worldUp, Math.sin(h * Math.PI) * 1.2); shot.look.lerp(seat.lens.look, Math.max(h, 1 - Math.exp(-dt * 7))); } else { homeDone = true; shot.pos.copy(seat.lens.pos); shot.look.copy(seat.lens.look); } if (fit.lift > .7) { const hi = (fit.lift - .7) * .75; shot.pos.addScaledVector(seat.up, hi * .8); shot.look.addScaledVector(seat.up, hi); }
         aUp.copy(seat.lens.up); if (!homeDone) aUp.lerp(worldUp, 1 - h).normalize();
+        // (task LW1, round 2) out of the rest: round him from where the lens stood to behind him, not through him and not in one frame
+        if (bt < D.back) { bt += dt; const kk = sm(bt, 0, D.back); p.copy(shot.pos).sub(seat.pos); round(bPos, p, kk, p); shot.pos.copy(seat.pos).add(p); v.copy(bLook).add(seat.pos); shot.look.lerpVectors(v, shot.look, kk); aUp.lerp(bUp, 1 - kk).normalize(); }
       } else if (phase === 'rest') {
         // still: the lens rises a little and goes slowly round to look back at the town over the lit water
         s.t = S.time.value - dt; seat.tick(dt, { x: 0, y: 0 }, 0); pose(dt); sound(true, 1.5, .5, 0); const k = sm(t, 0, 5); v.copy(seat.pos).addScaledVector(S.tw, 5.8 - .6 * k).addScaledVector(S.ea, 3 * (1 - k) - 2.4 * k).addScaledVector(worldUp, 1.3 + .3 * k); const kk = sm(t, 0, 3.4); { p.subVectors(seat.lens.pos, seat.pos); v.sub(seat.pos); const a0 = Math.atan2(p.z, p.x), a1 = Math.atan2(v.z, v.x), an = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * kk, r = Math.hypot(p.x, p.z) + (Math.hypot(v.x, v.z) - Math.hypot(p.x, p.z)) * kk; shot.pos.set(seat.pos.x + Math.cos(an) * r, seat.pos.y + p.y + (v.y - p.y) * kk, seat.pos.z + Math.sin(an) * r); } aLook.copy(seat.pos).addScaledVector(worldUp, 1.4).addScaledVector(S.tw, -16 * k).addScaledVector(worldUp, 3.1 * k); shot.look.lerpVectors(seat.lens.look, aLook, kk); aUp.copy(seat.lens.up).lerp(worldUp, kk).normalize();
-        if (push > .3 && t > .6) { phase = 'ride'; t = 99; idle = 0; lazyT = 0; coolCalm = 7; s.speed = 6; }
+        if (push > .3 && t > .6) { phase = 'ride'; t = 99; idle = 0; lazyT = 0; coolCalm = 7; s.speed = 6; steered = true; homeT = 0; bt = 0; bPos.copy(shot.pos).sub(seat.pos); bLook.copy(shot.look).sub(seat.pos); bUp.copy(aUp); }
         else if (t > D.rest) { if (o.ashore) { phase = 'ashore'; t = 0; from.copy(seat.pos); hit.copy(o.ashore.at); fwd.copy(seat.fwd); prev.copy(from); c1.copy(from).addScaledVector(S.tw, -6).addScaledVector(seat.way, 10).addScaledVector(worldUp, 20); c2.copy(hit).addScaledVector(S.tw, 26).addScaledVector(worldUp, 12); aLens.copy(shot.pos); aLook.copy(shot.look); sfx.whoosh(); } else { api.leave(); o.onDown?.(); return; } }
       } else if (phase === 'ashore') {
-        const k = sm(t / D.ashore, 0, 1); bez(k, from, c1, c2, hit, v2); carry(v2, dt, .25 * Math.sin(k * Math.PI)); pose(dt); sound(true, 20 * Math.sin(k * Math.PI), .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); if (k > .7) v.lerp(p.copy(hit).add(v2.set(Math.sin(yaw) * 4.2, 1.9, Math.cos(yaw) * 4.2)), sm(k, .7, 1)); shot.pos.lerpVectors(aLens, v, g); shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3), g); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
+        const k = sm(t / D.ashore, 0, 1); bez(k, from, c1, c2, hit, v2); carry(v2, dt, .25 * Math.sin(k * Math.PI)); pose(dt); sound(true, 20 * Math.sin(k * Math.PI), .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); round(p, v2.set(Math.sin(yaw) * 4.2, 1.9, Math.cos(yaw) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
         if (t >= D.ashore) { const yaw = o.ashore!.yaw, at = o.ashore!.at.clone(); api.leave(); o.zip.root.position.copy(at); o.zip.root.rotation.set(0, yaw, 0, 'XYZ'); o.onDown?.(); return; }
       }
       const wet = (phase === 'ride' || phase === 'calm' || phase === 'rest') && !s.off ? clamp(s.speed / 14, 0, 1) : 0; wake.tick(S.time.value, s.a, s.b, wet * (.7 + .3 * s.slide), fit.wide * (1 + s.slide * .5));
       // the thrown water falls the way the wall lets it: half the world's down, half the water's own
-      sur.frame(s.a, s.b, v, v2, p); drops.grav.value.set(0, -5.4, 0).addScaledVector(p, -4.4); crest.tick(dt, seat, phase === 'ride'); drops.tick(); fish.tick(dt, S, drops);
-      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by; }
+      sur.frame(s.a, s.b, v, v2, p); drops.grav.value.set(0, -5.4, 0).addScaledVector(p, -4.4); crest.tick(dt, seat, phase === 'ride'); drops.tick(); fish.tick(dt, S, drops); sheet.tick(o.reduced() || phase !== 'ride' || s.off ? 0 : sm(s.slide, .3, .8) * sm(s.speed, 9, 24), seat, fit.wide);   // (task LW1, round 2)
+      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by; const out = phase === 'leap' || phase === 'ashore'; for (const f of farBoats) f.visible = out; }
       water.U.uAt.value.set(s.a, s.b); water.U.uHull.value.set(s.a, s.b, fit.wide * 1.5, phase === 'leap' || phase === 'ashore' ? 0 : 1 / (1 + Math.max(0, s.height - sur.wave!(s.a, s.b, s.t))));
-      riders.tick(dt, seat, phase); herons.tick(dt, seat, phase === 'leap' || phase === 'ashore' ? null : S, t); ring.tick(S.time.value);
+      riders.tick(dt, seat, phase, o.camera.position);   /* (task LW1, round 2) */ herons.tick(dt, seat, phase === 'leap' || phase === 'ashore' ? null : S, t); ring.tick(S.time.value, phase === 'ride' || phase === 'calm' ? seat.pos : null, o.camera.position);
       o.camera.up.copy(aUp); const fov = phase === 'leap' ? fovWas + (lens.fov + 6 - fovWas) * sm(t, .4, 2.6) : phase === 'ride' || phase === 'calm' ? seat.lens.fov : phase === 'rest' ? lens.fov - 6 * sm(t, 0, 4) : fovWas + (lens.fov - 6 - fovWas) * (1 - sm(t, 0, D.ashore * .8));
       fovNow += (fov - fovNow) * (1 - Math.exp(-dt * 5)); o.camera.fov = fovNow; o.camera.updateProjectionMatrix();
     },
     /** end it now, wherever he is: the lens, the thing and he are given back (he stays where he is) */
     leave() {
-      if (phase === 'off') return; phase = 'off'; group.visible = false; if (farSails) farSails.visible = true; for (const f of farSpray) f.visible = true; homeDone = false; sound(false); o.camera.up.set(0, 1, 0); o.camera.fov = fovNow = fovWas; o.camera.updateProjectionMatrix(); if (crouch.on) { crouch.on = false; o.zip.act?.(null); } o.zip.lookAt?.(null); o.zip.feel?.(null);
+      if (phase === 'off') return; phase = 'off'; group.visible = false; if (farSails) farSails.visible = true; for (const f of farBoats) f.visible = true; for (const f of farSpray) f.visible = true; homeDone = false; sound(false); o.camera.up.set(0, 1, 0); o.camera.fov = fovNow = fovWas; o.camera.updateProjectionMatrix(); if (doing) { doing = ''; o.zip.act?.(null); } o.zip.lookAt?.(null); o.zip.feel?.(null);
       if (th && fit) { th.obj.quaternion.copy(fit.keep.q); th.obj.scale.copy(fit.keep.s); } o.zip.root.rotation.set(0, Math.atan2(-seat.fwd.x, -seat.fwd.z), 0, 'XYZ');
     },
-    dispose() { api.leave(); group.removeFromParent(); water.dispose(); wake.dispose(); drops.dispose(); riders.dispose(); herons.dispose(); ring.dispose(); fish.dispose(); crest.dispose(); tg.dispose(); (thread.material as T.Material).dispose(); S.dispose(); },
+    dispose() { api.leave(); group.removeFromParent(); water.dispose(); wake.dispose(); drops.dispose(); riders.dispose(); herons.dispose(); ring.dispose(); fish.dispose(); sheet.dispose(); plank.geometry.dispose(); (plank.material as T.Material).dispose(); crest.dispose(); tg.dispose(); (thread.material as T.Material).dispose(); S.dispose(); },
   };
   let homeDone = false, fovNow = o.camera.fov;
   return api;

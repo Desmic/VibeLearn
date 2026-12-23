@@ -1,0 +1,27 @@
+name: wall
+secs: 92
+peak dBFS: -10.1
+clipped: 0
+LUFS: -24.6
+quietest s: -42 @4
+loudest s: -20.1 @39
+most players: 49
+most osc: 2
+jumps off a note: 0
+late: 0
+MB of sounds: 15.6
+
+sections, LUFS: rise -27.5  sky -23.6  rise -25.6  land -38.2
+
+between the marks:
+  34.0  the top: -24.0 LUFS for 48 s
+  82.0  down: -38.0 LUFS for 10 s
+
+what it did:
+   0.6  wall begins
+   0.6  wall section rise
+  33.3  wall section sky
+  34.0  the top
+  66.0  wall section rise
+  82.0  down
+  84.5  wall section land

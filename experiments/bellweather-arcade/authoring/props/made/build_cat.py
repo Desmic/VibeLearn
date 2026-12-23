@@ -50,7 +50,7 @@ for s in (1, -1):
     f = (lambda T: T) if s < 0 else (lambda T: [(a, c, b) for a, b, c in T])
     e = [Y(.127, .024, .068), Y(.12, .046, .09), Y(.092, .079, .09), Y(.108, .055, .062)]   # half shut under a flat lid
     e = [p + V((.007, .003 * s, 0)) for p in e]
-    head.paint(f([(e[0], e[1], e[3]), (e[1], e[2], e[3])]), EYE, lambda m, n: EYE.colour, jitter=0, shade=0)
+    head.paint(f([(e[0], e[1], e[3]), (e[1], e[2], e[3])]), EYE, lambda m, n: EYE.colour, jitter=0, shade=0)   # (task AS1)
     c = (e[0] + e[1] + e[2] + e[3]) / 4 + V((.004, .002 * s, .0)); head.paint(f([(c + V((0, 0, -.013)), c + V((.003, -.006 * s, .002)), c + V((-.003, .006 * s, .002))), (c + V((.003, -.006 * s, .002)), c + V((0, 0, .013)), c + V((-.003, .006 * s, .002)))]), DARK, lambda m, n: lin('#1a0c28'), jitter=0, shade=0)
     head.paint(blade(Y(.132, .018, .092), Y(.082, .086, .096), Y(.096, .052, .107), .007), FUR, lambda m, n: plum, shade=.1)
     ear = part('Ear' + ('L' if s > 0 else 'R'), Y(.03, .062, .125), 'Head')
@@ -62,7 +62,7 @@ for s in (1, -1):
 DARK.colour = lin('#ffffff')
 
 C = [V(p) for p in ((-.245, 0, .345), (-.31, 0, .368), (-.362, 0, .418), (-.386, 0, .486), (-.38, 0, .558), (-.346, 0, .62), (-.288, 0, .655))]; rad = [.03, .029, .029, .029, .029, .027, .013]; par = 'Body'   # (task AS1) six pieces, a rounder hook
-for i in range(6):
+for i in range(6):   # (task AS1)
     p = part(f'Tail{i + 1}', C[i], par); par = p.name; d = C[i + 1] - C[i]
     p.paint(clay([('limb', [(C[i] - d * .08, rad[i]), (C[i + 1] + d * .05, rad[i + 1])])], voxel=.0085, smooth=2, count=90), FUR, (lambda m, n: mix(fur(m, n), milky(m, n), (i - 3) / 2)) if i > 3 else fur, **kw)
 motes(body, [t[:3] for t in body.tris if t[4] is FUR], 11, .0052, lambda m, k: k.z > -.1 and abs(k.y) > .3 and m.x < .1)

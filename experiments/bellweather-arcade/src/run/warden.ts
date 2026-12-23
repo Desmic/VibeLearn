@@ -28,6 +28,7 @@ export interface RunWarden {
   readonly miraFrom: T.Vector3;
   readonly miraTo: T.Vector3;
   walkK: number;
+  readonly walkAt: number;
   readonly shotV: Shot;
   readonly placeShot: (id: string) => void;
   readonly drift: T.Vector3;
@@ -78,7 +79,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   let domeK = 0, domeTo = 0;
 
   // ── the glyphs that lift off people, and come home ──
-  const G = $.F.glyphs, WT = { height: .22, rise: .55, secs: 3.6, stagger: 1.5, color: '#f4f6fa' };
+  const G = $.F.glyphs, WT = { height: .22, rise: .55, secs: 3.6, stagger: 1.5, color: '#f4f6fa', least: 12, small: 500, few: 2 /* (task QM2, SB3-R13) `least` px high on the screen, never less; on a picture under `small` px high only `few` a person, or they lie on one another */ };
   const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean }[] = [];
   const heads = (but: string[] = []) => {
     const hs: (() => T.Vector3)[] = [];
@@ -86,15 +87,16 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     for (const f of o.folk) if (f.visible && Math.hypot(f.position.x, f.position.z - 4.5) < G.near) { const v = new T.Vector3(); hs.push(() => v.copy(f.position).setY(f.position.y + 2.02 * f.scale.y) /* (task SB3: was 1.75) */); }
     return hs;
   };
-  const lift = (back: boolean, but: string[] = []) => heads(but).forEach((h, j) => { for (let i = 0; i < G.per; i++) {
+  const lift = (back: boolean, but: string[] = []) => heads(but).forEach((h, j) => { const per = o.host.clientHeight < WT.small ? Math.min(G.per, WT.few) : G.per; for (let i = 0; i < per; i++) {   // (task QM2, SB3-R13)
     const m = inked(glyph(G.words[(i * 5 + j * 3) % G.words.length], { height: WT.height, color: WT.color, intensity: 1.05, backing: false }) as T.Mesh); /* (task SB3: words, not dark cards) */ const mt = m.material as T.Material & { opacity: number }; mt.transparent = true; mt.opacity = 0; mt.depthWrite = false;
-    m.visible = false; o.scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / G.per) * WT.stagger - j * .16 - Math.random() * .3, back }); } });
+    m.onBeforeRender = (_r, _s, cam) => { m.quaternion.copy(cam.quaternion); m.updateMatrixWorld(); };   // (task QM2, SB3-R5) it faces the lens that draws it: copied as it moved, it was the last shot's, and a word stood mirrored for one picture after a cut
+    m.visible = false; o.scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / per) * WT.stagger - j * .16 - Math.random() * .3, back }); } });
   const liftAt = new T.Vector3();
   const tickLifts = (dt: number) => { for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
     const u = Math.min(1, L.t / WT.secs), e = u * u * (3 - 2 * u), mt = L.m.material as T.Material & { opacity: number }, to = handsAt();
     if (!L.back) liftAt.copy(L.from).setY(L.from.y + WT.rise * Math.min(1, u * 2.5)).lerp(to, Math.max(0, e - .28) / .72);
     else liftAt.copy(to).lerp(L.head(), e);
-    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); setHolo(mt, { opacity: Math.sin(Math.PI * u) * .85 }); /* (task SB3: it did not fade: this material's strength is its own) */ L.m.scale.setScalar(L.back ? .5 + .5 * e : 1 - .5 * e);
+    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); setHolo(mt, { opacity: Math.sin(Math.PI * u) * .85 }); /* (task SB3: it did not fade: this material's strength is its own) */ const cam = o.camera as T.PerspectiveCamera; L.m.scale.setScalar(Math.max(L.back ? .5 + .5 * e : 1 - .5 * e, WT.least * 2 * cam.position.distanceTo(liftAt) * Math.tan(T.MathUtils.degToRad(cam.fov / 2)) / (Math.max(1, o.host.clientHeight) * WT.height)));   // (task QM2, SB3-R13) on a phone they were 5 to 8 px high
     if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
 
   // ── her light as she goes ──
@@ -103,7 +105,8 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   const glowBack = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: new T.Color('#fff1d6'), transparent: true, depthWrite: false, opacity: 0 /* (laid over, not added: added to the sky it passed white, and the bloom of it washed over her) */, toneMapped: false })); glowBack.visible = false; glowBack.renderOrder = 8; o.scene.add(glowBack);   // (task MR1) the light behind her, she against it
   let miraSide = 1, stepK = -1; const stepFrom = new T.Vector3(), stepTo = new T.Vector3();   // (task MF2)
   let goneT = -1; const miraFrom = new T.Vector3(), miraTo = new T.Vector3(), miraSpot = new T.Vector3();
-  let walkK = -1;
+  let walkK = -1, walkAt = 0;   // (task MF2, R15) `walkAt`: when, on the scene's clock, she sets out
+  const lessMotion = () => !!(document.getElementById('reduced') as HTMLInputElement | null)?.checked;   // (task MF2, R16)
 
   // ── the shots ──
   const shotV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
@@ -117,7 +120,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     // (task MR1) her own shot, the one from behind her as she goes, and his two near ones
     if (s.own && o.mira) { const m = o.mira.position, z = o.zip(); $.toW.set($.wAt.x - m.x, 0, $.wAt.z - m.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); if ($.side.x * (z.x - m.x) + $.side.z * (z.z - m.z) < 0) $.side.negate(); shotV.pos.copy(m).addScaledVector($.side, s.own[0]).addScaledVector($.toW, s.own[2]).setY(m.y + s.own[1]); shotV.look.copy(m).add($.tmp2.set(...s.at!)).addScaledVector($.side, s.beside ?? 0 /* (task MF2) */); return; }   // (task MR1)
     if (s.face && s.aim) { const on = (v: V3): V3 => [v[0] * miraSide, v[1], v[2]]; shotV.pos.copy(zipFrame(on(s.face))); shotV.look.copy(zipFrame(on(s.aim))); return; }   // (task MF2)
-    if (s.pov && o.mira) { const z = o.zip(), m = o.mira.position; $.toW.set(m.x - z.x, 0, m.z - z.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); shotV.pos.copy(z).addScaledVector($.toW, s.pov[0]).addScaledVector($.side, s.pov[2] * miraSide).setY(z.y + s.pov[1]); shotV.look.copy(m).add($.tmp2.set(...s.at!)); return; }   // (task MF2)
+    if (s.pov && o.mira) { const z = o.zip(), m = o.mira.position; $.toW.set(m.x - z.x, 0, m.z - z.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); shotV.pos.copy(z).addScaledVector($.toW, s.pov[0]).addScaledVector($.side, s.pov[2] * miraSide).setY(z.y + s.pov[1]); shotV.look.copy(m).add($.tmp2.set(s.at![0] * miraSide, s.at![1], s.at![2])); return; }   // (task MF2)
     if (s.behind && o.mira) { const m = o.mira.position, z = o.zip(); $.toW.set($.wAt.x - m.x, 0, $.wAt.z - m.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); if ($.side.x * (z.x - m.x) + $.side.z * (z.z - m.z) > 0) $.side.negate(); shotV.pos.copy(m).addScaledVector($.side, s.behind[0]).addScaledVector($.toW, -s.behind[2]).setY(m.y + s.behind[1]); shotV.look.copy(m).addScaledVector($.toW, s.ahead![0]).setY(m.y + s.ahead![1]); return; }   // (task MR1)
     if (s.face) { shotV.pos.copy(zipFrame(s.face)); shotV.look.copy(o.zip()).add($.tmp2.set(...s.at!)); return; }   // (task MR1)
     if (s.turn !== undefined && o.mira) { const z = o.zip(), m = o.mira.position, a = new T.Vector3(m.x - z.x, 0, m.z - z.z).normalize().multiplyScalar(1 - s.turn), b = new T.Vector3($.wAt.x - z.x, 0, $.wAt.z - z.z).normalize().multiplyScalar(s.turn); a.add(b).normalize(); shotV.pos.copy(z).addScaledVector(a, s.dist!).setY(z.y + s.up!); shotV.look.copy(z).setY(z.y + s.eye!); return; }   // (ZF1; its place from `give`: task MR1)
@@ -204,7 +207,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     // (task MF2, D1222-46) she steps in front of him, and stands: her weight over both feet, one hand back toward him
     if (id === 'between' && o.mira) { const z = o.zip(), B = $.S.between; $.toW.set($.wAt.x - z.x, 0, $.wAt.z - z.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); stepFrom.copy(o.mira.position); stepTo.set(z.x + $.side.x * B.at[0] * miraSide + $.toW.x * B.at[1], stepFrom.y, z.z + $.side.z * B.at[0] * miraSide + $.toW.z * B.at[1]);   // (task MF2)
       for (let k = 0; k < 8 && !o.walkable(stepTo.x + $.toW.x * .2, stepTo.z + $.toW.z * .2); k++) stepTo.addScaledVector($.toW, -.12);   // (task MF2, R1) no further than there is ground
-      direct({ motion: 'stand', look: $.wHead, feel: 'resolve' }); stepK = 0; o.mira.userData.stepping = true; o.zipLook?.(stepTo.clone().setY(stepTo.y + 1.4)); }   // (task MF2)
+      direct({ motion: 'stand', look: $.wHead, feel: 'resolve' }); stepK = 0; if (lessMotion()) { o.mira.position.copy(stepTo); stepK = .999; } /* (R16: with less motion the cut finds her there) */ o.mira.userData.stepping = true; o.zipLook?.(stepTo.clone().setY(stepTo.y + 1.4)); }   // (task MF2)
     if (id === 'look') { direct({ motion: 'mine', look: zipEyes(), feel: 'parting' }); turnTo = LOOK.turn; }
     if (id === 'seen') { o.feel('afraid', 2.5); if (o.mira) o.zipLook?.(o.mira.position.clone().setY(o.mira.position.y + 1.4)); }   // (ZF1) the film sees him see it
     if (id === 'refuse') { if (o.mira) o.mira.userData.speaking = true; $.later(2.4 + .2, () => { if (o.mira) o.mira.userData.speaking = false; }); }   // (task MR1: `give` no longer turns her to Zip in the middle of her line)
@@ -212,11 +215,13 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
       // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
       direct(null); if (o.mira) o.mira.rotation.y = miraYaw(); domeTo = 0; $.drainTo = 0; $.state.white = 0;   /* (task MR1) */ $.state.still = 0; lift(true, $.F.follow.ids); $.quietTo = .62; $.quietRate = 1 / 4;
       if (lf) lf.hush = null; $.state.after = $.F.follow.ids; $.state.follow = 0.001;
-      if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp($.tmp.set($.wAt.x, miraFrom.y, $.wAt.z), 0); miraTo.z = Math.max(miraFrom.z, Math.min($.S.walk.rim, miraFrom.z + $.S.walk.far)); /* (task MF2, R1: never backward) */ miraTo.x += ($.wAt.x - miraTo.x) * .25; walkK = 0; o.mira.userData.stepping = true; }
+      if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp($.tmp.set($.wAt.x, miraFrom.y, $.wAt.z), 0); miraTo.z = Math.max(miraFrom.z, Math.min($.S.walk.rim, miraFrom.z + $.S.walk.far)); /* (task MF2, R1: never backward) */ miraTo.x += ($.wAt.x - miraTo.x) * .25; walkK = 0;
+        /* (task MF2, R15) she stands while the dome falls and sets out so that she is before him as the light comes: a short way starts later */
+        const W2 = $.S.walk, D = miraFrom.distanceTo(miraTo), secs = D / W2.pace + Math.min(W2.ease, D / W2.pace); walkAt = Math.max(sceneT, STEPS.find(q => q.id === 'gone')!.at - W2.before - secs); }
       o.feel('sad', 4); $.W?.act(.6, .7); o.music?.hold?.(.3, 4);
     }
     if (id === 'gone') { goneT = 0; $.W?.act(.2, .6); }
-    if (id === 'loss') { o.zipLook?.(null); $.express('dread', .1); $.later(.45, () => $.express('loss', .9)); }   // (task MR1, W07)
+    if (id === 'loss') { if (o.mira) o.mira.userData.offering = false; /* (task MF2, R15) */ o.zipLook?.(null); $.express('dread', .1); $.later(.45, () => $.express('loss', .9)); }   // (task MR1, W07)
     if (id === 'after') { if ($.W) $.W.show(0); $.state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null);
       // (task AN2) after the loss: Zip catches his breath, slowed (until he moves)
       (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent');
@@ -242,18 +247,21 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   // (task MR1, W06, W13) no lamp's glow beside a face in a near shot (by the layer, since their owners set `visible` each frame)
   // (task MF2, W06) a soft halo is on a layer of its own (the late pass), so taking a lamp off layer 0 alone hid the lamp and left its light by his cheek: every layer goes, and comes back
   const unseen = (y: T.Object3D, off: boolean) => { if (off) { y.userData.layersWere ??= y.layers.mask; y.layers.mask = 0; } else if (y.userData.layersWere !== undefined) { y.layers.mask = y.userData.layersWere; delete y.userData.layersWere; } };   // (task MF2)
-  const glowNames = /^(lamp-halos|city-life:halos|left-lantern|word-carrier-bud)$/, nearShots = ['own', 'stung', 'seen', 'loss']; let glowsOff = false, airOff = false;
+  const glowNames = /^(lamp-halos|city-life:halos|left-lantern|word-carrier-(bud|bloom))$/, nearShots = ['own', 'stung', 'seen', 'loss']; let glowsOff = false, airOff = false;
   const glows = (id: string | null) => { const off = !!id && nearShots.includes(id); if (off === glowsOff) return; glowsOff = off; o.scene.traverse(x => { if (glowNames.test(x.name)) x.traverse(y => unseen(y, off)); /* (task MF2) */ }); };
   // (task SM1, MR1-D3) and in her own near shot not the court's lights in the air either: one hung just behind her chin on a wide picture
   const airs = (id: string | null) => { const off = id === 'own'; if (off === airOff) return; airOff = off; o.scene.traverse(x => { if (/^oa-court-air/.test(x.name)) { unseen(x, off); /* (task MF2) */ } }); };
-  const upShot = (id: string | null) => { glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him', arch = off || id === 'back' || id === 'walk'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; else if (archNames.test(x.name)) x.visible = !arch; /* (task MF2, R9) */ }); };
+  // (task MF2, R25, R22) the light bridge's see-through deck lay across his robe beside her as a flat green slab; the writing over the Gate's bells drew the eye off Zip's face
+  const awayIn: [RegExp, string[]][] = [[/^kit:light_bridge:kit_lightdeck/, ['back', 'walk']], [/^(saying-bell-frame|kit:sign:.*)$/, ['seen']]]; let awayFor = '';   // (task MF2)
+  const aways = (id: string | null) => { const now = awayIn.map(([, l]) => +(!!id && l.includes(id))).join(''); if (now === (awayFor || '00')) return; awayFor = now; o.scene.traverse(x => { awayIn.forEach(([re], i) => { if (re.test(x.name)) x.traverse(y => unseen(y, now[i] === '1')); }); }); };   // (task MF2)
+  const upShot = (id: string | null) => { aways(id); /* (task MF2) */ glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him', arch = off || id === 'back' || id === 'walk'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; else if (archNames.test(x.name)) x.visible = !arch; /* (task MF2, R9) */ }); };
   const come = () => { if ($.phase !== 'play') return; $.phase = 'scene'; sceneT = 0; stepI = 0; };
   return {   // (task SP1)
     get sceneT() { return sceneT; }, set sceneT(v) { sceneT = v; }, get stepI() { return stepI; }, set stepI(v) { stepI = v; },
     get shotId() { return shotId; }, set shotId(v) { shotId = v; }, get shotT() { return shotT; }, set shotT(v) { shotT = v; }, D, domeMat, dome,
     get domeK() { return domeK; }, set domeK(v) { domeK = v; }, get domeTo() { return domeTo; }, tickLifts, glowBack,
     get stepK() { return stepK; }, set stepK(v) { stepK = v; }, stepFrom, stepTo, get goneT() { return goneT; }, set goneT(v) { goneT = v; }, miraFrom,
-    miraTo, get walkK() { return walkK; }, set walkK(v) { walkK = v; }, shotV, placeShot, drift,
+    miraTo, get walkK() { return walkK; }, set walkK(v) { walkK = v; }, get walkAt() { return walkAt; }, shotV, placeShot, drift,
     get jokeT() { return jokeT; }, set jokeT(v) { jokeT = v; }, lookV, faceWarden, zipEyes, tickMira,
     get lineUp() { return lineUp; }, set lineUp(v) { lineUp = v; }, get lineEnd() { return lineEnd; }, set lineEnd(v) { lineEnd = v; }, STEPS, doStep,
     upShot, come,

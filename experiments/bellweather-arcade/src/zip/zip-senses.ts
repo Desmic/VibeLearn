@@ -7,7 +7,7 @@ import { ZIP_COLD, ZIP_EMPATHY, ZIP_GREY, ZIP_MAKING } from '../worlds/zip-hero-
 // their own paint, where their model's cloth mask says cloth, with their tint.
 
 export interface NearOne { dir: T.Vector3; k: number; a: T.Color; b: T.Color; beat: number }
-interface One { o: T.Object3D; colours: [T.Color, T.Color] | null; who: string; beat: number }
+interface One { arms?: T.Object3D[] | null; /* (task ZM1, D1) */ o: T.Object3D; colours: [T.Color, T.Color] | null; who: string; beat: number }
 type PlayView = { phase: string; regained?: boolean; met: string[]; problems: { solved: boolean }[]; things: { id?: number; word: string; kind?: string; at: number[]; members: number; props?: Record<string, number> }[] };
 
 /** two main colours of what someone wears: their colour map read small, at the points their cloth mask names */
@@ -38,6 +38,7 @@ function clothColours(root: T.Object3D): { c: [T.Color, T.Color]; who: string } 
 export function createZipSenses(root: T.Object3D, on: { made(at: T.Vector3, big: boolean): void; muted(): boolean }) {
   let people: One[] = [], warden: T.Object3D | null = null, scanT = 0, playT = 0, things = -1, newest = -1, words = 1, coldK = 0, direct = false;
   const at = new T.Vector3(), me = new T.Vector3(), q = new T.Quaternion(), near: NearOne[] = [0, 1].map(() => ({ dir: new T.Vector3(0, 0, -1), k: 0, a: new T.Color(), b: new T.Color(), beat: 5 })), held: (One | null)[] = [null, null], coldDir = new T.Vector3(0, 0, -1);
+  const pool = Array.from({ length: 10 }, () => ({ a: new T.Vector3(), b: new T.Vector3(), r: 0 }));   // (task ZM1, D1)
   const shown = (o: T.Object3D) => { for (let p: T.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const scan = () => {
     let top: T.Object3D = root; while (top.parent) top = top.parent; const old = new Map(people.map(p => [p.o, p])); people = [];
@@ -51,6 +52,12 @@ export function createZipSenses(root: T.Object3D, on: { made(at: T.Vector3, big:
     near, get cold() { return coldK; }, coldDir, get words() { return words; },
     /** the making told outright (a line where a thing is made): then nothing is watched for here */
     direct() { direct = true; },
+    /** (task ZM1, D1) the arms and trunks of the two nearest, as they stand (world): a scarf's tail goes round them, not through */
+    limbs() {   // (task ZM1, D1)
+      let n = 0; for (const p of held) { if (!p || !shown(p.o)) continue; p.o.getWorldPosition(at); if (at.distanceToSquared(me) > 6) continue;   // (task ZM1, D1)
+        if (p.arms === undefined) { const f = (b: string) => p.o.getObjectByName(b), a = ['UpperArmL', 'LowerArmL', 'LowerArmL', 'HandL', 'UpperArmR', 'LowerArmR', 'LowerArmR', 'HandR', 'Hips', 'Neck'].map(f); p.arms = a.every(Boolean) ? a as T.Object3D[] : null; }   // (task ZM1, D1)
+        if (p.arms) for (let i = 0; i < 5; i++) { const L = pool[n++], k = p.o.scale.y; L.a.setFromMatrixPosition(p.arms[i * 2].matrixWorld); L.b.setFromMatrixPosition(p.arms[i * 2 + 1].matrixWorld); if (i === 1 || i === 3) L.b.lerp(L.a, -.35); L.r = (i === 4 ? .15 : i % 2 ? .055 : .07) * k; } }   // (task ZM1, D1: past the wrist, for the hand)
+      return { list: pool, n }; },   // (task ZM1, D1)
     people: () => people.map(p => ({ who: p.who, colours: p.colours?.map(c => '#' + c.getHexString()) })),
     update(dt: number) {
       if ((scanT -= dt) <= 0) { scanT = people.length ? 7 : 1.5; scan(); }

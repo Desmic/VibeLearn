@@ -1,5 +1,5 @@
 import { FILM } from '../worlds/first-words-film';
-import { audio, canSound /* (task FS1) */ } from '../sfx';
+import { audio, canSound, onNewSound /* (task FS1) */ } from '../sfx';
 import { roomAhead, roomAway } from '../kit/soundscape';   // (task FS1)
 import { FIRST_WORDS_SOUND, RUN_SOUND } from '../worlds/first-words-sound';   // (task FS1)
 import { VOICE_RATE, laugh as laughOf, wonder, whole, type Voice } from '../kit/voices';
@@ -29,9 +29,10 @@ export const labRoom = () => roomAhead(audio(), FIRST_WORDS_SOUND.quiet?.room.le
 export interface LabScore { strikes: { t: number; who: string; key: 'letter' | 'space' | 'back' }[]; waitAt: number; breath: number; since: number; talk: boolean }
 
 export function filmSound() {
-  const A = audio();
+  let A = audio();   // (task FS1, first key: there may be none yet, or another one later)
   const live: { g: GainNode; srcs: Node[] }[] = [];
   let labBus: { g: GainNode; srcs: Node[] } | null = null, labScore: LabScore | null = null, labZero = 0, labWatch = false;   // (task FS1)
+  let labAsked: LabScore | null = null;   // (task FS1, first key)
   const labOff = (secs: number) => { const L = labBus; if (!A || !L) return; labBus = null; const t = A.ctx.currentTime; holdAt(L.g.gain, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); setTimeout(() => L.g.disconnect(), secs * 1000 + 400); };   // (task FS1)
   let noiseBuf: AudioBuffer | null = null;
   const noise = (ctx: AudioContext) => {
@@ -115,7 +116,7 @@ export function filmSound() {
     bed(.043, .45, 3200, 0, .12, .32, 2.18);
     bed(.052, .32, 1800, 0, .06, .25, 2.93);
   };
-  return {
+  const all = {   // (task FS1, first key)
     get on() { return !!A; },
     // (task SN2, G04) the lab's room is one sound, the soundscape's (worlds/first-words-sound.ts), from the title to the last shot. A
     // second one lay over it here, with a chair's two knocks 1.4 s in: the double tick heard on entering
@@ -124,6 +125,7 @@ export function filmSound() {
      *  have done, the key, then the light: one far voice breathing with it, a second and a third joining. All of it is set ahead on the sound's own
      *  clock, so a page held by the building of the city holds none of it */
     lab(o: LabScore) {
+      labAsked = o;   // (task FS1, first key)
       labRoom(); if (!A || !canSound()) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = [];   // (task FS1)
       // (FS1-R2) the sound's clock stands while the page is hidden and the picture's does not: when it runs again, what is still to come is set anew from where they are   // (task FS1)
       if (labBus) labOff(.05); labBus = { g: bus, srcs }; labScore = o; labZero = t0;   // (task FS1)
@@ -152,7 +154,7 @@ export function filmSound() {
       const air = c.createBufferSource(), af = c.createBiquadFilter(), ag = c.createGain(); air.buffer = noise(c); air.loop = true; af.type = 'bandpass'; af.frequency.value = 620; af.Q.value = .6; ag.gain.value = 0; ag.gain.setValueAtTime(0, from); ag.gain.linearRampToValueAtTime(.08, Math.max(from + 1.2, lit + 7)); air.connect(af).connect(ag).connect(far); air.start(from); srcs.push(air);   // (task FS1)
     },
     /** (task FZ1) the room goes in `secs`, whenever that is (it lasts as long as the city takes) */
-    roomEnd(secs: number) { if (!A) return; roomAway(A.ctx, secs); labOff(secs); },   // (task FS1)
+    roomEnd(secs: number) { labAsked = null; /* (task FS1, first key) */ if (!A) return; roomAway(A.ctx, secs); labOff(secs); },   // (task FS1)
     key() { click(.3, 1150); click(.12, 1700, .105); },   // down, and up (task SN2: it was three bare bursts of noise)
     sky(secs: number) {
       ahead();
@@ -223,5 +225,8 @@ export function filmSound() {
     /** everything still sounding fades in `secs` */
     stop(secs = .6) { cancelAnimationFrame(follow); if (!A) return; this.roomEnd(secs); /* (task FS1) */ const t = A.ctx.currentTime; for (const L of live) { holdAt(L.g.gain, t); /* (task FS1, CR3c-05) */ L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },
   };
+  // (task FS1, first key) the sound came after the film had begun, or on another context: what is asked for from now on goes there, and the lab from where it is
+  onNewSound(() => { A = audio(); live.length = 0; labBus = null; labWatch = false; if (labAsked) all.lab(labAsked); });
+  return all;
 }
 export type FilmSound = ReturnType<typeof filmSound>;

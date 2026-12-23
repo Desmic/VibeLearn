@@ -63,7 +63,9 @@ const LAB = (arg('start', '').match(/lab=([a-z0-9-]+)/) ?? [])[1];   // a test a
 const LEVEL = arg('level', /(^|[&?])(beat|lab)=/.test(arg('start', '')) || ['game', 'utter', 'ngram'].includes(arg('intent', 'level')) ? 'old' : 'first') !== 'old';
 if (LEVEL && (process.env.VL_GPU || process.env.VL_RTX_OFFLINE === '1')) process.env.VL_DRAW ??= 'always';   // (a real card draws every frame)
 const RESUMING = arg('resume', '0') === '1';
-if (RESUMING) delete process.env.VL_CHIP;   // (an interview opens no game: it takes no lane)
+if (RESUMING) { process.env.VL_NO_GAME = '1'; delete process.env.VL_CHIP;   // (an interview opens no game: it takes no lane)
+  // (task BP1, R5) the screen the tester had, from the play log, for the headings
+  const f = `${arg('out', 'playtest')}/playlog.jsonl`, s = existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).find(e => e.observe?.screen)?.observe.screen : null; if (s) process.env.VL_VIEWPORT = s.join('x'); }
 const ENTRY = LEVEL ? FL.address({ trace: 1, ...(process.env.VL_CHIP === 'intel' ? { quality: 'low', adaptive: 0 } : process.env.VL_QUALITY ? { quality: process.env.VL_QUALITY } : {}) }) : null;
 const h = await harness({ entry: ENTRY, title: 'AI play-test', outDefault: 'playtest', tool: `playserver-${arg('protocol', 'blind')}-${arg('persona', arg('protocol', 'blind') === 'blind' ? 'commuter' : 'newcomer')}${LAB ? '-' + LAB : ''}`, lane: 'comprehension' });
 const { page, OUT, GAME } = h;
@@ -73,12 +75,13 @@ const PROTOCOL = arg('protocol', 'blind');
 // position, as a real player does. Text-and-buttons observation sees more than a player would.
 const PIXELS = arg('pixels', '0') === '1';
 const HOLD = arg('hold', '1') === '1';
+const DRIVE = LEVEL && arg('drive', '0') === '1';   // (task BP1) a worker's written steps drive it (tools/playtest/drive.mjs): one more act, goTo. Never for a tester
 hand = hands(h, { pixels: PIXELS });
 const INPUT_NOTE = () => `${arg('input', 'mouse')} input; pass --viewport 844x390 for a phone held sideways`;
 const PERSONAS = JSON.parse(readFileSync('tools/playtest/personas.json', 'utf8')).personas;
 const PERSONA = arg('persona', PROTOCOL === 'blind' ? 'commuter' : 'newcomer');
 if (PROTOCOL === 'blind' && !PERSONAS[PERSONA]) throw Error(`--persona must be one of ${Object.keys(PERSONAS).join(', ')} for a blind test`);
-const MAX = +arg('max', 80);
+const MAX = +arg('max', LEVEL ? 250 : 80);   // (task BP1, R3) looks: 80 ended in the shell, a third of the way through the first level
 // --intent utter|ngram: the intent of a test area (lab=utter, lab=ngram) instead of the whole game's
 const INTENT = arg('intent', LEVEL ? 'level' : 'game');   // (task BP1: level)
 let intentCache = null;
@@ -111,10 +114,12 @@ const START = arg('start', '');
 // shows for 1.5 s; a line can come and go while the tester thinks). Writing only, as a player reads it.
 await page.addInitScript(() => {
   const seen = new Map(); window.__ptSeen = seen; window.__ptLook = 0;
+  // (task BP1, R14) writing for screen readers only (a box of 1 px, or clipped to nothing) is on no picture: nobody has read it
+  window.__ptUnseen = el => { if (el.closest('.sr')) return true; for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e), r = e.getBoundingClientRect(); if (/^rect\(0px,? 0px,? 0px,? 0px\)$/.test(s.clip) || /^inset\((50|100)%/.test(s.clipPath) || (s.overflow !== 'visible' && (r.width <= 1 || r.height <= 1))) return true; } return false; };
   const vis = el => el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > .05;
   const scan = () => { if (!document.body) return; const now = performance.now(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el || el.closest('button, script, style, noscript, [hidden], [aria-hidden="true"]') || !vis(el)) continue;
-      const r = el.getBoundingClientRect(); if (r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || window.__ptUnseen(el)) continue;   // (task BP1, R14)
       const blk = el.closest('p, div, span, li, h1, h2, h3, label, b') ?? el, t = (blk.innerText || n.textContent).replace(/\s+/g, ' ').trim(); if (!t || t.length > 300) continue;
       const e = seen.get(t); if (e) e.last = now; else seen.set(t, { first: now, last: now }); }
     if (seen.size > 2000) for (const [k, v] of seen) if (now - v.last > 60000) seen.delete(k); };
@@ -135,11 +140,17 @@ const now1 = () => page.evaluate(FL.standing).catch(() => null);
 async function gather(s) {
   const r = await page.evaluate(n => { const T = window.__vlTrace; if (!T) return null; const c = T.count, fresh = c.total - n; return { total: c.total, list: fresh > 0 ? T.dump().slice(-fresh).filter(e => ['word', 'line', 'run', 'play', 'input', 'control', 'voice', 'page', 'error'].includes(e.kind)) : [] }; }, heardTo).catch(() => null);
   if (!r) return; heardTo = r.total; for (const e of r.list) { if (e.data?.by) delete e.data.by; if (e.what === 'said') { e.place = place ?? FL.placeOf(s); e.ring = !!s?.ring; } appendFileSync(EVENTS, JSON.stringify(e) + '\n'); }
+  // (task BP1, R6) the words he said on his ring, by a tap or a key: the recorder does not hear those, the page's watcher does
+  for (const w of await page.evaluate(() => window.__ptWorld?.said?.splice(0) ?? []).catch(() => [])) appendFileSync(EVENTS, JSON.stringify({ t: w.t, kind: 'word', what: 'said', data: { text: w.word }, place: place ?? FL.placeOf(s), byRing: true }) + '\n');
 }
 const heard = () => existsSync(EVENTS) ? readFileSync(EVENTS, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
-/** when the player gets control (after the film, after the Warden) the clock runs on for 5 s before it may be held: what the game does by itself
+/** when the player gets control (after the film, after the Warden) the clock runs on for 4.5 s of the GAME's time (40 s of ours at most) before it may be held: what the game does by itself
  *  at that moment (the lens goes round him and his say line opens 3.65 s into the morning: START.arrive + settled in first-words-run.ts) has to have happened before a tester looks */
-let hadHands = false, handAt = 0; const handOver = s => { const on = FL.inHand(s); if (on && !hadHands) { handAt = Date.now() + 5000; settleAt = Math.max(settleAt, handAt); } hadHands = on; };
+// (five seconds by our clock were 2.7 of the game's on the busy PC, 23 Dec: the first word typed was lost, letter by letter)
+let hadHands = false, handAt = 0, handed = null; const handOver = s => { const on = FL.inHand(s);
+  if (on && !hadHands) { handed = { t: s.t, wall: Date.now() }; handAt = settleAt = Infinity; }
+  if (handed && (!on || s.t - handed.t >= 4.5 || Date.now() - handed.wall > 40000)) { handed = null; handAt = settleAt = Date.now(); }
+  hadHands = on; };
 const holdClock = on => page.evaluate(on => window.__arcade?.hold?.(on), on).catch(() => {});
 if (LEVEL && !RESUME) { let inTick = false;
   // the page is watched between a tester's two calls: while the player can act and nobody is acting, the clock is held; while something plays by
@@ -166,7 +177,8 @@ async function look1(shown) {   // (task BP1: was the body of observe)
   // several times slower than a phone, so the screenshot showed a view no player sees. Up to 8 s, by the game's own flag.
   for (let i = 0; i < 40 && await page.evaluate(() => !!window.__vlCamBusy?.()).catch(() => false); i++) await page.waitForTimeout(200);
   const shot = `${OUT}/step-${String(step).padStart(3, '0')}.png`;
-  await page.screenshot({ path: shot, timeout: 120000 });
+  const drawn = LEVEL ? new Set((await page.evaluate(() => window.__ptPainted?.() ?? []).catch(() => [])).filter(l => l.full).map(l => l.text)) : null;   // (task BP1, R10) the painted lines this picture shows whole
+  if (!LEVEL) await page.screenshot({ path: shot, timeout: 120000 });
   const seen = await page.evaluate(() => {
     // (task P1-H2b) with the in-world interface (`hud=world`) the goal is a painted thought, not the page's goal line (unseen):
     // what is painted is read from the layer itself, and the game seconds a goal thought stood fully drawn are counted
@@ -182,7 +194,7 @@ async function look1(shown) {   // (task BP1: was the body of observe)
       card: txt('.story-card p')[0] ?? null,
       action: txt('.context-act')[0] ?? null,
       hint: txt('.control-hint')[0] ?? null,
-      buttons: [...document.querySelectorAll('button')].filter(vis).map(b => b.innerText.trim() || b.getAttribute('aria-label') || '').filter(Boolean),
+      buttons: [...document.querySelectorAll('button')].filter(vis).filter(b => { if (!vis(document.querySelector('.title-screen'))) return true; const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!top && (b.contains(top) || top.contains(b) && top.closest('button') === b); } /* (task BP1, R14: over the title, only what is not covered by it) */).map(b => b.innerText.trim() || b.getAttribute('aria-label') || '').filter(Boolean),
       toast: txt('.toast')[0] ?? null,
       thought: txt('.thought')[0] ?? null,
       prompt: txt('.hud-prompt')[0] ?? null,
@@ -205,7 +217,7 @@ async function look1(shown) {   // (task BP1: was the body of observe)
           const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
           if (!t || !el || el.closest('button, script, style, noscript, [hidden], [aria-hidden="true"]')) continue;
           if (!vis(el) || +getComputedStyle(el).opacity === 0) continue;
-          const r = el.getBoundingClientRect(); if (r.width < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+          const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || window.__ptUnseen(el)) continue;   // (task BP1, R14)
           const blk = el.closest('p, div, span, li, h1, h2, h3, label, b') ?? el, key = blk.innerText?.replace(/\s+/g, ' ').trim() || t;
           if (!seen.has(key)) { seen.add(key); out.push([key, blk]); } }
         // a block whose text is already in the block around it goes (the same words twice); a short word that only
@@ -214,18 +226,20 @@ async function look1(shown) {   // (task BP1: was the body of observe)
         return out.filter(([x, bx]) => !out.some(([y, by]) => by !== bx && by.contains(bx) && y.includes(x))).map(([x]) => x); })(),
     };
   });
-  // what showed since the last look and is gone now (longest-lived first, at most 8)
+  if (LEVEL) await page.screenshot({ path: shot, timeout: 120000 });   // (task BP1: read first, then drawn: at the title the lines type themselves on, and the list told of a line the picture had not reached)
+  // what showed since the last look and is gone now (the 8 that stood longest, in the order they came: task BP1, R4)
+  const lines = LEVEL ? [...drawn].filter(t => t && !seen.writing.some(w => w.includes(t))) : [];   // (task BP1) the lines painted in the world are writing on the screen like any other: a person reads them, once they are written out (R10)
+  if (LEVEL) { for (const l of seen.painted ?? []) l.told = drawn.has(l.text); await page.evaluate(ts => { for (const t of ts) { const e = window.__ptSeen.get(t.replace(/\s+/g, ' ').trim()); if (e) e.told = true; } }, [...drawn]).catch(() => {}); }
   const meanwhile = step === 1 ? (await page.evaluate(() => { window.__ptLook = performance.now(); }), []) : await page.evaluate(now => { const out = [], since = window.__ptLook ?? 0; window.__ptLook = performance.now();
-    for (const [t, e] of window.__ptSeen ?? []) if (e.first > since && e.last < window.__ptLook - 200 && t.length <= 160 && !now.some(n => n.includes(t) || (n.length >= 12 && t.includes(n)))) out.push([t, e.last - e.first]);
+    for (const [t, e] of window.__ptSeen ?? []) if ((e.painted ? !e.told /* (task BP1, R10: not handed over yet, however long ago it began) */ : e.first > since) && e.last < window.__ptLook - 200 && t.length <= 160 && !now.some(n => n.includes(t) || (n.length >= 12 && t.includes(n)))) out.push([t, e.last - e.first]);
     // a line typed out letter by letter leaves its beginnings behind, and a box leaves its whole text: keep the longest
     // form of each, and only what is not part of the screen now
     // and a line that only counts (a distance going 184 m, 182 m, 181 m…) once, as it last read (run 42: five of eight)
     const byShape = new Map(); for (const [t, d] of out) { const k = t.replace(/\d+(\.\d+)?/g, '#'), e = window.__ptSeen.get(t); const o = byShape.get(k); if (!o || e.last > o[2]) byShape.set(k, [t, d, e.last]); }
     const shaped = [...byShape.values()].map(([t, d]) => [t, d]);
     const keep = shaped.filter(([t]) => !shaped.some(([u]) => u !== t && u.includes(t)));
-    return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t); }, seen.writing).catch(() => []);
-  // (task BP1) the lines painted in the world are writing on the screen like any other: a person reads them
-  const lines = LEVEL ? (seen.painted ?? []).map(l => l.text).filter(t => t && !seen.writing.some(w => w.includes(t))) : [];
+    for (const [t] of out) window.__ptSeen.get(t).told = true;
+    return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).sort((a, b) => window.__ptSeen.get(a[0]).first - window.__ptSeen.get(b[0]).first).map(([t]) => t); }, [...seen.writing, ...lines]).catch(() => []);
   if (LEVEL) { const s = await now1(); place = FL.placeOf(s); seen.level = s; seen.place = place; seen.inWorld = await page.evaluate(() => [...(window.__ptWorld?.words ?? [])]).catch(() => []); seen.made = await page.evaluate(() => window.__ptWorld?.made ?? {}).catch(() => ({})); seen.earlier = shown; await gather(s); }
   seen.meanwhile = meanwhile.filter(t => !lines.includes(t));
   const st = await page.evaluate(() => { const s = window.__arcade?.snapshot?.() ?? {}; let store = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); store[k] = localStorage.getItem(k); } } catch {}
@@ -253,6 +267,8 @@ async function act1(a) {   // (task BP1: was act)
   const t0 = Date.now();
   switch (a.type) {
     case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': case 'type': case 'hold': /* (task BP1) */ { if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(false)).catch(() => {}); const r = await hand(a); if (r && !r.ok) return r; break; }
+    case 'goTo': { if (!DRIVE) return { ok: false, why: 'unknown action type' }; if (HOLD) await holdClock(false); const g = a.to === 'page' ? (await now1())?.ground : null; if (a.to === 'page' && !g) return { ok: true, walk: 'no page on the ground' };   // (task BP1)
+      const w = await FL.goTo(page, ...(g ? [g[0], g[2]] : a.to), { near: a.near, max: a.max }); log({ act: a, ms: Date.now() - t0 }); return { ok: true, walk: w }; }
     case 'reload': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; await page.reload(); await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 }); await page.waitForTimeout(1200); break;
     case 'note': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; notes.push({ step, kind: a.kind ?? 'note', text: a.text }); break;
     case 'think': notes.push({ step, kind: 'think', text: String(a.text ?? '').slice(0, 600) }); break;
@@ -282,7 +298,7 @@ const playLog = () => readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
 /** every word the tester has met: on screen while playing, said aloud, said in the interview */
 function met() {
   const texts = [];
-  for (const e of playLog()) if (e.observe) { const o = e.observe; texts.push(o.goal, o.card, o.action, o.hint, o.toast, o.thought, o.prompt, ...(o.buttons ?? []), ...(o.labels ?? []), ...(o.panels ?? []), ...(o.writing ?? []), ...(o.painted ?? []).map(l => l.text), ...(o.meanwhile ?? []), ...(o.inWorld ?? [])); } else if (e.between) texts.push(...(e.painted ?? []).map(l => l.text)); else if (e.act?.type === 'type') texts.push(e.act.text);   // (task BP1: the painted lines, the words that stand in the world, and what they typed themselves)
+  for (const e of playLog()) if (e.observe) { const o = e.observe; texts.push(o.goal, o.card, o.action, o.hint, o.toast, o.thought, o.prompt, ...(o.buttons ?? []), ...(o.labels ?? []), ...(o.panels ?? []), ...(o.writing ?? []), ...(o.painted ?? []).filter(l => l.told !== false).map(l => l.text) /* (task BP1, R10) */, ...(o.meanwhile ?? []), ...(o.inWorld ?? [])); } else if (e.between) texts.push(...(e.painted ?? []).filter(l => l.full !== false).map(l => l.text)); else if (e.act?.type === 'type') texts.push(e.act.text);   // (task BP1: the painted lines, the words that stand in the world, and what they typed themselves)
   for (const n of notes) texts.push(n.text);
   for (const m of interview) if (m.role === 'player') texts.push(m.text);
   return metWords(texts.filter(Boolean));
@@ -293,11 +309,14 @@ const design = async () => designCache ??= designVocabulary({ nouns: GAME.nouns 
 /** objective numbers from the play log: where the time went, without asking anyone */
 function metrics() {
   const log = playLog(), goals = [], stalls = [], repeats = [], turns = []; let cur = null, failed = 0, runFrom = null, prevSig = null, lastAct = '', run = 0, prevCam = null, prevWhy = null, looked = false, goalTap = false, menuTap = false;
+  // (task BP1, R11) the title, the films and the scenes play by themselves: looks at them are no stall, and waiting there is no repeat
+  const watching = p => /^the (title|lab|Warden|Gate)/.test(p ?? ''); let film = false;
   for (const e of log) {
     if (e.observe) {
+      film = watching(e.observe.place);
       const g = e.observe.place ?? e.observe.objective ?? e.observe.goal ?? '(no goal shown)';   // (task BP1: on the first level, the place)
       if (!cur || cur.goal !== g) { cur = { goal: g, from: e.step, to: e.step }; goals.push(cur); } else cur.to = e.step;
-      const sig = JSON.stringify([e.observe.goal, e.observe.writing, e.observe.buttons, ...(e.observe.level ? [e.observe.painted, e.observe.place, e.observe.level.things, e.observe.level.saying, e.observe.level.met, (e.observe.at ?? []).map(v => Math.round(v))] : [])]);   // (task BP1: the first level's own signs of change)
+      const sig = JSON.stringify([e.observe.goal, e.observe.writing, e.observe.buttons, ...(e.observe.level ? [e.observe.painted, e.observe.place, e.observe.level.things, e.observe.level.saying, e.observe.level.met, (e.observe.at ?? []).map(v => Math.round(v))] : []), ...(film ? [e.step] : [])]);   // (task BP1: the first level's own signs of change)
       if (sig === prevSig) { runFrom ??= e.step - 1; } else { if (runFrom !== null && e.step - 1 - runFrom >= 3) stalls.push([runFrom, e.step - 1]); runFrom = null; }
       prevSig = sig;
       // the camera turning by itself: between two looks at the screen, with no drag to look
@@ -315,7 +334,7 @@ function metrics() {
       // (task P1-Y4: any action of the step, not only the last: a tap on the arrow and then a push was labelled a glance)
       goalTap = goalTap || (e.act.type === 'tap' && /toward the goal/i.test(e.act.label ?? '')); menuTap = menuTap || (e.act.type === 'tap' && /Recenter camera|Return to arrival/i.test(e.act.label ?? ''));
       if (e.failed) failed++;
-      const k = JSON.stringify(e.act); run = k === lastAct && e.act.type !== 'think' ? run + 1 : 0; lastAct = k; if (run === 2) repeats.push({ step: e.step, act: e.act.type + (e.act.label ? ' “' + e.act.label + '”' : '') });
+      const k = JSON.stringify(e.act); run = !film && k === lastAct && e.act.type !== 'think' ? run + 1 : 0; lastAct = k; if (run === 2) repeats.push({ step: e.step, act: e.act.type + (e.act.label ? ' “' + e.act.label + '”' : '') });
     }
   }
   const steps = log.filter(e => e.observe).length, obs = log.filter(e => e.observe).map(e => e.observe);
@@ -327,7 +346,7 @@ function metrics() {
     const said = FL.sayings(ev, { made: obs.at(-1).made ?? {}, acts: ACTS }), tally = {}; for (const x of said) tally[x.became] = (tally[x.became] ?? 0) + 1;
     const start = ev.find(e => e.kind === 'run' && e.data?.to === 'play')?.t ?? 0, first = said.filter(x => x.t - start <= 90 && /^the morning/.test(x.place ?? ''));
     level = { places: Object.entries(secs).map(([place, s]) => ({ place, secs: Math.round(s) })), said, tally, firstWords: { within: 90, said: first.length, things: first.filter(x => /^a thing/.test(x.became)).length, creatures: first.filter(x => /^a creature/.test(x.became)).length, letters: first.filter(x => x.became === 'loose letters').length } }; }
-  return { level, steps, goalShown, goalSecs, painted, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: goals[1]?.from ?? null, stalls, repeats, turns };
+  return { level, steps, goalShown, goalSecs, painted, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: (() => { const i = goals.findIndex(g => g.goal === 'the morning'); return (i < 0 ? goals[1] : goals[i + 1])?.from ?? null; })() /* (task BP1, R11: from the morning) */, stalls, repeats, turns };
 }
 const ACTS = LEVEL ? (await import(toUrl(resolvePath(arg('root', 'out'), 'src/worlds/first-words-play.js')).href)).PLAY_ACTS ?? {} : {};   // (task BP1)
 /** (task BP1) the first level's own account: where the time went, and what each word became */
@@ -349,17 +368,17 @@ function metricsMd(m) {
 /** the play log as text, for the interviewer: what was on screen, what they did, what they said */
 function trace() {
   const L = [`# Play log (${PERSONA}; ${PROTOCOL}; ${h.orientation}; stopped ${stoppedAt ? 'at step ' + stoppedAt : 'by the step limit'})`, '', '## Metrics', metricsMd(metrics()), '', '## Steps', ''];
-  let last = '', repeat = 0, prevAct = '';
+  let last = '', repeat = 0, prevAct = '', film = false;   // (task BP1, R11)
   for (const e of playLog()) {
     if (e.observe) {
-      const o = e.observe, bits = [o.place && `in ${o.place}`, o.level?.saying != null && `on the say line “${o.level.saying}”`, o.painted?.length && `painted ${o.painted.map(l => `${l.who ? l.who + ' ' : ''}“${l.text}”`).join(' ')}`, o.meanwhile?.length && LEVEL && `came and went ${o.meanwhile.map(x => `“${x}”`).join(' ')}`, o.earlier?.length && `${o.earlier.length} pictures of what played by itself` /* (task BP1) */, o.goal && `goal “${o.goal}”`, o.card && `card “${o.card}”`, o.prompt && `prompt “${o.prompt}”`, o.action && `action “${o.action}”`,
+      const o = e.observe; film = /^the (title|lab|Warden|Gate)/.test(o.place ?? ''); const bits = [o.place && `in ${o.place}`, o.level?.saying != null && `on the say line “${o.level.saying}”`, o.painted?.length && `painted ${o.painted.map(l => `${l.who ? l.who + ' ' : ''}“${l.text}”`).join(' ')}`, o.meanwhile?.length && LEVEL && `came and went ${o.meanwhile.map(x => `“${x}”`).join(' ')}`, o.earlier?.length && `${o.earlier.length} pictures of what played by itself` /* (task BP1) */, o.goal && `goal “${o.goal}”`, o.card && `card “${o.card}”`, o.prompt && `prompt “${o.prompt}”`, o.action && `action “${o.action}”`,
         o.toast && `toast “${o.toast}”`, o.thought && `thought “${o.thought}”`, o.labels?.length && `labels ${o.labels.map(x => `“${x}”`).join(' ')}`,
         o.panels?.length && `panels ${o.panels.map(x => `“${x.replace(/\s+/g, ' ').slice(0, 160)}”`).join(' ')}`,
         o.writing?.length && `all writing ${o.writing.map(x => `“${x.slice(0, 160)}”`).join(' ')}`, o.buttons?.length && `buttons [${o.buttons.join(' | ')}]`].filter(Boolean).join('; ');
       L.push(`- **step ${e.step}** (${e.shot})${o.at ? ` at ${o.at[0]},${o.at[2]}` : ''}: ${bits === last ? '(screen text unchanged)' : bits || '(no text)'}`); last = bits;
     } else if (e.act && !['understand', 'verdict', 'compare'].includes(e.act.type)) {
       const a = e.act, d = a.type === 'think' ? `said: “${a.text}”` : a.type === 'tap' ? `tapped “${a.label}”` : a.type === 'tapAt' ? `tapped the screen at ${a.x},${a.y}` : a.type === 'move' ? `held the stick ${a.dir} ${a.seconds ?? 1}s` : a.type === 'look' ? `dragged to look (${a.dx ?? 0}, ${a.dy ?? 0})` : a.type === 'wait' ? `waited ${a.seconds ?? 1}s` : a.type === 'stop' ? (KEYS_BRIEF ? 'stopped playing' : 'put the phone down') : a.type === 'type' ? `typed “${a.text}”` : a.type === 'key' ? `pressed ${a.key}` : a.type === 'hold' ? `held ${a.key ?? `the point ${a.x},${a.y}`} for ${a.seconds ?? 1}s` /* (task BP1) */ : JSON.stringify(a);
-      repeat = d === prevAct && a.type !== 'think' ? repeat + 1 : 0; prevAct = d;
+      repeat = !film && d === prevAct && a.type !== 'think' ? repeat + 1 : 0; prevAct = d;
       L.push(`  - → ${d}${e.failed ? ` ✗ did not work (${e.failed})` : ''}${repeat >= 2 ? `  ⟲ same action ${repeat + 1} times in a row` : ''}`);
     }
   }
@@ -424,7 +443,7 @@ function report() {
     const kp = findings?.keepPlaying, ex = intentCache?.experience ?? [], M = metrics();
     const exWords = { felt: 'felt it, unasked', asked: 'when asked', not: 'felt otherwise', unclear: 'unclear' };
     const exMd = findings && ex.length ? ex.map(i => { const f = (findings.experience ?? []).find(x => x.id === i.id); return `- **${i.id}**${i.draft ? ' (draft)' : ''} — ${f ? exWords[f.level] : 'not graded'}: ${q(f?.evidence)}\n  _${i.text}_`; }).join('\n') : '- none stated';
-    const md = `# Blind play-test (${PERSONA}; ${h.orientation})\n\nScreen: ${h.orientation} (${INPUT_NOTE()}). ${step} steps; ${stoppedAt ? `${KEYS_BRIEF ? 'stopped playing' : 'put the phone down'} at step ${stoppedAt}` /* (task BP1) */ : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/${KEYS_BRIEF ? 'tester-keys.md' : 'tester.md'}). ` +
+    const md = `# Blind play-test (${PERSONA}; ${h.orientation})\n\n${DRIVE ? '**Not a play-test: driven by a written list of steps (--drive 1), to check the tool.**\n\n' : ''}Screen: ${h.orientation} (${INPUT_NOTE()}). ${step} steps; ${stoppedAt ? `${KEYS_BRIEF ? 'stopped playing' : 'put the phone down'} at step ${stoppedAt}` /* (task BP1) */ : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/${KEYS_BRIEF ? 'tester-keys.md' : 'tester.md'}). ` +
       `The interviewer alone saw the intent; ${refusals.length} question${refusals.length === 1 ? ' was' : 's were'} refused for leaking before the reveal.\n\n` +
       `## What they understood, by how it came out\n${items}\n\n## What they felt (for a person to confirm; an AI player can't feel motion, sound or delight)\n${exMd}\n\n## The play, measured\n${metricsMd(M)}\n\n## Keep playing\n${kp ? `- ${kp.score}/10; next part: **${kp.next}**. ${q(kp.why)}` : '- not asked'}\n\n` +
       `## Where they got stuck\n${list(findings?.stuck, s => `- (step ${s.step}) ${s.what} — ${q(s.evidence)}`)}\n\n## What they liked\n${list(findings?.liked, s => `- ${s.step ? `(step ${s.step}) ` : ''}${q(s.evidence)}`)}\n\n` +

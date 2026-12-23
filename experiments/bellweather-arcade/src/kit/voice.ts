@@ -17,7 +17,7 @@ export type VoiceFx = 'none' | 'robot' | 'villain' | 'villain-inner' | 'radio';
 /** where voices play: the game's shared audio context and master bus (null until audio may start) */
 export type AudioOut = () => { ctx: AudioContext; master: GainNode } | null;
 /** `voice`: a TTS voice name; `style`: the actor's direction for every line ("cold, amused menace") */
-export interface CastMember { voice: string; style?: string; fx?: VoiceFx; gain?: number; /** the TTS model that acts this speaker (default: tools/voice.mjs's) */ model?: string;
+export interface CastMember { voice: string; style?: string; fx?: VoiceFx; gain?: number; /** (task VZ1) true while this speaker cannot be heard (the story took the voice): the lines show, no clip plays */ muted?: () => boolean; /** the TTS model that acts this speaker (default: tools/voice.mjs's) */ model?: string;
   /** pace of the game copy, applied when clips are encoded (pitch kept): actors who linger can be tightened without a re-take */ tempo?: number;
   /** who acts this speaker. Absent: the hosted TTS (tools/voice.mjs). 'open': the open voice-design model run on the owner's own
    *  card (tools/voice-open.mjs lists its lines); it has no named voices, so the voice is designed from `desc`, a written
@@ -44,6 +44,17 @@ export function voiceKey(voice: string, text: string) {
 export function clipKey(c: CastMember, spoken: string, direction = '') { return voiceKey(`${c.model ? c.model + ':' : ''}${c.voice}|${c.style ?? ''}|${direction}`, spoken); }
 /** the full direction for a line: the character's style plus the line's own note */
 export function directionFor(c: CastMember, direction = '') { return [c.style, direction].filter(Boolean).join('; '); }
+/** (task VZ1) a line's own direction. A line with words dropped into it ("A {w}. Never met one.") is directed once, by its template, and
+ *  acted and looked up as it is shown, whole ("A dragon. Never met one."): the template with the most fixed letters that fits gives its direction */
+export function noteFor(table: Record<string, string> | undefined, shown: string): string | undefined {   // (task VZ1)
+  if (!table) return undefined; if (table[shown] !== undefined) return table[shown];
+  let T = templates.get(table);
+  if (!T) { T = Object.keys(table).filter(k => /\{\w+\}/.test(k)).map(k => { const seen = new Set<string>();
+    const src = k.split(/(\{\w+\})/).map(p => { const m = /^\{(\w+)\}$/.exec(p); if (!m) return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (seen.has(m[1])) return `\\k<${m[1]}>`; seen.add(m[1]); return `(?<${m[1]}>[^.!?]+?)`; }).join('');
+    return { re: new RegExp(`^${src}$`), note: table[k], fixed: k.replace(/\{\w+\}/g, '').length }; }).sort((a, b) => b.fixed - a.fixed); templates.set(table, T); }
+  return T.find(t => t.re.test(shown))?.note;
+}
+const templates = new WeakMap<object, { re: RegExp; note: string; fixed: number }[]>();   // (task VZ1)
 /** what is actually spoken: no markup, single spaces */
 export function cleanText(t: string) { return t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
 
@@ -73,8 +84,8 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     return buf;
   };
   const keyOf = (speaker: string, text: string) => {
-    const c = cast[speaker]; if (!c) return null;
-    const shown = cleanText(text), k = clipKey(c, cleanText(opts.spoken?.[shown] ?? shown), opts.direction?.[shown]); return clips[k] ? k : null;
+    const c = cast[speaker]; if (!c || c.muted?.()) return null;   // (task VZ1) muted: shown, never heard
+    const shown = cleanText(text), k = clipKey(c, cleanText(opts.spoken?.[shown] ?? shown), noteFor(opts.direction, shown)); return clips[k] ? k : null;   // (task VZ1)
   };
   // one voice at a time per speaker (a new bark cuts that speaker's last one short)
   const bySpeaker = new Map<string, { stop: () => void }>();
@@ -159,7 +170,7 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     /** a clip exists for this speaker and line */
     has: (speaker: string, text: string) => !!keyOf(speaker, text),
     /** (DX1, for the recorder) the key looked up for a line, the words it is spoken as, and whether a clip has that key */
-    lookedUp(speaker: string, text: string) { const c = cast[speaker], shown = cleanText(text), said = cleanText(opts.spoken?.[shown] ?? shown), key = c ? clipKey(c, said, opts.direction?.[shown]) : null; return { key, spoken: said, made: !!key && !!clips[key], cast: !!c }; },
+    lookedUp(speaker: string, text: string) { const c = cast[speaker], shown = cleanText(text), said = cleanText(opts.spoken?.[shown] ?? shown), key = c ? clipKey(c, said, noteFor(opts.direction, shown)) : null; return { key, spoken: said, made: !!key && !!clips[key], cast: !!c, muted: !!c?.muted?.() }; },   // (task VZ1)
     /** seconds the clip lasts as played (0 if none) */
     duration(speaker: string, text: string) { const k = keyOf(speaker, text); if (!k) return 0; const f = cast[speaker].fx; return clips[k].dur / (f === 'villain' || f === 'villain-inner' ? VILLAIN_RATE : f === 'robot' ? 1.04 : 1); },
     /** start downloading every clip (small files); decoding waits until a line plays */
@@ -186,7 +197,7 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     /** (LS1) the clips' mouth shapes (for tools and close-ups) */
     get lips() { return lips; },
     /** the actor's direction for a line (as shown), if it has one */
-    direction: (text: string) => opts.direction?.[cleanText(text)] ?? '',
+    direction: (text: string) => noteFor(opts.direction, cleanText(text)) ?? '',   // (task VZ1)
     stopSpeaker(speaker: string) { bySpeaker.get(speaker)?.stop(); bySpeaker.delete(speaker); },
     get count() { return Object.keys(clips).length; },
   };

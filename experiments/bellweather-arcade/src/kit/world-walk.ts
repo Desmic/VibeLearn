@@ -35,11 +35,14 @@ function walk(o: Walked, parentMoved: boolean) {
   const e = o.matrix.elements;
   if (o.matrixAutoUpdate) {
     const p = o.position, q = o.quaternion, s = o.scale;
-    // matrixWorldNeedsUpdate is set by every updateMatrix and cleared only here (and by three's own walk): set, the local
-    // matrix may have been recomposed since (getWorldPosition does it, also for an object that stood elsewhere a moment),
-    // so it is compared too; usually it was recomposed to the same values (updateWorldMatrix sets it on every ancestor)
+    // matrixWorldNeedsUpdate is set by every updateMatrix: set, the local matrix may have been recomposed since the last walk
+    // (getWorldPosition does it, also for an object that stood elsewhere a moment), so it is compared too; usually it was
+    // recomposed to the same values. It does not tell the whole of it: three's own updateWorldMatrix and updateMatrixWorld clear
+    // it once they have recomposed, and a body asked where its hand is in the middle of posing kept that half-made pose when
+    // the finished one was last frame's again. So a bone's is compared always (every object's: a third more time for the walk)
+    // (task MF2, MF2-D5)
     let same = true;
-    if (o.matrixWorldNeedsUpdate) for (let i = 0; i < 16; i++) if (v[10 + i] !== e[i]) { same = false; break; }
+    if (o.matrixWorldNeedsUpdate || (o as unknown as T.Bone).isBone) for (let i = 0; i < 16; i++) if (v[10 + i] !== e[i]) { same = false; break; }
     if (!same || (o as { pivot?: unknown }).pivot || v[0] !== p.x || v[1] !== p.y || v[2] !== p.z || v[3] !== q.x || v[4] !== q.y || v[5] !== q.z || v[6] !== q.w || v[7] !== s.x || v[8] !== s.y || v[9] !== s.z) {
       v[0] = p.x; v[1] = p.y; v[2] = p.z; v[3] = q.x; v[4] = q.y; v[5] = q.z; v[6] = q.w; v[7] = s.x; v[8] = s.y; v[9] = s.z;
       o.updateMatrix(); moved = true;

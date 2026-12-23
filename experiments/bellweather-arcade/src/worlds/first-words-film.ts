@@ -96,6 +96,8 @@ export const FILM = {
       ],
       motes: { high: 46000, medium: 24000, low: 11000, size: .05, join: 11, wide: [2.6, .5] as [number, number], shown: 44.3, leave: 45.5, rise: .12, riseColor: '#ffeccb' },
       /** the ripple in the paving: how far (m), its plates' size and how high they stand */
+      /** (task HA1, HA1-R16) the face of somebody it strikes near: the mouth open, the brows up, the eyes wide, the painted smile taken out */
+      struck: { open: 1, browUp: 1, browSad: .3, smile: -.45, blink: -.4 },
       ripple: { radius: 9.5, cell: .19, height: .17, stone: '#d9c3a4', light: '#ffe2a8' },
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
       ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 1.85, 2.9], [9, 2.25, 3.3], [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],
@@ -105,12 +107,12 @@ export const FILM = {
       walls: { x: [-6, 6], y: [1.2, 7], z: -1.2 },
       // (FL2) the tie a beat later, after his eyes have opened: she crosses while the lens is on his face, ties it, laughs, steps
       // back; he stands still and looks down at her, smiles at her laugh, then looks up and out at the place
-      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.13]] as [number, number][], walk: [56.5, 58.2] as [number, number], tie: [58.4, 59.8] as [number, number], back: 60.2,
+      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.25]] as [number, number][], walk: [56.4, 58.3] as [number, number], tie: [58.35, 60.0] as [number, number], back: 60.35, after: [-.2, 6.15] as [number, number],   // (task HA1, HA1-R17: the shot opens on her last steps with it; HA1-R26: where she stands from the last cut on)
         /** (task HA1, HA1-R2) his scarf is hers until then: how she holds it (shares of her shoulders' height: to each side, up, before her), when it is laid to his throat and wound round */
-        gift: { hold: [.13, .8, .3] as V3, lay: [58.45, 58.95] as [number, number], wind: [58.5, 59.5] as [number, number], drawn: [59.45, 59.75] as [number, number] } },
+        gift: { hold: [.13, .8, .3] as V3, lay: [58.5, 59.0] as [number, number], wind: [58.7, 59.8] as [number, number], drawn: [59.75, 60.05] as [number, number] } },   // (task HA1, HA1-R17)
       /** (FL2) his eyes: shut while he is made, opening from `open` over `opening` s; the long breath and the look round (`breath`);
        *  at the tie he looks down at her, smiles at her laugh (`smile`), and looks up and out at the place (`out`) */
-      eyes: { open: 56.3, opening: .9 }, turn: { land: 2.35, from: 55.0, to: 58.2, yaw: 1.4 }, breath: 57.0, smile: 59.6, out: 60.6,
+      eyes: { open: 56.3, opening: .9 }, turn: { land: 2.35, from: 55.0, to: 57.8, yaw: 1.4 }, breath: 57.0, smile: 59.85, out: 60.7,   // (task HA1, HA1-R17)
     },
     /** the hand-over: the lens comes down behind his shoulder into the game's own (s), then the run is the player's */
     handover: { at: 61.2, secs: 2.2 },   // (task HA1: was 62.6 and 2.4)
@@ -181,14 +183,14 @@ export const FILM = {
     { id: 'eyes', from: 55.0, keys: [
       // (FL2 second pass) he stands turned west for this shot (birth.turn), the lens west of him: the wall of water behind his head
       { t: 55.0, p: { at: 'zipEyes', off: [-1.18, .03, -.24] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
-      { t: 58.2, p: { at: 'zipEyes', off: [-.77, 0, -.16] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
+      { t: 57.8, /* (task HA1, HA1-R17: was 58.2) */ p: { at: 'zipEyes', off: [-.77, 0, -.16] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
     ] as FilmKey[] },
     // (FL2) the tie, side on from his right: her hands up at his neck, him still, looking down at her; the hand-over then takes
     // the lens round behind his shoulder
-    { id: 'tie', from: 58.2, keys: [
+    { id: 'tie', from: 57.8, /* (task HA1) */ keys: [
       // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
       // (FL2 third pass: panned a little left and closer, the old isle at the right edge out of frame)
-      { t: 58.2, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
+      { t: 57.8, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
       { t: 61.2, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
     ] as FilmKey[] },
     { id: 'shore', from: 61.2, keys: [

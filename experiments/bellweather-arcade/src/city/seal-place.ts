@@ -132,7 +132,7 @@ export function buildSeal(o: SealOpts) {
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
     o.burst(at.clone().setY(g() + 2.4), 40, 2.4, VIOLET);
     ex++;
-    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.later(2.6, () => say(SEAL_LINES.broken, 4)); o.inward.later(7.3, win); return; }   // (task SM1: 1.2 and 6.8; the word that broke it has its beat on the face first)
+    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.sealed = true; /* (task TS4, TS4-D2: its speakers hang out no more lines over its last one) */ o.inward.later(2.6, () => say(SEAL_LINES.broken, 4)); o.inward.later(7.3, win); return; }   // (task SM1: 1.2 and 6.8; the word that broke it has its beat on the face first)
       // (task PS1, AV4 S04: its last line has been read before the picture cuts)
     if (ex === 1) o.inward.later(2.6, () => say(SEAL_LINES.between, 3.6));   // (task SM1: 1.4)
     o.inward.later(ex === 1 ? 6.8 : 5.2, () => { if (state === 'between') beginExchange(); }); set('between');
@@ -165,7 +165,7 @@ export function buildSeal(o: SealOpts) {
     unwrite(); /* (task SM1) */ giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
     root.userData.opening = 1; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
-  o.inward.onHeard = (line) => { if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
+  o.inward.onHeard = (line) => { if (state === 'exchange') o.inward.settle(); /* (task TS4, TS4-D2: he touches things again and again here; what he heard before gives up its lettering as the next line sets out, or the ring's words stand on one another) */ if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
 
   let open = 0;
   const api = {
@@ -176,6 +176,7 @@ export function buildSeal(o: SealOpts) {
     ghosts() { return duel ? duel.ghosts(3).map(x => x.word) : []; },
     tick(dt: number) {
       clock += dt; tickHeld(dt); tickWriting(dt); const inked = Math.max(writeK, inkUp, held ? 1 : 0); if (dotM) dotM.opacity += (.85 * (1 - .8 * inked) - dotM.opacity) * Math.min(1, dt * 5);   // (task SM1)
+      if (state === 'won' || (state === 'between' && clock - stateAt < 1.4)) o.inward.settle();   // (task TS4, TS4-D2) words still in the air when it ended are put away as they land: the last of them stood over its farewell
       const z = o.zip(), d = Math.hypot(z.x - at.x, z.z - at.z);
       // words lying about: walking by one gives it back
       for (const l of [...lying]) { l.m.quaternion.copy(o.camera.quaternion); l.m.position.y = l.at.y + Math.sin(clock * 2 + l.at.x) * .06;
@@ -196,7 +197,7 @@ export function buildSeal(o: SealOpts) {
         if (beatClock >= SEAL.beat) {
           beatClock = 0; slowed = 0; /* (task TS4) */ syncAir();
           const r = duel.beat(), w = duel.last;
-          if (w) { o.inward.pushWord(w, 'heard'); o.inward.flyGlyph(w, mouth(), () => o.zip().clone().setY(o.zip().y + 1.1), VIOLET, .7); sfx.whisper(); }
+          if (w) { if (ex > 1) o.inward.settle(); /* (task TS4, TS4-D2) */ o.inward.pushWord(w, 'heard'); o.inward.flyGlyph(w, mouth(), () => o.zip().clone().setY(o.zip().y + 1.1), VIOLET, .7); sfx.whisper(); }
           if (r) endExchange(r);
         }
       }

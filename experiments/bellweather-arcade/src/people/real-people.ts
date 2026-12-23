@@ -20,7 +20,7 @@ import { CLOUD_RIG } from './rigs/cloud';
 import { SEAGREEN_RIG } from './rigs/seagreen';
 import { TAILS_RIG } from './rigs/tails';
 import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, PEOPLE_HANDS, PEOPLE_PLANTS /* (task MF2) */, HOLD /* (task MF2) */, townLife, type LaidHand, type Motion } from './people-acting';
-import { layHand, GAZE /* (task MF2) */, type HandShape } from '../kit/motion-layers';   // (task MR1)
+import { layHand, reachTwoBone /* (task MF2) */, GAZE /* (task MF2) */, type HandShape } from '../kit/motion-layers';   // (task MR1)
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts, type OverOpts } from './body-motion';
 import { nextPiece, type Piece } from './repertoire';
@@ -332,6 +332,11 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
     eyesAt(out) { return head.localToWorld(out.set(0, rig.eyes.L[1] - at.Head.y, -rig.eyes.L[2] - at.Head.z)); },
     update(dt, moving, reduced, still = 0) { const t0 = performance.now(); try { update(dt, moving, reduced, still); } finally { PEOPLE_TIME.ms += performance.now() - t0; PEOPLE_TIME.calls++; } },
   };
+  // (task MF2, R26) with less motion the feet are not held (nothing moves over them), so a pose that sets them apart is set on the ground here: each ankle at its height at rest, the sole flat
+  const footAt = new T.Vector3(), kneeTo = new T.Vector3(), rootQ = new T.Quaternion(), lowQ = new T.Quaternion();
+  const plant = () => { body.getWorldQuaternion(rootQ); for (const X of ['L', 'R']) { const up = bones['UpperLeg' + X], low = bones['LowerLeg' + X], foot = bones['Foot' + X]; if (!up || !low || !foot) continue;
+    body.worldToLocal(foot.getWorldPosition(footAt)).setY(at['Foot' + X].y); body.localToWorld(footAt); reachTwoBone(up, low, foot, footAt, kneeTo.set(0, 0, -1).applyQuaternion(rootQ));
+    foot.quaternion.copy(low.getWorldQuaternion(lowQ).invert().multiply(rootQ)); } };
   function update(dt: number, moving: number, reduced: boolean, still = 0) {
     {
       owed += dt;
@@ -384,7 +389,9 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       // (task AN1) the clips, their changes dead-blended, and the life layer while they stand (less once emptied)
       standK = T.MathUtils.damp(standK, moving < .05 ? 1 : 0, 4, dt);
       const acted = bm.acting.name ? (bm.acting.done ? .55 : .35) : 1;   // (task AN4: a held last frame, the seated on the ground, breathes more)
-      bm.pre(reduced ? 0 : dt * (1 - emptyK * .7), still, reduced ? 0 : standK * acted * (1 - emptyK * .6) * (1 - still * .5), standK * (1 - emptyK) * (bm.acting.name ? 0 : 1), waving ? .35 : 1);
+      // (task MF2, R16) with less motion a body that stands is still, but one that walks moves its legs (it slid) and comes to rest after it
+      const rest = reduced && moving < .05 && standK > .98;
+      bm.pre(rest /* (task MF2) */ ? 0 : dt * (1 - emptyK * .7), still, reduced ? 0 : standK * acted * (1 - emptyK * .6) * (1 - still * .5), standK * (1 - emptyK) * (bm.acting.name ? 0 : 1), waving ? .35 : 1);
       if (me.headScale !== 1 || head.scale.x !== 1) head.scale.setScalar(me.headScale);
       // the motion (eased in and out), then the scene's own acting over it
       motionK = T.MathUtils.damp(motionK, motionName ? 1 : 0, motionName ? 3.2 : 2.2, dt);
@@ -408,6 +415,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001 && !motionName) { bones.UpperArmR.quaternion.slerp(present, offer); bones.LowerArmR.quaternion.slerp(unfold, offer); }
       // (task AN1) the feet stay where they are down while the body moves over them
+      if (reduced && motionName && motionK > .5 && PEOPLE_PLANTS.includes(motionName)) plant();   // (task MF2, R26)
       bm.feet(dt, reduced || (PLOD && camDist > PEOPLE_LOD.feet) ? 0 : standK, !!motionName && PEOPLE_PLANTS.includes(motionName) /* (task MF2, R7) */);
       // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them, the chest last; their own
       // glances when nobody is looked at; it follows less once emptied
@@ -422,7 +430,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       // (task MF2, R3) with less motion a look a scene directs is taken directly: the head's share and the eyes' rest of it, no spring
       let g = own; if (reduced && looking && follow > .05 && directed()?.look) {
         // (never root.updateMatrixWorld here: with nothing else moving, kit/world-walk.ts then took this half-made pose for the last one and her eyes stood out of her head)
-        bones.Neck.getWorldPosition(tmp); root.worldToLocal(lp.copy(look)); lp.sub(root.worldToLocal(np.copy(tmp)));
+        tmp.setFromMatrixPosition(bones.Neck.matrixWorld) /* (R14: her neck as last drawn; getWorldPosition recomposed it before its turn, and a third of the look was lost) */; root.worldToLocal(lp.copy(look)); lp.sub(root.worldToLocal(np.copy(tmp)));
         eyeX = T.MathUtils.clamp(Math.atan2(-lp.x, -lp.z), -1.6, 1.6); eyeY = T.MathUtils.clamp(Math.atan2(lp.y, Math.hypot(lp.x, lp.z)), -.7, .6);
         const hx = eyeX * GAZE.head, hy = eyeY * GAZE.head * .85;
         g = { eyeYaw: T.MathUtils.clamp(eyeX - hx, -GAZE.eyes[0], GAZE.eyes[0]), eyePitch: T.MathUtils.clamp(eyeY - hy, -GAZE.eyes[1], GAZE.eyes[1]), headYaw: hx, headPitch: hy, chestYaw: Math.sign(hx) * Math.max(0, Math.abs(hx) - GAZE.chestFrom) * GAZE.chest, blink: false };

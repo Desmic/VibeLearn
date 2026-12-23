@@ -1,0 +1,59 @@
+name: seal
+secs: 74
+peak dBFS: -15.9
+clipped: 0
+LUFS: -30.9
+quietest s: -121 @71
+loudest s: -25.4 @57
+most players: 38
+most osc: 2
+jumps off a note: 0
+late: 0
+MB of sounds: 8.3
+
+sections, LUFS: meet -45.4  meet -38.4  meet -120.7  meet -120.7  one -37.8  one -36.9  one -54.4  meet -120.7  held -42.3  held -35.8  held -120.7  meet -120.7  two -33.2  two -35.5  two -120.7  meet -120.7  held -43.8  held -29.4  held -120.7  meet -120.7  three -27.4  three -45.5
+
+between the marks:
+   5.1  exchange 1: -37.3 LUFS for 17 s
+  21.9  broken: -43.3 LUFS for 6 s
+  28.3  exchange 2: -32.9 LUFS for 13 s
+  40.9  broken: -44.9 LUFS for 6 s
+  47.3  exchange 3: -27.3 LUFS for 17 s
+  64.1  broken: -53.6 LUFS for 10 s
+
+what it did:
+   0.6  seal begins
+   0.6  seal section meet
+   4.8  seal section meet
+   5.1  exchange 1
+   5.2  seal begins
+   5.2  seal section meet
+   5.2  seal section one
+   9.0  seal section meet
+  13.6  seal section one
+  21.9  broken
+  22.0  seal section one
+  23.9  seal begins
+  23.9  seal section meet
+  23.9  seal section held
+  28.1  seal section held
+  28.3  exchange 2
+  28.4  seal begins
+  28.4  seal section meet
+  28.4  seal section two
+  32.3  seal section held
+  36.8  seal section two
+  40.9  broken
+  42.9  seal begins
+  42.9  seal section meet
+  42.9  seal section held
+  45.2  seal section two
+  47.1  seal section held
+  47.3  exchange 3
+  47.4  seal begins
+  47.4  seal section meet
+  47.4  seal section three
+  51.3  seal section held
+  64.1  seal stops
+  64.1  broken
+  64.2  seal section three

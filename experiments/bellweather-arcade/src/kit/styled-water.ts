@@ -80,8 +80,9 @@ export interface StyledWaterLook {
   swell?: [number, number, number, number, number];
   /** (WT2) broad soft-edged brush patches in a few tones: strength (share of the colour), size (m) across x and along z */
   patches?: [number, number, number];
-  /** (task WL1) a wide water's glitter, whichever way it is seen: strength, and how much of the water it gathers on (0..1) */
-  glitter?: [number, number];
+  /** (task WL1) the sun on the water: strength, how much of the water it gathers on (0..1), and how many times finer than a lake's it is drawn (a small pool; default 1).
+   *  Its strokes thicken where the surface comes nearest to throwing the sun at the eye, a few of them burn, the rest are thin (WL1-R12) */
+  glitter?: [number, number, number?];
   /** (WT2) how much of the scene's fog it takes (default 1; less for a wide far water standing beside unfogged ones) */
   fog?: number;
 }
@@ -280,7 +281,7 @@ const FRAGMENT = /* glsl */`
     uniform vec4 uSwell; uniform vec2 uSwellDir;   // slope, wavelength, speed, -; heading
   #endif
   #ifdef PATCHES
-    uniform vec3 uPatches; uniform vec2 uGlitter;   // (uGlitter: task WL1)
+    uniform vec3 uPatches; uniform vec3 uGlitter;   // (uGlitter: task WL1)
   #endif
   uniform float uFogK;
   uniform vec3  foamSources[MAX_FOAM];        // x, z, radius
@@ -456,10 +457,13 @@ const FRAGMENT = /* glsl */`
 
     #ifdef PATCHES
       // (task WL1) the sun caught on the backs of the swell: short warm strokes across the view, gathered in drifting shoals, gone far off
-      if (uGlitter.x > 0.0) { vec2 gq = vWorldPos.xz; float gd = distance(cameraPosition, vWorldPos);
+      if (uGlitter.x > 0.0) { vec2 gq = vWorldPos.xz * uGlitter.z; float gd = distance(cameraPosition, vWorldPos);
         float shoal = smoothstep(0.52 - uGlitter.y * 0.4, 0.94 - uGlitter.y * 0.4, valueNoise(gq * vec2(0.09, 0.034) + vec2(time * 0.03, 0.0)));
         float st = valueNoise(gq * vec2(1.5, 0.42) + normal.xz * 3.0 + vec2(-time * 0.55, time * 0.12)) * 0.65 + valueNoise(gq * vec2(3.1, 0.9) + vec2(time * 0.4, 0.0)) * 0.35;
-        color += uSunCol * smoothstep(0.66, 0.78, st) * shoal * uGlitter.x * (1.0 - smoothstep(70.0, 240.0, gd)); }
+        // (WL1-R12) toward the sun's own reflection the strokes widen and gather, and the crests among them burn; away from it a few thin ones
+        float toward = smoothstep(0.52, 0.84, halfVec.y + (normal.x * lightDir.x + normal.z * lightDir.z) * 0.12), cut = mix(0.755, 0.665, toward);
+        float stroke = smoothstep(cut, cut + 0.05, st), core = smoothstep(cut + 0.085, cut + 0.125, st);
+        color += uSunCol * (stroke * mix(0.28, 0.5, toward) + core * mix(0.5, 2.6, toward)) * mix(shoal * 0.55, max(shoal, 0.45), toward) * uGlitter.x * (1.0 - smoothstep(70.0, 240.0, gd)); }
     #endif
 
     color += skyReflection * (1.0 - depthFactor) * shoreGlow;
@@ -551,7 +555,7 @@ export function styledWater(o: StyledWaterOptions): StyledWater {
     foamSources: { value: Array.from({ length: tier.foam }, () => new T.Vector3()) }, foamCount: { value: 0 },
     uHalfWidth: { value: o.flow?.halfWidth ?? 1 },
     uRefl: { value: o.mirror ?? null }, uHasRefl: { value: o.mirror ? 1 : 0 }, uMirror: { value: L.mirror ?? .6 }, uReflMatrix: { value: new T.Matrix4() },
-    uPatches: { value: new T.Vector3(...(L.patches ?? [0, 1, 1])) }, uGlitter: { value: new T.Vector2(...(L.glitter ?? [0, 0])) } /* (task WL1) */, uFogK: { value: L.fog ?? 1 },
+    uPatches: { value: new T.Vector3(...(L.patches ?? [0, 1, 1])) }, uGlitter: { value: new T.Vector3(L.glitter?.[0] ?? 0, L.glitter?.[1] ?? 0, L.glitter?.[2] ?? 1) } /* (task WL1) */, uFogK: { value: L.fog ?? 1 },
     uSwell: { value: new T.Vector4(L.swell?.[0] ?? 0, L.swell?.[1] ?? 1, L.swell?.[2] ?? 0, 0) }, uSwellDir: { value: new T.Vector2(L.swell?.[3] ?? 1, L.swell?.[4] ?? 0) },
   };
   // the game's one light for all water (kit/water.ts tickWater): shared by reference

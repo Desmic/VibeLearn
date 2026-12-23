@@ -259,7 +259,7 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       scroll += (aim - scroll) * Math.min(1, dt * 14);
       if (!open) { aim = scroll; }
       let frontD = 1e9, fr: Piece | null = null;
-      const want = new Map<string, { x: number; y: number; s: number; label: boolean; fade: number; wheel: boolean; focus: number; dz: number }>();
+      const want = new Map<string, { x: number; y: number; s: number; label: boolean; fade: number; wheel: boolean; focus: number; dz: number; wide?: boolean /* (task TS4) */ }>();
       onWheel.forEach((p, i) => {
         const s0 = wrapS(offs[i] - scroll, loop);
         // the grown piece at the top pushes its neighbours aside (a lens over the band), so it never sits on them
@@ -287,13 +287,17 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       for (const w of want.values()) { const half = lay.s * w.s * .5; w.x = Math.min(rect.width - half, Math.max(half, w.x)); w.y = Math.min(rect.height - half * .8, Math.max(half * .8, w.y)); }
       // (task TS4, TS2-D6) nor on anyone else's face: the grown piece at the top steps aside as far as it must (its neighbours give a little with it), and the
       // row moves over as one; not at all when there is no room to clear them
-      { const fs = open && k > .5 ? o.faces?.() ?? [] : [], ws = [...want.values()], step = (group: typeof ws, lim: number, was: number) => {   // (task TS4)
-          const clear = (d: number) => group.every(w => fs.every(f => { const rad = lay.s * w.s * .46 + f[2]; return Math.hypot(w.x + d - f[0], w.y - f[1]) >= rad - .5; }) && Math.hypot(w.x + d - lay.hx, w.y - lay.hy) >= Math.min(lay.s * w.s * .6 + lay.hr, Math.hypot(w.x - lay.hx, w.y - lay.hy)) - .5 && w.x + d > lay.s * w.s * .5 && w.x + d < rect.width - lay.s * w.s * .5);   // (task TS4)
+      { const fs = open && k > .5 ? o.faces?.() ?? [] : [], ws = [...want.values()], rim = (w: typeof ws[0]) => lay.s * w.s * .62, give = (w: typeof ws[0]) => w.focus === 1 ? 1 : Math.max(0, 1 + w.dz / L.back) * .6;   // (task TS4)
+        for (const [id, w] of want) w.wide = shapeOf(list.find(p => p.id === id)?.kind ?? row.find(p => p.id === id)!.kind) === 'letters';   // (task TS4) (a word is wider than it is high)
+        const step = (group: typeof ws, lim: number, was: number) => {   // (task TS4)
+          // (TS4-R10: the picture stopped with its rim on the face: the rim as it is drawn, and half a head of air; its neighbours are asked as well, when there is a place where all are clear)   // (task TS4)
+          const offFaces = (w: typeof ws[0], d: number) => fs.every(f => Math.hypot((w.x + d - f[0]) / (w.wide ? 1.5 : 1), w.y - f[1]) >= rim(w) + f[2] * 1.5), sides_ = (d: number) => !group[0]?.wheel || ws.every(w => !w.wheel || w.fade < .3 || group.includes(w) || offFaces(w, d * give(w)));   // (task TS4)
+          const clear = (d: number) => group.every(w => offFaces(w, d) && Math.hypot(w.x + d - lay.hx, w.y - lay.hy) >= Math.min(lay.s * w.s * .6 + lay.hr, Math.hypot(w.x - lay.hx, w.y - lay.hy)) - .5 && w.x + d > lay.s * w.s * .5 && w.x + d < rect.width - lay.s * w.s * .5);   // (task TS4)
           if (!fs.length || !group.length || clear(0)) return 0; const sides = Math.abs(was) > 1 ? [[Math.sign(was)], [-Math.sign(was)]] : [[1, -1]];   // (task TS4) (a side once taken is kept while it clears them: a head sways, and the piece went to and fro)
-          for (const sd of sides) for (let n = 1; n <= 16; n++) for (const sg of sd) if (clear(sg * lim * n / 16)) return sg * lim * n / 16; return 0; };   // (task TS4)
+          for (const all of [true, false]) for (const sd of sides) for (let n = 1; n <= 20; n++) for (const sg of sd) { const d = sg * lim * n / 20; if (clear(d) && (!all || sides_(d))) return d; } return 0; };   // (task TS4)
         const e = Math.min(1, dt * 5), top = ws.filter(w => w.wheel && w.focus === 1), rowW = ws.filter(w => !w.wheel);   // (task TS4)
-        asideTop += (step(top, lay.s * 1.1, asideTop) - asideTop) * e; asideRow += (step(rowW, rowS * 1.5, asideRow) - asideRow) * e;   // (task TS4)
-        for (const w of ws) w.x += w.wheel ? asideTop * (w.focus === 1 ? 1 : Math.max(0, 1 + w.dz / L.back) * .6) : asideRow; }   // (task TS4)
+        asideTop += (step(top, lay.s * 1.9, asideTop) - asideTop) * e; asideRow += (step(rowW, rowS * 1.9, asideRow) - asideRow) * e;   // (task TS4)
+        for (const w of ws) w.x += w.wheel ? asideTop * give(w) : asideRow; }   // (task TS4)
       let rank = 0;
       const order = [...onWheel, ...row].sort((a, b) => (want.get(a.id)!.focus - want.get(b.id)!.focus) || (want.get(a.id)!.dz - want.get(b.id)!.dz));
       for (const p of order) {

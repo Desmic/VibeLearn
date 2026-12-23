@@ -392,6 +392,9 @@ export function buildShore(wall: LakeWall, parts: { house: T.Mesh; hall: T.Mesh;
     src.updateWorldMatrix(true, false);
     const g = src.geometry.clone().applyMatrix4(src.matrixWorld), mat = wall.farPatch((src.material as T.Material).clone() as T.MeshStandardMaterial);
     // seen from below and far, lit by itself a little so whites stay white (the painting's sunlit town)
+    // (task WL1, LW1-D1) the small tree's back and foot are bare grey, and lying on the land they are what one sees from the wall: what has no colour takes the leaves'
+    if (name === 'oa-shore-trees') { const was = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey(); mat.customProgramCacheKey = () => key + '|oa-shore-leaf'; mat.onBeforeCompile = (sh, rr) => { was(sh, rr);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { vec3 a = diffuseColor.rgb; float hi = max(a.r, max(a.g, a.b)), sat = (hi - min(a.r, min(a.g, a.b))) / max(hi, .01); diffuseColor.rgb = mix(vec3(.62, .13, .15) * (.6 + .9 * hi), a, smoothstep(.62, .85, sat)); }'); }; }
     mat.emissive = new T.Color('#fff0e0'); mat.emissiveMap = null; mat.emissiveIntensity = glow;
     // (the clone drops the gallery glow's shader hook: the far town's windows are lit by the house colour's warm texels anyway)
     const im = new T.InstancedMesh(g, mat, ms.length); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
@@ -567,7 +570,9 @@ export function buildStyledLake(parent: T.Object3D) {
     const across = .2 + .8 * sm(x0, shoreAt + 6, x);
     const ends = sm(z1, z1 - S.fade, Math.abs(z));
     // foam again where the wall's sheets land in it (the water's own shore foam, S.landing: from, to in x)
-    const land = 1 - .73 * sm(S.landing[0], S.landing[1], x);
+    // (task WL1, WL1-R7: from the pool the foot was one straight line) the foam's reach onto the lake wanders: tongues of it, and stretches where the wall goes in clean
+    const w = .4 + .32 * Math.sin(z * .071 + 1.9 * Math.sin(z * .023)) + .2 * Math.sin(z * .19 + 2.3 * Math.sin(z * .041 + .7)) + .12 * Math.sin(z * .47 + 1.1), from = S.landing[1] + 5 - (S.landing[1] - S.landing[0] + 7) * Math.min(1.15, Math.max(0, w));
+    const land = 1 - .73 * sm(from, from + 9, x);
     return across * land * (.12 + .88 * ends) * sm(0, .35, ends);
   });
   const g = new T.PlaneGeometry(x1 - x0, z1 - z0, 8, 48); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, L.y, (z0 + z1) / 2);

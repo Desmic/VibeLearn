@@ -198,7 +198,7 @@ export async function buildWorld(scene:T.Scene){
 
   // Finite paved court. Large slabs and fine seams support scale without
   // turning the whole ground into a high-frequency texture.
-  box(0,-.35,-1,18,.94,22,navy);
+  box(0,-.375,-1,18,.89,22,navy);   // (task WL1, HA1-D4) its top lay in one plane with the pale floor's (.12): they flickered where a slab is hidden, and showed as dark lines in the joints
   box(0,.095,-1,18,.05,22,floor);
   const random=mulberry32(472);
   // One brush path across both sets of slabs. Keep the bevels and gaps.
@@ -412,9 +412,12 @@ export async function buildWorld(scene:T.Scene){
 
   // Two folded sail samples on the bench, repeating the school's swept tips.
   if(festivalStreet){
-    tube([v(-4.87,.76,5.67),v(-4.87,2.29,5.67),v(-4.7,2.64,5.67),
-      v(-4.21,2.72,5.67),v(-4.13,2.61,5.67)],.027,brass);
-    mesh(new T.CylinderGeometry(.048,.17,.21,12),brass,-4.87,.87,5.67);
+    // (task CM2, CM2-R11, D1222-10) a metre further along the bench, its arm turned the other way: the lens going from the film round to his back passed .2 m from the pole at (-4.87, 5.67),
+    // and it stood across the first making's picture
+    const at=(x:number)=>-5.9-(x+4.87);
+    tube([v(at(-4.87),.76,5.67),v(at(-4.87),2.29,5.67),v(at(-4.7),2.64,5.67),
+      v(at(-4.21),2.72,5.67),v(at(-4.13),2.61,5.67)],.027,brass);
+    mesh(new T.CylinderGeometry(.048,.17,.21,12),brass,at(-4.87),.87,5.67);
     const silk=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.59});
     function sample(y:number,span:number,ink:string,fold:string){
       const points:number[]=[],colors:number[]=[];
@@ -437,11 +440,11 @@ export async function buildWorld(scene:T.Scene){
       g.setAttribute('position',new T.Float32BufferAttribute(points,3));
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       g.computeVertexNormals();
-      const wing=mesh(g,silk,-4.13,y,5.67);
+      const wing=mesh(g,silk,at(-4.13),y,5.67);
       wing.scale.setScalar(span);
       wing.rotation.y=.46;
     }
-    tube([v(-4.13,2.61,5.67),v(-4.10,2.14,5.74),v(-4.13,1.33,5.67)],.009,brass);
+    tube([v(at(-4.13),2.61,5.67),v(at(-4.10),2.14,5.74),v(at(-4.13),1.33,5.67)],.009,brass);
     sample(2.12,.94,'#ffefb5','#df4632');
     sample(1.36,.66,'#58c9cb','#285697');
   }

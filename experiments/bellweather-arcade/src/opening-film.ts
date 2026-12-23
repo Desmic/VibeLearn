@@ -51,6 +51,10 @@ const wallHaze = new T.Color(), gameQ = new T.Quaternion(), gameP = new T.Vector
  *  card (seconds of it) is sent behind the black, not under the flight. Then the key. `least` even frames in a row, or `most` s */
 const HOLD = { at: FILM.lab.key - .05, ms: 60, least: 12, most: 12 };
 let steady = 0, playedAt = 0, frameAt = 0, ready = false;
+// (task FS1, FS1-R15) the sky that opens out of a wait: the gathered light has filled the frame with cream already, and the mist, thinning only from
+// FILM.sky.mist[0], held it blank for a second more. After a wait it thins from here (s of the film), as the iris passes the frame's edges, and from above:
+// the cloud's own part of the frame, below, keeps the film's time (its near edge is not to be seen sooner: FS1-R11)
+export const AFTER_WAIT = { mist: 8.5 }; let waited = false;
 const isReady = () => { const now = performance.now(), gap = now - frameAt; frameAt = now; steady = gap < HOLD.ms ? steady + 1 : 0;
   return (steady >= HOLD.least && !!cast?.linked) || now - playedAt > HOLD.most * 1000; };
 const doneFns: (() => void)[] = [];
@@ -92,7 +96,7 @@ function frame(elapsed: number) {
     ready = isReady();
     // (task FS1, F16) the load outlasted their talk: the key is pressed and the light is gathering (film/lab-first.ts). It has its first breath, and the
     // sky opens out of it
-    const w = lab.waited; if (ready && w > 0) { if (w < 3) ready = false; else { t = FILM.sky.open[0] - .02; for (const id of ['clear', 'gone', 'key']) fired.add(id); sound?.roomEnd(1.3); /* (FS1-R3: it opens with the light) */ } }
+    const w = lab.waited; if (ready && w > 0) { if (w < 3) ready = false; else { waited = true; /* (FS1-R15) */ t = FILM.sky.open[0] - .02; for (const id of ['clear', 'gone', 'key']) fired.add(id); sound?.roomEnd(1.3); /* (FS1-R3: it opens with the light) */ } }
     if (!ready) t = HOLD.at;
   } else frameAt = performance.now();
   const g = game, cam = g.camera, L = FILM.lab;
@@ -110,8 +114,9 @@ function frame(elapsed: number) {
     iris.style.opacity = '1'; iris.style.background = `radial-gradient(circle at 50% 44%, rgba(0,0,0,0) ${(r * .55).toFixed(2)}%, rgba(255,250,236,${(.85 * (1 - ir)).toFixed(3)}) ${(r * .62).toFixed(2)}%, #000 ${(r * .9 + 1).toFixed(2)}%)`;
   } else iris.style.opacity = '0';
   // inside the cloud: bright mist, thinning as the lens breaks the surface
-  const [m0, m1] = FILM.sky.mist, mk = 1 - smooth(m0, m1, t);
-  if (t >= o0 - .05 && mk > 0) { mist.style.opacity = '1'; mist.style.background = `rgba(${FILM.sky.mistColor},${mk.toFixed(3)})`; } else mist.style.opacity = '0';
+  const [m0, m1] = FILM.sky.mist, mk = 1 - smooth(m0, m1, t), up = waited ? 1 - smooth(AFTER_WAIT.mist, m1, t) : mk;   // (task FS1, FS1-R15: up)
+  if (t >= o0 - .05 && mk > 0) { mist.style.opacity = '1'; mist.style.background = waited ? `linear-gradient(rgba(${FILM.sky.mistColor},${up.toFixed(3)}) 40%,rgba(${FILM.sky.mistColor},${mk.toFixed(3)}) 72%)` : `rgba(${FILM.sky.mistColor},${mk.toFixed(3)})`; }   // (task FS1, FS1-R15)
+  else mist.style.opacity = '0';
   once('sky', o0, () => { if (lab.waited > 0) lab.open(); /* (task FS1) */ sound?.sky(14); });
   once('air', 19, () => sound?.air(15));
   // dawn: the morning leaned warm, back by the end of the flight
@@ -201,7 +206,7 @@ function play() {
   // (FL2) the level ticks its own wall (court-place.ts, before each draw): the film ticks only a wall it built itself
   if (!wall) { ownWall = !W.__vlLakeWall; wall = W.__vlLakeWall ?? buildLakeWall(g.scene, FILM.lakeWall); W.__vlLakeWall = wall; }
   cast = buildFilmCast(g, sound, clips);
-  t = Math.min(lab.t, HOLD.at); lastE = -1; fired = new Set(); handed = false; playing = true; lastShot = ''; ready = false; steady = 0; playedAt = frameAt = performance.now();
+  t = Math.min(lab.t, HOLD.at); lastE = -1; fired = new Set(); handed = false; playing = true; lastShot = ''; ready = false; waited = false; /* (task FS1) */ steady = 0; playedAt = frameAt = performance.now();
   for (const e of INPUTS) window.addEventListener(e, holdInput, { capture: true, passive: false });
   (document.activeElement as HTMLElement | null)?.blur?.();
 }

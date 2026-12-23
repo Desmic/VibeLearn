@@ -1,0 +1,168 @@
+name: walk
+secs: 477
+peak dBFS: -11.1
+clipped: 0
+LUFS: -30.6
+quietest s: -121 @1
+loudest s: -20.1 @428
+most players: 47
+most osc: 61
+jumps off a note: 10 @59.40 69.40 323.22 342.62 360.42 59.40
+late: 0
+MB of sounds: 27.8
+
+sections, LUFS: wake -34.0  open -33.1  air -37.4  people -31.4  play -32.0  rest -40.8  open -45.4  a -39.7  a -45.2  still -40.3  deep -36.0  still -41.9  meet -44.6  meet -38.6  meet -120.7  meet -120.7  one -35.1  one -31.4  one -34.1  meet -120.7  held -43.1  held -36.9  held -120.7  meet -120.7  two -32.0  two -32.1  two -120.7  meet -120.7  held -36.8  held -28.1  held -120.7  meet -120.7  three -28.2  three -50.3  word -28.2  home -29.0  rise -25.2  sky -33.1  land -39.0  word -31.3  home -34.2
+
+between the marks:
+   4.0  film: his making: -39.8 LUFS for 17 s
+  21.2  film: the lens comes down: -34.2 LUFS for 2 s
+  23.4  at play: -34.1 LUFS for 56 s
+  79.5  Mira speaks: her theme: -54.0 LUFS for 2 s
+  81.9  a written theme plays: -30.8 LUFS for 4 s
+  86.3  the written theme is over: -31.5 LUFS for 11 s
+  97.5  page loose: -31.5 LUFS for 20 s
+ 117.5  caught: -34.5 LUFS for 24 s
+ 142.9  at scene:come: -46.8 LUFS for 4 s
+ 146.7  at scene:ask: -49.7 LUFS for 3 s
+ 150.1  at scene:hush: -50.2 LUFS for 4 s
+ 153.7  at scene:offer: -51.5 LUFS for 6 s
+ 159.7  at scene:joke: -59.7 LUFS for 4 s
+ 163.9  at scene:either: -47.8 LUFS for 3 s
+ 169.7  at scene:take: -35.2 LUFS for 5 s
+ 174.5  at scene:drain: -83.6 LUFS for 4 s
+ 178.3  at scene:refuse: -120.5 LUFS for 3 s
+ 181.6  at scene:mine: -53.5 LUFS for 3 s
+ 185.1  at scene:look: -53.4 LUFS for 2 s
+ 189.2  at scene:fall: -53.4 LUFS for 4 s
+ 192.8  at scene:gone: -56.6 LUFS for 2 s
+ 195.0  at scene:loss: -120.7 LUFS for 3 s
+ 197.8  at scene:after: -49.0 LUFS for 4 s
+ 201.8  at after: -59.1 LUFS for 12 s
+ 213.8  her page read: -40.0 LUFS for 20 s
+ 233.8  another page of hers: -47.7 LUFS for 14 s
+ 247.8  the pool: -41.7 LUFS for 14 s
+ 261.8  answer 1: -38.4 LUFS for 12 s
+ 273.8  answer 2: -35.7 LUFS for 12 s
+ 285.8  answer 3: -42.0 LUFS for 16 s
+ 301.7  the seal: -44.3 LUFS for 5 s
+ 306.3  exchange 1: -33.8 LUFS for 24 s
+ 329.9  exchange 2: -32.2 LUFS for 18 s
+ 347.7  exchange 3: -28.9 LUFS for 20 s
+ 368.8  his voice: -56.2 LUFS for 8 s
+ 376.6  his first word aloud: -28.8 LUFS for 30 s
+ 406.6  the wall: -25.3 LUFS for 34 s
+ 440.6  down: -36.6 LUFS for 12 s
+ 452.6  at gate: -30.8 LUFS for 9 s
+ 461.6  his answer: -32.2 LUFS for 12 s
+ 473.6  at end: -51.1 LUFS for 3 s
+
+what it did:
+   4.0  film: his making
+  21.2  film: the lens comes down
+  21.3  morning begins
+  21.3  morning section wake
+  23.4  at play
+  35.8  morning section open
+  65.0  morning section air
+  79.5  Mira speaks: her theme
+  81.9  a written theme plays
+  83.2  morning section people
+  86.3  the written theme is over
+  97.5  page loose
+ 101.4  morning section play
+ 117.5  caught
+ 130.6  morning section rest
+ 141.5  at scene:stop
+ 141.5  morning leaves
+ 142.9  at scene:come
+ 145.2  morning section open
+ 146.7  at scene:ask
+ 150.1  at scene:hush
+ 153.7  at scene:offer
+ 159.7  at scene:joke
+ 163.9  at scene:either
+ 166.7  at scene:stung
+ 168.5  at scene:dome
+ 169.7  at scene:take
+ 174.5  at scene:drain
+ 178.3  at scene:refuse
+ 180.9  at scene:give
+ 181.3  at scene:own
+ 181.6  at scene:mine
+ 185.1  at scene:look
+ 187.5  at scene:seen
+ 189.2  at scene:fall
+ 192.8  at scene:gone
+ 195.0  at scene:loss
+ 197.8  at scene:after
+ 201.8  at after
+ 213.8  her page read
+ 215.8  page begins
+ 215.8  page section a
+ 225.9  page has ended
+ 233.8  another page of hers
+ 233.9  farther begins
+ 233.9  farther section a
+ 240.1  farther has ended
+ 247.8  the pool
+ 247.9  pool begins
+ 247.9  pool section still
+ 261.8  answer 1
+ 267.1  pool section deep
+ 273.8  answer 2
+ 285.8  answer 3
+ 286.3  pool section still
+ 289.8  pool stops
+ 301.7  the seal
+ 301.8  seal begins
+ 301.8  seal section meet
+ 306.0  seal section meet
+ 306.3  exchange 1
+ 306.4  seal begins
+ 306.4  seal section meet
+ 306.4  seal section one
+ 310.2  seal section meet
+ 314.8  seal section one
+ 323.2  seal section one
+ 325.1  seal begins
+ 325.1  seal section meet
+ 325.1  seal section held
+ 329.3  seal section held
+ 329.9  exchange 2
+ 330.0  seal begins
+ 330.0  seal section meet
+ 330.0  seal section two
+ 333.5  seal section held
+ 338.4  seal section two
+ 344.5  seal begins
+ 344.5  seal section meet
+ 344.5  seal section held
+ 346.8  seal section two
+ 347.7  exchange 3
+ 347.8  seal begins
+ 347.8  seal section meet
+ 347.8  seal section three
+ 348.7  seal section held
+ 352.9  seal section held
+ 360.3  seal stops
+ 364.6  seal section three
+ 367.6  it opens
+ 368.8  his voice
+ 376.6  his first word aloud
+ 378.8  word begins
+ 378.8  word section word
+ 394.8  word section home
+ 406.6  the wall
+ 406.7  wall begins
+ 406.7  wall section rise
+ 439.4  wall section sky
+ 440.6  down
+ 443.5  wall section land
+ 451.3  wall has ended
+ 452.6  at gate
+ 453.9  word begins
+ 453.9  word section word
+ 461.6  his answer
+ 469.9  word section home
+ 473.6  word stops
+ 473.6  at end

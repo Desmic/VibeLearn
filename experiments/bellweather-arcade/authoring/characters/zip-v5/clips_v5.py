@@ -38,7 +38,7 @@ def land(c):
         def turn(n, q):                                                                                     # turn a bone by q in the world
             P = world()[J[n][1]][0]; T[n][f] = mul(mul(mul(inv(P), q), P), T[n][f]); T[n][f] /= np.linalg.norm(T[n][f])
         k = np.clip((.62 - H[f][1]) / .3, 0, 1); k = k * k * (3 - 2 * k)
-        for n, a in (('Spine', .24), ('Chest', .14), ('Neck', .16)):
+        for n, a in (('Spine', .26), ('Chest', .17), ('Neck', .34)):      # (task ZM1, R8: his face up a little more, from in front only his hair was seen)
             W = world(); d = W['Head'][1] - W['Hips'][1]; d[1] = 0; turn(n, about(np.cross(d, UP), a * k))
         for s_ in 'LR':
             W = world(); S, E, w = (W[n + s_][1] for n in ('UpperArm', 'LowerArm', 'Hand')); hq = W['Hand' + s_][0]

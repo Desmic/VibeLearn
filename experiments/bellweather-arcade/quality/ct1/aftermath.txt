@@ -1,0 +1,28 @@
+The court after the loss, a line a person (task CT1). Morning → after.
+
+the baker                      inside   on her feet; "that one never sits down" → sitting on the paving, she who never sits down, the loaf by her hand; she is not looking at it.  [SitFloor, graveLost]
+the child                      inside   hopping, pulling at the old woman’s sleeve to be answered → stands against the old woman’s side and does not hop, and does not pull at her.  [standing, afraid]  “Is it still morning?”
+the old woman                  inside   laughing half a beat late, a hand to her chest → her hand is at her chest again, and there is no laugh; what he gave her is still in the other one.  [standing + HandChest, graveSee]
+the rider                      inside   telling the wave with both arms over his head → his arms hang.  [SadIdle, set]  “So it came over like…”
+the man of the glass flowers   inside  PALE  a hand left in the air, looking at the lake → pale and easy, his hands at rest at last, looking at the lake.  [standing, eased]
+the friend who laughs          outside PALE  laughing at her own hands → pale, half smiling, and turned a little too far from her friend for a person who is listening.  [standing, eased]
+the friend who never says it   outside  a breath drawn to speak, held, let go → turned to her friend, a hand out to her, which is not taken.  [standing + ReachOut, about]  “Say something.”
+the one on the ground          inside   sitting on the ground under the tree → the one who sat all morning is standing, and looks round and round for where to be.  [NervousLook, graveLost]
+the one on the stone seat      outside  watching the bells from the stone seat → elbows on knees, head down; the bells move over him and he does not look up.  [StoolLean, graveLost]
+the one at the stall           inside   "The usual." → one hand held out, open, as it is every morning; she has not said it; the hand stays out.  [standing + ReachOut, graveStill]
+the gardener                   inside   up to the wrists in the flowers, humming → kneeling quite still by the bed; the can lies on its side where it fell.  [KneelIdle, graveLost]
+the one who dozes              outside  nodding off → wide awake, and turned to the one beside them.  [ChairSit, graveSee]
+the one leaning back           outside  leaning back, hands behind the head → forward over their knees, looking at the ground.  [StoolLean, graveStill]
+a walker (west)                inside   to and fro on the west side → stopped in the middle of the walk they take every day, and not going on.  [NervousLook, graveSee]
+a walker (east)                outside  walking with a hand to the chin → has turned their back to the lake.  [SadIdle, graveLost]
+a walker (north)               outside  peeking at Mira’s line and telling everyone it rhymes → a hand up against a light that is not there any more, looking for somebody small a long way off.  [standing + ShadeEyes, graveSee]
+the rose grower                outside  losing an argument about roses → turned to him, and has nothing to say about roses.  [standing, graveSee]  “Yours was stranger.”
+the bearded rival              outside  winning it → shakes his head: no; no, it was not.  [standing + HeadShake, graveLost]
+the one at the view            outside  arms folded, taking in the view → arms unfolded; keeps looking round behind, where there is only the wall.  [LookAround, graveSee]
+the one under the canopy       outside  hands on the hips, waiting → arms folded tight, looking at the ground.  [FoldArms, graveStill]
+the reader at the rail         outside  leaning on the rail, up into the town overhead → still at the rail; looking the other way, to where she went off it.  [RailIdle, graveLost]
+the one who calls              outside  calling across the water → at the rail, looking across, and not calling.  [RailIdle, graveSee]
+the child with the net         outside  a petal net, in and out between the neighbours → crouched down small behind the net.  [CrouchIdle, afraid]
+the made one                   inside  (not in the town yet)  being furniture for a bird → the bird has gone; and whoever stood beside them is standing a little further off than before. Neither of them looks at the gap.  [standing, graveSee]
+the little one                 inside  (not in the town yet)  walking behind whatever walks → goes across that gap, puts a hand up into the made one’s hand, and stands there.  [standing + ReachOut, afraid]
+the older one                  outside (not in the town yet)  unimpressed → at the edge where she went off it, arms folded like a grown-up’s, holding very still so that it will not show.  [FoldArms, set]

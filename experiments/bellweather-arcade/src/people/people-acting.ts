@@ -79,12 +79,13 @@ export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
     { at: 1.2, pose: P({ UpperArmL: [1.95, 0, -.7], LowerArmL: [.25, .5, 0], UpperArmR: [1.95, 0, .7], LowerArmR: [.25, -.5, 0], Chest: [.1, 0, 0], Head: [.16, 0, 0], Curl: [.05, .05, 0] }), hips: [0, -.01, 0] },
     { at: 2.4, pose: P({ UpperArmL: [1.85, 0, -.75], LowerArmL: [.3, .5, 0], UpperArmR: [1.85, 0, .75], LowerArmR: [.3, -.5, 0], Chest: [.08, 0, 0], Head: [.12, 0, 0], Curl: [.08, .08, 0] }), hips: [0, -.01, 0] },
   ] },
-  /** her offer: a step's weight forward, both hands out, open, palms up; held */
+  /** (task MF2, R15) her offer: a step's weight forward, both arms open to him, low and wide, palms up, as he holds his: seen from behind her, against the light; held.
+   *  (Was both hands out before her, which her back hid.) */
   offer: { secs: HOLD, keys: [
     { at: 0, pose: P({}), feel: 'resolve' },
-    { at: .7, pose: P({ Spine: [.03, 0, 0], Chest: [.05, 0, 0], UpperArmL: [.85, 0, .12], LowerArmL: [.5, 1.1, 0], UpperArmR: [.85, 0, -.12], LowerArmR: [.5, -1.1, 0], Head: [.06, 0, 0], Curl: [.05, .05, 0] }), hips: [0, 0, -.05] },
-    { at: 2.5, pose: P({ Spine: [.02, 0, 0], Chest: [.04, 0, 0], UpperArmL: [.8, 0, .12], LowerArmL: [.48, 1.1, 0], UpperArmR: [.8, 0, -.12], LowerArmR: [.48, -1.1, 0], Head: [.03, 0, 0], Curl: [.08, .08, 0] }), hips: [0, 0, -.05] },
-  ] },
+    { at: 1.1, pose: P({ Spine: [.03, 0, 0], Chest: [.06, 0, 0], UpperArmL: [.5, 0, -.72], LowerArmL: [.42, .9, 0], UpperArmR: [.5, 0, .72], LowerArmR: [.42, -.9, 0], Head: [.1, 0, 0], Curl: [.05, .05, 0] }), hips: [0, 0, -.05] },
+    { at: 2.6, pose: P({ Spine: [.02, 0, 0], Chest: [.05, 0, 0], UpperArmL: [.46, 0, -.66], LowerArmL: [.4, .9, 0], UpperArmR: [.46, 0, .66], LowerArmR: [.4, -.9, 0], Head: [.12, 0, 0], Curl: [.08, .08, 0] }), hips: [0, 0, -.05] },
+  ] },   // (task MF2)
   /** (task MV3, `mine=meshy`) she steps between: all of it the clip's; the face as in her offer */
   shield: { secs: HOLD, keys: [{ at: 0, pose: P({}), feel: 'resolve' }] },
   /** (task MR1) `They're mine!`: she stands over her feet and does not lean; the chest comes up and the chin with it as the hand
@@ -198,9 +199,7 @@ export const PEOPLE_CLIP_MOTIONS: Partial<Record<Motion, { clip: string; opts?: 
   // Mira's dome: a thing spoken into being: the hands gather (SpellEnter) and stay up holding it (SpellIdle), the dome's
   // own open palms laid at half over them
   dome: { clip: 'SpellEnter', opts: { speed: 1.1, blend: .3, then: 'SpellIdle', thenOpts: { loop: true, speed: .8 } }, pose: .5 },
-  // (task AN5) her offer at the rim: the recorded reach toward him (Mixamo's Reaching Out, mixamo-story.json), held where the
-  // hand is furthest out (before it lifts away), the coded open palms laid a little over it
-  offer: { clip: 'ReachOut', opts: { speed: .8, blend: .6, till: .6 }, pose: .3 },
+  // (task MF2, R15) her offer at the rim is the coded pose alone (AN5 had the recorded reach, ReachOut, here): the reach goes forward with the right hand, and she is seen from behind, so her own body hid it
   // (task MV3) the motion made from words (Meshy text-to-motion, meshy-story.json), whole, at its own pace, held at its end
   shield: { clip: 'MineShield', opts: { blend: .6, hold: true, travel: true } },
 };

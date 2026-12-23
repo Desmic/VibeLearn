@@ -23,7 +23,7 @@ export type WordLight = 'own' | 'heard' | 'dark' | 'pale' | 'ink';
 const LIGHTS: Record<WordLight, { colour: string; letter: string; halo: string; stroke: boolean }> = {
   own: { colour: '#ffc23d', letter: '#fff1c4', halo: '#2a1c3a', stroke: true },
   heard: { colour: '#5a43a8', letter: '#f0e8ff', halo: '#231a48', stroke: false },
-  dark: { colour: '#3a3560', letter: '#bdb6d6', halo: '#1d1a34', stroke: false },
+  dark: { colour: '#3a3560', letter: '#d6cfec' /* (task SB3: was #bdb6d6, too faint to read on a phone) */, halo: '#1d1a34', stroke: false },
   pale: { colour: '#dfe6f4', letter: '#ffffff', halo: '#2b2c44', stroke: false },
   ink: { colour: '#ffffff', letter: '#251d49' /* (task SM1: was #37305e) */, halo: '#f4f4f8', stroke: false },
 };
@@ -92,7 +92,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       vec3 c = mix(vec3(1., .86, .5), vec3(.78, .64, 1.), q.x * tail); gl_FragColor = vec4(c, edge * along * k); }` });
   const hair = new T.Mesh(band(96), arcMat(0)), ribbonM = new T.Mesh(band(96), arcMat(1)); hair.renderOrder = 29; ribbonM.renderOrder = 30; hair.frustumCulled = ribbonM.frustumCulled = false; board.add(hair, ribbonM);
   interface Rect { x0: number; x1: number; y0: number; y1: number }
-  type Bead = { p: T.Mesh; own: boolean; w: LitWord; a: number; x: number; y: number; f: number; o: number; seen: number };
+  type Bead = { /** (task SB3) its word stands inside the ring now */ inside?: boolean; p: T.Mesh; own: boolean; w: LitWord; a: number; x: number; y: number; f: number; o: number; seen: number };
   const beads = new Map<string, Bead>(), known = new Map<string, { p: T.Mesh; seen: number; o: number }>();
   type Gh = { w: LitWord; p: T.Mesh; own: string; line: T.Mesh; x: number; y: number; f: number; o: number; seen: number; rect: Rect };
   const ghosts = new Map<string, Gh>();
@@ -103,6 +103,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   const litWidth = (w: string) => ghosts.get(w)?.w.widthAt(1) ?? w.length * .5;
   const world = (x: number, y: number) => board.localToWorld(new T.Vector3(x, y, 0));
   let written: Rect | null = null;   // (task SB3)
+  const headV = new T.Vector3(); let feet: T.Vector3 | null = null; const centreTop = () => feet ? headV.copy(feet).setY(feet.y + 1.9).applyMatrix4(camera.matrixWorldInverse).y / hv : 0;   // (task SB3: his crown, in view heights)
   const api = {
     root,
     /** (task SB3) where something else is being read behind the ribbon (a box of the frame, -.5 .. +.5): a spent pearl goes out over it */
@@ -111,7 +112,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
     get openness() { return k; },
     /** draw it round `centre` (his feet); `open` fades it in or out */
     update(dt: number, centre: T.Vector3, open: boolean, ribbon: RibbonBead[], knows: KnownBead[], gs: (Ghost & { own?: boolean })[]) {
-      frame++; clock += dt; k = Math.max(0, Math.min(1, k + (open ? dt * 1.3 : -dt * 2.2))); dimK = Math.max(0, Math.min(1, dimK + (open ? dt : -dt) / L.dimSecs)); repaintLetters();
+      feet = centre; /* (task SB3) */ frame++; clock += dt; k = Math.max(0, Math.min(1, k + (open ? dt * 1.3 : -dt * 2.2))); dimK = Math.max(0, Math.min(1, dimK + (open ? dt : -dt) / L.dimSecs)); repaintLetters();
       root.visible = k > .001 || dimK > .001; board.visible = k > .001;
       dome.visible = dimK > .001; dome.layers.set(0); camera.getWorldPosition(dome.position); dome.parent?.worldToLocal(dome.position);   // (layer 0: on the late layer it is not drawn from inside)
       (dome.material as T.MeshBasicMaterial).opacity = L.dim * dimK * dimK * (3 - 2 * dimK);
@@ -124,15 +125,26 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       const P = L.pearl, rects: Rect[] = [], n = ribbon.length, a0 = .1;
       // the ribbon: newest first, each word outside its pearl, moved on round until it is clear of the ones before it
       let a = a0, last = a0, lettered = true;
+      const read: Rect | null = written && { x0: written.x0 * wv - cx, x1: written.x1 * wv - cx, y0: written.y0 - cy, y1: written.y1 - cy }, him: Rect = { x0: -.055, x1: .055, y0: -1, y1: (centreTop() - cy) };   // (task SB3: what is read behind it, and his own head and body, on the ring's board)
       for (let i = n - 1; i >= 0; i--) {
         const r = ribbon[i], age = n - 1 - i, key = String(r.id); let e = beads.get(key);
         if (!e) { const own = r.mine, p = pearl(own ? 'own' : 'heard'); e = { p, own, w: litWord(r.word, own ? 'own' : 'heard'), a: a0 - .22, x: R, y: -.1, f: .001, o: 0, seen: 0 }; board.add(p, e.w.mesh); beads.set(key, e); }
         else if (e.own !== r.mine) { e.own = r.mine; (e.p.material as T.MeshBasicMaterial).map = pearlTexture(r.mine ? 'own' : 'heard'); e.w.dress(r.mine ? 'own' : 'heard'); }
         const f = age === 0 ? L.newest : Math.max(L.least, L.past - age * .001), w = e.w.widthAt(f), words = lettered && !r.old; let rect: Rect | null = null, lx = 0, ly = 0;
         if (age) a += P * 1.15 / R;
+        // (task SB3, SB3-R11) where something else is being read behind the ring, a word stands inside the ring instead of outside it, or further along; if there is
+        // no such place on the arc it stands where it would have stood: no word is lost for it
+        let plain: { a: number; rect: Rect; lx: number; ly: number } | null = null, inside = false;
         for (let step = 0; step < 90; step++, a += .035) {
-          const c = Math.cos(a), s = Math.sin(a); lx = c * (R + P * .5 + w / 2); ly = s * (R + P * .5 + f * .55); rect = { x0: lx - w / 2, x1: lx + w / 2, y0: ly - f * .5, y1: ly + f * .5 };
-          if (!words || !rects.some(x => hits(rect!, x))) break; }
+          const c = Math.cos(a), s = Math.sin(a), put = (inn: boolean) => { lx = c * (inn ? R - P * .5 - w / 2 : R + P * .5 + w / 2); ly = s * (inn ? R - P * .5 - f * .55 : R + P * .5 + f * .55); rect = { x0: lx - w / 2, x1: lx + w / 2, y0: ly - f * .5, y1: ly + f * .5 }; };
+          put(false); inside = false;
+          if (!words) break; const clear = !rects.some(x => hits(rect!, x));
+          if (!read) { if (clear) break; continue; }
+          const over = hits(rect!, read, e.inside ? .02 : .006); if (clear) { plain ??= { a, rect: rect!, lx, ly }; if (!over) break; } if (!over) continue;   // (it only goes inside where the other writing is in its way: the row reads on round the outside)
+          put(true); if (!hits(rect!, read) && !hits(rect!, him) && !rects.some(x => hits(rect!, x))) { inside = true; break; }
+          if (a > Math.PI + .5 && plain) break; }
+        if (read && words && plain && a > Math.PI + .5) { a = plain.a; rect = plain.rect; lx = plain.lx; ly = plain.ly; inside = false; }
+        e.inside = inside;   // (task SB3)
         if (a > Math.PI + .5) { if (words) { lettered = false; } a = Math.min(a, last + P * 1.15 / R); }
         const show = words && lettered; if (show && rect) rects.push(rect);
         last = a; if (age === 0) newest = key; e.seen = frame;
@@ -156,7 +168,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       gs.forEach((gh, i) => {
         const kind = !gh.usable ? 'dark' : gh.own === false ? 'heard' : 'own'; let e = ghosts.get(gh.word);
         if (!e) { const line = new T.Mesh(lineGeo, new T.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); line.renderOrder = 31; line.frustumCulled = false;
-          e = { w: litWord(gh.word, kind), p: pearl(kind), own: kind, line, x: sx, y: sy, f: .001, o: 0, seen: 0, rect: { x0: 0, x1: 0, y0: 0, y1: 0 } }; board.add(line, e.p, e.w.mesh); ghosts.set(gh.word, e); }
+          e = { w: litWord(gh.word, kind), p: pearl(kind), own: kind, line, x: sx, y: sy, f: .7 * (gh.rank === 0 ? L.first : L.other) /* (task SB3: it began as a speck, and was too small to read while it came) */, o: 0, seen: 0, rect: { x0: 0, x1: 0, y0: 0, y1: 0 } }; board.add(line, e.p, e.w.mesh); ghosts.set(gh.word, e); }
         if (e.own !== kind) { e.own = kind; e.w.dress(kind); (e.p.material as T.MeshBasicMaterial).map = pearlTexture(kind); }
         const f = gh.rank === 0 ? L.first : L.other, w = e.w.widthAt(f), y1 = sy - (i ? .018 : 0) - (i + (tight ? 1 : 0)) * L.step; let x0 = sx + .075 + P * .9 + (i ? .012 : 0);
         x0 = Math.min(x0, edge - w);   // (never past the frame's edge)

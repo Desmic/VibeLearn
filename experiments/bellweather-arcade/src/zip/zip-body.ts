@@ -173,7 +173,8 @@ export function createZipBody(o: ZipBodyOpts) {
         // (down with the stream, on his shoulders as they are made; let go, it falls and lies)
         const w = F.out ? ease(clamp((u - .3) / .6, 0, 1)) : 1 - ease(clamp((u - .12) / .68, 0, 1)); off.value.set(0, (F.out ? -(o.J.Neck[1] - .1) : F.from.y * .8) * w, 0); drop = w;
         if (u >= 1) { if (!F.out) { S.form = M.mForm.value = 1; off.value.set(0, 0, 0); whole(); skin.wave(pat.colour, { speed: 2, width: .16, k: 1.4, fade: .8 }); } forming = null; F.done(); } }
-      if (dt > 0) tails.forEach((T0, i) => { T0.at.copy(pins[i]); if (off.value.y) { bones.Neck.updateWorldMatrix(true, false); T0.at.copy(root.localToWorld(root.worldToLocal(v.copy(pins[i]).applyMatrix4(bones.Neck.matrixWorld)).add(off.value))).applyMatrix4(mi.copy(bones.Neck.matrixWorld).invert()); } T0.strip.update(dt, air.copy(wind).multiplyScalar(.5).setY(wind.y + (drop && !forming?.out ? 4 * drop : 0)), root.getWorldPosition(v).y + .05 + i * .008); });
+      const beside = senses.limbs();   // (task ZM1, D1)
+      if (dt > 0) tails.forEach((T0, i) => { T0.at.copy(pins[i]); if (off.value.y) { bones.Neck.updateWorldMatrix(true, false); T0.at.copy(root.localToWorld(root.worldToLocal(v.copy(pins[i]).applyMatrix4(bones.Neck.matrixWorld)).add(off.value))).applyMatrix4(mi.copy(bones.Neck.matrixWorld).invert()); } T0.strip.update(dt, air.copy(wind).multiplyScalar(.5).setY(wind.y + (drop && !forming?.out ? 4 * drop : 0)), root.getWorldPosition(v).y + .05 + i * .008, beside.list, beside.n); });   // (task ZM1, D1)
       skin.update(dt, reduced); /* (task ZM1) */ motes.update(reduced ? 0 : dt); void glow;
     },
     state: () => ({ place: place.id, grey: +S.grey.toFixed(2), back: +back.toFixed(2), near: senses.near.map(n => +n.k.toFixed(2)), cold: +senses.cold.toFixed(2), form: +S.form.toFixed(2), making: !!make, people: senses.people() }),

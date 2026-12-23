@@ -72,6 +72,8 @@ export interface ZipBuildOpts {
   file?: string;   // (task ZM1)
   /** (task ZM1) lids that are shapes and slide over the ball: `lidMidL`/`lidMidR` bow them out on the way down; how much of a blink a squint and `wide` are */
   lidSlide?: { squint: number; wide: number };   // (task ZM1)
+  /** how unlike each other his locks of hair spring (0: all the same) */
+  locksApart?: number;   // (task ZM1, D2)
   /** (task ZM1) his own clips (clip-library's `zipV5`): how he stands, a word coming true (his arm aimed at it from `aim` s on), a big one and what it
    *  costs him, and his arrival (`crouch`: the clip's seconds before he rises: spread over the coming together) (task ZM1) */
   acts?: { file: 'zipV5'; idle: string; cast: { clip: string; aim: number } & ActOpts; big: { clip: string } & ActOpts; land: { clip: string; crouch: number } & ActOpts };   // (task ZM1)
@@ -91,7 +93,7 @@ export const ZIP_V3_HANDS = { knuckle: .2, middle: .32, thumb: .12 };
 export const ZIP_V3_EYES = { yaw: .32, pitch: .2, glanceEvery: [1.2, 3.5] as [number, number], glance: .55, speed: 14, lead: .35 };
 /** (ZC4) how he moves on the clips: ZIP_HERO_MOVE, with a turn that takes its time (the body follows the heading over
  *  `pivot` s, the head leads further, he banks into it), the run leaning and striding, and the stop's arms kept low */
-export const ZIP_V3_MOVE = { ...ZIP_HERO_MOVE, pivot: .17, lead: .16, leadMax: .55, bank: .035, bankMax: .2, arms: .28, swing: 0, armFwd: .28, elbow: .85, runLean: .2, stride: .22 };
+export const ZIP_V3_MOVE = { ...ZIP_HERO_MOVE, pivot: .17, lead: .16, leadMax: .55, bank: .035, bankMax: .2, arms: .28, swing: 0, armFwd: .28, elbow: .85, runLean: .2, stride: 0 /* (task ZM1, FT1-D1: was .22: opened wider, his legs no longer reached down, and he jogged 5 cm over the ground) */ };
 /** (ZC4) follow-through: the air he runs through drags the scarf and the crown (m/s2 per m/s of his speed, on top of
  *  the breeze); a stop or a landing throws the locks (kick per m/s2 of braking, past `from`); an expression's kick */
 /** (ZC4) the crown's locks softer and freer than ZIP_V3_SPRINGS (so a stop or a landing is seen to spring in them,
@@ -358,11 +360,14 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   const base = poseBase(ORDER.map(n => bones[n]));
   const motion = createZipMotion({ root, bones: bones as Record<BoneName, T.Bone>, J, mixer, actions, base, k, M: ZIP_V3_MOVE, afterMix,
     life: opts.life ?? ZIP_V3_LIFE, gaze: ZIP_V3_GAZE, find: n => { const c = findClip(n); return c ? adapt(c) : null; } });
-  if (AC) act5 = big => { const a = big ? AC.big : AC.cast; if (!findClip(a.clip) || motion.speed > .5 || stillNow) return false; motion.act(a.clip, a); return big ? true : AC.cast.aim; };   // (task ZM1)
+  if (AC) act5 = big => { const a = big ? AC.big : AC.cast; if (!findClip(a.clip) || motion.speed > .5 || stillNow) return false; const J5 = ZIP_V3_REACT.start, on = motion.acting; if (on.name === J5.clip && on.t > .5) return false; motion.act(a.clip, on.name === J5.clip ? { ...a, then: J5.clip, thenOpts: J5 } : a);   // (task ZM1, R2: the first thing he makes: his hand to it, then the jump for joy, which it cut off)
+    return big ? true : AC.cast.aim; };   // (task ZM1)
   const SP = ZIP_V3_SPRINGS;
   const chainSpecs: ChainSpec[] = [];
   const locks = ORDER.filter(n => /^Lock\w1$/.test(n));   // (task ZM1)
-  for (const n of locks) { const b2 = bones[n.slice(0, -1) + '2']; chainSpecs.push({ bones: [bones[n], b2], tip: b2.position.clone(), ...SP.crown, ...ZIP_V3_SPRING_ZC4.crown }); }
+  for (const n of locks) { const b2 = bones[n.slice(0, -1) + '2']; chainSpecs.push({ bones: [bones[n], b2], tip: b2.position.clone(), ...SP.crown, ...ZIP_V3_SPRING_ZC4.crown });
+    // (task ZM1, D2) each lock its own: some stiff, some loose, so a stop goes through his hair and not to it
+    if (opts.locksApart) { const L = chainSpecs[chainSpecs.length - 1], i = chainSpecs.length, r1 = (i * .618) % 1 * 2 - 1, r2 = (i * .382 + .3) % 1 * 2 - 1, w = opts.locksApart; L.k *= 1.5 * (1 + r1 * w); L.c *= 1.2 * (1 + r2 * w * .5); L.max *= .85 * (1 + r2 * w * .5); L.wind *= 1 - r1 * w * .8; } }   // (task ZM1, D2)
   const scarfTails = ['A', 'B'].filter(x => bones[`Scarf${x}1`]);
   for (const x of scarfTails) { const b3 = bones[`Scarf${x}3`]; chainSpecs.push({ bones: [bones[`Scarf${x}1`], bones[`Scarf${x}2`], b3], tip: b3.position.clone(), ...SP.scarf, ...ZIP_V3_SPRING_ZC4.scarf }); }
   // the scarf keeps off his back: a sphere inside his chest, as large as the tails' rest allows
@@ -496,7 +501,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     eyeE.set(eyeNow.y * E.pitch, -ex * E.yaw, 0); eyeQ.setFromEuler(eyeE);
     const verge = (E as { verge?: number }).verge;     // (v4 only: v3 keeps its eyes as they were)
     eyeBones.forEach((b, i) => { if (verge == null) { b.quaternion.copy(eyeQ); return; } vergeQ.setFromAxisAngle(YAX, -eyeSide[i] * verge); b.quaternion.copy(eyeQ).multiply(vergeQ).multiply(eyeRest[i]); });
-    pat.update(reduced ? 0 : dt); cells?.update(dt, mf.s, vel, windW, reduced, pat.glow);   // (task ZN1)
+    pat.update(dt, reduced); /* (task ZM1, MF2-R27: with 0 his chest kept the last feeling's light for good) */ cells?.update(dt, mf.s, vel, windW, reduced, pat.glow);   // (task ZN1)
     crownLight.col.value.copy(pat.colour); crownLight.k.value = crownBright * (opts.crownGlow ?? .5) * (.6 + .4 * pat.glow) * (cells ? 1 - cells.skin.state.grey * (1 - cells.back) : 1);   // (task ZN1)
     pulseK = Math.max(0, pulseK - dt * 2);
     // (the ring's colour goes to the material it wears now: the near fade gives him copies) (task ZM1, CR3b-10)

@@ -1,0 +1,443 @@
+What the town does with what he says. Build b-173627abda78. Task CT1; written by tools/ct1-table.mjs.
+Each word is said fresh, as his first, at (-0.4, 3.8) in the middle of the court, with everybody where the data stands them and no want open. ODD: the town would call it odd.
+
+dragon        flies (floats flies carries alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+cat           follows (alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+dog           follows (alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+duck          follows (alive)
+              the friend who laughs: sees it over the other’s shoulder.  “Duck.”  “No. A duck.”
+                with them, the friend who never says it: throws both arms over their head and drops.
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+bird          flies (floats flies alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+horse         carries (weight floats carries alive)
+              the one on the ground: opens a hand to it and waits for the answer.  “Are you from the lake?”
+                and the child: goes for it with both arms up, to be lifted on.
+                and a walker (north): flags it down.
+
+fish          follows (alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+elephant      follows (weight alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+whale         follows (weight alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+robot         follows (weight alive)
+              the friend who laughs: watches it go, looks at her friend, and has to look away.  “It’s got your walk.”
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the one on the ground: opens a hand to it and waits for the answer.
+
+ghost         floats (floats)
+              the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+unicorn       carries (floats carries alive)
+              the one on the ground: opens a hand to it and waits for the answer.  “Are you from the lake?”
+                and the child: goes for it with both arms up, to be lifted on.
+                and a walker (north): flags it down.
+
+fire          lights (lights burns)
+              the baker: a step toward it, and a palm held out to the heat.  “Four minutes, in that.”
+                and the friend who laughs: a hand up against it.
+                and the old woman: looks at the child, who is looking at the fire, and shakes her head.
+
+sun           lights (floats lights burns)
+              the man of the glass flowers: looks at the light in the glass flower he is holding, and not at the light.
+                and the friend who laughs: a hand up against it.
+                and the old woman: looks at the child, who is looking at the fire, and shakes her head.
+
+star          lights (floats lights)
+              the man of the glass flowers: looks at the light in the glass flower he is holding, and not at the light.
+                and the friend who laughs: a hand up against it.
+
+moon          lights (floats lights)
+              the man of the glass flowers: looks at the light in the glass flower he is holding, and not at the light.
+                and the friend who laughs: a hand up against it.
+
+lantern       lights (weight lights burns reflects)
+              the man of the glass flowers: looks at the light in the glass flower he is holding, and not at the light.
+                and the friend who laughs: a hand up against it.
+                and the old woman: looks at the child, who is looking at the fire, and shakes her head.
+
+candle        lights (lights burns)
+              the baker: a step toward it, and a palm held out to the heat.  “Four minutes, in that.”
+                and the friend who laughs: a hand up against it.
+                and the old woman: looks at the child, who is looking at the fire, and shakes her head.
+
+kite          flies (floats flies carries alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+balloon       flies (floats flies carries alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+cloud         floats (floats flies carries)
+              the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+rocket        flies (floats flies carries alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+plane         floats (floats flies)
+              the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+boat          floats (floats carries)
+              the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+car           carries (weight floats carries)
+              a walker (north): flags it down.  “Are you going by the lake?”
+                and the child: goes for it with both arms up, to be lifted on.
+
+bridge        bridges (weight spans)
+              a walker (east): goes toward it, stops, and looks at where it goes.
+
+house         blocks (weight holds tall)
+              a walker (west): stops walking, and looks at it, hands on hips.  “Has that always been there?”
+                and the one at the stall: folds their arms at it, as one does at building work.
+
+castle        climbs (weight tall)
+              the one at the stall: folds their arms at it, as one does at building work.
+                and the one on the stone seat: a hand up to see the top of it.
+
+tower         climbs (weight tall)
+              the one at the stall: folds their arms at it, as one does at building work.
+                and the one on the stone seat: a hand up to see the top of it.
+
+mountain      climbs (weight tall)
+              the one at the stall: folds their arms at it, as one does at building work.
+                and the one on the stone seat: a hand up to see the top of it.
+
+tree          climbs (weight grows tall)
+              the one at the stall: folds their arms at it, as one does at building work.
+                and the one on the stone seat: a hand up to see the top of it.
+
+flower        grows (grows)
+              the gardener: straightens up out of the flowers, hands on hips, and looks at it.  “I’ve been on these since spring.”
+                and the friend who laughs: comes nearer to it, eyes nearly shut.
+
+pizza         eats (sticks)
+              the baker: goes to it, puts a hand to it, and thinks.  “Needs salt.”
+                and the one at the stall: turns to it and comes a step nearer.
+
+cake          eats (sticks)
+              the baker: goes to it, puts a hand to it, and thinks.  “Needs salt.”
+                and the one at the stall: turns to it and comes a step nearer.
+
+bell          rings (weight rings)
+              the one who dozes: wakes all at once.  “I’m up. I’m up.”
+                and the friend who laughs: stops, and listens to the end of it.
+
+guitar        rings (weight rings)
+              the one who dozes: wakes all at once.  “I’m up. I’m up.”
+                and the friend who laughs: stops, and listens to the end of it.
+
+love          lights (lights)
+              the friend who never says it: does not look at it at all; looks at the friend beside them, who is looking at it.
+
+flumph        confused (weight alive)
+              a walker (west): stops, to let it go first.
+                and the one at the view: turns to it, and gives it time.
+
+scary dragon  flies (floats flies carries alive)
+              the rider: stops telling it, and shades his eyes to follow it.
+
+bigger kite   flies, big, size 1.8 (floats flies carries alive tall)
+              the one on the ground: looks up at it from the ground, and settles.  “Oh, lovely. Shade.”
+                and the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: steps back, and back.
+
+huge kite     flies, big, size 4.3 (floats flies carries alive tall)
+              the one on the ground: looks up at it from the ground, and settles.  “Oh, lovely. Shade.”
+                and the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: steps back, and back.
+
+flying whale  floats (floats alive)  ODD
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: both arms straight up.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+glowing cat   follows (lights alive)  ODD
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: both arms straight up.
+                and the one leaning back: moves nothing but the eyes to see it by.
+
+tiny castle   climbs, tiny, size 0.1 (tall)  ODD
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: both arms straight up.
+                and the one at the stall: folds their arms at it, as one does at building work.
+
+giant duck    follows, big, size 5.8 (alive tall)  ODD
+              the friend who laughs: sees it over the other’s shoulder.  “Duck.”  “No. A duck.”
+                with them, the friend who never says it: throws both arms over their head and drops.
+                and the rider: both arms straight up.
+                and the one leaning back: moves nothing but the eyes to see it by.
+
+flying cow    floats (floats alive)  ODD
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: both arms straight up.
+                and the friend who never says it: watches it with lips pressed shut, so as not to blow it away.
+
+glowing dog   follows (lights alive)  ODD
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: both arms straight up.
+                and the one leaning back: moves nothing but the eyes to see it by.
+
+tiny dragon   flies, tiny, size 0.1 (floats flies carries alive)
+              the old woman: holds out both hands, and it comes to her, smaller and smaller, until it is in them; looks at it, laughing; and does not give it back.  “And what are you for?”
+                and the rider: stops telling it, and shades his eyes to follow it.
+
+twelve cats   follows, x12 (alive)  ODD
+              the man of the glass flowers: he looks at it, straight at it, for the first time at anything but the lake.  “That’s new.”
+                with them, the rider: both arms straight up.
+                with them, the child: jumps, and jumps.
+                and the one leaning back: moves nothing but the eyes to see it by.
+                and the friend who laughs: watches it go, looks at her friend, and has to look away.
+
+big kite      flies, size 1.6 (floats flies carries alive)
+              the one on the ground: looks up at it from the ground, and settles.  “Oh, lovely. Shade.”
+                and the rider: stops telling it, and shades his eyes to follow it.
+
+enormous kite flies, big, size 1.8 (floats flies carries alive tall)
+              the one on the ground: looks up at it from the ground, and settles.  “Oh, lovely. Shade.”
+                and the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: steps back, and back.
+
+gigantic kite flies, big, size 1.8 (floats flies carries alive tall)
+              the one on the ground: looks up at it from the ground, and settles.  “Oh, lovely. Shade.”
+                and the rider: stops telling it, and shades his eyes to follow it.
+                and the friend who never says it: steps back, and back.
+
+long cake     eats, long, size 2 (sticks)  ODD
+              the man of the glass flowers: he looks at it, straight at it, for the first time at anything but the lake.  “That’s new.”
+                with them, the rider: both arms straight up.
+                with them, the child: jumps, and jumps.
+                and the baker: hands on her hips, at another person’s cooking.
+                and the one at the stall: turns to it and comes a step nearer.
+
+cancer        still (weight reflects)
+              nobody says or does anything, on purpose
+
+funeral       still (weight reflects)
+              nobody says or does anything, on purpose
+
+war           still (weight reflects)
+              nobody says or does anything, on purpose
+
+god           lights (weight lights)
+              nobody says or does anything, on purpose
+
+── The same words, once the child has said: “Can you do a dragon? Not a nice one.”
+  dragon               “…He’s nice.”
+  cat                  “He’s pretending.”
+  dog                  “He’s pretending.”
+  duck                 “He’s pretending.”
+  bird                 “He’s pretending.”
+  horse                “Something’s been sitting on this.”
+  fish                 “He’s pretending.”
+  elephant             “He’s pretending.”
+  whale                “He’s pretending.”
+  robot                “He’s pretending.”
+  ghost                “He’s pretending.”
+  unicorn              “Something’s been sitting on this.”
+  fire                 “That’s only his breath.”
+  sun                  “That’s only his breath.”
+  star                 “That’s only his breath.”
+  moon                 “That’s only his breath.”
+  lantern              “That’s only his breath.”
+  candle               “That’s only his breath.”
+  kite                 “He’s pretending.”
+  balloon              “He’s pretending.”
+  cloud                “He’s pretending.”
+  rocket               “He’s pretending.”
+  plane                “He’s pretending.”
+  boat                 “He’s pretending.”
+  car                  “Something’s been sitting on this.”
+  bridge               “Something’s been sitting on this.”
+  house                “Is he in?”
+  castle               “Is he in?”
+  tower                “Is he in?”
+  mountain             “Is he in?”
+  tree                 “Is he in?”
+  flower               “Something’s been sitting on this.”
+  pizza                “He won’t mind.”
+  cake                 “He won’t mind.”
+  bell                 “That was him.”
+  guitar               “That was him.”
+  love                 (not to the want) the friend who never says it: does not look at it at all; looks at the friend beside them, who is looking at it
+  flumph               (not to the want) a walker (west): stops, to let it go first
+  scary dragon       * “…Put him back.”
+  bigger kite          “He’s pretending.”
+  huge kite            “He’s pretending.”
+  flying whale         (not to the want) the old woman: the old woman: “And what are you for?”
+  glowing cat          (not to the want) the old woman: the old woman: “And what are you for?”
+  tiny castle          (not to the want) the old woman: the old woman: “And what are you for?”
+  giant duck           “That’s his MUM.”
+  flying cow           (not to the want) the old woman: the old woman: “And what are you for?”
+  glowing dog          (not to the want) the old woman: the old woman: “And what are you for?”
+  tiny dragon        * “Oh, he’s HORRIBLE.”
+  twelve cats          “That’s his MUM.”
+  big kite             “He’s pretending.”
+  enormous kite        “He’s pretending.”
+  gigantic kite        “He’s pretending.”
+  long cake            “That’s his MUM.”
+  cancer               nobody does anything
+  funeral              nobody does anything
+  war                  nobody does anything
+  god                  nobody does anything
+  bigger (a dragon)    “He’s still nice.”
+  bigger (a kite)      “He’s pretending.”
+  many (a dragon)      “They’re ALL nice.”
+  ride (a dragon)      “…He’s nice.”
+  3 different parts  * “Don’t turn round.”   stops; looks up, and up, at something very large standing behind him; there is nothing there
+  (* the want is met)
+
+── The same words, once the rider has said: “My last kite had its own weather.”
+  dragon               “I’ve had bigger up my sleeve.”
+  cat                  “Has anybody asked it?”
+  dog                  “Has anybody asked it?”
+  duck                 “Has anybody asked it?”
+  bird                 “I’ve had bigger up my sleeve.”
+  horse                “Has anybody asked it?”
+  fish                 “Has anybody asked it?”
+  elephant             “That’ll want a run-up.”
+  whale                “Has anybody asked it?”
+  robot                “That’ll want a run-up.”
+  ghost                “I’ve had bigger up my sleeve.”
+  unicorn              “Has anybody asked it?”
+  fire                 “Give it a minute.”
+  sun                  “Give it a minute.”
+  star                 “Give it a minute.”
+  moon                 “Give it a minute.”
+  lantern              “Give it a minute.”
+  candle               “Give it a minute.”
+  kite                 “That’s a bookmark.”
+  balloon              “I’ve had bigger up my sleeve.”
+  cloud                “I’ve had bigger up my sleeve.”
+  rocket               “I’ve had bigger up my sleeve.”
+  plane                “I’ve had bigger up my sleeve.”
+  boat                 “I’ve had bigger up my sleeve.”
+  car                  “Give it a minute.”
+  bridge               “Give it a minute.”
+  house                “That’ll want a run-up.”
+  castle               “That’ll want a run-up.”
+  tower                “That’ll want a run-up.”
+  mountain             “That’ll want a run-up.”
+  tree                 “Give it a minute.”
+  flower               “Give it a minute.”
+  pizza                “Give it a minute.”
+  cake                 “Give it a minute.”
+  bell                 “Give it a minute.”
+  guitar               “Give it a minute.”
+  love                 (not to the want) the friend who never says it: does not look at it at all; looks at the friend beside them, who is looking at it
+  flumph               (not to the want) a walker (west): stops, to let it go first
+  scary dragon         “I’ve had bigger up my sleeve.”
+  bigger kite        * “There. That’s weather.”
+  huge kite          * “There. That’s weather.”
+  flying whale       * “Do they come in my size?”
+  glowing cat        * “Do they come in my size?”
+  tiny castle        * “Do they come in my size?”
+  giant duck         * “Do they come in my size?”
+  flying cow         * “Do they come in my size?”
+  glowing dog        * “Do they come in my size?”
+  tiny dragon          (not to the want) the old woman: the old woman: “And what are you for?”
+  twelve cats        * “Do they come in my size?”
+  big kite           * “There. That’s weather.”
+  enormous kite      * “There. That’s weather.”
+  gigantic kite      * “There. That’s weather.”
+  long cake          * “Do they come in my size?”
+  cancer               nobody does anything
+  funeral              nobody does anything
+  war                  nobody does anything
+  god                  nobody does anything
+  bigger (a dragon)  * “There. That’s weather.”
+  bigger (a kite)    * “There. That’s weather.”
+  many (a dragon)    * “That’s cheating. Don’t stop.”
+  ride (a dragon)    * “Shove up!”
+  (* the want is met)
+
+── The same words, once the rose grower has said: “My roses argue.”  the bearded rival: “Mine have stopped speaking to me.”
+  dragon               the bearded rival: “That’s a weed, where I am.”
+  cat                  the bearded rival: “Say nothing. It’ll tell the roses.”
+  dog                  the bearded rival: “Say nothing. It’ll tell the roses.”
+  duck                 the bearded rival: “Say nothing. It’ll tell the roses.”
+  bird                 the bearded rival: “That’s a weed, where I am.”
+  horse                the bearded rival: “Say nothing. It’ll tell the roses.”
+  fish                 the bearded rival: “Say nothing. It’ll tell the roses.”
+  elephant             the bearded rival: “Say nothing. It’ll tell the roses.”
+  whale                the bearded rival: “Say nothing. It’ll tell the roses.”
+  robot                the bearded rival: “Say nothing. It’ll tell the roses.”
+  ghost                the bearded rival: “That’s a weed, where I am.”
+  unicorn              the bearded rival: “Say nothing. It’ll tell the roses.”
+  fire                 the bearded rival: “That’s a weed, where I am.”
+  sun                  the bearded rival: “That’s a weed, where I am.”
+  star                 the bearded rival: “That’s a weed, where I am.”
+  moon                 the bearded rival: “That’s a weed, where I am.”
+  lantern              the bearded rival: “That’s a weed, where I am.”
+  candle               the bearded rival: “That’s a weed, where I am.”
+  kite                 the bearded rival: “That’s a weed, where I am.”
+  balloon              the bearded rival: “That’s a weed, where I am.”
+  cloud                the bearded rival: “That’s a weed, where I am.”
+  rocket               the bearded rival: “That’s a weed, where I am.”
+  plane                the bearded rival: “That’s a weed, where I am.”
+  boat                 the bearded rival: “That’s a weed, where I am.”
+  car                  the bearded rival: “That’s a weed, where I am.”
+  bridge               “Is that a shed?”  the bearded rival: “It’s a mood.”
+  house                “Is that a shed?”  the bearded rival: “It’s a mood.”
+  castle               “Is that a shed?”  the bearded rival: “It’s a mood.”
+  tower                “Is that a shed?”  the bearded rival: “It’s a mood.”
+  mountain             “Is that a shed?”  the bearded rival: “It’s a mood.”
+  tree                 “Is that a shed?”  the bearded rival: “It’s a mood.”
+  flower               “That’s mine. It got out.”  the bearded rival: “That’s mine. I let it out.”
+  pizza                “You grow those?”  the bearded rival: “Not on purpose.”
+  cake                 “You grow those?”  the bearded rival: “Not on purpose.”
+  bell                 the bearded rival: “That’s a weed, where I am.”
+  guitar               the bearded rival: “That’s a weed, where I am.”
+  love                 (not to the want) the friend who never says it: does not look at it at all; looks at the friend beside them, who is looking at it
+  flumph               (not to the want) the one at the view: turns to it, and gives it time
+  scary dragon         the bearded rival: “That’s a weed, where I am.”
+  bigger kite          the bearded rival: “That’s a weed, where I am.”
+  huge kite            the bearded rival: “That’s a weed, where I am.”
+  flying whale       * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  glowing cat        * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  tiny castle        * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  giant duck         * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  flying cow         * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  glowing dog        * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  tiny dragon          (not to the want) the old woman: the old woman: “And what are you for?”
+  twelve cats        * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  big kite             the bearded rival: “That’s a weed, where I am.”
+  enormous kite        the bearded rival: “That’s a weed, where I am.”
+  gigantic kite        the bearded rival: “That’s a weed, where I am.”
+  long cake          * “Not mine.”  the bearded rival: “Not mine.”  “…Could be mine.”
+  cancer               nobody does anything
+  funeral              nobody does anything
+  war                  nobody does anything
+  god                  nobody does anything
+  bigger (a dragon)    the bearded rival: “That’s a weed, where I am.”
+  bigger (a kite)      the bearded rival: “That’s a weed, where I am.”
+  many (a dragon)      the bearded rival: “That’s a weed, where I am.”
+  ride (a dragon)      the bearded rival: “That’s a weed, where I am.”
+  (* the want is met)
+

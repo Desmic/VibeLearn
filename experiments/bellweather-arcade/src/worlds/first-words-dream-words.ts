@@ -268,7 +268,7 @@ const W = '#b07a4a', Wd = '#7a5232', S = '#a9a39a', Lt = '#ffd36b', Br = '#c99a4
 const P = (s: PartSpec['s'], d: number[], c: string, at?: [number, number, number], x: Partial<PartSpec> = {}): PartSpec => ({ s, d, c, ...(at ? { at } : {}), ...x });
 export const DREAM_LOOKS: Record<string, DreamLook> = {
   // spans: along +x from the speaker's side, deck at the ground
-  bridge: { parts: [P('box', [.28, .08, 1.1], W, [.15, -.04, 0], { main: true, n: 13, step: [.32, 0, 0] }), P('box', [4.1, .06, .06], Wd, [2.05, .45, .55]), P('box', [4.1, .06, .06], Wd, [2.05, .45, -.55])] },
+  bridge: { parts: [P('box', [.28, .08, 1.1], W, [.15, -.04, 0], { main: true, n: 13, step: [.32, 0, 0] }), P('box', [4.1, .06, .06], Wd, [2.05, .45, .55]), P('box', [4.1, .06, .06], Wd, [2.05, .45, -.55]), /* (task WL1, WL1-R3) its rails had no posts: they read as two loose poles */ P('box', [.07, .5, .07], Wd, [.08, .2, .55], { n: 5, step: [.985, 0, 0] }), P('box', [.07, .5, .07], Wd, [.08, .2, -.55], { n: 5, step: [.985, 0, 0] })] },
   plank: { parts: [P('box', [2.5, .08, .5], W, [1.25, -.04, 0], { main: true })] },
   log: { parts: [P('cyl', [.22, .25, 3, 10], '#8b5e3c', [1.5, .1, 0], { main: true, rot: [0, 0, Math.PI / 2] })] },
   rainbow: { parts: ['#e5484d', '#f28c38', '#f5d33b', '#4fb35a', '#3d7fe0', '#8f5bd6'].map((c, i) => P('torus', [4 - i * .12, .06, .5], c, [4, 0, 0], { lit: true, keep: true })) },

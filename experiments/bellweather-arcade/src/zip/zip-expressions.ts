@@ -63,6 +63,8 @@ export const ZIP_V4_EXPRESSIONS: Record<string, ZipExpression> = {
   // a little forward and down toward her, the shoulders drawn in
   dread: { face: { browSad: 1, browUp: .35, wide: 1, open: .3, frown: 1 }, head: [-.06, 0, .04], chest: [-.08, 0, 0], eyes: null, still: 1.2, blinkEvery: [7, 11], ownMouth: true },
   closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
+  /** (task ZM1, for AF1) he opens his mouth as wide as it goes and nothing comes: the brows up in the middle, the lids wide, the chin a little out; it holds while he is mute */
+  gape: { face: { open: 1, wide: .7, browSad: .8, browUp: .4 }, head: [.10, 0, 0], chest: [.05, 0, 0], eyes: null, still: 1.2, blinkEvery: [7, 11], ownMouth: true },   // (task ZM1)
 };
 
 /** the face each of his feelings (worlds/zip-v3-feelings.ts) wears when no expression is held, by expression name or

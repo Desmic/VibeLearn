@@ -2,7 +2,7 @@
 // Original lines. They sketch the world and hint at where to go; a course
 // generator would write these with the rest of the story.
 // (task P1-S, review D 8: each greeter sets up something that pays off later; the template lines are cut)
-//   chatB's lilies close when the Eye comes (TOWN_AFTER); "the old machine" is the Warden (the jar, "Hello, fifteen.")
+//   chatB's lilies close at the first bell (task CT1: the Eye and its lines are gone); "the old machine" is the Warden (the jar, "Hello, fifteen.")
 //   view: the Old Bridge frays because nobody says it (world bible 1): Blossom Isle's bridge to nowhere, the eval cloth
 //   canopy: the arrival before Zip, who never asked anything (the berth plate FOR ARRIVAL 14 · NEVER FLOWN, the ending)   (task RP1)
 //   reader: the first words ever sent were one word with a question mark (Zip says it into the dark arch later)   (task RP1)
@@ -20,14 +20,19 @@ export const TOWN_LINES: Record<string, string[]> = {
   stroll3: ['Mira\'s writing this year\'s first line.', 'Don\'t tell her I peeked. It rhymes!'],
   mira: ['There you are, Zip! The garden bell has been waiting for you.', 'Come look: the Blossom Isle is clear today.'],
 };
-/** After the Warden's attack the town talks about nothing else (anyone may say any of these). */
-// (P1-S: the Warden's ship is the Eye; the town remembers losing its voice, and why it came back)
-export const TOWN_AFTER = [
-  'That Eye took Mira! Right off the outlook.', 'The bells rang on their own. Never seen that.',
-  'It flew off past the Blossom Isle.', 'For a moment I couldn\'t say my own name.',
-  'All those eyes. It listened to every one of us.', 'Mira traded herself for our voices. Bring her home.',
-  'Go after her, Zip. We\'ll keep the lanterns lit.', 'My lilies closed the moment it came.',
-];
+/** After the loss: any of them may say any of these, in passing. (task CT1: the story as it stands: a tall pale figure stood over the lake and
+ *  asked one thing, kindly; Mira went to him on her own feet, and the town has its voices. No ship, no bells, nobody sends him after her) */
+export const TOWN_AFTER = [   // (task CT1)
+  'He asked so nicely.', 'She went on her own feet. I saw her feet.',   // (task CT1)
+  'I had an answer. I had it yesterday.', 'I keep saying my own name. Just to hear it go.',   // (task CT1)
+];   // (task CT1)
+/** how each is said (for the voice worker's directions; worlds/first-words-voice.ts FIRST_WORDS_DIRECTION) */   // (task CT1)
+export const TOWN_AFTER_HOW: Record<string, string> = {   // (task CT1)
+  'He asked so nicely.': 'puzzled more than afraid; that is the part that will not go away',   // (task CT1)
+  'She went on her own feet. I saw her feet.': 'insisting, though nobody has said otherwise',   // (task CT1)
+  'I had an answer. I had it yesterday.': 'patting pockets, near enough',   // (task CT1)
+  'I keep saying my own name. Just to hear it go.': 'half a laugh, embarrassed',   // (task CT1)
+};   // (task CT1)
 /** each greeter's voice (a speaker in worlds/first-words-voice.ts) */
 export const TOWN_VOICES: Record<string, string> = {
   chatA: 'folk0', chatB: 'Gardener', view: 'Neighbour', canopy: 'folk3', reader: 'folk2',

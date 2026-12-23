@@ -1,0 +1,35 @@
+name: morning
+secs: 196
+peak dBFS: -15.8
+clipped: 0
+LUFS: -33.4
+quietest s: -121 @193
+loudest s: -27.7 @95
+most players: 29
+most osc: 2
+jumps off a note: 0
+late: 0
+MB of sounds: 18.3
+
+sections, LUFS: wake -34.5  open -33.4  air -39.6  people -32.1  wide -30.5  play -32.1  rest -41.6  open -33.0  air -42.2
+
+between the marks:
+  96.0  page loose: -31.5 LUFS for 26 s
+ 122.0  caught: -34.8 LUFS for 58 s
+ 180.5  he comes: -52.6 LUFS for 15 s
+
+what it did:
+   0.6  morning begins
+   0.6  morning section wake
+  15.2  morning section open
+  44.3  morning section air
+  62.5  morning section people
+  91.7  morning section wide
+  96.0  page loose
+  98.9  morning section play
+ 122.0  caught
+ 128.1  morning section rest
+ 142.7  morning section open
+ 171.8  morning section air
+ 180.5  morning leaves
+ 180.5  he comes

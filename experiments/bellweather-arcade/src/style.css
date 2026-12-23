@@ -667,7 +667,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu .title-scan,#app #menu .title-head{display:none}
 #app #menu #menu-back{display:none}
 #app #menu input[type=range],#app #menu input[type=checkbox]{-webkit-appearance:none;appearance:none;height:var(--row);min-height:0;margin:0;background:transparent center/100% 100% no-repeat;cursor:pointer;outline:none;touch-action:pan-y}
-#app #menu input[type=checkbox]{flex:none;width:calc(var(--pearl)*2.5)}
+#app #menu input[type=checkbox]{flex:none;width:calc(var(--pearl)*2.5)}/* (task UI1) */
 #app #menu input[type=range]::-webkit-slider-runnable-track{height:var(--row);background:none}
 #app #menu input[type=range]::-moz-range-track{height:var(--row);background:none}
 #app #menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:var(--pearl);height:var(--pearl);margin-top:calc((var(--row) - var(--pearl))/2);border:0;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffdf0,#ffe59a 45%,#f2a93a);box-shadow:0 0 calc(var(--pearl)*.45) #ffd36baa}
@@ -677,7 +677,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu .setting-row:not(.choice){display:grid;grid-template-columns:5.4em 1fr 2.9em;gap:1.4vh;margin:0;min-height:var(--row)}
 #app #menu .setting-row.switch{display:flex}
 #app #menu .setting-row:has(input:disabled){display:none}
-#app #menu .sound-switches{display:grid;grid-template-columns:auto auto;justify-content:space-between}
+#app #menu .sound-switches{display:grid;grid-template-columns:auto auto;justify-content:space-between}/* (task UI1) */
 #app #menu .settings-group{border:0;margin:0;padding:0}
 #app #menu .gfx-label,#app #menu .menu-group{margin:0;font-size:max(4.4vh,16px);line-height:1.2;color:#ffd98a}
 #app #menu .setting-choice,#app #menu .gfx-option{min-height:var(--row);margin:0;padding:0 1.6vh 0 .2vh}
@@ -697,7 +697,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu .setting-row.choice{display:block;margin:max(1.6vh,6px) 0 0}
 /* what a change of graphics does stands beside that heading, not on top of the next one (UI1-R19) */
 #app #menu:not(.from-title) .gfx{flex-flow:row wrap;align-items:center}#app #menu:not(.from-title) .gfx>*{flex:1 0 100%}
-#app #menu:not(.from-title) .gfx>.gfx-label{flex:0 0 auto}#app #menu:not(.from-title) .gfx>.gfx-reload{order:0;flex:1 1 0;padding-left:1.8vh;opacity:.85}
+#app #menu:not(.from-title) .gfx>.gfx-label{flex:0 0 auto}#app #menu:not(.from-title) .gfx>.gfx-reload{order:0;flex:1 1 0;margin:max(-2vh,-14px) 0 max(-1vh,-8px);padding-left:1.8vh;line-height:1.15;text-wrap:balance;opacity:.85}/* (task UI1, UI1-R25: on Auto it takes two lines, in the height of one row) */
 @media (max-height:430px){#app #menu .gfx-foot,#app #menu .quiet{min-height:30px}}
 @media (orientation:landscape){
   #app #menu{--top:3vh}
@@ -739,7 +739,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu .journal-stars,#app #menu .journal-words{font-size:.94em;color:var(--faint)}#app #menu .journal-stars li.on,#app #menu .journal-words li.on{font-weight:400;color:#ffe3a6}
 /* opened from the title, before there is a town: the same monitor, another page of it (UI1-R7): its glass, its header, and rows of its own
    text, the one you are on lit from edge to edge with the caret. A slider is a run of blocks, a switch the word it stands at */
-#app #menu.from-title{--ink:#a9f5c8;--faint:#5fe39a;--lit:linear-gradient(90deg,#2cff88,#1fdc6a 55%,#1fdc6a22);--on:#2cff88;--off:#1fdc6a30;--row:max(7.4vh,42px);--ch:max(2.8vh,13px);--in:calc(var(--ch)*1.7);background:#010904e6;backdrop-filter:blur(3px)}
+#app #menu.from-title{--vol:max(3.4vh,19px);--ink:#a9f5c8;--faint:#5fe39a;--lit:linear-gradient(90deg,#2cff88,#1fdc6a 55%,#1fdc6a22);--on:#2cff88;--off:#1fdc6a30;--row:max(7.4vh,42px);--ch:max(2.8vh,13px);--in:calc(var(--ch)*1.7);background:#010904e6;backdrop-filter:blur(3px)}
 #app #menu.from-title .menu-card{position:relative;height:auto;max-height:calc(100dvh - 12px);overflow:hidden auto;padding:2.4vh 3.4vh;color:var(--ink);font:600 var(--ch)/1.2 ui-monospace,Consolas,'Courier New',monospace;text-shadow:none;background:radial-gradient(120% 100% at 50% 36%,#063519,#021a0c 60%,#010d06);border:max(5px,.8vh) solid #0c2a1a;border-radius:3.4vh;box-shadow:0 0 0 1px #1fdc6a77,0 0 7vh #1fdc6a3a}
 #app #menu.from-title .title-scan{display:block;z-index:3;border-radius:inherit;background:radial-gradient(110% 100% at 50% 45%,#0000 58%,#000a),repeating-linear-gradient(0deg,#0000 0 2px,#0002 2px 3px)}
 #app #menu.from-title .title-head{display:flex;font-size:max(2vh,11px);font-weight:400;line-height:1.2}
@@ -751,12 +751,14 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu.from-title .setting-val{font-size:1em;color:inherit;text-align:right}
 /* a row, and the lit one */
 #app #menu.from-title label,#app #menu.from-title #menu-back,#app #menu.from-title .setting-row:not(.choice){position:relative;display:flex;align-items:center;gap:0;margin:0;min-height:var(--row);padding:0 1em 0 0;border-radius:2px;text-align:left}
-#app #menu.from-title label::before,#app #menu.from-title #menu-back::before,#app #menu.from-title .gfx>.gfx-label::before,#app #menu.from-title .setting-row.choice::before{content:'▶';flex:none;display:inline-block;width:var(--in);box-sizing:border-box;padding-left:.4em;opacity:0}
+#app #menu.from-title label::before,#app #menu.from-title #menu-back::before,#app #menu.from-title .gfx>.gfx-label::before,#app #menu.from-title .setting-row.choice::before{content:'▶';flex:none;display:inline-block;width:var(--in);box-sizing:border-box;padding-left:.4em;opacity:0}/* (task UI1) */
 #app #menu.from-title label:focus-within,#app #menu.from-title #menu-back:focus{background:var(--lit);color:#02150a;box-shadow:0 0 2.4vh #1fdc6a55;--on:#02150a;--off:#02150a40}
 #app #menu.from-title label:focus-within{background:linear-gradient(90deg,#2cff88,#1fdc6a)}
 #app #menu.from-title label:focus-within::before,#app #menu.from-title #menu-back:focus::before,#app #menu.from-title .gfx>.gfx-label:has(+.gfx-row:focus-within)::before,#app #menu.from-title .setting-row.choice:focus-within::before{opacity:1}
 #app #menu.from-title label:hover:not(:focus-within),#app #menu.from-title #menu-back:hover:not(:focus){background:#1fdc6a1f}
 #app #menu.from-title .setting-row:not(.choice):has(input:disabled){display:none}
+/* the card's name in two even lines (UI1-R33) */
+#app #menu:not(.from-title) .gfx-gpu{text-wrap:balance}
 /* a run of blocks */
 #app #menu.from-title .setting-row .setting-name{flex:0 0 6.4em}
 #app #menu.from-title .setting-row.switch .setting-name{flex:1}
@@ -766,7 +768,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu.from-title input[type=range]::-moz-range-thumb{width:2px;background:none;box-shadow:none}
 /* a switch: the word it stands at */
 #app #menu.from-title input[type=checkbox]{position:absolute;left:0;width:1px;height:1px;margin:0;opacity:0}
-#app #menu.from-title label:has([type=checkbox])::after{content:'[off]';margin-left:auto;padding-left:.7em;opacity:.6}
+#app #menu.from-title label:has([type=checkbox])::after{content:'[off]';margin-left:auto;padding-left:.7em;opacity:.6}/* (task UI1) */
 #app #menu.from-title label:has(:checked)::after{content:'[on]';opacity:1}
 #app #menu.from-title label:focus-within::after{opacity:1}
 /* a choice: words in a row, the chosen one lit */
@@ -781,12 +783,12 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 #app #menu.from-title .setting-row.choice .setting-name{flex-basis:6.4em}
 #app #menu.from-title .gfx{flex-flow:row wrap;align-items:center;align-content:flex-start}
 #app #menu.from-title .gfx>*{flex:1 0 100%;margin:0}#app #menu.from-title .gfx>.gfx-label{flex:0 0 8.1em}#app #menu.from-title .gfx>.gfx-row{flex:1 1 0}#app #menu.from-title .gfx>label{flex:1 1 auto;padding-right:.4em}
-#app #menu.from-title .gfx{position:relative}#app #menu.from-title .gfx>.gfx-reload{position:absolute;top:0;right:.4em;width:58%;height:calc(max(6vh,24px)*1.2 + 1.4vh);display:flex;align-items:center;justify-content:flex-end;text-align:right}
+#app #menu.from-title .gfx{position:relative}#app #menu.from-title .gfx>.gfx-reload{position:absolute;top:0;right:.4em;width:66%;padding-left:0;line-height:1.3;text-wrap:balance;height:calc(max(6vh,24px)*1.2 + 1.4vh);display:flex;align-items:center;justify-content:flex-end;text-align:right}
 /* the switches above, how loud below: two of them are called Music (UI1-R14) */
-#app #menu.from-title .sound-switches::after{content:'Volume';grid-column:1/-1;padding-left:var(--in);font-size:max(1.9vh,12px);font-weight:400;color:var(--faint)}
+#app #menu.from-title .sound-switches::after{content:'Volume';grid-column:1/-1;box-sizing:border-box;height:var(--vol);padding:max(.9vh,5px) 0 0 var(--in);font-size:max(1.9vh,12px);line-height:1.1;font-weight:400;color:var(--faint)}/* (task UI1, UI1-R31) */
 /* a thing to press, as Back is: a row with the caret, lit when you are on it (UI1-R18) */
 #app #menu.from-title .gpu-fast{display:flex;align-items:center;min-height:var(--row);padding:0;text-align:left}
-#app #menu.from-title .gpu-fast::before{content:'▶';flex:none;width:var(--in);box-sizing:border-box;padding-left:.4em}
+#app #menu.from-title .gpu-fast::before{content:'▶';flex:none;width:var(--in);box-sizing:border-box;padding-left:.4em;opacity:0}#app #menu.from-title .gpu-fast:focus::before{opacity:1}#app #menu.from-title .gpu-fast span::before{content:'[ '}#app #menu.from-title .gpu-fast span::after{content:' ]'}/* (task UI1, UI1-R24) */
 #app #menu.from-title .gpu-fast:focus{background:var(--lit);color:#02150a;box-shadow:0 0 2.4vh #1fdc6a55}#app #menu.from-title .gpu-fast:hover:not(:focus){background:#1fdc6a1f}
 #app #menu.from-title .gfx>.gfx-note{padding-left:var(--in)}#app #menu.from-title .gfx>.gfx-foot{padding-left:var(--in);font-weight:400}
 #app #menu.from-title .gfx-foot>*{font-size:max(1.9vh,12px);font-weight:400;color:var(--faint)}#app #menu.from-title .quiet:focus-visible,#app #menu.from-title .quiet:hover{color:#d8ffe6;text-decoration:underline}
@@ -797,6 +799,12 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
   #app #menu.from-title #menu-panel-settings>.gfx{grid-area:2/1/4/2;padding:calc(max(6vh,24px)*1.2 + 1.4vh) 0 calc(var(--row) + .6vh)}
   #app #menu.from-title #menu-panel-settings>.settings-group{grid-area:2/2;padding-top:1vh}#app #menu.from-title #menu-panel-settings>.settings-group~.settings-group{grid-area:3/2;padding:0}
   #app #menu.from-title #menu-back{grid-area:3/1;align-self:end;z-index:1;width:100%}
+  /* the two columns on the same lines (UI1-R29): Graphics beside Master, Frame rate beside Music. Where the fast-card row fills a low screen there is no height for it */
+  #app #menu.from-title #menu-panel-settings:not(:has(.gpu-fast))>.gfx{padding-top:calc(1vh + var(--row) + var(--vol))}
+}
+@media (orientation:landscape) and (min-height:560px){#app #menu.from-title #menu-panel-settings:has(.gpu-fast)>.gfx{padding-top:calc(1vh + var(--row) + var(--vol))}}
+/* a small phone: the longest of the four words has its room (UI1-R32) */
+@media (orientation:landscape) and (max-width:700px){#app #menu.from-title .gfx-row,#app #menu.from-title .setting-choices{grid-template-columns:1fr 1fr 1.5fr 1fr}#app #menu.from-title .gfx>.gfx-reload{width:54%}
 }
 /* no picture (src/lost-screen.ts, FS1-R8): the same monitor, small, in the dark, with what the browser did and the one thing to do about it */
 #loading:has(.no-picture){background:#000}

@@ -3,7 +3,7 @@ import type { Guide } from './guide';
 import { createAirLetters, paintRow, type AirLineIn, type AirRect, type AirSpec } from './kit/air-letters';
 import { wordsUp } from './city/quiet-signs';   // (task SB3)
 import { inputMode } from './kit/input-mode';   // (task SB3)
-import { createSayLine, recogniserClass, type SayLook } from './kit/say-line';   // (task HT1)
+import { createSayLine, recogniserClass, sayGround, type SayLook } from './kit/say-line';   // (task HT1) (task SB3: sayGround)
 import { HUD_FACES, HUD_SAY, HUD_WORLD } from './worlds/first-words-hud';
 import { WARDEN_COURT } from './worlds/first-words-court-acting';   // (task SB1)
 
@@ -81,7 +81,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   const thoughtFor = (goal: string) => { for (const [re, t] of HUD_WORLD.goalThoughts) if (re.test(goal)) return t; return goal.replace(/\s*\(.*?\)\s*/g, ' ').trim().replace(/^./, c => c.toLowerCase()); };
   // ── the thumb's ghost, the first time a thing is offered ──
   let ghost: { at: () => T.Vector3 | null; t: number } | null = null; const ghostSeen = new Set<string>(JSON.parse(localStorage.getItem(HUD_WORLD.ghost.key) ?? '[]'));
-  let stickKnown = false;
+  const knowsStick = () => { stickKnown = true; if (ghostSeen.has('stick')) return; ghostSeen.add('stick'); try { localStorage.setItem(HUD_WORLD.ghost.key, JSON.stringify([...ghostSeen])); } catch { /* private mode */ } };   // (task SB3, SB3-R7: one who has used the stick is not shown it again at the next load)
+  let stickKnown = ghostSeen.has('stick');   // (task SB3)
   let freeFor = 0, stickShown = false;   // (task SB3)
 
   // ── (task SW1) which way a speaker faces on screen, and Zip's face: a line sits by the head, on the side they face away from,
@@ -189,12 +190,15 @@ export function buildHudWorld(o: HudWorldOpts) {
     const action = a.dataset.action ?? '', text = a.dataset.shown || a.dataset.label || ''; if (!text || action.startsWith('absorb.')) return null;
     return { key: 'act', who: 'Zip', text, tint: tint('Zip'), at: null, face: [], len: 1, voiced: false, thought: true, touch: true, pin: () => { const r = a.getBoundingClientRect(), h = host.getBoundingClientRect(); return r.width ? { x: r.left - h.left + r.width / 2, y: r.top - h.top + r.height / 2 } : null; } };
   }
+  /** (task SB3, SB3-R1) the picture is the player's own: no title, lab or film over it, and the run is past its start (behind the title its phase is 'off') */
+  const handedOver = () => !['title-first', 'title-up', 'vl-film', 'vl-lab', 'is-paused'].some(c => host.classList.contains(c)) && !host.querySelector('.title-screen') && (window as unknown as { __vlRun?: { phase?: string } }).__vlRun?.phase !== 'off';
   function tick(dt: number, speed: number) {
     clock += dt; still = speed > .2 ? 0 : still + dt;
-    const st = o.stick(); if (st?.active && !stickKnown) { stickKnown = true; host.classList.add('hw-stick-known'); }
+    const st = o.stick(); if (st?.active && !stickKnown) { knowsStick(); /* (task SB3) */ host.classList.add('hw-stick-known'); }
     // (task SB3, CR3b-02) only the old story's waking ever started the walking hint, so the first level never showed the thumb: a player on a touch screen who
     // is free to walk and has not found the stick is shown it, once
-    if (!stickShown && !stickKnown && inputMode.touch) { freeFor = host.classList.contains('cutscene') || guide.cardOpen || !!(window as unknown as { __vlFilm?: { playing?: boolean } }).__vlFilm?.playing || speed > .2 ? 0 : freeFor + dt; if (freeFor > 2.5) { stickShown = true; guide.startControlHints(); } }
+    // (SB3-R1: the time ran out behind the title) not while the title, the lab or the film is up, nor before the run has handed him over
+    if (!stickShown && !stickKnown && inputMode.touch) { freeFor = !handedOver() /* (task SB3) */ || host.classList.contains('cutscene') || guide.cardOpen || !!(window as unknown as { __vlFilm?: { playing?: boolean } }).__vlFilm?.playing || speed > .2 ? 0 : freeFor + dt; if (freeFor > 2.5) { stickShown = true; guide.startControlHints(); } }
     // (labels are not talk: Zip's goal thought outranks the world's own labels, rule 3; task P1-H2)
     // (a loud callout or a lab cut-in has the floor too: Zip's goal thought waits under them)
     let L = lines();
@@ -269,7 +273,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   /** the owner's lines, each with its place; a line that ended with its shot, and a label whose thing is out of the picture, are left out */
   function stood(L: AirLineIn[]): AirLineIn[] {
     pinned = []; const ids = new Set(L.map(idOf)); for (const id of ended) if (!ids.has(id)) ended.delete(id);
-    for (const [id, S] of stands) if (!ids.has(id) && !air.drawn.some(d => d.key === S.key)) stands.delete(id);
+    for (const [id, S] of stands) if (!ids.has(id) && !air.drawn.some(d => d.key === S.key && d.text === S.q.text) /* (task SB3) */) stands.delete(id);
     const out: AirLineIn[] = [];
     for (const q of L) {
       if (q.touch || q.pin || q.choices?.length || q.style === 'bells') { const p = q.pin; out.push(p ? { ...q, pin: () => { pinned.push(null); return p(); } } : q); continue; }
@@ -278,7 +282,7 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (!S) { let near: Stand['near'] = null; for (const x of stands.values()) if (x.q.who === q.who && x.placed && q.style !== 'label') near = { x: x.x + x.w / 2, y: x.y + x.h / 2 };   // (their next line begins where the last one stood)
         S = { id, key: q.key, q, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, ox: 0, oy: 0, placed: false, at: 0, seenAt: -9, seen: true, unseenFor: 0, born: clock, planned: -9, bad: 0, near, side: 0, bleed: 0, hop: -1, bodies: 0 /* (task SB3) */ }; stands.set(id, S); }
       S.q = q; S.at = clock; if (q.style === 'label') { if (whereIs(q).seen) S.seenAt = clock; else if (clock - S.seenAt > .4) continue; }
-      const own = S; if (S.wide === undefined) S.wide = q.style === 'label' || host.classList.contains('cutscene') || whereIs(q).seen ? 1 : .64;   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
+      const own = S; if (S.wide === undefined) { const w = whereIs(q), scene = host.classList.contains('cutscene'), near = scene && host.clientHeight < 500 && !!w.face && w.face.y1 - w.face.y0 > host.clientHeight * .18; S.wide = q.style !== 'label' && (near /* (MF2-R11: in a close shot on a phone a long row reached over somebody else) */ || (!scene && !w.seen)) ? .64 : 1; }   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
       out.push({ ...q, wide: S.wide, pin: () => { pinned.push(own); return { x: own.x + own.w / 2, y: own.y + own.h / 2, side: own.side, bleed: own.bleed, dim: own.hop < 0 ? 1 : Math.abs(own.hop - HOP) / HOP }; } });   // (task SB3: side, bleed, dim)
     }
     return out;
@@ -293,14 +297,14 @@ export function buildHudWorld(o: HudWorldOpts) {
   function whereIs(q: AirLineIn) {
     const W = host.clientWidth, H = host.clientHeight, p = q.at?.() ?? null; if (!p) return { x: W / 2, y: H * .86, face: null as AirRect | null, seen: false };
     sayV.copy(p).applyMatrix4(o.camera.matrixWorldInverse); const behind = sayV.z > -.05, side = Math.sign(sayV.x) || 1;
-    if (behind) return { x: side > 0 ? W : 0, y: H * SAY.sideLow, face: null, seen: false };
+    if (behind) return { x: side > 0 ? W : 0, y: H * (q.who === 'Warden' && host.classList.contains('cutscene') ? .3 : SAY.sideLow) /* (task SB3, SB3-R4: he is as tall as a house, and is heard from above) */, face: null, seen: false };
     const s = proj(p), f = q.face.find(b => b.x1 > 0 && b.x0 < W && b.y1 > 0 && b.y0 < H) ?? null, m = 4;
     // (a close shot can cut off the crown while the face is in the picture)
     const seen = (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m) || (!!f && (f.x0 + f.x1) / 2 > 0 && (f.x0 + f.x1) / 2 < W && (f.y0 + f.y1) / 2 > 0 && (f.y0 + f.y1) / 2 < H);
     return { x: Math.min(W, Math.max(0, s.x)), y: Math.min(H, Math.max(0, s.y)), face: seen ? f : null, seen };
   }
   const shownIn = (x: T.Object3D | null) => { for (; x; x = x.parent) if (!x.visible) return false; return true; };
-  interface Ground { hard: (AirRect & { wait: number })[]; soft: AirRect[]; people: AirRect[] }
+  interface Ground { hard: (AirRect & { wait: number })[]; soft: AirRect[]; people: AirRect[]; /** (task SB3) how many of `people` are somebody's body */ bodies: number }
   const meetR = (a: AirRect, b: AirRect) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   /** what a line may not stand on, and how long it bears each before it steps aside */
   const sealAt = new T.Vector3();
@@ -314,28 +318,83 @@ export function buildHudWorld(o: HudWorldOpts) {
     // (task SB3, MR1-D1, N09) nor over the speaker's own body, where there is room beside or above it
     for (const r of S.q.face) { const w = r.x1 - r.x0, h = r.y1 - r.y0; if (h < H * .22) bodiesUnder.push({ x0: r.x0 - w * .5, y0: r.y1, x1: r.x1 + w * .5, y1: Math.min(H, r.y1 + h * 4.6) }); }
     if (S.q.who !== 'Warden') for (const r of wardenFace()) pad(r, 4, SAY.waitHead);
-    for (const x of stands.values()) if (x !== S && x.placed && (x.at === clock || (x.key !== S.key && ![...stands.values()].some(y => y.key === x.key && y.at === clock) && air.drawn.some(d => d.key === x.key)))) pad({ x0: x.tx, y0: x.ty, x1: x.tx + x.w, y1: x.ty + x.h }, 6, .3);
+    for (const x of stands.values()) if (x !== S && x.placed && (x.at === clock || air.drawn.some(d => d.key === x.key && d.text === x.q.text && d.alpha > .06)) /* (task SB3, SB3-R6, WL1-R16: one still drying is ground too, whosever place it had) */) pad({ x0: x.tx, y0: x.ty, x1: x.tx + x.w, y1: x.ty + x.h }, 6, .3);
     for (const d of air.drawn) if (d.key === 'act' || d.key === 'card' || d.key === 'stars') pad(d.box, 6, .1);
-    const G = window as unknown as { __vlPlay?: { inward?: { open?: boolean; laid?: () => { locks: AirRect[] } } }; __vlDream?: { line?: { isOpen: boolean; box?: AirRect } } };
+    const G = window as unknown as { __vlPlay?: { inward?: { open?: boolean; laid?: () => { locks: AirRect[] } } } };
     // the locks by the water float up out of the way of his words: the air over them is theirs too (PS1: a wanted lock was hidden by a line)
     if (G.__vlPlay?.inward?.open) for (const r of G.__vlPlay.inward.laid?.().locks ?? []) pad({ x0: (r.x0 + .5) * W, x1: (r.x1 + .5) * W, y0: (.5 - r.y1) * H, y1: (.5 - r.y0) * H }, 10, .05, H * .05);
     // the word on the seal's face is what the player is reading there: nobody's line lies over it
     const sd = sealRoot?.children[0]; if (sd) { sd.getWorldPosition(sealAt); if (sealAt.distanceTo(o.camera.position) < 16) { const c = proj(sealAt), e = proj(sealAt.addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), 1.5)), r = Math.abs(e.x - c.x); if (c.ok && e.ok) pad({ x0: c.x - r, x1: c.x + r, y0: c.y - r * .62, y1: c.y + r * .45 }, 4, .1);
       // (task SB3, AV5 C: the sleeper's line was laid on the lower rim and pushed along twice as the disc grew) no line begins on the rim below its writing; one already read there may stay
-      if (c.ok && e.ok && r < H * .42) pad({ x0: c.x - r * .8, x1: c.x + r * .8, y0: c.y + r * .45, y1: c.y + r * 1.02 }, 0, SAY.waitSign); } }
+      if (c.ok && e.ok && r < H * .42) pad({ x0: c.x - r * .8, x1: c.x + r * .8, y0: c.y + r * .45, y1: c.y + r * 1.02 }, 0, SAY.waitSign);
+      // (SB3-R10) nor on its top, above the writing
+      if (c.ok && e.ok && r < H * .42) pad({ x0: c.x - r * .8, x1: c.x + r * .8, y0: c.y - r * 1.02, y1: c.y - r * .62 }, 0, SAY.waitSign); /* (task SB3) */ } }
     // nor over a sign that can be read from here (GI1-D4: the bell sign)
     for (const f of signFaces) { if (!shownIn(f)) continue; const gp = (f.geometry as T.PlaneGeometry).parameters, c: { x: number; y: number }[] = []; f.getWorldPosition(sealAt); if (sealAt.distanceTo(o.camera.position) > 14) continue;
       if (sayV.subVectors(o.camera.position, sealAt).dot(camRight.set(0, 0, 1).transformDirection(f.matrixWorld)) <= 0) continue;
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = proj(f.localToWorld(sealAt.set(i * gp.width / 2, j * gp.height / 2, 0))); if (p.ok) c.push(p); } if (c.length < 4) continue;
       const r = { x0: Math.min(...c.map(p => p.x)), x1: Math.max(...c.map(p => p.x)), y0: Math.min(...c.map(p => p.y)), y1: Math.max(...c.map(p => p.y)) }; if (r.x1 - r.x0 > H * .14 && r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H) pad(r, 6, SAY.waitSign /* (task SB3, W11: a line already being read is not sent off by a sign the lens drifts over) */); }
-    const say = G.__vlDream?.line; if (say?.isOpen && say.box) pad(say.box, 4, .25);
+    const say = sayGround.box; if (say) pad(say, 4, .25);   // (task SB3, SB3-R6, WL1-R15: the game never told where that line stands, so nothing had kept off it)
     if (!host.classList.contains('cutscene')) { const [tw, th] = spec.keepOff.topRight; pad({ x0: W - tw, y0: 0, x1: W, y1: th }, 0, 9); const [bw, bh] = spec.keepOff.bottomLeft; soft.push({ x0: 0, y0: H - bh, x1: bw, y1: H });
       if (S.q.who === 'Zip') soft.push({ x0: W * .38, y0: H * .34, x1: W * .62, y1: H * .6 }); }   // (the way ahead of him, where the player looks)
     // (task SB3) the words that glow on things are read too: a line leans off them
     for (const [m, u] of wordsUp) { if (performance.now() - u.at > 2000 || !m.parent) { wordsUp.delete(m); continue; } if (u.shown < .3 || m.position.distanceTo(o.camera.position) > 13) continue;
       const gp = ((m as T.Mesh).geometry as T.PlaneGeometry).parameters, c = proj(m.position), e = proj(sealAt.copy(m.position).addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), (gp?.width ?? .8) * m.scale.x / 2)); if (!c.ok || !e.ok) continue;
       const w = Math.abs(e.x - c.x), h = w * (gp ? gp.height / gp.width : .3); soft.push({ x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h }); }
-    return { hard, soft, people: bodiesUnder };
+    const bodies = bodiesUnder.length; for (const r of madeNow()) (r.y1 - r.y0 < H * .5 ? bodiesUnder : soft).push(r);   // (task SB3, WK1-R20: what he has just made is what the player looks at)
+    for (const f of fanWords()) bodiesUnder.push(f.r);   // (task SB3, MI1-D6)
+    { const b = herBox(); if (b) pad(b, 4, .3); }   // (task SB3: nor over her writing)
+    return { hard, soft, people: bodiesUnder, bodies /* (task SB3) */ };
+  }
+  // (task SB3, MI1-D6) the words he could say, lit over him while his line is open (city/play.ts, his ribbon): where each is lettered on the screen, over its bead
+  let fanRoot: T.Object3D | null = null; const fanV = new T.Vector3(), fanUp = new WeakMap<T.Object3D, number>();
+  type Hers = { box?: AirRect | null; reads?: boolean }; const hers = (): Hers | undefined => (window as unknown as { __vlMira?: Hers }).__vlMira;
+  /** (task SB3, MI1-D6, R10) where Mira's own writing hangs in the picture (city/mira-welcome.ts; not one of the lines here, so nothing had kept off it) */
+  const herBox = (): AirRect | null => { const b = hers()?.box; if (!b) return null; const r = host.getBoundingClientRect(); return { x0: b.x0 - r.left - 6, x1: b.x1 - r.left + 6, y0: b.y0 - r.top - 6, y1: b.y1 - r.top + 6 }; };
+  sayGround.hush = () => !!hers()?.reads;
+  /** the words he could say, just before the picture is drawn: one lies under its bead while a line stands where it is lettered; one that would still touch her writing, and all of them
+   *  while her page is read, are put behind the lens for this picture (the play places them again each frame; behind the lens they take no tap) */
+  function tendFan() {
+    const F = fanWords(); if (!F.length) return; const her = herBox(), all = !!hers()?.reads, L = air.drawn.filter(d => d.kind !== 'label' && d.alpha > .03).map(d => d.paint); if (sayGround.box) L.push(sayGround.box); if (her) L.push(her);
+    const away = (m: T.Object3D) => { m.position.copy(o.camera.position).addScaledVector(fanV.set(0, 0, 1).applyQuaternion(o.camera.quaternion), 5); };
+    for (const { r, label, m } of F) { if (all) { away(m); continue; }
+      let at = r; if (label) { const up = fanUp.get(label)!, under = L.some(d => meetR(d, r) > 0), c = proj(m.position), to = under ? -up : up; label.position.y += (to - label.position.y) * .25; const cy = (r.y0 + r.y1) / 2; if (under && c.ok) at = { ...r, y0: r.y0 + (c.y - cy), y1: r.y1 + (c.y - cy) * 2 }; }
+      if (her && meetR(her, at) > 0) away(m); }
+  }
+  function fanWords(): { r: AirRect; label: T.Object3D | null; m: T.Object3D }[] {
+    const keys = (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan; if (!keys?.length) return [];
+    if (!fanRoot?.parent) fanRoot = o.scene.getObjectByName('fan-' + keys[0])?.parent ?? null; if (!fanRoot) return [];
+    const fan = fanRoot.children.filter(x => x.name.startsWith('fan-')), out: { r: AirRect; label: T.Object3D | null; m: T.Object3D }[] = []; if (!fan.some(x => x.visible)) return out;   // (all put away: hushed. One alone out of sight has a line over it, and wants its place back)
+    for (const m of fan) { const label = m.name.startsWith('fan-w:') ? m.children.find(x => (x as T.Mesh).isMesh && (x as T.Mesh).renderOrder === 33) ?? null : null, q = (label ?? m) as T.Mesh, gp = (q.geometry as T.PlaneGeometry | undefined)?.parameters; if (!gp?.width) continue;
+      if (label && !fanUp.has(label)) fanUp.set(label, label.position.y);
+      const y = label ? fanUp.get(label)! : 0, c = proj(fanV.set(0, y, 0).applyQuaternion(o.camera.quaternion).add(m.position)), pad = q.userData.ofLight ? gp.height * .223 : 0 /* (the soft dark round its letters) */, e = proj(fanV.set(gp.width / 2 - pad, y + gp.height * (q.userData.ofLight ? .22 : .5), 0).applyQuaternion(o.camera.quaternion).add(m.position)); if (!c.ok || !e.ok) continue;
+      const w = Math.abs(e.x - c.x), h = Math.abs(e.y - c.y); out.push({ r: { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h }, label, m }); }
+    return out;
+  }
+  // (task SB3, WK1-R20) the things he has made in the last few seconds, as boxes on the screen
+  const madeAt = new WeakMap<object, number>(), madeV = new T.Vector3(), madeBox = new WeakMap<object, { at: number; b: T.Box3 }>();
+  function madeNow(): AirRect[] {
+    const W = host.clientWidth, H = host.clientHeight, out: AirRect[] = [], bs = (window as unknown as { __vlPlay?: { world?: { bodies: { obj: T.Object3D; radius: number; height?: number }[] } } }).__vlPlay?.world?.bodies ?? [];
+    for (const b of bs) { let at = madeAt.get(b); if (at === undefined) madeAt.set(b, at = clock); if (clock - at > 9 || !b.obj.visible) continue;
+      let B = madeBox.get(b); if (!B) madeBox.set(b, B = { at: -9, b: new T.Box3() }); if (clock - B.at > .4) { B.at = clock; B.b.setFromObject(b.obj); } if (B.b.isEmpty()) continue;   // (as large as it is drawn: a word's letters go round it, wider than its body)
+      const r = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; let ok = true; for (let i = 0; i < 8 && ok; i++) { const q = proj(madeV.set(i & 1 ? B.b.max.x : B.b.min.x, i & 2 ? B.b.max.y : B.b.min.y, i & 4 ? B.b.max.z : B.b.min.z)); ok = q.ok; r.x0 = Math.min(r.x0, q.x); r.x1 = Math.max(r.x1, q.x); r.y0 = Math.min(r.y0, q.y); r.y1 = Math.max(r.y1, q.y); }
+      if (ok && r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H && r.x1 - r.x0 > 8) out.push(r); }
+    return out;
+  }
+  /** (task SB3) what the player's own line keeps off when it opens (kit/say-line.ts): people, what is being said, what has just been made */
+  sayGround.rects = () => { const H = host.clientHeight, out: AirRect[] = madeNow();
+    for (const r of avoid(true)) { if (r.x0 <= 0 && r.x1 >= host.clientWidth) continue; const w = r.x1 - r.x0, h = r.y1 - r.y0; out.push(r); if (r.movingFace && !r.ease && !r.stay && !r.soft && h < H * .3) out.push({ x0: r.x0, x1: r.x1, y0: r.y1, y1: r.y1 + h * 4 }); }
+    for (const d of air.drawn) if (d.alpha > .05) out.push(d.paint);
+    // (MI1-D6) the words he could say, each with its bead; and before they are lit, the row they are about to stand in over him
+    { const b = herBox(); if (b) out.push(b); } const fan = fanWords(); for (const { r, label } of fan) out.push(label ? { ...r, y1: r.y1 + (r.y1 - r.y0) * 1.2 } : r);
+    if (!fan.length && (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan) { const z = o.zip(), lo = proj(fanV.set(z.x, z.y + 1.9, z.z)), hi = proj(fanV.set(z.x, z.y + 2.45, z.z)); if (lo.ok && hi.ok) { const h = lo.y - hi.y; out.push({ x0: lo.x - h * 4.5, x1: lo.x + h * 4.5, y0: hi.y, y1: lo.y }); } }
+    return out; };
+  /** (task SB3, SB3-D2, CM2-R20) a word that glows on a thing goes out while a painted line lies over it, or dries over it, and comes back after */
+  function dimWords() {
+    const L = air.drawn.filter(d => d.kind !== 'label' && d.alpha > .03).map(d => d.paint); if (sayGround.box) L.push(sayGround.box);
+    for (const [m, u] of wordsUp) { u.under = false; if (!L.length || !m.parent || m.position.distanceTo(o.camera.position) > 26) continue;
+      const gp = ((m as T.Mesh).geometry as T.PlaneGeometry).parameters, c = proj(m.position), e = proj(sealAt.copy(m.position).addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), (gp?.width ?? .8) * m.scale.x / 2)); if (!c.ok || !e.ok) continue;
+      const w = Math.abs(e.x - c.x), h = w * (gp ? gp.height / gp.width : .3), r = { x0: c.x - w * .9, x1: c.x + w * .9, y0: c.y - h * .8, y1: c.y + h * .8 }; u.under = L.some(d => meetR(d, r) > 0); }
   }
   const meet = (x: number, y: number, S: Stand, r: AirRect) => Math.max(0, Math.min(x + S.w, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + S.h, r.y1) - Math.max(y, r.y0));
   /** the picture's own margins: a line never touches the frame, nor the film's bars */
@@ -344,16 +403,23 @@ export function buildHudWorld(o: HudWorldOpts) {
   function plan(S: Stand, G: Ground, snap: boolean) {
     const H = host.clientHeight, at = whereIs(S.q), M = margins(S), low = !at.seen && !snap && S.placed ? S.y + S.h / 2 : at.y, F = at.face ?? { x0: at.x, x1: at.x, y0: at.y, y1: at.y }, u = 1 / H, label = S.q.style === 'label';
     const facing = at.seen ? S.q.facing?.() ?? 0 : 0, front = Math.abs(facing) > .3 ? Math.sign(facing) : 0, close = !!at.face && at.face.y1 - at.face.y0 > H * .18, was = !snap ? { x: S.x + S.w / 2, y: S.y + S.h / 2 } : S.near;
+    const zf = S.q.who !== 'Zip' && !label ? zipFace() : null;   // (task SB3)
     const cost = (x: number, y: number) => {
       const cx = x + S.w / 2, cy = y + S.h / 2, dx = Math.max(F.x0 - (x + S.w), x - F.x1, 0), dy = Math.max(F.y0 - (y + S.h), y - F.y1, 0), d = Math.hypot(dx, dy) * u; let c = 0;
       // (in a close shot, under the chin lies across what the hands do: beside the face first)
       if (at.seen) { c += Math.abs(d - .035) * 4 + Math.max(0, d - .22) * 9 + Math.abs(cx - (F.x0 + F.x1) / 2) * u * .35;
         if (y > F.y1) c += close ? .9 : .4; else if (close && cy < (F.y0 + F.y1) / 2) c += .15;
+        // (task SB3, PL1-R11) not so near the frame that it seems to run out of it, where there is room over them or on their other side
+        const lean = host.clientWidth * .045 + 8; if (!label && S.w < host.clientWidth * .6) c += (x < lean || x + S.w > host.clientWidth - lean ? .3 : 0) + (y > F.y1 + H * .04 ? .15 : 0);
         const side = cx - at.x > S.w * .3 ? 1 : cx - at.x < -S.w * .3 ? -1 : 0; if (front) c += side === front ? (close ? .05 : .45) * Math.abs(facing) : side === 0 ? .12 : 0; }
       else c += Math.abs(at.x < host.clientWidth / 2 ? x : x + S.w - host.clientWidth) * u * (at.x > 2 && at.x < host.clientWidth - 2 ? 0 : 5) + (at.x > 2 && at.x < host.clientWidth - 2 ? d * 6 : 0) + Math.abs(cy - low) * u * 1.2;
       if (was) c += Math.hypot(cx - was.x, cy - was.y) * u * (label ? 1 : snap ? .7 : 1.7);   // (one being read goes no further than it must)
       for (const r of G.hard) { const a = meet(x, y, S, r) * u * u; if (a > 0) c += 3 + a * 90; }
       for (const r of G.people) { const a = meet(x, y, S, r) * u * u; if (a > 0) c += .15 + a * 22; }
+      // (task SB3, MF2-R11) nor over Zip's head, when it is somebody else who speaks
+      if (zf && at.seen && x < zf.x1 + 8 && x + S.w > zf.x0 - 8 && y + S.h < zf.y1 && zf.y0 - y - S.h < H * .4) c += .5;
+      // (task SB3, SB3-R9) from outside the picture: not against somebody who is in it, nor just over their head, or it reads as theirs
+      if (!at.seen && !label) G.people.forEach((r, i) => { if (i < G.bodies && x < r.x1 + 10 && x + S.w > r.x0 - 10 && y < r.y1 && y + S.h > r.y0 - H * .12) c += .9; });
       for (const r of G.soft) c += meet(x, y, S, r) * u * u * 9;
       return c; };
     let bx = M.x0, by = M.y0, best = 1e9; const nx = 30, ny = 20, sx = (M.x1 - M.x0) / nx, sy = (M.y1 - M.y0) / ny, go = (x: number, y: number) => { if (x < M.x0 - .01 || x > M.x1 + .01 || y < M.y0 - .01 || y > M.y1 + .01) return; const c = cost(x, y); if (c < best) { best = c; bx = x; by = y; } };
@@ -363,7 +429,10 @@ export function buildHudWorld(o: HudWorldOpts) {
     // (task SB3; TS3-D4, D1222-49) the brush comes from whoever speaks: from their side of the line, and for one behind the lens or beyond the frame, in
     // from outside the picture, so a line at its edge is seen to come from somebody out there
     const W = host.clientWidth, edge = at.seen || label ? 0 : at.x <= 2 ? 1 : at.x >= W - 2 ? -1 : 0, room = edge > 0 ? bx : W - bx - S.w;
-    S.bleed = edge && room < W * .1 ? room + S.h * .3 + 6 : 0; if (S.bleed) S.side = edge; else if (snap) { const off = bx + S.w / 2 - at.x; S.side = off < -S.w * .2 ? -1 : 1; }
+    S.bleed = edge && room < W * .1 ? room + S.h * .3 + 6 : 0;
+    // (task SB3, SB3-R3) the paint that runs out to the edge covers no sign or anything else being read there
+    if (S.bleed) for (const r of G.hard) { if (r.y1 <= by || r.y0 >= by + S.h) continue; const gap = edge > 0 ? (r.x0 < bx ? bx - Math.min(bx, r.x1) : 1e9) : (r.x1 > bx + S.w ? Math.max(bx + S.w, r.x0) - bx - S.w : 1e9); if (gap < S.bleed) S.bleed = gap < S.h * .25 ? 0 : gap - 3; }
+    if (S.bleed) S.side = edge; else if (snap) { const off = bx + S.w / 2 - at.x; S.side = off < -S.w * .2 ? -1 : 1; }
   }
   /** every line's place in the picture about to be drawn */
   function stand(av: AirRect[]) {
@@ -405,7 +474,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   const v = new T.Vector3();
   const proj = (p: T.Vector3) => { v.copy(p).project(o.camera); return { x: (v.x * .5 + .5) * host.clientWidth, y: (-v.y * .5 + .5) * host.clientHeight, ok: v.z < 1 }; };
   const headPoint = new T.Vector3();
-  function avoid(): AirRect[] {
+  function avoid(crowd = air.busy /* (task SB3) */): AirRect[] {
     const out: AirRect[] = [];
     // Keep speech below the falling letters or both rows of predictions and the final word.
     const play = (window as unknown as { __vlPlay?: { framingLetters: boolean; inward?: { forceOpen: boolean; region?: () => AirRect[]; speaking?: (b: AirRect[]) => void; writing?: (b: AirRect | null) => void /* (task SB3) */ }; pieces?: { region?: () => AirRect[] }; freshWord?: () => AirRect[] } }).__vlPlay;
@@ -430,7 +499,7 @@ export function buildHudWorld(o: HudWorldOpts) {
     else if (a.ok && b.ok) { const w = Math.max(18, Math.min(host.clientHeight * .26, (a.y - b.y) * .42)); const neck = b.y + (a.y - b.y) * .3;   // (task SW3: his head, and his body, which a line that is staying where it is may stand over)
       out.push({ x0: b.x - w, y0: b.y - 12, x1: b.x + w, y1: neck, movingFace: true }, { x0: b.x - w, y0: neck, x1: b.x + w, y1: a.y, movingFace: true, soft: true }); }
     // A passing head can cross a settled line without its speaker moving.
-    if (air.busy) for (const person of o.bystanders?.() ?? []) {
+    if (crowd /* (task SB3) */) for (const person of o.bystanders?.() ?? []) {
       if (!person.root.visible || person.root.position.distanceToSquared(o.camera.position) > 225) continue;
       const top = proj(person.headTop.getWorldPosition(headPoint));
       const base = proj(headPoint.setFromMatrixPosition(person.head.matrixWorld));
@@ -441,7 +510,7 @@ export function buildHudWorld(o: HudWorldOpts) {
       out.push({ x0: x - r, x1: x + r, y0: top.y - 3, y1: base.y + h * .25 + 3, movingFace: true });
     }
     // (task SW1) the court's own people too (a line lay over a woman's hair by the open wheel): each head, a sphere round it
-    if (air.busy) { if (clock - bodiesAt > 2) findBodies();
+    if (crowd /* (task SB3) */) { if (clock - bodiesAt > 2) findBodies();
       for (const h of actorHeads) { if (!h.parent) continue; h.getWorldPosition(headPoint); if (headPoint.distanceToSquared(o.camera.position) > 225) continue;
         const c = proj(headPoint), e = proj(headPoint.clone().addScaledVector(camRight.set(1, 0, 0).applyQuaternion(o.camera.quaternion), .24)); if (!c.ok || !e.ok) continue;
         const r = Math.max(8, Math.abs(e.x - c.x)); if (c.x + r < 0 || c.x - r > host.clientWidth || c.y + r < 0 || c.y - r > host.clientHeight) continue;
@@ -457,6 +526,8 @@ export function buildHudWorld(o: HudWorldOpts) {
     g.beginPath(); g.moveTo(-w * .92, s * 1.5); g.bezierCurveTo(-w * 1.25, s * .95, -w * .8, s * .75, -w, s * .3); g.bezierCurveTo(-w * 1.15, -s * .16, -w * .55, -s * .34, 0, -s * .34); g.bezierCurveTo(w * .6, -s * .34, w * 1.15, -s * .12, w, s * .3); g.bezierCurveTo(w * .85, s * .75, w * 1.3, s * .95, w * 1.15, s * 1.5);
     const f = g.createLinearGradient(0, -s * .3, 0, s * 1.5); f.addColorStop(0, '#fff3dc'); f.addColorStop(.62, '#f2d9b4'); f.addColorStop(1, 'rgba(242,217,180,0)'); g.fillStyle = f; g.fill();
     const e = g.createLinearGradient(0, -s * .3, 0, s * 1.45); e.addColorStop(0, 'rgba(58,28,70,.95)'); e.addColorStop(.6, 'rgba(58,28,70,.85)'); e.addColorStop(1, 'rgba(58,28,70,0)'); g.strokeStyle = e; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke();
+    // (task SB3, SB3-R12) a few strokes of the brush along it, inside its own outline
+    g.save(); g.clip(); g.lineCap = 'round'; for (let i = 0; i < 11; i++) { const k = (i * .618) % 1, px = (k - .5) * w * 2, a = s * (-.2 + ((i * .37) % 1) * .5), l = s * (.35 + ((i * .73) % 1) * .5); g.strokeStyle = i % 3 ? 'rgba(214,158,120,.34)' : 'rgba(255,252,240,.6)'; g.lineWidth = w * (.1 + ((i * .29) % 1) * .16); g.beginPath(); g.moveTo(px, a); g.quadraticCurveTo(px + w * .12, a + l * .5, px - w * .05, a + l); g.stroke(); } g.restore();
     g.beginPath(); g.ellipse(0, -s * .06, w * .56, s * .19, 0, 0, 7); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(58,28,70,.45)'; g.stroke();
     g.beginPath(); g.moveTo(-w * .5, s * .46); g.quadraticCurveTo(0, s * .52, w * .5, s * .45); g.stroke(); g.restore();
   }
@@ -487,7 +558,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   function draw() {
     const hint = host.querySelector<HTMLElement>(':scope > .control-hint');
     const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0 || (!!hint && !hint.hidden && !stickKnown);
-    if (!any && blank) { stand([]); return; } stand(avoid()); air.draw(avoid()); drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
+    if (!any && blank) { stand([]); tendFan(); /* (task SB3) */ return; } stand(avoid()); air.draw(avoid()); dimWords(); tendFan(); /* (task SB3) */ drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
     layButtons();
   }
   /** the choices' buttons, unseen, laid over their painted strokes (the same buttons: the same acts, the same records) */
@@ -616,9 +687,9 @@ export function paintPauseCard(menu: HTMLElement) {
       g.save(); g.beginPath(); g.rect(0, 0, at, H); g.clip(); paintRow(g, deep, 2, W - 2, H / 2, hb, false, s); g.restore();
     } else {
       if (x.checked) paintRow(g, gold, 2, W - 2, H / 2, hb, false, s);
-      const cx = x.checked ? W - P * .74 : P * .74, q = g.createRadialGradient(cx - P * .12, H / 2 - P * .14, 1, cx, H / 2, P / 2);
+      const cx = x.checked ? W - P * .74 : P * .74, q = g.createRadialGradient(cx - P * .12, H / 2 - P * .14, 1, cx, H / 2, P / 2);   // (task UI1, UI1-R17)
       for (const [o, c] of (x.checked ? [[0, '#fffdf0'], [.55, '#ffe59a'], [1, '#f2a93a']] : [[0, '#a7a3c9'], [.55, '#5a5588'], [1, '#2f2a55']]) as [number, string][]) q.addColorStop(o, c);
-      g.shadowColor = x.checked ? '#ffd36bcc' : '#0008'; g.shadowBlur = P * .2; g.fillStyle = q; g.beginPath(); g.arc(cx, H / 2, P / 2 - 1, 0, 7); g.fill();
+      g.shadowColor = x.checked ? '#ffd36bcc' : '#0008'; g.shadowBlur = P * .2; g.fillStyle = q; g.beginPath(); g.arc(cx, H / 2, P / 2 - 1, 0, 7); g.fill();   // (task UI1, UI1-R17)
     }
     x.style.backgroundImage = `url(${cv.toDataURL()})`;
   }

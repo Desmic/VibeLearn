@@ -12,7 +12,7 @@ export const rippleFront = (t: number) => t <= 0 ? 0 : 5.4 * Math.pow(t, .82);
 /** when (s after it began) the front is `d` m out */
 export const rippleAt = (d: number) => Math.pow(Math.max(0, d) / 5.4, 1 / .82);
 
-export interface GroundRippleOpts { at: T.Vector3; radius: number; cell?: number; height?: number; paved: (x: number, z: number) => boolean; stone?: T.ColorRepresentation; light?: T.ColorRepresentation; seed?: number }
+export interface GroundRippleOpts { at: T.Vector3; radius: number; cell?: number; height?: number; paved: (x: number, z: number) => boolean; stone?: T.ColorRepresentation; light?: T.ColorRepresentation; seed?: number; /** (task HA1) the scene is drawn straight to the screen (no post): the ground's picture is taken as the screen shows it */ screen?: boolean }
 
 export function buildGroundRipple(scene: T.Object3D, o: GroundRippleOpts) {
   const cell = o.cell ?? .2, R = o.radius, spots: [number, number][] = [], w = cell * Math.sqrt(3), h = cell * 1.5; let s = o.seed ?? 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -30,16 +30,19 @@ export function buildGroundRipple(scene: T.Object3D, o: GroundRippleOpts) {
         { vec2 c = instanceMatrix[3].xz; float d = length(c), away = smoothstep(1.3, 2.7, distance(cameraPosition.xz, (modelMatrix * vec4(c.x, 0., c.y, 1.)).xz)), a = rWave(d) * away, up = smoothstep(.06, .3, a), sl = away * (rWave(d + .12) - rWave(d - .12)) / .24; vec2 out1 = c / max(d, .001);
           vec3 p = position; vG = vec2(c.x + p.x, -c.y - p.z) / (2. * rR) + .5; vPlate = vec3(p.xz / ${cell.toFixed(4)}, p.y); float tilt = clamp(-sl * rH * 1.5, -.55, .55) + (rSeed.x - .5) * .35 * a, tl = dot(p.xz, out1);
           p.xz *= mix(.6, 1., up); p.y += tl * tilt * up + a * rH * (.55 + .9 * rSeed.y) - .012 * (1. - up); transformed = up > .001 ? p : vec3(0., -.3, 0.); vRise = a; }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRise; varying vec3 vPlate; varying vec2 vG; uniform vec3 rLight; uniform sampler2D rGround; uniform float rHas;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRise; varying vec3 vPlate; varying vec2 vG; uniform vec3 rLight; uniform sampler2D rGround; uniform float rHas; vec4 rShown = vec4(0.);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec2 q = abs(vPlate.xy); float e = max(q.y, dot(q, vec2(.866, .5))) , side = smoothstep(.004, .012, -vPlate.z); totalEmissiveRadiance += rLight * (smoothstep(.74, .9, e) * .55 + side * 1.3) * min(1., vRise) * vRise + rLight * vRise * .16 + diffuseColor.rgb * .12 * (1. - rHas); }`)
+        { vec2 q = abs(vPlate.xy); float e = max(q.y, dot(q, vec2(.866, .5))) , side = smoothstep(.004, .012, -vPlate.z); totalEmissiveRadiance += rLight * (smoothstep(.74, .9, e) * .42 + side * .5) * min(1., vRise) * vRise + rLight * vRise * .06 + diffuseColor.rgb * .12 * (1. - rHas); }`)
       // (the ground's own picture, turned to and from the light as the plate tilts; its cut sides in shade)
       .replace('#include <opaque_fragment>', `{ vec4 g = texture2D(rGround, vG); if (rHas > .5 && g.a > .5) { float k = 1.;
         #if NUM_DIR_LIGHTS > 0
           vec3 L = directionalLights[0].direction; k = clamp(1. + 1.5 * (dot(normal, L) - dot(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), L)), .45, 1.6);
         #endif
-        outgoingLight = g.rgb * mix(k, .5, smoothstep(.004, .012, -vPlate.z)) + totalEmissiveRadiance; } }\n#include <opaque_fragment>`); };
-  mat.customProgramCacheKey = () => 'ground-ripple' + cell.toFixed(3);
+        float side = smoothstep(.004, .012, -vPlate.z);   // (task HA1, HA1-R24: the cut sides are plain stone, not the picture run down them)
+        ${o.screen ? 'rShown = vec4(mix(g.rgb * k, sqrt(diffuseColor.rgb) * .5, side) + totalEmissiveRadiance * .5, 1.);' : 'outgoingLight = mix(g.rgb * k, diffuseColor.rgb * .3, side) + totalEmissiveRadiance;'} } }\n#include <opaque_fragment>`)
+      // (task HA1, HA1-R14) on the screen's own path the picture is already toned and graded: it is shown as it is
+      .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n if (rShown.a > .5) gl_FragColor.rgb = rShown.rgb;'); };
+  mat.customProgramCacheKey = () => 'ground-ripple' + cell.toFixed(3) + (o.screen ? '-screen' : '');   // (task HA1)
   const mesh = new T.InstancedMesh(geo, mat, Math.max(1, spots.length)), m = new T.Matrix4(), seed = new Float32Array(spots.length * 3 + 3);
   spots.forEach(([x, z], i) => { mesh.setMatrixAt(i, m.makeTranslation(x, 0, z)); seed.set([rnd(), rnd(), rnd()], i * 3); });
   geo.setAttribute('rSeed', new T.InstancedBufferAttribute(seed, 3)); mesh.name = 'ground-ripple'; mesh.position.copy(o.at); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; mesh.visible = false; mesh.raycast = () => {}; scene.add(mesh);
@@ -54,8 +57,11 @@ export function buildGroundRipple(scene: T.Object3D, o: GroundRippleOpts) {
     /** its clock, for what else feels it pass */
     clock: U.rT,
     /** draw the ground once from above, as it is lit now (`ground`: its meshes; nothing else is drawn), for the plates to wear */
-    picture(r: T.WebGLRenderer, world: T.Scene, ground: T.Object3D[], size = 1024) {
-      const LAYER = 11, rt = new T.WebGLRenderTarget(size, size, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8 }), cam = new T.OrthographicCamera(-R, R, R, -R, .1, 8), on: T.Object3D[] = [...ground]; if (!ground.length) return;
+    picture(r: T.WebGLRenderer, world: T.Scene, ground: T.Object3D[], size = o.screen ? 512 : 1024) {   // (task HA1)
+      const LAYER = 11, rt = new T.WebGLRenderTarget(size, size, { type: o.screen ? T.UnsignedByteType : T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: o.screen ? 2 : 8 }), cam = new T.OrthographicCamera(-R, R, R, -R, .1, 8), on: T.Object3D[] = [...ground]; if (!ground.length) return;
+      // (task HA1, HA1-R13, R14) three makes other programs for a target than for the screen, linked in that very frame; a target marked as a screen (as a headset's is)
+      // takes the screen's own programs, tone curve, colour space and all
+      if (o.screen) { (rt as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; rt.texture.colorSpace = r.outputColorSpace; }
       cam.position.copy(mesh.getWorldPosition(new T.Vector3())); cam.position.y += 4; cam.rotation.x = -Math.PI / 2; cam.layers.set(LAYER); cam.updateMatrixWorld(true);
       world.traverse(x => { if ((x as T.Light).isLight) on.push(x); }); for (const x of on) x.layers.enable(LAYER);
       const was = { rt: r.getRenderTarget(), auto: r.shadowMap.autoUpdate, need: r.shadowMap.needsUpdate, bg: world.background, a: r.getClearAlpha(), c: r.getClearColor(new T.Color()), clear: r.autoClear };

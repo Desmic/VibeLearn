@@ -15,7 +15,10 @@ export const FIRST_WORDS_CAST: VoiceCast = {
   // tempo 1.15: the actor reads him at ~1.5 words/s, which stretched the attack film to 25 s (4 Oct timing run)
   // (10 Dec, review D 2: re-directed from "a villain… quietly amused"; every Warden clip waits for a re-take)
   Warden:    { voice: 'Algenib', style: 'an old, tired machine speaking very gently, like a night nurse; polite, sad, certain; never raises his voice', fx: 'villain', tempo: 1.15 },
-  Zip:       { voice: 'Puck', style: 'a small, newly made mind: eager, bright, quick, delighted by his own words', fx: 'robot' },   // (task RP1) no courier (THE-STORY section 3)
+  Zip:       { voice: 'Puck', style: 'a small, newly made mind: eager, bright, quick, delighted by his own words', engine: 'open',   // (task RP1) no courier (THE-STORY section 3) (task VZ1) a person's voice: the robot effect is gone
+    desc: 'A young man of about twenty with a light, clear tenor voice, warm and slightly husky at the edges. Quick and bright without being loud. He speaks as if every word were new to him and he were tasting it, with the smallest pause before the word he chooses. Dry humour with a straight face and a smile just behind it; curious and kind. A real person\'s natural, conversational speaking voice, close to the microphone. Natural English, no strong regional accent.',   // (task VZ1) designed from these words (authoring/voice/anchors/README.md)
+    // (task VZ1) from the Warden taking his voice until the seal gives it back he thinks and is not heard, whatever has a clip
+    muted: () => ['lost', 'words'].includes((globalThis as { __vlPlay?: { phase?: string } }).__vlPlay?.phase ?? '') },   // (task VZ1)
   // (12 Dec) the Gate is acted by the open model on the owner's card: its lines were shortened that day (P1-Y), which left 6 of
   // its 41 with a clip, and the hosted voice's free allowance is ten lines a day. One voice for every line; the hosted Gate's
   // masters are kept beside the new ones (authoring/voice/hosted-gate). The owner's ear decides which Gate stays.
@@ -67,6 +70,12 @@ export const FIRST_WORDS_SPOKEN: Record<string, string> = {
   'MIR— kkzzht… krrsh…': 'Mira! Mira!',
 };
 
+/** (task VZ1) lines with a word dropped in are acted whole, for these words only (the first a new player is likely to say, and that he
+ *  remarks on: what the catalogue paints he makes without a word). `makes`: PLAY_LINES creature-*; `moves`: PIECE_LINES, a thing and its motion */
+export const ZIP_STARTER = {   // (task VZ1)
+  makes: ['dragon', 'dog', 'light', 'sun', 'fire', 'robot', 'pizza', 'unicorn', 'castle', 'horse', 'car', 'rocket', 'love', 'water', 'ghost', 'lion'],
+  moves: { kite: ['run', 'lift', 'clap'], bird: ['run', 'lift', 'clap'], bell: ['ring', 'run'] } as Record<string, string[]>,
+};
 /** a line's own direction, on top of its speaker's style (keyed by the line as shown) */
 export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   // the opening (14 Nov): Lantern Morning, the festival, their sentence game
@@ -139,6 +148,8 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Smaller. Cute.': 'bending down to something tiny: soft, charmed',   // (task LX1)
   'I don’t eat. I ate it anyway.': 'owning up to the one beside him: deadpan, no regret',   // (task LX1)
   'Oh. They fit.': 'something new under his own hands: one breath, then a small wonder',   // (task RP1)
+  'Not saying that one.': 'closing his mouth on a word he has just read: friendly, final, no scolding in it',   // (task VZ1)
+  'I said nothing. Nothing happened. Fair.': 'weighing it up aloud: two plain facts and a fair verdict, bone dry',   // (task VZ1)
   '…On what?': 'a word in his hand and nowhere to put it: looking about, honestly asking',   // (task RP1)
   'Mira’s page! The wind’s got it!': 'calling out as it blows past his reach: alarm, already running',   // (task RP1)
   '…Nearly.': 'watching it sail on: kind to the thing that tried',   // (task RP1)
