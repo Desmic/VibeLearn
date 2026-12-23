@@ -19,8 +19,8 @@ import { TOPKNOT_RIG } from './rigs/topknot';
 import { CLOUD_RIG } from './rigs/cloud';
 import { SEAGREEN_RIG } from './rigs/seagreen';
 import { TAILS_RIG } from './rigs/tails';
-import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, PEOPLE_HANDS, townLife, type LaidHand, type Motion } from './people-acting';
-import { layHand, type HandShape } from '../kit/motion-layers';   // (task MR1)
+import { PEOPLE_LOOK, PEOPLE_FACE, TOWN_FACE, PEOPLE_MOTIONS, PEOPLE_CLOTH, PEOPLE_LIFE, PEOPLE_GAZE, PEOPLE_CLIP_MOTIONS, PEOPLE_MESHY, PEOPLE_PALETTE, PEOPLE_SHRUG, PEOPLE_HANDS, PEOPLE_PLANTS /* (task MF2) */, HOLD /* (task MF2) */, townLife, type LaidHand, type Motion } from './people-acting';
+import { layHand, GAZE /* (task MF2) */, type HandShape } from '../kit/motion-layers';   // (task MR1)
 import { useClipFiles } from './clip-library';
 import { createBodyMotion, type PlayOpts, type OverOpts } from './body-motion';
 import { nextPiece, type Piece } from './repertoire';
@@ -391,7 +391,10 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       let curlM: [number, number] | null = null;
       const mn = motionName ?? lastMotion;
       if (mn && motionK > .002) {
-        const f = actOf(mn).tick(motionName && !reduced ? dt : 0); motionT = f.t;
+        const A = actOf(mn); let f = A.tick(motionName && !reduced ? dt : 0);
+        // (task MF2, R3) with less motion a pose that is held is there at once, at its last key (its clock stood at 0: the hand never rose)
+        if (reduced && motionName && A.perf.secs >= HOLD) { const end = A.perf.keys[A.perf.keys.length - 1].at; if (f.t < end) f = A.tick(end - f.t); }
+        motionT = f.t;
         const share = PEOPLE_CLIP_MOTIONS[mn]?.pose ?? 1;
         applyPose(bones, f.pose, motionK * share, f.hips);
         const cl = f.pose.Curl as Turn | undefined; if (cl) curlM = [cl[0], cl[1]];
@@ -405,7 +408,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
       offer = T.MathUtils.damp(offer, root.userData.offering || root.userData.answering ? 1 : 0, 7, dt);
       if (offer > .001 && !motionName) { bones.UpperArmR.quaternion.slerp(present, offer); bones.LowerArmR.quaternion.slerp(unfold, offer); }
       // (task AN1) the feet stay where they are down while the body moves over them
-      bm.feet(dt, reduced || (PLOD && camDist > PEOPLE_LOD.feet) ? 0 : standK);
+      bm.feet(dt, reduced || (PLOD && camDist > PEOPLE_LOD.feet) ? 0 : standK, !!motionName && PEOPLE_PLANTS.includes(motionName) /* (task MF2, R7) */);
       // the look (kit/motion-layers.ts createGaze): the eyes go first, the head after them, the chest last; their own
       // glances when nobody is looked at; it follows less once emptied
       const follow = 1 - emptyK;
@@ -415,7 +418,15 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
         const d = lp.sub(np); eyeX = T.MathUtils.clamp(Math.atan2(-d.x, -d.z), -1.6, 1.6); eyeY = T.MathUtils.clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -.7, .6);
         bm.gaze.look(eyeX, eyeY);
       } else bm.gaze.look(null);
-      const g = bm.gaze.update(reduced ? 0 : dt, Math.max(still, emptyK));
+      const own = bm.gaze.update(reduced ? 0 : dt, Math.max(still, emptyK));
+      // (task MF2, R3) with less motion a look a scene directs is taken directly: the head's share and the eyes' rest of it, no spring
+      let g = own; if (reduced && looking && follow > .05 && directed()?.look) {
+        // (never root.updateMatrixWorld here: with nothing else moving, kit/world-walk.ts then took this half-made pose for the last one and her eyes stood out of her head)
+        bones.Neck.getWorldPosition(tmp); root.worldToLocal(lp.copy(look)); lp.sub(root.worldToLocal(np.copy(tmp)));
+        eyeX = T.MathUtils.clamp(Math.atan2(-lp.x, -lp.z), -1.6, 1.6); eyeY = T.MathUtils.clamp(Math.atan2(lp.y, Math.hypot(lp.x, lp.z)), -.7, .6);
+        const hx = eyeX * GAZE.head, hy = eyeY * GAZE.head * .85;
+        g = { eyeYaw: T.MathUtils.clamp(eyeX - hx, -GAZE.eyes[0], GAZE.eyes[0]), eyePitch: T.MathUtils.clamp(eyeY - hy, -GAZE.eyes[1], GAZE.eyes[1]), headYaw: hx, headPitch: hy, chestYaw: Math.sign(hx) * Math.max(0, Math.abs(hx) - GAZE.chestFrom) * GAZE.chest, blink: false };
+      }
       const hy = T.MathUtils.clamp(g.headYaw, -1.1, 1.1) * follow, hp = T.MathUtils.clamp(g.headPitch, -.4, .3) * follow;
       head.quaternion.multiply(q.setFromEuler(e.set(hp, hy * .65, 0)));
       bones.Neck.quaternion.multiply(q.setFromEuler(e.set(0, hy * .35, 0)));

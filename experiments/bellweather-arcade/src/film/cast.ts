@@ -5,6 +5,8 @@ import { FILM } from '../worlds/first-words-film';
 import { vineBridge, carrier, glassTower } from './set-pieces';
 import { buildMoteRiver, type MoteRiver } from '../kit/mote-river';   // (task HA1)
 import { buildGroundRipple, gustCloth, rippleAt, type GroundRipple } from '../kit/ground-ripple';   // (task HA1)
+import { buildSash, reachHand, type Sash, type SashAt } from '../kit/sash';   // (task HA1)
+import { quality } from '../quality';   // (task HA1)
 import type { FilmSound } from './film-sound';
 import { buildRealPerson } from '../people/real-people';
 import { glyph } from '../kit/holo';
@@ -60,6 +62,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   // board 4: the real old man of the glass flowers (people/real-people.ts), the film's own; the kit's if he cannot be made
   const man: Actor | null = (() => { try { const p = buildRealPerson('elder', clips, C.glass.seed); p.root.visible = false; root.add(p.root); const a: Actor = { p, speed: 0, still: 0, pose: null, poseK: 0 };
     p.act = bones => { if (a.pose && a.poseK > 0) applyPose(bones, a.pose, a.poseK); }; return a; } catch (e) { console.warn('[film] elder', e); return mk(C.glass.seed); } })();
+  // (task HA1, HA1-R2) the child's hands go where the cloth is, over whatever the pose does
+  const reach = { k: 0, L: new T.Vector3(), R: new T.Vector3() };
+  if (child) child.p.act = bones => { if (child.pose && child.poseK > 0) applyPose(bones, child.pose, child.poseK); if (reach.k > 0) for (const X of ['L', 'R'] as const) if (bones['Hand' + X]) reachHand(bones['UpperArm' + X], bones['LowerArm' + X], bones['Hand' + X], reach[X], reach.k); };
   const eyes = (a: Actor | null, out: T.Vector3) => { const p = a?.p as { eyesAt?: (o: T.Vector3) => T.Vector3 } | undefined; return p?.eyesAt ? p.eyesAt(out) : headOf(a, out).add(tmp.set(0, -.12, 0)); };
   const all = [...crowd, stepper, man, child].filter((x): x is Actor => !!x);
   const headOf = (a: Actor | null, out: T.Vector3) => a ? a.p.headTop.getWorldPosition(out) : out.set(0, 0, 0);
@@ -80,7 +85,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     wordGlyph.renderOrder = 14;
   }
   const glyphW = (() => { const g0 = wordGlyph.geometry as T.PlaneGeometry; return g0.parameters?.width ?? 3; })();
-  const wordMouth = new T.Vector3(), wordLand = new T.Vector3(), camUp = new T.Vector3(), camDir = new T.Vector3(); let wordEE = 0, wordF = 0;
+  const wordMouth = new T.Vector3(), wordLand = new T.Vector3(), camUp = new T.Vector3(), camDir = new T.Vector3(), camRight = new T.Vector3() /* (task HA1) */; let wordEE = 0, wordF = 0;
   const wordGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe2a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .3 })); wordGlow.scale.set(glyphW * 1.05, .95, 1); word.add(wordGlow);
   const mouth = new T.Vector3(), landAt = new T.Vector3();
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
@@ -108,9 +113,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     for (const [x, y, z, r] of B.trees) for (let k = 0; k < 50; k++) pts.push(new T.Vector3(x, y, z).add(tmp.randomDirection().multiplyScalar(r * Math.cbrt(Math.random()))));
     for (let k = 0; k < 110; k++) pts.push(new T.Vector3(B.walls.x[0] + Math.random() * (B.walls.x[1] - B.walls.x[0]), B.walls.y[0] + Math.random() * (B.walls.y[1] - B.walls.y[0]), B.walls.z));
     for (let i = 0; i < crowd.length; i++) { const s = ringSpot(i); if (s) for (let k = 0; k < 12; k++) pts.push(new T.Vector3(s[0] + (Math.random() - .5) * .1, 1.48, s[1] + (Math.random() - .5) * .1)); }   // (their breath)
-    const v = (p: readonly number[]) => new T.Vector3(p[0], p[1], p[2]), q = new URLSearchParams(location.search).get('quality'), M = B.motes;
+    const v = (p: readonly number[]) => new T.Vector3(p[0], p[1], p[2]), M = B.motes;
     river = buildMoteRiver(root, { at: here, rivers: B.rivers.map(r => ({ ...r, from: v(r.from), by: [v(r.by[0]), v(r.by[1])] as [T.Vector3, T.Vector3] })), join: M.join, wide: M.wide, rise: { pts, share: M.rise, color: M.riseColor },
-      shown: M.shown, leave: M.leave, land: B.land, last: B.last, made: B.made, count: q === 'low' ? M.low : q === 'medium' ? M.medium : M.high, size: M.size });
+      shown: M.shown, leave: M.leave, land: B.land, last: B.last, made: B.made, count: M[quality().tier] /* (HA1-R3: Auto and a remembered tier too) */, size: M.size });
     g.scene.traverse(o => { if (o.name === 'styled-water') waters.push(o as T.Mesh); });
     const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), walk = (W.__arcade?.walkable ?? (() => true)) as (x: number, z: number) => boolean;
     const paved = (x: number, z: number) => { if (!walk(x, z)) return false; ray.set(tmp2.set(x, 2, z), down); ray.far = 2.2; return !waters.some(w => ray.intersectObject(w, false).length > 0); };
@@ -124,22 +129,71 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
    *  V5Landing: crouched, a hand to the ground, up when he is whole); a Zip without a landing of his own kneels, and `stands` */
   let landed = false, ownLanding = false;
   const landing = (secs: number) => { const z = v3(); landed = true; if (!z?.gather) return; void z.gather(secs, B.from, true); ownLanding = !!z.state?.().acting;
-    if (!ownLanding) z.act?.('KneelIdle', { loop: true, blend: .02 }); };
-  const stands = () => { if (!ownLanding) v3()?.act?.('KneelUp', { speed: 1.25, blend: .25 }); };
+    if (!ownLanding) kneels(); };
+  // (HA1-R4) with reduced motion his clips stand still, and one just begun shows the pose before it: it is brought to where it would be, at once
+  const settle = (secs: number) => { if (!(document.getElementById('reduced') as HTMLInputElement | null)?.checked) return; const r = W.__vlDebug?.zipRig as { update?(dt: number, speed: number, reduced: boolean): void } | undefined; for (let k = 0; k < secs; k += .1) r?.update?.(.1, 0, false); };
+  const kneels = () => { v3()?.act?.('KneelIdle', { loop: true, blend: .02 }); settle(.2); }, rises = (speed: number) => { v3()?.act?.('KneelUp', { speed, blend: .25 }); settle(4); };
+  const stands = () => { if (!ownLanding) rises(1.25); };
   const whole = () => { landed = false; void v3()?.gather?.(.01, 0, false); v3()?.act?.(null, { blend: .3 }); };   // (the film is cut short while he is being made)
   let tails: T.Object3D[] | null = null;
   /** his scarf, all of it: he has none until it is tied */
   const scarfOn = (on: boolean) => { const sc = scarf(); if (sc) sc.visible = on; tails ??= (() => { const l: T.Object3D[] = []; g.zip.traverse(o => { if (o.name === 'cloth-strip') l.push(o); }); return l; })(); for (const o of tails) o.visible = on; };
   /** the ring reaching somebody `d` m from it: 0, up, and settling */
   const struck = (t: number, d: number) => { const q = t - B.land - rippleAt(d); return smooth(-.1, .14, q) * (1 - smooth(.35, 1.7, q)); };
+  /** (HA1-R6) the strike itself goes through all of them at once (each a hair after another); who is braced stays so until the ring has gone by */
+  const braced = (t: number, d: number, i: number) => { const q = t - B.land - ((i * 7) % 5) * .018, past = t - B.land - rippleAt(d); return Math.max(smooth(-.05, .11, q) * (1 - smooth(.45, 1.7, past)), struck(t, d)); };
+  // the court's and the town's own people near it: they turn to it as it comes, and it goes through them too (their own rigs do not know of the film: the
+  // turns are laid over the pose they have this frame, and taken off again before the next if nothing has written it since)
+  type Near = { r: T.Object3D; bones: Record<string, T.Bone>; yaw0: number; at: T.Vector3; sits: boolean; pose: Record<string, Turn>; left: Map<T.Bone, [T.Quaternion, T.Quaternion]> };
+  let near5: Near[] | null = null;
+  const findNear = () => { const l: Near[] = [], seen = new Set<T.Skeleton>(), mine = new Set<T.Object3D>(all.map(a => a.p.root));
+    const only = (o: T.Object3D) => { const s = new Set<T.Skeleton>(); o.traverse(x => { const m = x as T.SkinnedMesh; if (m.isSkinnedMesh) s.add(m.skeleton); }); return s.size === 1; };
+    g.scene.traverseVisible(o => { const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh || !MODELS.has(m.name) || m.name === 'mira' || seen.has(m.skeleton)) return; seen.add(m.skeleton);
+      let r: T.Object3D = m; for (let q: T.Object3D | null = m; q; q = q.parent) if (mine.has(q)) return; while (r.parent && r.parent !== g.scene && only(r.parent)) r = r.parent;
+      const at = r.getWorldPosition(new T.Vector3()); if (Math.hypot(at.x - here.x, at.z - here.z) > 16) return; const bones: Record<string, T.Bone> = {}; for (const b of m.skeleton.bones) bones[b.name] = b;
+      if (!bones.Hips || !bones.Head) return; const hy = bones.Hips.getWorldPosition(tmp).y - at.y, top = bones.Head.getWorldPosition(tmp).y - at.y, i = l.length;
+      l.push({ r, bones, yaw0: r.rotation.y, at: r.position.clone(), sits: hy < top * .52, pose: Object.fromEntries(Object.entries(BRACE[i % BRACE.length]).filter(([n]) => !(n in CLOTH) && bones[n])), left: new Map() }); });
+    console.log('[film] near', JSON.stringify(l.map(n => [n.bones.Hips.parent?.name ?? '', +n.at.x.toFixed(1), +n.at.z.toFixed(1), n.sits]))); return l; };
+  const nearTick = (t: number, dt: number) => { near5 ??= findNear(); near5.forEach((n, i) => {
+    for (const [b, [mine, its]] of n.left) if (b.quaternion.equals(mine)) b.quaternion.copy(its); n.left.clear();
+    if (n.r.position.distanceToSquared(n.at) > .0025) return;   // (on their way somewhere)
+    const d = Math.hypot(n.at.x - here.x, n.at.z - here.z), k = braced(t, d, i + 3) * (n.sits ? .5 : 1);
+    if (!n.sits && t > B.light.falls[0] + 1 + (i * 5) % 7 * .3) { const want = yawTo(here.x - n.at.x, here.z - n.at.z), dy = Math.atan2(Math.sin(want - n.r.rotation.y), Math.cos(want - n.r.rotation.y)); n.r.rotation.y += dy * Math.min(1, dt * 2.6); }
+    if (k > .001) { const its = Object.keys(n.pose).map(b => [n.bones[b], n.bones[b].quaternion.clone()] as const); applyPose(n.bones, n.pose, k); for (const [b, q] of its) n.left.set(b, [b.quaternion.clone(), q]); } }); };
+  const nearHome = () => { for (const n of near5 ?? []) { for (const [b, [mine, its]] of n.left) if (b.quaternion.equals(mine)) b.quaternion.copy(its); if (n.r.position.distanceToSquared(n.at) < .0025) n.r.rotation.y = n.yaw0; } near5 = null; };
+  // ── the gift (HA1-R2): his scarf in her hands, laid to his throat, wound round, and then it is his own ──
+  let sash: Sash | null = null; const neckIn = new T.Vector3(); let neckBone: T.Object3D | null = null;
+  const giftAt: SashAt = { left: new T.Vector3(), right: new T.Vector3(), neck: new T.Vector3(), front: new T.Vector3(0, 0, -1), lay: 0, wind: 0, body: 1, t: 0 };
+  const buildGift = () => { const sc = scarf() as T.SkinnedMesh | undefined, bone = sc?.skeleton?.bones.find(b => b.name === 'Neck'); if (!sc || !bone) return; const ix = sc.geometry.getIndex(), p = sc.geometry.getAttribute('position'), box = new T.Box3(); if (!ix) return;
+    for (let i = 0; i < ix.count; i++) box.expandByPoint(tmp.fromBufferAttribute(p, ix.getX(i))); const size = box.getSize(new T.Vector3()); box.getCenter(neckIn).applyMatrix4(sc.bindMatrix).applyMatrix4(sc.skeleton.boneInverses[sc.skeleton.bones.indexOf(bone)]); neckBone = bone;
+    const mt = (Array.isArray(sc.material) ? sc.material[0] : sc.material) as T.MeshLambertMaterial, r = Math.min(size.x, size.z) * .5; sash = buildSash(root, { color: mt.color, radius: r * 1.06, width: Math.min(.12, size.y * .8), ends: [.84, .58] });
+    console.log('[film] gift', JSON.stringify({ r: +r.toFixed(3), box: size.toArray().map(x => +x.toFixed(3)) })); };
+  /** where his own two tails hang now (each a line down its middle), for the cloth's ends to come down on */
+  const tailLines = () => { const l: T.Vector3[][] = []; for (const o of tails ?? []) { const m = o as T.Mesh, p = m.geometry.getAttribute('position'), u = m.geometry.getAttribute('stripUv'); if (!u) continue; const rows = new Map<number, [T.Vector3, number]>(); for (let i = 0; i < p.count; i++) { const k = Math.round(u.getY(i) * 1000), e = rows.get(k) ?? [new T.Vector3(), 0] as [T.Vector3, number]; e[0].add(tmp.fromBufferAttribute(p, i)); e[1]++; rows.set(k, e); } l.push([...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, [v, n]]) => m.localToWorld(v.divideScalar(n)))); } return l; };
+  const neckNow = () => { if (neckBone) { neckBone.updateWorldMatrix(true, false); giftAt.neck.copy(neckIn).applyMatrix4(neckBone.matrixWorld); } };
+  /** before her pose is set: where her hands should be */
+  const giftHands = (t: number, ch: Actor, busy: number) => { const G = B.child.gift, r = ch.p.root; r.updateWorldMatrix(true, false); giftAt.lay = smooth(G.lay[0], G.lay[1], t); giftAt.wind = smooth(G.wind[0], G.wind[1], t); giftAt.t = t; giftAt.body = 1 - smooth(G.drawn[0], G.drawn[1], t); neckNow(); const sh = r.getObjectByName('UpperArmR'), shoulders = sh ? sh.getWorldPosition(tmp).y - r.position.y : .8; giftAt.front.subVectors(r.position, giftAt.neck).setY(0).normalize();
+    for (const X of ['L', 'R'] as const) { const v = reach[X].set((X === 'R' ? 1 : -1) * G.hold[0], G.hold[1], -G.hold[2]).multiplyScalar(shoulders / r.scale.y); r.localToWorld(v); if (sash && giftAt.lay > 0) v.lerp(sash.hold(giftAt, X === 'R', tmp2), giftAt.lay); }
+    reach.k = (1 - .75 * busy) * (1 - smooth(B.child.tie[1] - .1, B.child.tie[1] + .35, t)); };
+  /** after it: the cloth between them */
+  const giftCloth = (t: number, ch: Actor) => { if (!sash || t >= B.child.gift.drawn[1]) { sash?.set(null); return; } let L: T.Object3D | undefined, R: T.Object3D | undefined; ch.p.root.traverse(o => { if (o.name === 'HandL') L = o; else if (o.name === 'HandR') R = o; }); if (!L || !R) { sash.set(null); return; }
+    L.getWorldPosition(giftAt.left); R.getWorldPosition(giftAt.right); neckNow(); giftAt.tails = giftAt.wind > .5 ? tailLines() : undefined; sash.set(giftAt); };
   // they lean back from it, an arm up or both, each in their own way (bones a person lacks are passed over)
   const CLOTH: Record<string, Turn> = { CapeB1: [-.5, 0, 0], CapeB2: [-.75, 0, 0], ClothB: [-.6, 0, 0], ClothF: [-.3, 0, 0], Sash1: [-.8, 0, .1], Sash2: [-.7, 0, .1], PanelF: [-.35, 0, 0], BeardB: [-.5, 0, 0] };
   const BRACE: Record<string, Turn>[] = [
     { ...CLOTH, Spine: [.1, 0, 0], Chest: [.12, 0, 0], UpperArmR: [1.35, 0, .45], LowerArmR: [1.5, 0, 0], Head: [-.1, 0, 0] },
-    { ...CLOTH, Spine: [.12, 0, 0], Chest: [.14, 0, 0], UpperArmL: [.3, 0, .4], UpperArmR: [.3, 0, -.4], LowerArmL: [.6, 0, 0], LowerArmR: [.6, 0, 0] },
+    { ...CLOTH, Spine: [.16, 0, .05], Chest: [.18, -.2, 0], UpperArmL: [.95, 0, -.3], UpperArmR: [1.25, 0, .3], LowerArmL: [1.5, 0, 0], LowerArmR: [1.35, 0, 0], Head: [-.16, .12, 0] },
     { ...CLOTH, Spine: [.08, 0, .06], Chest: [.12, .25, 0], UpperArmL: [1.2, 0, -.4], LowerArmL: [1.45, 0, 0] },
     { ...CLOTH, Spine: [.14, 0, 0], Chest: [.1, 0, 0], UpperArmL: [.75, 0, -.35], UpperArmR: [.75, 0, .35], LowerArmL: [1.7, 0, 0], LowerArmR: [1.7, 0, 0] },
   ];
+  // (task HA1) a recorded stance carries the way its actor happened to stand (up to a quarter turn off): the town stood with its shoulder to him. How far each
+  // body is turned from its own front is read off the hips, and taken back in how it is placed (and in where it is told to look, which is told from the front)
+  const swung = new Map<Actor, { k: number; legs: [T.Object3D, T.Object3D] | null }>(), legL = new T.Vector3(), legR = new T.Vector3();
+  const facing = (a: Actor, x: number, z: number, yaw: number, look: T.Vector3) => { const k = swung.get(a)?.k ?? 0, dx = look.x - x, dz = look.z - z, c = Math.cos(k), s = Math.sin(k);
+    place(a, x, z, yaw - k); a.p.lookAt(tmp2.set(x + dx * c - dz * s, look.y, z + dx * s + dz * c)); };
+  const readStance = (a: Actor, dt: number, now: boolean) => { let e = swung.get(a); if (!e) { const L = a.p.root.getObjectByName('UpperLegL'), R = a.p.root.getObjectByName('UpperLegR'); swung.set(a, e = { k: 0, legs: L && R ? [L, R] : null }); } if (!e.legs) return;
+    for (const [b, v] of [[e.legs[0], legL], [e.legs[1], legR]] as const) { b.updateWorldMatrix(true, false); a.p.root.worldToLocal(v.setFromMatrixPosition(b.matrixWorld)); }
+    const off = Math.atan2(legL.z - legR.z, -(legL.x - legR.x)), d = Math.atan2(Math.sin(off - e.k), Math.cos(off - e.k)); e.k += d * (now ? 1 : 1 - Math.exp(-dt * 5)); };
   const scarf = () => g.zip.getObjectByName('ZipScarf');
   const v3 = () => W.__vlZipV3 as { gather?(secs?: number, from?: number, land?: boolean): Promise<void>; /* (task HA1) */ feel(n: string | null, s?: number): void; look(x: number | null, y?: number): void; react?(n: string): void; act?(n: string | null, o?: object): void; express?(n: string | null, s?: number): void; state?(): { expression: string | null; acting?: string | null } } | null;
   // (FL2) his head, found on his body (his eyes now shut and open through his own `closed` expression, not the lid bones)
@@ -254,12 +308,12 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       // (task HA1) they look up into it, follow it down, and lean back as the ring in the paving reaches them, each in their own way
       const head5 = gazeAt.copy(gatherAt).lerp(tmp.copy(here).setY(9), smooth(B.motes.leave + .6, B.land - 1, t)).lerp(tmp.copy(here).setY(t < B.made ? .7 : 1.1), smooth(B.land - .6, B.land + .1, t));
       const looks = smooth(B.light.falls[0] + .7, B.light.falls[1], t);
-      for (let i = 0; i < crowd.length; i++) { const s = ringSpot(i), a = crowd[i]; if (!s || !a) continue; const d = Math.hypot(s[0] - here.x, s[1] - here.z), k = struck(t, d), back = 1 + .07 * k * (i % 3);
-        place(a, here.x + (s[0] - here.x) * back, here.z + (s[1] - here.z) * back, yawTo(here.x - s[0], here.z - s[1]));
-        a.p.lookAt(looks * 14 > (i * 5) % 14 ? head5 : tmp.copy(here).setY(1.2)); a.still = .6 * (1 - smooth(B.child.tie[0], B.child.tie[1], t));
+      for (let i = 0; i < crowd.length; i++) { const s = ringSpot(i), a = crowd[i]; if (!s || !a) continue; const d = Math.hypot(s[0] - here.x, s[1] - here.z), k = braced(t, d, i), back = 1 + .07 * struck(t, d) * (i % 3);
+        facing(a, here.x + (s[0] - here.x) * back, here.z + (s[1] - here.z) * back, yawTo(here.x - s[0], here.z - s[1]), looks * 14 > (i * 5) % 14 ? head5 : tmp.copy(here).setY(1.2)); a.still = .6 * (1 - smooth(B.child.tie[0], B.child.tie[1], t));
         a.pose = BRACE[i % BRACE.length]; a.poseK = k;
         if (t >= C.handover.at && Math.hypot(a.p.root.position.x - SHORE[0], a.p.root.position.z - SHORE[1]) < 1.3) a.p.root.visible = false;   // (task HA1, AV5-F08: the hand-over's lens was cut into this one's turban)
-        a.p.feel(t < B.motes.leave ? 'asking' : t < B.made + 1 ? 'lit' : 'happy'); }
+        a.p.feel(t < B.motes.leave ? 'asking' : t > B.land - .15 && t < B.land + 2.3 + (i % 4) * .3 ? 'shocked' : t < B.made + 1 ? 'lit' : 'happy'); }
+      nearTick(t, dt);
       court()?.gaze(t < B.made ? head5 : here);
       river?.set(t, 1 - .5 * smooth(B.land + .1, B.land + .9, t));   // (the burst, then he is what is seen)
       river?.view(g.camera, g.renderer.domElement.height);
@@ -268,15 +322,16 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       for (let k = 0; k < 9; k++) once('ring5' + k, B.land + rippleAt(.8 + k * .75), () => { for (const w of waters) { const U = (w.material as T.ShaderMaterial).uniforms, S = U.rippleSources?.value as T.Vector4[] | undefined; if (!S?.length) continue; const j = k % S.length;
         const a = -.9 + k * 1.7, r = .8 + k * .75; S[j].set(here.x + Math.sin(a) * r, U.time.value, here.z - Math.abs(Math.cos(a)) * r, 1.6); U.rippleCount.value = Math.max(U.rippleCount.value, j + 1); } });
       anchors.gather = head5;
-      once('gather5', C.birth.start, () => sound?.arrival(B.land - B.start, B.made - B.land));
+      once('gather5', C.birth.start, () => sound?.arrival(B.land - B.start)); once('hush5', B.land - .14, () => sound?.hush()); once('strike5', B.land, () => sound?.strike(B.made - B.land)); once('whole5', B.made - .1, () => sound?.whole());   // (HA1-R1)
+      once('pave5', B.land - .3, () => { const l: T.Object3D[] = []; g.scene.traverseVisible(o => { if ((o as T.Mesh).isMesh && o.userData.oaPave) l.push(o); }); try { ripple?.picture(g.renderer, g.scene, l); } catch (e) { console.warn('[film] the paving', e); } });   // (HA1-R5: the plates wear it)
       if (t >= B.land && !landed && t < B.made - .4) landing(B.made - t);
       once('stands5', B.made - .15, () => { if (landed) stands(); });
-      if (t >= B.land) scarfOn(t >= B.child.tie[1] - .25);   // (AV5-F12: from under her hands, and the warmth of it after)
+      if (t >= B.land) scarfOn(t >= B.child.gift.drawn[0]);   // (AV5-F12, HA1-R2: under the cloth she has wound there, as that draws in)
       // (FL2 second pass) turned west for the eyes shot only (the cuts either side hide the turn), north again for the tie
       g.zip.rotation.y = t < B.turn.from ? B.turn.land : t < B.turn.to ? B.turn.yaw : 0;   // (task HA1: he comes down three-quarters to the lens)
       once('calm5', B.land, () => v3()?.feel('calm', .3));
       // (task HA1, AV5-F12: she could not reach) he has gone down on a knee to her, eye to eye; he gets up once it is tied
-      once('knee5', B.turn.to, () => { v3()?.act?.('KneelIdle', { loop: true, blend: .02 }); }); once('up5', B.child.back + .15, () => { v3()?.act?.('KneelUp', { speed: 1.4, blend: .25 }); });
+      once('knee5', B.turn.to, kneels); once('up5', B.child.back + .15, () => rises(1.4));
       // the child crosses the stones, ties the scarf, laughs, steps back
       const ch = child, P = B.child.path;
       if (ch && t >= B.child.walk[0] - .1) {
@@ -288,7 +343,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
         ch.pose = TIE; ch.poseK = smooth(B.child.tie[0], B.child.tie[0] + .35, t) * (1 - smooth(B.child.tie[1] - .1, B.child.tie[1] + .3, t));
         ch.p.lookAt(tmp.copy(here).setY(.95)); ch.p.feel(t > B.child.tie[1] ? 'happy' : 'asking');
         headOf(ch, anchors.child ??= new T.Vector3());
-      } else if (ch) { const s0 = B.child.path[0]; place(ch, s0[0], s0[1], yawTo(here.x - s0[0], here.z - s0[1])); ch.p.lookAt(head5); ch.pose = BRACE[3]; ch.poseK = struck(t, 2.8); }   // (task HA1)
+      } else if (ch) { const s0 = B.child.path[0]; place(ch, s0[0], s0[1], yawTo(here.x - s0[0], here.z - s0[1])); ch.p.lookAt(head5); ch.pose = BRACE[3]; ch.poseK = braced(t, 2.8, 2); }   // (task HA1)
+      if (ch) giftHands(t, ch, t < B.child.walk[0] ? ch.poseK : 0);
       once('laugh5', B.child.tie[1], () => sound?.laugh());
       // (task AN3) the town waiting round the pool, each in their own recorded stance; at the child's laugh some laugh with it
       once('wait5', C.birth.start, () => crowd.forEach((a, i) => (a.p as { idle?: (n: string | null, o?: object) => void }).idle?.(CROWD_WAIT[i % CROWD_WAIT.length], { speed: .85 + (i % 4) * .06, from: (i * .37) % 1 })));
@@ -313,11 +369,13 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       const hb = head(); if (hb) { hb.getWorldPosition(anchors.zipEyes ??= new T.Vector3()); anchors.zipEyes.y += .07; }
       // (the game fades him when its own follow lens comes near him; the film's lens is elsewhere)
       g.zip.traverse(x => { const m = x as T.Mesh; if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt.opacity !== 1) mt.opacity = 1; });
-    } else { river?.set(-1); ripple?.set(-1); }   // (task HA1)
+    } else { river?.set(-1); ripple?.set(-1); sash?.set(null); reach.k = 0; if (near5) nearHome(); }   // (task HA1)
 
     // (FL2) a face once in a frame: the crowd members a shot leaves out (decided at its cut: faces())
     for (const a of crowd) { a.placed = a.p.root.visible; if (a.placed && offShot.has(a)) a.p.root.visible = false; }
     for (const a of all) if (a.p.root.visible) a.p.update(jumped ? .05 : dt, a.speed, false, a.still);
+    if (b === 5) for (const a of crowd) if (a.p.root.visible) readStance(a, dt, jumped || !swung.has(a));   // (task HA1)
+    if (b === 5 && child) giftCloth(t, child);   // (task HA1)
   }
 
   // ── (FL2) no face twice in one frame. The town's people are a few made faces (people/town-people.ts casting): in a wide frame
@@ -354,7 +412,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   // the scene is really drawn (the post's target: a program made for the screen is another program), linked beside the page, and
   // for both states his materials can be in: as they are, and as the game's own fade by the lens makes them (its alphaHash copies)
   g.zip.position.set(here.x, here.y, here.z); g.zip.rotation.y = 0; g.zip.updateMatrixWorld(true);
-  buildArrival();   // (task HA1)
+  buildArrival(); buildGift();   // (task HA1)
   let linked = false, over = false;
   {
     const post = W.__vlPost as { ao?: { beautyRenderTarget?: T.WebGLRenderTarget } | null; composer?: { readBuffer: T.WebGLRenderTarget } } | null;
@@ -410,9 +468,12 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       const dist = c.position.distanceTo(wordMouth) * .6; camDir.subVectors(wordMouth, c.position).normalize();
       const h = 2 * dist * Math.tan(pc.fov * Math.PI / 360), w = h * pc.aspect;
       camUp.set(0, 1, 0).applyQuaternion(c.quaternion);
-      holdAt.copy(c.position).addScaledVector(camDir, dist).addScaledVector(camUp, h * .2);
-      word.position.lerpVectors(wordMouth, holdAt, wordEE).lerp(wordLand, wordF * wordF);
-      word.scale.setScalar((w * .28 /* (task HA1, AV5-F11: was .4: it stood over her) */ / glyphW) * (.55 + .45 * wordEE) * (1 - .5 * wordF));
+      // (task HA1, HA1-R11) beside her, never over her: it starts by her cheek, is read there, and goes down on that same side
+      const size = .28 /* (AV5-F11: was .4: it stood over her) */ * (.55 + .45 * wordEE) * (1 - .5 * wordF), full = 2 * c.position.distanceTo(wordMouth) * Math.tan(pc.fov * Math.PI / 360) * pc.aspect;
+      camRight.set(1, 0, 0).applyQuaternion(c.quaternion);
+      holdAt.copy(c.position).addScaledVector(camDir, dist).addScaledVector(camUp, h * .1).addScaledVector(camRight, w * (.05 + size / 2));
+      word.position.copy(wordMouth).addScaledVector(camRight, full * (.045 + size / 2)).lerp(holdAt, wordEE).lerp(tmp.copy(wordLand).addScaledVector(camRight, full * .16), wordF * wordF);
+      word.scale.setScalar((T.MathUtils.lerp(full, w, wordEE) * size) / glyphW);
     },
     /** probes: who is in the film and where */
     who() { const r = (v: T.Vector3) => v.toArray().map(x => +x.toFixed(2)); return { crowd: crowd.length, stepper: stepper ? r(stepper.p.root.position) : null, stepperOn: !!stepper?.p.root.visible, man: man ? r(man.p.root.position) : null, child: child ? r(child.p.root.position) : null, anchors: Object.fromEntries(Object.entries(anchors).map(([k, v]) => [k, r(v)])) }; },
@@ -426,7 +487,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       for (const a of all) { a.p.root.visible = false; a.p.act = null; }
       for (const o of signs) o.visible = true; root.visible = false; const wd = warden(); if (wd) wd.visible = wardenWas; const pl = play(); if (pl) pl.visible = playWas;
       for (const p of courtNear4()) p.root.visible = true; const cg = courtGlass(); if (cg) cg.root.visible = true; court()?.gaze(null);
-      g.zip.visible = true; scarfOn(true); river?.set(-1); ripple?.set(-1);   // (task HA1)
+      g.zip.visible = true; scarfOn(true); river?.set(-1); ripple?.set(-1); sash?.set(null); nearHome();   // (task HA1)
     },
   };
 }

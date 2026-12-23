@@ -34,3 +34,14 @@ Brief `docs/briefs/task-UI1.md`, 23 December 2026. Build: `bash tools/probes/ui1
 
 ## Proposal, not for now
 - A page of the pause card from the new level: the words Zip has kept, as pearls with where he first heard each. The words belong to tasks WK1 and SY1; ask them first.
+
+## Third pass (23 December; rows UI1-R11..R20 of `_scratch_review/sup/review-UI1b.json`, FS1-R8)
+- R12 `main.ts`: Escape on the title while the city is still being built presses the title's own Settings row (settings open when they can); `pause()` takes the early title as the title.
+- R11, FS1-R8 `src/lost-screen.ts` (new) + `.no-picture` in `style.css`: lost graphics, no graphics at all, and a city that did not load are written on the lab's monitor inside #loading. "Your progress is saved." only where something is kept (`kept()`: never in the first level, which does not save yet; the saving task changes that one line). Escape does nothing while it stands (it closed the card and let the game run with no picture); the card under it is inert. Checked by `tools/probes/ui1-lost.mjs`.
+- R16 `kit/air-letters.ts` `paintRow`: the body gives out lane by lane. **Everybody who draws through it:** the pause card's rail, buttons, slider and switch strokes (`hud-world.ts`), every spoken line in paint and every choice under one (`air-letters.ts`, two calls). Nothing else calls it.
+- R17 `hud-world.ts`: strokes thin out before the canvas's right side; a switch's canvas has room for the pearl's glow.
+- R13, R14, R15, R18, R19 `style.css`: air before [off]; "Volume" between the switches and the sliders; the fast-card button is a row with the caret; "Changing reloads the scene." beside its own heading; low screens get it on the heading's line and a tighter foot.
+- `ui1-keys.mjs` writes each build's stills into its own folder and presses Escape during the load; `ui1-all.sh <WxH>` runs all looks of one size in one hold.
+- Seen, b-d53eef6f8394 (the pause pages with the last style.css touch, the two sound switches shorter): RTX look runs at 844 and 1920 (title, its settings, both pause pages, lost graphics in play and in the film): `quality/ui1/round3-{844,1920}.jpg`. Logic lane at 844: `ui1-lost.mjs` (lost in play, with the card open, in the film, given back) and `ui1-keys.mjs` (Escape during the load), ALL PASS: `quality/ui1/round3-lost-with-card-logic-844.jpg`, `round3-builtin-chip-844.jpg`.
+- UI1-D4 (open, tooling): `build.sh` empties `out/` first, so building over a copy while a probe of it is queued or running breaks that run (b-d48232102e95 also held a half-edited `mira-welcome.ts` that could not load; rebuilt).
+- Not seen: "switched off 3D graphics" and "could not load" in the game (mock only for the first); lost graphics given back with the card open.

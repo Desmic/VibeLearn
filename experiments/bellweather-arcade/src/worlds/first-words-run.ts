@@ -57,7 +57,11 @@ export const FIRST_RUN = {
     /** Mira beside Zip: to his side (m), a little toward him */
     mira: [1.05, .35] as [number, number],
     /** (task MF2) where she stands once she has stepped between them (as `mira`: to her side of him, toward the Warden, m) and how long the steps take (s) */
-    between: { at: [.6, 1.15] as [number, number], secs: 1.15 },   // (task MF2)
+    between: { at: [.35, 1.15] as [number, number], secs: 1.15 },   // (task MF2, R6: .6 left a clear gap beside him; nearer the line between them, she is before his near shoulder)
+    /** (task MF2, R1) how near the lake he may stand as the scene is staged (z): past it he is set back this far across the cut, so her step and her walk have ground */
+    near: 6.9,
+    /** (task MF2, R1, R2) her walk out: how far (m) at most, the paving's end (z), her pace (m/s) and how long she takes to set off and to stop (s) */
+    walk: { far: 3.2, rim: 9.15, pace: 1, ease: .3 },
     /** her dome: radius (m), how long it takes to rise and to fall (s), its colour. (task AN5 r2) 2.0, was 1.45: centred
      *  between them, a 1.45 m shell stood only 1.35 m where she stands and passed through her head (the dark band across her
      *  brow on her decision); 2.0 clears her crown by about .2 m */
@@ -89,12 +93,12 @@ export const FIRST_RUN = {
      *  eyes; from the crown to under the hand she holds low. `push` m/s nearer all through it */
     // (task MF2) she stands between them now, so the lens comes round nearly before her: her face as he sees it, and Zip small behind her, kept in the
     // picture (`beside`: the look this far, m, to Zip's side of her). Was own [1.25, 1.2, 1.5], at [.09, 1.23, 0]
-    own: { own: [.62, 1.22, 1.9] as V3, at: [0, 1.27, 0] as V3, beside: .24, lens: 30, push: .03 },   // (task MF2)
+    own: { own: [.62, 1.22, 1.9] as V3, at: [0, 1.27, 0] as V3, beside: .2 /* (R6) */, lens: 30, push: .03 },   // (task MF2)
     /** (task MF2, D1222-46) she steps between them and stands: low, before the two of them, from the paving under her feet to over their heads (`face`, `aim`: m from
      *  Zip: to Mira's side, up, toward the Warden) */
     between: { face: [-.35, .5, 4.7] as V3, aim: [.36, .92, 0] as V3, lens: 34, push: .05 },   // (task MF2)
     /** (task MF2) her look back at him, from where he stands: her face over her shoulder, the Warden over her (`pov`: m from his eyes' place toward her, up, aside; `at` m up on her) */
-    back: { pov: [.12, 1.3, .1] as V3, at: [0, 1.5, 0] as V3, lens: 36, push: .03 },   // (task MF2)
+    back: { pov: [0, 1.4, .49] as V3, at: [.11, 1.54, 0] as V3, lens: 33, push: .03 },   // (task MF2, R9: her face to one side, his open hand over her on the other, nothing between)
     /** (task MR1, W13) his face once it has been said to him: near, a little off the Warden's line, on Mira's side (as `seen`) */
     stung: { turn: .76, dist: 1.6, up: 1.28, eye: 1.36, lens: 24, push: .03 },
     /** (task MR1, W07) she goes: from behind where she stood (`behind`: away from Zip's side, up, back, m), fixed: she walks away into
@@ -106,7 +110,8 @@ export const FIRST_RUN = {
      *  look, not across them). The lens stands `turn` of the way from her toward the
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
      *  him, the lens `up` m above his feet looking at `eye` m (his eyes), `lens` vertical degrees (head and shoulders) */
-    seen: { turn: .6, dist: 1.65, up: 1.42, eye: 1.38, lens: 24 },   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
+    // (task MF2, R6) she stands nearer the line between them now, and her head filled a third of this picture: the lens is on the Warden's other side of him (was turn .6, dist 1.65, up 1.42, eye 1.38)
+    seen: { face: [-.75, 1.42, 1.5] as V3, aim: [0, 1.38, 0] as V3, lens: 24 },   // (task MF2)   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
   steps: [

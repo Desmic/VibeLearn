@@ -54,3 +54,31 @@ alone in software GL: no card, no queue).
 
 ## Open
 - HA1-D1 to D3; F03, F04 (not touched), F11's two moments; true speed and the sound by ear.
+
+# Follow-up after the review (23 Dec, claude-opus-5-6)
+Corrections to the above: control comes at 63.4 (the hand-over begins at 61.2 and takes 2.2 s; it was 65.0), so the opening is 1.6 s shorter. Default Zip's lids are shut in the wide shot
+and open from the cut at 55.0, not from 54. F12 was only partly mended until the scarf was given (below).
+
+- R2, F12: `src/kit/sash.ts` (new): a cloth worked out each frame from her two hands: carried, laid to his throat, its sides wound round, its ends coming down on his own two tails, then drawn in
+  over his own scarf. `reachHand` puts her hands where the cloth is. Times and hold: `birth.child.gift`. She has it in her hands from the first of board 5.
+- R5: no plate stands up within 1.3 m of the lens (full height from 2.7 m), and every plate wears the paving's own picture, drawn once from above 0.3 s before the strike (`ripple.picture`).
+- R6: everybody braces on the strike (`braced`), shocked faces for about 2.5 s; the ring then pushes them back. The court's and town's own people near (16 m) are turned to it as the day goes and
+  brace too (`nearTick`: laid over their pose, taken off again; turned home at the end).
+- D3: `src/style.css` line 306. R3: `quality().tier`. R7: day is back by 55.1, so there is no step on the cut.
+- R1: `arrival` (voices held), `hush` (.14 s before), `strike`, `whole`: cues on the film's clock.
+- R4: the film brings his clip on itself when reduced motion is on (`settle`); nothing needed in src/zip.
+- R11: "across" starts by her cheek, is read beside her, goes down on that side.
+- New probe `tools/probes/ha1-stage.mjs`: the film's own cast on a bare tiled floor in software GL (no card, no queue).
+
+### Follow-up, seen on the RTX (build b-3d96b20635a2, 23 Dec 11:10)
+
+- Runs: `d1-1920`, `d1-844` (43 to 64.5, default Zip), `d5-1920` (v5) on b-3d96b20635a2; `cw-*` (the word) and `skipC` (skip at 50.7, 51.5, 58.9) on b-a4ae6cef57ee.
+- The first run (b-a4ae6cef57ee) showed three things, all mended before the second: the bars were still there (`ha1-build.sh`, the short way, left the old `out/style.css`; it writes
+  it now); the cloth was a stiff hoop at 58.8 (`sash.ts`: folds across it, tighter round the neck from the start, the hanging ends turn); the town stood with its shoulder to him.
+- The town's shoulder: the recorded waiting stances (CROWD_WAIT) carry their actor's own turn, up to a quarter. It was so before this task too. `readStance`/`facing` in `cast.ts` read
+  it off the hips and take it back. A run started after 44 s never sees it (the cue is `wait5`): start at 43.
+- Evidence: `quality/ha1/f2-*.jpg`. Types: whole project clean on this build's sources.
+- **HA1-D4** (open, for the owner of `src/city/court-place.ts`): 52.4 to 52.8, paving left of him, 1920x1080: one slab shows stripes and changes shade between frames; it looks like two
+  paving surfaces in one plane (not the ripple's plates: those are not drawn at rest). Not traced to the two meshes. Thin broken dark lines on the paving at 844 look like the same thing.
+  `quality/ha1/HA1-D4-paving-flicker-1920.jpg`.
+- Not seen: the film in motion (stills only), the strike by ear, reduced motion on the card (stage probe only), Medium and Low, phones.

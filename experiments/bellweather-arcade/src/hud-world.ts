@@ -595,10 +595,13 @@ export function paintPauseCard(menu: HTMLElement) {
       const cv = document.createElement('canvas'); cv.width = Math.ceil(r.width * dpr); cv.height = Math.ceil(r.height * dpr); const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const fs = parseFloat(getComputedStyle(b).fontSize) || 16;   // (the stroke as tall as a speech line's for its letters, however tall the touch)
       const hb = Math.min(r.height * .82, r.height - 4, fs * 1.5); g.beginPath(); g.roundRect(2, r.height / 2 - hb * .66, r.width - 3, hb * 1.32, [hb * .6, 0, 0, hb * .6]); g.clip();   // (task UI1, UI1-R9: on a short stroke the paint's soft washes ran past its heel and stopped at the button's straight edge)
-      paintRow(g, on ? gold : deep, 3, r.width - 3, r.height / 2, hb, false, seed((b.textContent ?? '') + b.className));
+      paintRow(g, on ? gold : deep, 3, r.width - 3 - hb * .12, r.height / 2, hb, false, seed((b.textContent ?? '') + b.className));
+      dry(g, r.width - hb * .3, r.width - 1, r.height);   // (task UI1, UI1-R17)
       b.style.backgroundImage = `url(${cv.toDataURL()})`;
     }
   };
+  // (task UI1, UI1-R17) nothing painted meets the box's right side: the last of it thins out before it
+  const dry = (g: CanvasRenderingContext2D, a: number, b: number, H: number) => { g.save(); const q = g.createLinearGradient(a, 0, b, 0); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.globalCompositeOperation = 'destination-in'; g.shadowBlur = 0; g.fillStyle = q; g.fillRect(0, 0, b + 9, H); g.restore(); };
   // (task UI1, D1222-48) a slider is a stroke of the same paint, wet as far as it is set, with a pearl to hold; a switch is a
   // short stroke with the pearl at its lit or its dark end. The inputs are the same inputs, under their own paint
   function paintInput(x: HTMLInputElement, lab: boolean) {
@@ -613,9 +616,9 @@ export function paintPauseCard(menu: HTMLElement) {
       g.save(); g.beginPath(); g.rect(0, 0, at, H); g.clip(); paintRow(g, deep, 2, W - 2, H / 2, hb, false, s); g.restore();
     } else {
       if (x.checked) paintRow(g, gold, 2, W - 2, H / 2, hb, false, s);
-      const cx = x.checked ? W - P / 2 - 1 : P / 2 + 1, q = g.createRadialGradient(cx - P * .12, H / 2 - P * .14, 1, cx, H / 2, P / 2);
+      const cx = x.checked ? W - P * .74 : P * .74, q = g.createRadialGradient(cx - P * .12, H / 2 - P * .14, 1, cx, H / 2, P / 2);
       for (const [o, c] of (x.checked ? [[0, '#fffdf0'], [.55, '#ffe59a'], [1, '#f2a93a']] : [[0, '#a7a3c9'], [.55, '#5a5588'], [1, '#2f2a55']]) as [number, string][]) q.addColorStop(o, c);
-      g.shadowColor = x.checked ? '#ffd36bcc' : '#0008'; g.shadowBlur = P * .3; g.fillStyle = q; g.beginPath(); g.arc(cx, H / 2, P / 2 - 1, 0, 7); g.fill();
+      g.shadowColor = x.checked ? '#ffd36bcc' : '#0008'; g.shadowBlur = P * .2; g.fillStyle = q; g.beginPath(); g.arc(cx, H / 2, P / 2 - 1, 0, 7); g.fill();
     }
     x.style.backgroundImage = `url(${cv.toDataURL()})`;
   }

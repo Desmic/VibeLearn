@@ -87,7 +87,7 @@ export const FILM = {
       /** the column strikes; the last of it is down; he is whole (his own motes are home: `__vlZipV3.gather` runs from land to made) */
       land: 50.4, last: 51.9, made: 54.0, from: 7,
       /** the light: the day leaned to `mood` by `k` over `falls` s (film time), held, and given back over `back`; `low`: the lens stopped down too */
-      light: { mood: 'dusk', k: .9, falls: [43.6, 46.4] as [number, number], back: [53.4, 56.4] as [number, number], low: .6 },
+      light: { mood: 'dusk', k: .9, falls: [43.6, 46.4] as [number, number], back: [52.5, 55.1] as [number, number], low: .6 },
       /** the rivers: where their motes wait (world), what they bend past, how loose they hang there, colour, share */
       rivers: [
         { from: [150, 84, -24] as V3, by: [[74, 66, -58], [10, 30, -22]] as [V3, V3], loose: 26, color: '#ffd9a0', share: .4 },
@@ -105,7 +105,9 @@ export const FILM = {
       walls: { x: [-6, 6], y: [1.2, 7], z: -1.2 },
       // (FL2) the tie a beat later, after his eyes have opened: she crosses while the lens is on his face, ties it, laughs, steps
       // back; he stands still and looks down at her, smiles at her laugh, then looks up and out at the place
-      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [56.5, 58.2] as [number, number], tie: [58.4, 59.8] as [number, number], back: 60.2 },
+      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.13]] as [number, number][], walk: [56.5, 58.2] as [number, number], tie: [58.4, 59.8] as [number, number], back: 60.2,
+        /** (task HA1, HA1-R2) his scarf is hers until then: how she holds it (shares of her shoulders' height: to each side, up, before her), when it is laid to his throat and wound round */
+        gift: { hold: [.13, .8, .3] as V3, lay: [58.45, 58.95] as [number, number], wind: [58.5, 59.5] as [number, number], drawn: [59.45, 59.75] as [number, number] } },
       /** (FL2) his eyes: shut while he is made, opening from `open` over `opening` s; the long breath and the look round (`breath`);
        *  at the tie he looks down at her, smiles at her laugh (`smile`), and looks up and out at the place (`out`) */
       eyes: { open: 56.3, opening: .9 }, turn: { land: 2.35, from: 55.0, to: 58.2, yaw: 1.4 }, breath: 57.0, smile: 59.6, out: 60.6,

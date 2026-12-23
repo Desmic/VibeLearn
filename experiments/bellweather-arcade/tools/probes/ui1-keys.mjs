@@ -1,7 +1,8 @@
 // Task UI1: does it work, not how it looks: Escape and the arrow keys on the title, its settings, and the pause card; what of the play's own interface stays drawn under the card.
 //   VL_CHIP=intel node tools/probes/ui1-keys.mjs [<build>/out]     prints PASS or FAIL a line; stills: _scratch_review/ui1/keys
 import { chromium } from 'playwright'; import { takeLock, openGame, LEVEL } from './lib/player.mjs'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-const S = 'E:/Projects/VibeLearn/_scratch_review/ui1', root = path.resolve(process.argv[2] ?? S + '/game-a/out'), out = S + '/keys'; fs.mkdirSync(out, { recursive: true }); process.env.TMP = process.env.TEMP = S + '/tmp';
+const S = 'E:/Projects/VibeLearn/_scratch_review/ui1', root = path.resolve(process.argv[2] ?? S + '/game-a/out'), out = S + '/keys-' + JSON.parse(fs.readFileSync(root + '/build.json', 'utf8')).id;   // (each build its own folder: UI1-R review, stills-10)
+ fs.mkdirSync(out, { recursive: true }); process.env.TMP = process.env.TEMP = S + '/tmp';
 if (process.env.VL_CHIP !== 'intel') throw Error('start it with VL_CHIP=intel');
 let bad = 0; const say = (ok, ...a) => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', ...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))); };
 const where = p => p.evaluate(() => { const m = document.getElementById('menu'), a = document.activeElement, pn = document.querySelector('.menu-panel:not([hidden])'); return { open: !m.hidden, page: pn?.id.replace('menu-panel-', ''), head: m.querySelector('h1').textContent, lab: m.classList.contains('from-title'), on: a.getAttribute('aria-label') || a.id || a.closest('label')?.textContent.trim() || a.textContent.trim().slice(0, 20) }; });
@@ -15,7 +16,7 @@ try {
   try {
     const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(); p.setDefaultTimeout(240000); p.on('pageerror', e => { say(false, 'page error', e.message); });
     const key = async (k, ms = 250) => { await p.keyboard.press(k); await p.waitForTimeout(ms); }, shot = n => p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 88 });
-    await p.goto(`http://127.0.0.1:${srv.address().port}/?${q}`, { waitUntil: 'commit' }); await p.locator('.title-screen [data-act=graphics]').waitFor(); await p.evaluate(() => document.querySelector('.title-menu [data-act=graphics]').click());
+    await p.goto(`http://127.0.0.1:${srv.address().port}/?${q}`, { waitUntil: 'commit' }); await p.locator('.title-screen [data-act=graphics]').waitFor(); let early = { open: false, page: '', lab: false }; for (let i = 0; i < 400 && !early.open; i++) { await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(400); early = await where(p); } say(early.lab && early.page === 'settings' && early.head === 'Settings', 'Escape while the city is still loading: the settings, when they can open', early); await shot('t0-early');
     await p.waitForFunction(() => !document.getElementById('menu').hidden); await p.waitForTimeout(3000); await key('Escape', 500); let w = await where(p); say(!w.open, 'Escape closes the settings opened from the title', w);
     await key('Escape', 500); w = await where(p); await shot('t1-escape'); say(!w.open || w.page === 'settings', 'Escape on the title: the settings, or nothing', w);
     if (!w.open || w.page !== 'settings') { if (w.open) await key('Escape', 400); await p.evaluate(() => document.querySelector('.title-menu [data-act=graphics]').click()); await p.waitForTimeout(500); }

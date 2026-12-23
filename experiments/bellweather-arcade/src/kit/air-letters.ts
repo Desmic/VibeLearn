@@ -136,9 +136,13 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
   const at = (u: number) => start + dir * u * len;
   // the body: a solid sweep from the landing to where it runs dry, its colour drying from loaded to light along it
   const grad = c.createLinearGradient(at(0), 0, at(1), 0); grad.addColorStop(0, loaded); grad.addColorStop(.18, base); grad.addColorStop(1, mix(base, light, .45));
+  // (task UI1, UI1-R16) the body gives out bristle by bristle, each lane at its own point before `dryU`, and that lane's own bristle carries on from
+  // there: it ended in one straight cut, plain to see on a tall stroke
+  const NB = 13, gone = Array.from({ length: NB }, (_, k) => dryU - (1 - dryU) * (.06 + .8 * hash(seed + 131 + k * 4.3)));
   c.beginPath();
-  for (let i = 0; i <= n; i++) { const u = i / n * dryU; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }
-  for (let i = n; i >= 0; i--) { const u = i / n * dryU; c.lineTo(at(u), cy + half(u) + wob(u, ph[2], ph[3])); }
+  for (let i = 0; i <= n; i++) { const u = i / n * gone[0]; c.lineTo(at(u), cy - half(u) + wob(u, ph[0], ph[1])); }   // (task UI1)
+  gone.forEach((u, k) => { for (const f of [k / NB, (k + 1) / NB]) c.lineTo(at(u), cy + (f * 2 - 1) * half(u) + wob(u, ph[0], ph[1]) * (1 - f) + wob(u, ph[2], ph[3]) * f); });   // (task UI1)
+  for (let i = n; i >= 0; i--) { const u = i / n * gone[NB - 1]; c.lineTo(at(u), cy + half(u) + wob(u, ph[2], ph[3])); }   // (task UI1)
   // (the landing: the brush's round heel)
   c.closePath(); c.fillStyle = grad; c.fill();
   c.beginPath(); c.ellipse(at(0) + dir * half(0) * .55, cy + wob(0, ph[4], ph[5]) * .5, half(0) * .7, half(0) * 1.02, 0, 0, 7); c.fill();
@@ -151,7 +155,7 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
     c.fillStyle = rg; c.beginPath(); c.ellipse(x, y, r * 1.6, Math.min(r, half(u)), 0, 0, 7); c.fill(); }
   // the bristles: lines along the stroke across its width, each its own shade; past `dryU` each runs on alone and breaks off
   // at its own point (dry brush: the scene shows between them); the middle ones, under the letters, run longest
-  const NB = 13; c.lineCap = 'round';
+  c.lineCap = 'round';   // (task UI1: NB is above, with the body)
   for (let k = 0; k < NB; k++) {
     const f = (k + .5) / NB, mid = 1 - Math.abs(f - .5) * 2, r1 = hash(seed + 11 + k * 3.7), r2 = hash(seed + 23 + k * 5.1);
     const endU = Math.min(1, dryU + (1 - dryU) * (.25 + .75 * Math.max(r1, mid * .9))), from = dryU * (.55 + r2 * .35);
@@ -161,7 +165,7 @@ export function paintRow(c: CanvasRenderingContext2D, tint: string, x0: number, 
     c.stroke();
     // (and in the dry stretch the same bristle carries its paint on, solid, so the parting shows only between bristles)
     c.strokeStyle = rgba(mix(base, light, r1 * .6), .92); c.lineWidth = hb / NB * (1.05 + r2 * .5); c.beginPath();
-    for (let i = 0; i <= 8; i++) { const u = dryU - .02 + (endU - dryU + .02) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(dryU) * (.96 - (u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }
+    for (let i = 0; i <= 8; i++) { const a = gone[k] - .02, u = a + (endU - a) * i / 8; c.lineTo(at(u), cy + (f - .5) * 2 * half(Math.min(u, dryU)) * (.96 - Math.max(0, u - dryU) * .6) + wob(u, ph[0] + k, ph[3])); }   // (task UI1: from where its lane of the body ends)
     c.stroke();
   }
   // streaks of a lighter and a deeper shade through the body (the colour varies inside it, as a brush lays it)

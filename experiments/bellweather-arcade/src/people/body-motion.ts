@@ -48,7 +48,7 @@ export interface BodyMotion {
    *  transitions, and the life layer (`life`: 0 … 1, e.g. 0 while walking) */
   pre(dt: number, still: number, life: number, stance?: number, under?: number): void;
   /** after every pose layer that moves the legs: the feet (`on` 0 … 1) */
-  feet(dt: number, on: number): void;
+  feet(dt: number, on: number, settle?: boolean /* (task MF2, R7) a foot caught before it is down goes on down and lies flat */): void;
 }
 
 export function createBodyMotion(o: {
@@ -179,7 +179,7 @@ export function createBodyMotion(o: {
       look0.keep(); hipsAt.copy(hips.position);
       blend.apply(dt);
     },
-    feet(dt, on) { feet?.update(dt, on, !!act?.o.travel); },
+    feet(dt, on, settle = false) { feet?.update(dt, on, settle || !!act?.o.travel); },   // (task MF2, R7)
   };
   return me;
 }

@@ -29,7 +29,7 @@ E = dict(
     clear=6.6,                                   # the old skin goes to here
     back=(-1.0, 1.5),                            # the ball toward the nose and back, mm (its side stood out of her temple)
     lid=.0010,                                   # the lid's edge over the ball, m
-    travel=[1, .985, .93, .72, .40],             # how much of the way down each ring goes in a shut lid
+    travel=[1, .985, .93, .70, .30],             # how much of the way down each ring goes in a shut lid
     rise=.7)                                     # the lower lid's own small way up, mm
 
 A, B = np.array(E['inner']), np.array(E['outer'])
@@ -162,9 +162,18 @@ for X, s in (('L', 1), ('R', -1)):
         else: bridge.append(face((last[i % N], loop[(j + 1) % len(loop)], loop[j % len(loop)]))); j += 1
     inv, *_ = np.linalg.lstsq(terms((uv[use] - uv[use].mean(0)) * 20), q[use], rcond=None)
     ruv = {v: terms(rings[-1][1][n:n + 1] / 20) @ to_uv for n, v in enumerate(last)}
+    # (task MF2, R8) long thin faces between the last ring and the old skin turned into fuller ones: stretched by a lid coming down they showed as streaks
+    own = set(bridge); es = [e for e in {e for f in bridge for e in f.edges} if len(e.link_faces) == 2 and all(g in own for g in e.link_faces)]
+    n0 = len(faces) - len(bridge); assert all(f in own for f in faces[n0:])
+    faces[n0:] = []; bridge = [g for g in bmesh.ops.beautify_fill(bm, faces=bridge, edges=es, method='ANGLE')['geom'] if isinstance(g, bmesh.types.BMFace)]
+    bridge = list({f for v in last for f in v.link_faces if not f[fl]} | set(bridge)); faces += bridge; far_uv = []
     for f in bridge:
-        f.material_index = 0
-        for l in f.loops: l[uvl].uv = ruv[l.vert][0] if l.vert in ruv else np.mean(luv[l.vert], 0)
+        f.material_index = 0; f.smooth = True; f.normal_update()
+        for l in f.loops:
+            if l.vert in ruv: l[uvl].uv = ruv[l.vert][0]; continue
+            # (R8) a point on a seam of the old picture has several places in it: the one on this side, not their middle
+            q_ = loc(l.vert.co); want = (terms(q_[None] / 20) @ to_uv)[0]; c_ = min(luv[l.vert], key=lambda u: np.hypot(*(np.array(u) - want))); l[uvl].uv = c_; far_uv.append((np.hypot(*(np.array(c_) - want)) * T, q_.round(1).tolist(), len({tuple(np.round(u, 4)) for u in luv[l.vert]})))
+    bp.log(X, 'bridge', len(bridge), 'faces; places off by px', sorted({(round(float(a), 1), str(b), c) for a, b, c in far_uv})[-8:])
     # the rim: from the lid's edge back to the ball
     r0, p0, y0 = rings[0]; back = []
     for j in range(N):
@@ -302,6 +311,26 @@ def mend_chest():
     pale = shirt & (rgb[:, :, 0] < rgb[:, :, 2] * 1.35); cp[:, :, :3] = np.where(pale[..., None], cp[:, :, :3] * np.array([.93, .89, .84]), cp[:, :, :3]); bp.log('chest: skin', tone.round(2), int(skm.sum()), 'shirt', int(pale.sum()))
 mend_chest()
 
+# ── (task MF2, R8) a chip of skin and a pale smear in the paint of her brows: brow like the rest ──
+def mend_brows():
+    dab = [(-.0256, 1.4936, .0026), (-.0302, 1.4957, .0022), (.0270, 1.4948, .0022)]; tone = None; n = 0; todo = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index != 0 or f[fl] or not (1.47 < c.z < 1.53 and abs(c.x) < .06 and c.y < -.04): continue
+        for i in range(1, len(f.loops) - 1):
+            ls = [f.loops[0], f.loops[i], f.loops[i + 1]]; uv = np.array([tuple(l[uvl].uv) for l in ls]) * T; pts = np.array([tuple(l.vert.co) for l in ls]); a = np.vstack([uv.T, np.ones(3)])
+            if abs(np.linalg.det(a)) < 1e-6: continue
+            lo_ = np.maximum(0, np.floor(uv.min(0)).astype(int) - 2); hi = np.minimum(T, np.ceil(uv.max(0)).astype(int) + 3)
+            yy, xx = np.mgrid[lo_[1]:hi[1], lo_[0]:hi[0]]; w = np.linalg.inv(a) @ np.vstack([xx.ravel() + .5, yy.ravel() + .5, np.ones(xx.size)]); pw = pts.T @ w
+            for cx, cz, r in dab:
+                k = ((w > -.15).all(0) * smooth(r, r * .6, np.hypot(pw[0] - cx, pw[2] - cz))); m = k > 0
+                if m.any(): todo.append((yy.ravel()[m], xx.ravel()[m], k[m]))
+    px_ = np.concatenate([cp[a, b, :3] for a, b, _ in todo]); tone = np.median(px_[px_.mean(1) < .22], 0)
+    for a, b, k in todo:
+        cur = cp[a, b, :3]; g = (k * np.clip((cur.mean(1) - tone.mean() * 1.15) / .05, 0, 1))[:, None]; cp[a, b, :3] = cur * (1 - g) + tone * g; n += int((g > .5).sum())
+    bp.log('brows', tone.round(2), n, 'px')
+mend_brows()
+
 # (the hair's outline: parting its long edges once and rounding them was tried; the curls came out kinked rather than round, for 4,500 more faces. Left as it was.)
 bm.to_mesh(me); bm.free()
 for im, a in ((ci, cp), (ni, np_)): im.pixels.foreach_set(np.clip(a, 0, 1).ravel()); im.update(); im.pack()
@@ -336,6 +365,19 @@ for w, X, s in ((1, 'L', 1), (2, 'R', -1)):
     blink[ids] = d; half[ids] = h
     fall = np.array([1, .95, .8, .5, .2])[ring]; e = np.clip(full, 0, 1) ** .6
     wide[ids[upper], 2] = (1.6 * mm * e * fall)[upper]; wide[ids[upper], 1] = (.0004 * e * fall)[upper]; tense[ids[lower], 2] = (1.25 * mm * e * fall)[lower]; tense[ids[lower], 1] = (-.0003 * e * fall)[lower]
+# (task MF2, R8) the old skin over the lid gives a little with it, less and less toward the brow: the pull is shared, not all taken by the narrow band next to the lid
+def give():
+    ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2); to = {}
+    for a, b in ed: to.setdefault(int(a), []).append(int(b)); to.setdefault(int(b), []).append(int(a))
+    for w, X, s in ((1, 'L', 1), (2, 'R', -1)):
+        c0 = made[X]['c0']; d, near_ = dist(np.stack([(x - c0[0]) * s, z - c0[2]], 1) / mm); jj = (near_ // 4) % N; far = 12.0
+        ok = (which == 0) & (d < far) & (d > 5) & (jj > 0) & (jj < n) & (y < c0[1] + .012); seen_ = set(); todo = [int(i) for i in np.nonzero((which == w) & (k == 4))[0]]
+        while todo:
+            for b in to.get(todo.pop(), ()):
+                if ok[b] and b not in seen_: seen_.add(b); todo.append(b)
+        i = np.array(sorted(seen_)); q_ = jj[i]; low_ = np.array([C[(N - a) % N][1] for a in q_]); way = (C[q_][:, 1] - low_ - E['rise']) * mm
+        blink[i, 2] = -way * E['travel'][4] * smooth(far, 5.2, d[i]); bp.log(X, 'skin that gives', len(i), 'most mm', float(-blink[i, 2].min() * 1000))
+give()
 def low_brow():
     d = np.zeros_like(co); skin = (y < -.03) & (np.abs(x) < .075) & (z > 1.45) & (z < BZ + .035) & (which == 0) | (k == 4) & (which > 0)
     gx = [np.exp(-(((x - s * BX) / (BW * 1.5)) ** 2 + ((z - BZ) / (BH * 2.3)) ** 2)) * (x * s > 0) for s in (1, -1)]

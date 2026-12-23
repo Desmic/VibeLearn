@@ -114,7 +114,7 @@ Checks of what the game does (saving, keys, answers accepted) can use the Intel 
 - **Owns:** `src/worlds/first-words-dream-words.ts`, `src/kit/word-space.ts`, `src/kit/word-kind.ts`, `src/kit/utter.ts`, a new word table under `src/worlds/`.
 - **Waits for:** nobody. The say-side uses of it are SY1's.
 - **Window:** no. **Size:** medium.
-- **Must not decide:** what Zip does with words of self-harm. Until Desmic answers, those words make nothing and get no joke.
+- **Must not decide:** the wording of Zip's answer to words of self-harm, or where the help link sits. (Desmic decided the rest on 23 December: he answers with the sky, no helpline number stands in the scene, and a help link is one tap away outside it.) Until Desmic has chosen the wording, those words make nothing and get no joke.
 
 #### SY1. Talking to him works
 - **Why:** PLAY-FIRST: "Anything he says appears and answers with delight". Desmic: the game "should feel magical like being dreamed out using words".
@@ -372,7 +372,7 @@ Checks of what the game does (saving, keys, answers accepted) can use the Intel 
 - **His bare isle:** a small taste of it after the ride, where a few things he writes stay; or leave it for later worlds. (The ride goes ahead either way.)
 - **After the name comes up:** credits and then free play in the city with the words back; or credits and back to the title. (Suggested: free play.)
 - **How far Zip may know the player is there:** looks and gestures only; or one day a word. (Building looks only.)
-- **Words of self-harm:** Zip goes quiet and stays near; or a plain line pointing to help outside the game; or nothing at all.
+- **Words of self-harm:** decided by Desmic on 23 December (none of the three choices first offered here): Zip answers in the scene with the sky, thoughts as clouds in it; no helpline number is shown in the scene; a help link stays one tap away, outside the scene. Still his, before any of it ships: the exact wording of Zip's line, and where the link sits. Until then such words make nothing and Zip is silent. (`docs/DECISIONS-20261210.md`, 23 December.)
 - **On foot:** walking and a real run only; or jump and glide too. (An agent recorded "not now" for jump and glide until the reskin; that has largely landed.)
 - **Credits:** the names and the wording. (His joke stays as the first line.)
 - **Publishing:** when the level goes public, and whether Render's auto-deploy is held until then.

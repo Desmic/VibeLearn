@@ -184,6 +184,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       // a cut: he is there, out over the lake. Zip is in the court's middle, facing him; Mira beside him
       placeStage();
       const [x0, x1, z0, z1] = S.box; if (!(z.x > x0 && z.x < x1 && z.z > z0 && z.z < z1)) o.teleport(S.zip[0], S.zip[1], 0);
+      else if (z.z > S.near) { if (o.walkable(z.x, S.near)) o.teleport(z.x, S.near, 0); else o.teleport(S.zip[0], S.zip[1], 0); }   // (task MF2, R1)
       const zz = o.zip(); zipMark.copy(zz); o.teleport(zz.x, zz.z, faceWarden()); o.feel('afraid', 2); o.zipLook?.(wHead);
       if (o.mira) { toW.set(wAt.x - zz.x, 0, wAt.z - zz.z).normalize(); side.set(toW.z, 0, -toW.x);
         let best = 1; for (const sd of [1, -1]) { const x = zz.x + side.x * S.mira[0] * sd + toW.x * S.mira[1], q = zz.z + side.z * S.mira[0] * sd + toW.z * S.mira[1]; if (o.walkable(x, q)) { best = sd; break; } } miraSide = best;   // (task MF2)
@@ -219,6 +220,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     if (id === 'give') { direct({ motion: 'mine', look: wHead, feel: 'resolve' }); o.feel('afraid', 3.6); express('dread', .3); }
     // (task MF2, D1222-46) she steps in front of him, and stands: her weight over both feet, one hand back toward him
     if (id === 'between' && o.mira) { const z = o.zip(), B = S.between; toW.set(wAt.x - z.x, 0, wAt.z - z.z).normalize(); side.set(toW.z, 0, -toW.x); stepFrom.copy(o.mira.position); stepTo.set(z.x + side.x * B.at[0] * miraSide + toW.x * B.at[1], stepFrom.y, z.z + side.z * B.at[0] * miraSide + toW.z * B.at[1]);   // (task MF2)
+      for (let k = 0; k < 8 && !o.walkable(stepTo.x + toW.x * .2, stepTo.z + toW.z * .2); k++) stepTo.addScaledVector(toW, -.12);   // (task MF2, R1) no further than there is ground
       direct({ motion: 'stand', look: wHead, feel: 'resolve' }); stepK = 0; o.mira.userData.stepping = true; o.zipLook?.(stepTo.clone().setY(stepTo.y + 1.4)); }   // (task MF2)
     if (id === 'look') { direct({ motion: 'mine', look: zipEyes(), feel: 'parting' }); turnTo = LOOK.turn; }
     if (id === 'seen') { o.feel('afraid', 2.5); if (o.mira) o.zipLook?.(o.mira.position.clone().setY(o.mira.position.y + 1.4)); }   // (ZF1) the film sees him see it
@@ -227,7 +229,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
       direct(null); if (o.mira) o.mira.rotation.y = miraYaw(); domeTo = 0; drainTo = 0; state.white = 0;   /* (task MR1) */ state.still = 0; lift(true, F.follow.ids); quietTo = .62; quietRate = 1 / 4;
       if (lf) lf.hush = null; state.after = F.follow.ids; state.follow = 0.001;
-      if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp(tmp.set(wAt.x, miraFrom.y, wAt.z), 0); miraTo.z = Math.min(9.15, miraFrom.z + 3.2); miraTo.x += (wAt.x - miraTo.x) * .25; walkK = 0; o.mira.userData.stepping = true; }
+      if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp(tmp.set(wAt.x, miraFrom.y, wAt.z), 0); miraTo.z = Math.max(miraFrom.z, Math.min(S.walk.rim, miraFrom.z + S.walk.far)); /* (task MF2, R1: never backward) */ miraTo.x += (wAt.x - miraTo.x) * .25; walkK = 0; o.mira.userData.stepping = true; }
       o.feel('sad', 4); W?.act(.6, .7); o.music?.hold?.(.3, 4);
     }
     if (id === 'gone') { goneT = 0; W?.act(.2, .6); }
@@ -707,7 +709,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         if (jokeT >= 0) { jokeT += dt; const u = Math.min(1, jokeT / 2.6), base = faceWarden(), z = o.zip(), turn = Math.sin(u * Math.PI * 2) * .85 * (u < 1 ? 1 : 0);
           o.teleport(z.x, z.z, base + turn); const yaw = base + turn; lookV.set(z.x - Math.sin(yaw) * .7, z.y + (u < .2 ? .55 : .05), z.z - Math.cos(yaw) * .7); o.zipLook?.(u > .85 ? lookV.set(z.x - Math.sin(base) * .35, z.y + .5, z.z - Math.cos(base) * .35) : lookV); }
         // Mira walks out to him; at the rim she looks back once; then she is gone in his light
-        if (walkK >= 0 && o.mira) { walkK = Math.min(1, walkK + dt / 3.4); const e = walkK * walkK * (3 - 2 * walkK); o.mira.position.lerpVectors(miraFrom, miraTo, e);
+        if (walkK >= 0 && o.mira) { /* (task MF2, R2: 3.4 s whatever the way; now an even pace, so her feet keep to the ground) */ const W2 = S.walk, D = miraFrom.distanceTo(miraTo), a = Math.min(W2.ease, D / W2.pace), secs = D / W2.pace + a; walkK = secs > 1e-3 ? Math.min(1, walkK + dt / secs) : 1; const u = walkK * secs, go = u < a ? u * u / (2 * a) : u > secs - a ? D / W2.pace - (secs - u) ** 2 / (2 * a) : u - a / 2, e = D > 1e-3 ? Math.min(1, go * W2.pace / D) : 1; o.mira.position.lerpVectors(miraFrom, miraTo, e);
           o.mira.rotation.y = Math.atan2(-(wAt.x - o.mira.position.x), -(wAt.z - o.mira.position.z));
           if (walkK >= 1 && o.mira.userData.stepping) { o.mira.userData.stepping = false; o.mira.userData.offering = true; later(1.3, () => { if (o.mira) o.mira.userData.offering = false; }); } }
         // (task MR1, W07: a white burst hid her) his light comes up behind her, she stands against it

@@ -25,7 +25,8 @@ export const PEOPLE_FACE = {
      *  undoes `neutral`, so nothing but `firm` sets her lips (the elder, without those shapes, never wears it) */
     resolve: { smile: .32, browSad: 0, blink: .13 /* (task MF2) */ },
     /** to him, before she goes: a small smile that is not happy */
-    parting: { smile: .45, browSad: .55, blink: .25 },
+    // (task MF2, R5: at .45 and .55 she read as pleased) the brow carries the cost, the mouth only just holds
+    parting: { smile: .2, browSad: .9, blink: .22 },
   },
   /** (task MF1) what a feeling adds on a face that has these shapes of its own (mira.glb: authoring/characters/people/
    *  mira_face_mf1.py; a face without them is untouched). `firm`: the parting level and set, no upturned corners;
@@ -60,7 +61,7 @@ export type Motion = 'breathe' | 'walk' | 'dome' | 'offer' | 'go' | 'emptied' | 
 
 const P = (o: Record<string, [number, number, number]>) => o;
 /** held motions run once and hold their last pose (a long `secs`) */
-const HOLD = 600;
+export /* (task MF2) */ const HOLD = 600;
 /** (task MF2) Mira's feet as she stands before Zip: apart, one a little ahead, the knees not locked */
 const APART = { UpperLegL: [.1, 0, -.1], LowerLegL: [-.1, 0, 0], UpperLegR: [-.1, 0, .1], LowerLegR: [-.06, 0, 0], FootL: [0, 0, .1], FootR: [.16, 0, -.1] /* the soles flat again */ } as Record<string, [number, number, number]>;   // (task MF2)
 
@@ -129,6 +130,8 @@ export const PEOPLE_MOTIONS: Record<Motion, Performance> = {
  *  shoulder; the right held low and open behind her hip toward the one she stands before. `from`, `to`: s into the motion the hand
  *  sets out and is there; `off`: s it takes to let go when the motion ends */
 export type LaidHand = HandHold & { from: number; to: number; off: number };
+/** (task MF2, R7) motions that begin as a step lands: a foot caught on its way down goes on to the ground and lies flat (it was held as it was caught, toe down, a little off the paving) */
+export const PEOPLE_PLANTS: readonly Motion[] = ['stand', 'mine'];
 export const PEOPLE_HANDS: Partial<Record<Motion, Partial<Record<'L' | 'R', LaidHand>>>> = {
   mine: {
     L: { on: 'Chest', at: [.0, .06, -.15], fingers: [.9, .42, .06], palm: [0, 0, 1], elbow: [-.75, -.65, -.05], from: .05, to: .6, off: 1.3 },

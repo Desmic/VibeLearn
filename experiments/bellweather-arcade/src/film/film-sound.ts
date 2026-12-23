@@ -103,7 +103,7 @@ export function filmSound() {
     [52, 55, 57, 60].slice(0, count).forEach((n, i) =>
       voice(midi(n), gain, beat * 2.1, at + beat * i, i === 3 ? 'ah' : 'oh', beat * .43, beat * 1.2));
   // Follow the actor even if a frame stalls. A skip cancels the pending breath.
-  let follow = 0;
+  let follow = 0, rising: { g: GainNode; srcs: Node[] }[] = [];   // (task HA1)
   const firstBreath = () => {
     const film = (window as Window & { __vlFilm?: { playing: boolean; t: number } }).__vlFilm;
     if (!film?.playing) return;
@@ -171,9 +171,18 @@ export function filmSound() {
     /** (task HA1) the arrival. Their voices rise one on another as the day goes and the stars come down; the breath before it strikes is
      *  empty; the strike is low and soft, more felt than heard; the ring goes out over the stone in small dull notes, quicker then
      *  slower, to both sides; then only a fine dry whisper, plates finding their places, closing up to one low note as he is whole */
-    arrival(down: number, making: number) {
-      bed(.05, down, 420, .3, 2.6, .16); bed(.05, 2.9, 2300, .5, 2.6, .14, down - 3);
-      [45, 52, 57, 60, 64, 67, 69].forEach((n, i) => { const at = .2 + i * .78; voice(midi(n), .036, down - at - .12, at, i % 2 ? 'oh' : 'ah', 1.3, .22); });
+    //  (task HA1, HA1-R1) three cues on the film's own clock (cast.ts): the voices are held until `hush` lets them go, and `strike` sounds when the light lands,
+    //  however long the frames before it were
+    arrival(down: number) {
+      const n0 = live.length, over = 8;
+      bed(.05, down + over, 420, .3, 2.6, .16); bed(.05, 2.9 + over, 2300, .5, 2.6, .14, down - 3);
+      [45, 52, 57, 60, 64, 67, 69].forEach((n, i) => { const at = .2 + i * .78; voice(midi(n), .036, down - at + over, at, i % 2 ? 'oh' : 'ah', 1.3, .22); });
+      rising = live.slice(n0); follow = requestAnimationFrame(firstBreath);
+    },
+    /** the breath before it strikes */
+    hush(secs = .13) { if (!A) return; const t = A.ctx.currentTime; for (const L of rising) { holdAt(L.g.gain, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } rising = []; },
+    strike(making: number) {
+      this.hush(.05); const down = 0;
       const o = out(.3, down); if (o && A) { const c = A.ctx;
         const s = c.createOscillator(), g = c.createGain(); s.frequency.setValueAtTime(92, o.t0); s.frequency.exponentialRampToValueAtTime(38, o.t0 + .5); g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(1, o.t0 + .012); g.gain.exponentialRampToValueAtTime(.001, o.t0 + 1.7); s.connect(g).connect(o.g); s.start(o.t0);
         o.g.gain.setValueAtTime(.3, o.t0); keep(o.g, [s], o.t0 + 1.8); }
@@ -184,9 +193,9 @@ export function filmSound() {
         n.g.gain.setValueAtTime(.055 * (1 - .6 * i / 21), n.t0); keep(n.g, [s], n.t0 + .2); }
       // the plates coming home, thick at first and then one by one
       for (let i = 0; i < 60; i++) { const u = Math.pow((i + Math.random()) / 60, 1.5); click(.06 * (1 - .5 * u), 2600 + Math.random() * 3200, down + .7 + u * (making - .8)); }
-      voice(midi(45), .034, 3, down + making - .1, 'oh', .5, 2.2); voice(midi(60), .026, 3.4, down + making + .3, 'oh', .8, 2.4);
-      follow = requestAnimationFrame(firstBreath);
     },
+    /** he is whole: one low note, and one over it */
+    whole() { voice(midi(45), .034, 3, 0, 'oh', .5, 2.2); voice(midi(60), .026, 3.4, .4, 'oh', .8, 2.4); },
     gather(secs: number) {
       bed(.048, secs, 520, .3, 3, 1);
       [45, 52, 55, 57, 60, 64, 67].forEach((n, i) => {

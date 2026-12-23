@@ -6,6 +6,13 @@ It came from a study by ten agents (the code as it stood, the documents, the pac
 apart; two judges; one decision; a refuter): `_scratch_review/sup/morning-clock.json`. Every time on this page is a sum
 from one scripted run of Mira's scene and CT1's hand-written mornings. **Nobody has played it.**
 
+**One rule on this page is Desmic's (23 December, about 14:35), and it wins over the rest: nobody loses Mira by sitting
+still.** His words: "We cannot proceed without the player's input." "Without clear input, how can they lose Mira?" An
+idle player gets a world that reacts, and it is funny: "some NPCs coming into the picture and saying stuff, and Zip
+reacting to its own idle nature". So the Warden comes only in the middle of something the player himself is making
+under her last line. The two ways he came to a player who did nothing (she started the word herself; 5:30 whatever was
+happening) are struck out below. The whole of it: `docs/DECISIONS-20261210.md`, the entries of 23 December.
+
 "The morning" is the play from the film's hand-over until the Warden comes. Paths are under
 `experiments/bellweather-arcade`.
 
@@ -27,7 +34,8 @@ from one scripted run of Mira's scene and CT1's hand-written mornings. **Nobody 
    her page included.
 3. **The Warden comes on her last unfinished line,** in the middle of the player's next making.
 
-For most players that is about three minutes of play. It is never before about 1:45, and 5:30 ends every hold.
+For most players that is about three minutes of play. It is never before about 1:45. Nothing ends the morning but the
+player: her last line waits for him as long as he likes (Desmic, 23 Dec).
 
 ## The numbers
 
@@ -51,10 +59,10 @@ morning: {
    *  once, or asked less than `want` s ago) */
   own: 45, acts: 4, rest: 20, want: 30,
 },
-/** he comes on her last line: at the `typed`th letter of a new sentence; or `half` s into a thing's growing; or,
- *  after `silence` s in which the player truly did nothing within `near` m of her, `into` s after she starts the word
- *  herself. From `free` s only her own scene keeps that line back; at `last` s he comes whatever is happening */
-come: { typed: 3, half: .3, silence: 14, near: 6, into: 1.2, free: 240, last: 330 },
+/** he comes on her last line, and only in the middle of the player's own making: at the `typed`th letter of a new
+ *  sentence, or `half` s into a thing's growing. From `free` s only her own scene keeps that line back. Nothing brings
+ *  him to a player who does nothing (Desmic, 23 Dec): `silence`, `near`, `into` and `last` are gone */
+come: { typed: 3, half: .3, free: 240 },
 ```
 
 ## The rules in words
@@ -96,10 +104,9 @@ When it first hangs, any want still open is let go.
 - (b) `half` s into the growing of a making begun since: one from the wheel, or one whose line was empty at some moment
   since. A word that arrives whole (a tap on the fan, the microphone) goes this way: the thing stops half grown.
   The sentence the player was already in when her line finished lands whole.
-- (c) `silence` s in which the player truly did nothing: standing still within `near` m of her, wheel shut, not riding,
-  no townsperson's close lens on. Then she starts the word herself and he comes `into` s into her writing. Otherwise the
-  count waits. Composing is never timed.
-- `playT` past `last`: tested first and outside every hold.
+- Nothing else (Desmic, 23 Dec). A player who does nothing is never brought the Warden: her line hangs and waits, however
+  long. What the town, Mira and Zip do in that time is the idle morning's (task IM1, its own data), and none of it takes
+  a step of the story for the player. Composing is never timed.
 
 **The first word.** If the player has done nothing of his own yet when her last line hangs, (a) and (b) do not call the
 Warden: the word lands whole, her line comes down, and it hangs again when `own` and `acts` are met. "Done" is the
@@ -108,11 +115,13 @@ first accepted line, act or making that is his.
 **The cut.** `come()` first tells Mira's scene to let go, handing it the letters on the line. Her line, with his half
 word on its end in his colour, turns white and stays for the scene's first 1.4 s, then goes at the cut. A thing still
 growing freezes white where it stands for the same 1.4 s; only then are things settled aside. The half word is carried
-through to the drain, for the silent player too (then the cut word is hers).
+through to the drain. It is always the player's own.
 
 **If Mira cannot come** (her model is not ready at `mira.latest`): that is latched, and she does not come this
 morning. The play looses the page by its own clock, the same chase limits apply (they live in the clock, not in her
-scene), "the page is given" means it was caught, and `silence` s of true silence after that bring him directly.
+scene), and "the page is given" means it was caught. Since 23 Dec nothing brings the Warden without the player's own
+making under her last line, so a morning without her cannot end: the run keeps asking for her model and she comes when
+it is ready; a model that cannot be loaded at all is a failed load and is shown as one.
 
 **One order of voices,** set by the run: Zip's own line, Mira, the town's reply to what was just made, anything
 unasked. A remark of Zip's that falls while Mira has the floor is dropped, not saved up.
@@ -123,7 +132,7 @@ unasked. A remark of Zip's that falls while Mira has the floor is dropped, not s
 |---|---|---|---|---|
 | Says a lot (CT1's talker) | two wants met and a gift kept by 1:37 | about 1:49 | about 3:25 | about 3:30, three letters into a word |
 | Six plain things | one want asked, perhaps answered | about 1:24, in a pause | about 3:10 to 3:30 | a few seconds later |
-| Does nothing | the baker from 0:09, the child from 0:26 | about 0:56 (30 s after the child's ask), 1:24 at the latest | about 2:45 to 3:00 | about 3:00 to 3:15; the half word that goes white is hers |
+| Does nothing | the baker from 0:09, the child from 0:26 | about 0:56 (30 s after the child's ask), 1:24 at the latest | about 2:45 to 3:00 | never: her line waits, and the town and Zip fill the time (the idle morning, IM1) |
 | Never stops typing | about 1:50 of it | 1:50 | about 3:25 to 3:40 | the next thing begun stops half grown |
 
 The shortest morning there can be belongs to somebody who makes a thing and calls her name in the first five seconds:
@@ -151,6 +160,8 @@ about 1:45 to 1:55.
   the player made it (her "smaller" and "many" are skipped).
 - **WK1** changes nothing: a new word is a making like any other.
 - **LW1** is not in the morning. The ride stays after the seal and before the Gate.
+- **IM1** (the idle morning, briefed 23 Dec after Desmic's word) owns what the town, Mira and Zip do while the player
+  does nothing. It reads the clock's facts and never takes a step of the story.
 
 Order of landing: the clock and its table; the play's pieces; Mira's scene and the run's wiring with `after` 50 and
 `latest` 75; then CT1's town, and the numbers go to 84 and 110.
