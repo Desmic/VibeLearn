@@ -1,6 +1,10 @@
 // The tester's hands: the play actions of the play server (tap, tapAt, look, move, wait, key), done as a finger on a
 // phone would, in the game's own time (draw=lazy keeps it real). Shared by the play server and tools/jump.mjs --replay,
 // so a replayed run is pressed exactly as it was played.
+// (task BP1) At a keyboard a player can also type a line and hold a key down; on both a point can be pressed and held.
+const KEYS = { space: 'Space', ' ': 'Space', enter: 'Enter', return: 'Enter', esc: 'Escape', escape: 'Escape', tab: 'Tab', backspace: 'Backspace', delete: 'Delete', shift: 'Shift', ctrl: 'Control', control: 'Control', alt: 'Alt',
+  up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight' };   // (task BP1) keys as a person names them
+const keyName = k => KEYS[String(k).toLowerCase()] ?? String(k);   // (task BP1)
 export function hands(h, { pixels = false } = {}) {
   const { page } = h;
   return async a => {
@@ -25,7 +29,7 @@ export function hands(h, { pixels = false } = {}) {
         await page.waitForTimeout(600); break;
       }
       case 'look': {   // drag to turn the camera: dx, dy in screen pixels (e.g. {dx: 150} turns right)
-        const vs = page.viewportSize(), x0 = vs.width * .65, y0 = vs.height * .4, dx = Math.max(-300, Math.min(300, +a.dx || 0)), dy = Math.max(-200, Math.min(200, +a.dy || 0));
+        const vs = page.viewportSize(), x0 = a.x === undefined ? vs.width * .65 : +a.x, y0 = a.y === undefined ? vs.height * .4 : +a.y /* (task BP1: from where the finger is) */, dx = Math.max(-300, Math.min(300, +a.dx || 0)), dy = Math.max(-200, Math.min(200, +a.dy || 0));
         if (h.INPUT === 'touch') {
           const cdp = await page.context().newCDPSession(page), pt = (x, y) => [{ x, y, id: 3, radiusX: 8, radiusY: 8, force: 1 }];
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) });
@@ -50,7 +54,22 @@ export function hands(h, { pixels = false } = {}) {
         await page.waitForTimeout(300); break;
       }
       case 'wait': await page.waitForTimeout(Math.min(10, +a.seconds || 1) * 1000 + 300); break;
-      case 'key': await page.keyboard.press(String(a.key)); await page.waitForTimeout(400); break;
+      // (task BP1) letters one at a time, as fingers type them. Nothing opens for it first and nothing is sent after it: with no line to
+      // type on, the letters go wherever the game takes them, as a person's would
+      case 'type': {
+        if (h.INPUT === 'touch' && !(await page.evaluate(() => !!document.activeElement?.matches?.('input,textarea')))) return { ok: false, why: 'no keyboard is up on the screen' };
+        const text = String(a.text ?? '').replace(/\s+/g, ' ').slice(0, 200); if (!text) return { ok: false, why: 'nothing to type' };
+        await page.keyboard.type(text, { delay: 60 }); await page.waitForTimeout(300); break;
+      }
+      // (task BP1) press and hold: a key, or a point on the screen (a finger on a phone, the mouse button at a keyboard)
+      case 'hold': {
+        const ms = Math.max(.3, Math.min(8, +a.seconds || 1)) * 1000;
+        if (a.key !== undefined) { if (h.INPUT === 'touch') return { ok: false, why: 'there are no keys on this phone' }; await page.keyboard.down(keyName(a.key)); await page.waitForTimeout(ms); await page.keyboard.up(keyName(a.key)); }
+        else if (Number.isFinite(+a.x) && Number.isFinite(+a.y)) await h.longPress(+a.x, +a.y, ms);
+        else return { ok: false, why: 'hold needs a key, or x and y' };
+        await page.waitForTimeout(400); break;
+      }
+      case 'key': await page.keyboard.press(keyName(a.key)) /* (task BP1: keyName) */; await page.waitForTimeout(400); break;
       default: return null;   // not a hand action
     }
     return { ok: true };

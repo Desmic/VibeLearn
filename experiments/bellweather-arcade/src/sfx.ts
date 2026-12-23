@@ -17,10 +17,10 @@ const heard = (c: AudioContext) => c.state === 'running' || waking;   // (task F
 let vMaster = 1, vFx = 1;   // player volumes (kit/settings: 'volume.master', 'volume.effects')
 let muted = (() => { try { return localStorage.getItem('bellweather.mute') === '1'; } catch { return false; } })();
 const ensure = () => {
-  if (!ctx) { try { ctx = new AudioContext(); ctx.onstatechange = () => { if (ctx!.state === 'running') waking = false; }; /* (task FS1) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { return null; } }
-  // (task FS1, CR3c-07) a hidden page stays silent, and a held one wakes only for a touch's own sound, for a moment
-  if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && (!held || touching)) { if (gestured()) waking = true; void ctx.resume(); }
-  if (held && touching && !showT) rest(900);
+  if (!ctx) { try { ctx = new AudioContext(); ctx.onstatechange = () => { if (ctx!.state === 'running') waking = false; }; /* (task FS1) */ ctx.addEventListener('error', () => setTimeout(() => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !held && !document.hidden) void ctx.resume(); }, 600)); /* (task FS1, FS1-D3: the browser gives the sound up when a busy machine starves it; it is asked for again, not left to the next touch) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { return null; } }
+  // (task FS1, CR3c-07, FS1-R7) a hidden page stays silent, and so does a held one: the pause menu makes no sound of its own, and a touch on it that woke the
+  // clock let the world's sound run on unheard. Only a volume being moved wakes it (showWorld)
+  if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && !held) { if (gestured()) waking = true; void ctx.resume(); }
   return ctx;
 };
 /** (task FS1) while it is held, the sound's clock stops once whatever is fading has gone: a line, a chord or the wind goes on afterwards from

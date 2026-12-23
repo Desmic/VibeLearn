@@ -2,6 +2,27 @@ Model: Claude Opus 5.6 (claude-opus-5-6)
 
 # Task PH1: the level on his phone at home, and the hosted copy (23 December 2026)
 
+## Follow-up round (23 December, after the landing)
+
+This section is newer than what follows it. Builds: `game-a` and `hosted-level` are now b-cdd7244e425e; the hosted copy is 752 files, 158.7 MB.
+
+- R1, Auto graphics: on a computer the page leaves Auto to the game, so it can reach High; on a phone (touch, shortest side under 820)
+  Auto stays Medium. A choice kept from before now includes Auto. Logic run 13:05 on the
+  Intel chip, the card's timer made to say 1 ms: Auto pressed, measured, came back by itself at High, and still High when opened again
+  (`_scratch_review/ph1/logic-f2/f2-log.txt`). On the RTX, shared and busy at 12:27, the real measurement kept Medium.
+- R2 and R6, failed loading: the game's own monitor, "The game could not load." and "Try again"; the reason goes to the console only.
+  The game's own words for no 3D graphics are kept. If even `lost-screen.js` cannot load: plain words, and a touch tries again.
+  Stray errors during a load no longer show anything. `quality/ph1/f2-*-blocked-*.jpg`, `f2-no-3d-844x390.jpg`, `f2-log.txt`.
+- R3, R4: the lines about the Windows question print before anything listens; the laptop opening its own link no longer stops the
+  "No phone yet" help. `_scratch_review/ph1/window-pretend.txt` (run with `--built`, on 127.0.0.2).
+- R5: both served pages are named "Bellweather · The First Words". `src/main.ts:173` still renames them once the game runs.
+- R7: `play-phone.cmd here` builds into `phone/here/dist`; `phone/dist` kept its 08:45 time.
+- R8: `node tools/probes/ph1-server.mjs`: 29 of 29 (`server-table.txt`), and the window text saved again.
+- `tools/probes/ph1-f2.mjs` is the run for R1, R2 and R6 (`F2_ONLY=city` or `auto` for one part).
+- Seen on the way: with every file under `/city/` missing, the game goes on to play and says nothing.
+- A kept Auto does not get the early title (that needs Low, Medium or High named).
+- Not seen: a real phone, sound, the link at the laptop's own Wi-Fi address, a Windows question, a real measurement that gives High.
+
 ## Done
 
 - `play-phone.cmd` + `tools/serve-phone.mjs`: the home link. Builds with vite into `phone/dist` (ignored by git), listens on the one

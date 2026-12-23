@@ -75,20 +75,36 @@ for x, z, h in ((.74, .035, .42), (1.02, .0, .30), (1.24, -.06, .50)):
     for k in range(9): a = k * 2.4; G.append(leaf((x + math.cos(a) * .05, .66 + h * (k / 9), z + .004), .15, (math.cos(a), .75, .02), (0, .1, 1), srgb(("#7d6a2a", "#9a7a2c", "#5e6a34")[k % 3])))
 
 # ── round windows: one to the east, one at the back, so no side is blind ──
-def eye(cx, y, cz, r, yaw):
-    n = 18; w = rot("Y", yaw, (0, 0, 0)); at = np.array([cx, y, cz])
-    G.append(Piece(w(np.array([(0, 0, 0)] + [(math.cos(2 * math.pi * k / n) * r, math.sin(2 * math.pi * k / n) * r * 1.15, 0) for k in range(n)])) + at, [(0, k + 1, (k + 1) % n + 1) for k in range(n)], [AMB[k % 3] for k in range(n)]))
-    L.append(Piece(w(tube([(math.cos(2 * math.pi * k / n) * (r + .02), math.sin(2 * math.pi * k / n) * (r + .02) * 1.15, .0) for k in range(n + 1)], .038, GOLD, seg=6, cap=False).v) + at, tube([(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n), 0) for k in range(n + 1)], .03, GOLD, seg=6, cap=False).f, GOLD, smooth=True))
-    for v0, v1 in (((-r, 0, .01), (r, 0, .01)), ((0, -r * 1.15, .01), (0, r * 1.15, .01))): t = tube([v0, v1], .012, BRONZE, seg=5); t.v = w(t.v) + at; L.append(t)
-eye(1.615, 1.55, -1.02, .26, 86); eye(.42, 1.50, -2.445, .24, 172); eye(-.86, 1.52, .035, .15, -9)
+WALL = surface([L[1]])
+def seat(cx, y, cz, out, r, ky=1.):
+    """where a round thing sits on the folded wall: flat to the stone behind it and just proud of all of it (AS2-R10)"""
+    o = Vector(out).normalized(); sd = Vector((0, 1, 0)).cross(o); hits, nn = [], Vector()
+    for k in range(25):
+        q = 0 if k == 0 else (.55 if k < 9 else 1.05); t = k * 2 * math.pi / (8 if k < 9 else 16); p = Vector((cx, y, cz)) + sd * math.cos(t) * r * q + Vector((0, math.sin(t) * r * q * ky, 0))
+        co, n, _, _ = WALL.ray_cast(p + o * .7, -o, 1.6)
+        if co is not None: hits.append(co); nn += n
+    n = nn.normalized(); c0 = WALL.ray_cast(Vector((cx, y, cz)) + o * .7, -o, 1.6)[0]; h = [(q - c0).dot(n) for q in hits]; top = max(h) + .015
+    x = Vector((0, 1, 0)).cross(n).normalized(); m = np.array([x, n.cross(x), n]).T; at = np.array(c0 + n * top); print("NOTE seat", [round(q, 2) for q in at], "wall under it varies by", round(max(h) - min(h), 3))
+    return (lambda v: np.asarray(v, float) @ m.T + at), max(h) - min(h) + .06
+def ringpts(r, ky=1., z=0., n=18): return [(math.cos(2 * math.pi * k / n) * r, math.sin(2 * math.pi * k / n) * r * ky, z) for k in range(n)]
+def collar(w, deep, r, ky, tone):
+    v = np.array(ringpts(r, ky, .012) + ringpts(r * 1.04, ky, -deep)); L.append(Piece(w(v), [tuple(reversed(q)) for q in grid_faces(2, 18, loop=True)], tone)); q = L[-1]
+    c = q.v.mean(0); f0 = q.f[0]; nrm = np.cross(q.v[f0[1]] - q.v[f0[0]], q.v[f0[2]] - q.v[f0[0]])
+    if nrm @ (q.v[list(f0)].mean(0) - c) < 0: q.f = [tuple(reversed(k)) for k in q.f]
+def eye(cx, y, cz, r, out):
+    w, deep = seat(cx, y, cz, out, r + .05, 1.15); n = 18
+    G.append(Piece(w([(0, 0, 0)] + ringpts(r, 1.15)), [(0, k + 1, (k + 1) % n + 1) for k in range(n)], [AMB[k % 3] for k in range(n)]))
+    t = tube(ringpts(r + .02, 1.15) + ringpts(r + .02, 1.15)[:1], .038, GOLD, seg=6, cap=False); t.v = w(t.v); L.append(t); collar(w, deep, r + .045, 1.12, STONE2)
+    for v0, v1 in (((-r, 0, .01), (r, 0, .01)), ((0, -r * 1.15, .01), (0, r * 1.15, .01))): t = tube([v0, v1], .012, BRONZE, seg=5); t.v = w(t.v); L.append(t)
+eye(1.615, 1.55, -.92, .24, (1, 0, .1)); eye(.42, 1.50, -2.445, .24, (.13, 0, -1)); eye(-.86, 1.52, .035, .13, (-.15, 0, 1))
 
-# ── the swifts' holes in the west wall, each with its nest ──
-for y, z, r, seed in ((1.55, -.84, .15, 1), (1.22, -1.25, .13, 2), (1.80, -1.30, .11, 3)):
-    x = -1.625 - .02 * (z < -1.0) + .02; w = rot("Y", -90 + (-8 if z > -1 else 10), (0, 0, 0)); at = np.array([x, y, z]); n = 14
-    L.append(Piece(w(np.array([(0, 0, .004)] + [(math.cos(2 * math.pi * k / n) * r, math.sin(2 * math.pi * k / n) * r, .006) for k in range(n)])) + at, [(0, k + 1, (k + 1) % n + 1) for k in range(n)], INK, local=True))
-    t = tube([(math.cos(2 * math.pi * k / n) * (r + .012), math.sin(2 * math.pi * k / n) * (r + .012), 0) for k in range(n + 1)], .032, SHELL2, seg=6, cap=False, smooth=False); t.v = w(t.v) + at; L.append(t); rr = random.Random(seed)
+# ── the swifts' holes in the wall toward the seal, each with its nest ──
+for y, z, r, seed in ((1.52, -.82, .145, 1), (1.18, -1.30, .13, 2), (1.72, -1.36, .11, 3)):
+    w, deep = seat(-1.6, y, z, (-1, 0, .05 if z > -1 else -.12), r + .04); n = 18
+    L.append(Piece(w([(0, 0, .004)] + ringpts(r, 1, .006)), [(0, k + 1, (k + 1) % n + 1) for k in range(n)], INK, local=True))
+    t = tube(ringpts(r + .012) + ringpts(r + .012)[:1], .032, SHELL2, seg=6, cap=False, smooth=False); t.v = w(t.v); L.append(t); collar(w, deep, r + .035, 1, STONE2); rr = random.Random(seed)
     for k in range(12):
-        a = rr.uniform(3.5, 5.9); q = [(math.cos(a + d) * r * rr.uniform(.72, .9), math.sin(a + d) * r * rr.uniform(.62, .88), .02 + rr.uniform(0, .03)) for d in (-.35, 0, .35)]; t = tube(q, [.004, .008, .004], (srgb("#b98247"), srgb("#d9a866"), srgb("#8a5a34"))[k % 3], seg=4, smooth=False); t.v = w(t.v) + at; L.append(t)
+        a = rr.uniform(3.5, 5.9); q = [(math.cos(a + d) * r * rr.uniform(.72, .9), math.sin(a + d) * r * rr.uniform(.62, .88), .02 + rr.uniform(0, .03)) for d in (-.35, 0, .35)]; t = tube(q, [.004, .008, .004], (srgb("#b98247"), srgb("#d9a866"), srgb("#8a5a34"))[k % 3], seg=4, smooth=False); t.v = w(t.v); L.append(t)
 
 # ── the garden wall, low, running on both ways, its top a seat ──
 def low(pts, hs, seed):
@@ -96,11 +112,12 @@ def low(pts, hs, seed):
 L += [low([(-1.42, -.75), (-1.80, -.80), (-2.14, -.94), (-2.40, -1.14)], (.74, .66, .50, .22), 41), low([(1.42, -.80), (1.85, -.80), (2.25, -.92), (2.60, -1.14), (2.82, -1.36)], (.72, .68, .62, .50, .24), 42)]
 L.append(fold([[(-.72, 0, z), (-.62, h, z), (.62, h, z), (.74, 0, z)] for z, h in ((-.10, .035), (.30, .035), (.52, .02))], .008, [(STONE2, 1)], 4))
 # what grows
-L += spray([(-1.95, 2.20, .10), (-1.62, 2.36, .36), (-1.25, 2.44, .50), (-1.02, 2.30, .56)], 70, .11, .25, 5, .12)
-L += spray([(-1.95, 2.20, -.20), (-2.0, 1.85, .10), (-1.86, 1.45, .02), (-1.76, 1.10, .0)], 54, .11, .3, 6, .11)
-L += spray([(-2.3, .30, -1.0), (-2.05, .58, -.82), (-1.70, .72, -.68)], 46, .13, .45, 7, .14); L += spray([(2.7, .30, -1.16), (2.3, .66, -.86), (1.75, .74, -.70)], 62, .13, .45, 8, .13)
-L += spray([(1.56, .02, -.02), (1.34, .28, .10), (1.0, .34, .12)], 44, .13, .7, 9, .13); L += spray([(-1.18, .02, .16), (-.98, .30, .14)], 26, .13, .75, 10, .12)
-L += spray([(1.2, 2.40, -2.3), (.6, 2.44, -2.62), (-.1, 2.40, -2.72), (-.4, 2.0, -2.66)], 60, .11, .3, 11, .12, fwd=-1.)
+ON = surface(L)
+L += spray([(-1.95, 2.20, .10), (-1.62, 2.36, .36), (-1.25, 2.44, .50), (-1.02, 2.30, .56)], 70, .11, .25, 5, .12, on=ON)
+L += spray([(-1.70, 1.98, -.42), (-1.62, 1.60, -.34), (-1.66, 1.22, -.42), (-1.70, .86, -.36)], 56, .11, .3, 6, .11, on=WALL)
+L += spray([(-2.3, .30, -1.0), (-2.05, .58, -.82), (-1.70, .72, -.68)], 46, .13, .45, 7, .14, on=ON); L += spray([(2.7, .30, -1.16), (2.3, .66, -.86), (1.75, .74, -.70)], 62, .13, .45, 8, .13, on=ON)
+L += spray([(1.56, .02, -.02), (1.34, .28, .10), (1.0, .34, .12)], 44, .13, .7, 9, .13, on=ON); L += spray([(-1.18, .02, .16), (-.98, .30, .14)], 26, .13, .75, 10, .12, on=ON)
+L += spray([(1.2, 2.40, -2.3), (.6, 2.44, -2.62), (-.1, 2.40, -2.72), (-.4, 2.0, -2.66)], 60, .11, .3, 11, .12, fwd=-1., on=ON)
 
 # ── the lamp by the door, a drop of light hung from the eave ──
 LX = -.98; LY = 2.17
@@ -115,7 +132,7 @@ for i in range(5):                               # the back wall in painted band
     y0, y1 = ht * i / 5, ht * (i + 1) / 5; t = [srgb(h) for h in ("#8f4030", "#c8683a", "#f0a04c", "#ffc56a", "#e88f48")][i]
     for k in range(4): x0, x1 = -rx + 2 * rx * k / 4, -rx + 2 * rx * (k + 1) / 4; e = 1 + .10 * math.sin(k * 2.1 + i); quad((x0, y0, zb), (x1, y0, zb), (x1, y1, zb), (x0, y1, zb), tuple(c * e for c in t))
 for s in (-1, 1):
-    for i in range(4): y0, y1 = ht * i / 4, ht * (i + 1) / 4; t = tuple(c * (.62 + .10 * i) for c in W[1]); q = [(s * rx, y0, zb), (s * rx, y0, -.13), (s * rx, y1, -.13), (s * rx, y1, zb)]; quad(*(q if s < 0 else q[::-1]), t)
+    for i in range(4): y0, y1 = ht * i / 4, ht * (i + 1) / 4; t = tuple(c * (.62 + .10 * i) for c in W[1]); q = [(s * rx, y0, zb), (s * rx, y0, -.13), (s * rx, y1, -.13), (s * rx, y1, zb)]; quad(*(q[::-1] if s < 0 else q), t)
 quad((-rx, .012, -.10), (rx, .012, -.10), (rx, .012, zb), (-rx, .012, zb), srgb("#a8553a")); quad((-rx, ht, zb), (rx, ht, zb), (rx, ht, -.13), (-rx, ht, -.13), srgb("#8a4436"))
 G.append(Piece([(math.cos(2 * math.pi * k / 16) * .52 - .05, .02, -.72 + math.sin(2 * math.pi * k / 16) * .40) for k in range(16)], [tuple(reversed(range(16)))], srgb("#e0523f")))
 def block(c, s, t, yaw=0):

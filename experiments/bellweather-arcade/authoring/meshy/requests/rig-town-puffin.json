@@ -1,0 +1,7 @@
+{
+  "input_task_id": "FILL-IN-task-id-of-town-puffin",
+  "animation_type": "biped",
+  "skeleton_template": "mixamo",
+  "height_meters": 0.98,
+  "include_fingers": true
+}

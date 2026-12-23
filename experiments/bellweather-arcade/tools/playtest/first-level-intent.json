@@ -1,0 +1,47 @@
+{
+  "_about": "What the first level (the floating city) means to say. FOR THE INTERVIEWER ONLY (tools/playtest/interviewer.md) and for the leak guard's list of design words; never for a tester. Taken on 23 Dec 2026 from docs/THE-STORY.md and docs/FIRST-LEVEL-BUILD.md (task BP1). The wording is a worker's DRAFT, for the supervisor and Desmic to change; quoted words are Desmic's or the game's own. `from` says where each comes from. When the level changes (the ride, talking to him, Mira, the way out), change it here.",
+  "title": "Bellweather: The First Words, the first level",
+  "status": "DRAFT wording (task BP1, 23 Dec 2026)",
+  "about": [
+    "A web game, about twenty minutes. The audience is 18 and over, mostly early twenties.",
+    "Zip is a mind made a moment ago, dropped into a floating city of the year 4000, where what is said comes true. The player is not Zip: they are the human beside him, whose words reach him.",
+    "It is told the way a film is, by camera, acting, sound and light. Nothing in it explains itself, nobody is scored on kindness, and nobody is told a lesson. If they come out thinking, good; if they had a good time and can say what happened, that is most of it.",
+    "Players may also find out, by playing, how a language model speaks: it goes on with what is likeliest after what it has just heard."
+  ],
+  "run": [
+    "The title is a lab's monitor. Two voices talk over a black screen, then a film: the sky, the city, the light gathering into Zip at the pool, a child tying his scarf.",
+    "The morning: whatever he says appears. Bigger, many, ride it. A page of Mira's blows away and something made catches it.",
+    "The Warden comes, tall, pale, tired. “What is it for?” Nobody can answer. He takes the voices, and Zip can no longer say things into being. Mira goes with him, so that the town keeps its voices.",
+    "He is shut in at the court. Words come out as loose letters. One place in the wall is thin, and a sound or a small crowd opens it.",
+    "The way after Mira: a dark passage, a door that does not open to force, a gap. Each has several answers. Words come back by meeting things and by hearing people.",
+    "The pool: a ring opens round him with the words he is likeliest to say next. What he hears first changes them.",
+    "The seal: the Warden's voice says its sentences again and again, each word the likeliest one. Something said at the right moment turns them.",
+    "His voice comes back. The Gate asks every arrival “What are you after?” Zip: “I'll let you know.” Then the lab again: “He's still learning. Once training ends, that stops.” “Don't tell him.”"
+  ],
+  "_everyday": "Words in this text that give nothing away about the game. The leak guard leaves them out of its list of design words, or it would refuse the neutral questions and the briefs. A word that names a thing, a person or an idea of the level never goes here.",
+  "everyday": ["nothing", "something", "another", "nobody", "somebody", "someone", "whatever", "place", "places", "hear", "hears", "heard", "hearing", "overheard", "stopped", "says", "mind", "good", "runs", "run", "running", "two", "order", "pass", "passed", "ends", "end", "minutes", "asked", "asks", "don't", "mark", "smile", "afterwards", "yet"],
+  "items": [
+    { "id": "premise", "from": "THE-STORY 3 and 6", "text": "Zip has only just been made, and he is new to this city. You are the person beside him, and your words reach him." },
+    { "id": "comes-true", "from": "FIRST-LEVEL-BUILD minute 1", "text": "In the morning whatever he says appears in front of him, and nothing runs out." },
+    { "id": "page", "from": "THE-STORY 7", "text": "Mira's page blew away, and something he made caught it." },
+    { "id": "question", "from": "THE-STORY 7, 'What is it for?'", "text": "A tall pale visitor asked what all of it is for, and nobody there had an answer, Zip included." },
+    { "id": "visitor", "from": "THE-STORY 4", "text": "The visitor (the Warden) is tired and means it kindly: he takes away what weighs on people, their voices first." },
+    { "id": "mira", "from": "THE-STORY 7", "text": "Mira refused for the town and went with him, so that the others keep their voices. Going on means going after her." },
+    { "id": "lost", "from": "FIRST-LEVEL-BUILD, 21 December note", "text": "What Zip lost is his speech: what he says falls down as letters, while he is still in there." },
+    { "id": "opening", "from": "THE-STORY 4, 'He leaves the way out'", "text": "The place he is shut in has one thin spot, and it can be opened." },
+    { "id": "words-back", "from": "PLAY-FIRST, 20 December", "text": "He gets words back by coming near things and people. A word only overheard slips away again." },
+    { "id": "several", "from": "FIRST-LEVEL-BUILD minutes 6 to 12", "text": "The dark, the door and the gap can each be passed in more than one way." },
+    { "id": "likeliest", "from": "FIRST-LEVEL-BUILD minutes 12 to 15", "text": "At the pool he can only say what is likeliest after what he has just heard, so changing what he hears changes what he can say." },
+    { "id": "sentences", "from": "FIRST-LEVEL-BUILD minutes 15 to 17", "text": "The sealed door goes on with its own sentences, one likely word after another, and a word that does not fit breaks them." },
+    { "id": "gate", "from": "THE-STORY 7", "text": "Asked what he is after, he says he will let them know: he has not found it yet." },
+    { "id": "lab", "from": "THE-STORY 1 and 7", "text": "Two people in a lab are watching all this as a training run. He learns only because it is still running, and he does not know." }
+  ],
+  "experience": [
+    { "id": "magic", "draft": true, "from": "START-HERE 3, Desmic 12 Dec: 'magical like being dreamed out using words'", "text": "In the morning, that saying a thing and having it is a pleasure in itself." },
+    { "id": "funny", "draft": true, "from": "START-HERE 3, 'Zip is funny'", "text": "Zip made them smile, at least once." },
+    { "id": "loss", "draft": true, "from": "FIRST-LEVEL-BUILD minutes 4 to 6", "text": "Something was taken, and it mattered to them." },
+    { "id": "wonder", "draft": true, "from": "START-HERE 1, 'Beauty, wonder and awe'", "text": "They stopped somewhere just to look." },
+    { "id": "own", "draft": true, "from": "FIRST-LEVEL-BUILD minutes 6 to 17", "text": "A way through that felt like their own idea." },
+    { "id": "after", "draft": true, "from": "THE-STORY 0, 'you come out thinking'", "text": "The visitor's question stayed with them afterwards. (Nothing asks this of them, and it is not a mark against the level if it did not.)" }
+  ]
+}

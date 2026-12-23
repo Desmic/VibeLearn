@@ -11,7 +11,7 @@ bones = {'Root': ((0, 0, 0), (0, .05, 0), None), 'Hips': ((0, .245, -.10), (0, .
          'EarL': ((.032, .385, .175), (.075, .455, .120), 'Head'), 'EarR': ((-.032, .385, .175), (-.075, .455, .120), 'Head')}
 for i in range(5): bones[f'Tail{i + 1}'] = (TL[i], TL[i + 1], f'Tail{i}' if i else 'Hips')
 for s, q in (('L', 1), ('R', -1)):
-    for k, h, t, p in (('Arm', (.044, .225, .100), (.046, .128, .080), 'Chest'), ('Fore', (.046, .128, .080), (.044, .026, .100), 'Arm'), ('Hand', (.044, .026, .100), (.044, .012, .140), 'Fore'),
+    for k, h, t, p in (('Arm', (.044, .225, .100), (.046, .133, .066), 'Chest'), ('Fore', (.046, .133, .066), (.044, .026, .100), 'Arm'), ('Hand', (.044, .026, .100), (.044, .012, .140), 'Fore'),
                        ('Thigh', (.044, .235, -.125), (.056, .135, -.075), 'Hips'), ('Shin', (.056, .135, -.075), (.052, .078, -.170), 'Thigh'), ('Foot', (.052, .078, -.170), (.050, .012, -.125), 'Shin')):
         bones[k + s] = ((q * h[0], h[1], h[2]), (q * t[0], t[1], t[2]), p if p in ('Chest', 'Hips') else p + s)
 rig = Rig(bones)
@@ -24,8 +24,8 @@ def fur(p, n, u, a):
 
 
 Hp, Ch, Nk, Hd = b(Hips=1), b(Chest=1), b(Neck=1), b(Head=1)
-M.loft([((0, .262, -.198), .014, .014, Hp), ((0, .255, -.160), .044, .046, Hp), ((0, .250, -.105), .053, (.052, .054), Hp), ((0, .256, -.030), .041, (.044, .044), b(Hips=.5, Chest=.5)),
-        ((0, .250, .045), .047, (.046, .056), Ch), ((0, .262, .105), .048, (.044, .058), Ch), ((0, .304, .150), .035, .038, Nk), ((0, .345, .178), .038, (.036, .036), Hd), ((0, .353, .208), .042, (.036, .035), Hd),
+BODY = M.loft([((0, .258, -.198), .014, .014, Hp), ((0, .255, -.160), .045, .047, Hp), ((0, .258, -.105), .056, (.054, .058), Hp), ((0, .276, -.034), .045, (.046, .047), b(Hips=.5, Chest=.5)),
+        ((0, .262, .045), .052, (.046, .062), Ch), ((0, .262, .105), .051, (.043, .060), Ch), ((0, .304, .150), .035, .038, Nk), ((0, .345, .178), .038, (.036, .036), Hd), ((0, .353, .208), .042, (.036, .035), Hd),
         ((0, .344, .240), .030, (.026, .024), Hd), ((0, .333, .272), .0155, (.013, .012), Hd), ((0, .328, .292), .006, .006, Hd)], sides=9, sub=2, paint=fur, wob=.0015)
 M.ball((0, .3305, .2925), (.0085, .0068, .0065), Hd, INK, n=6, m=3, jitter=0)
 
@@ -56,7 +56,7 @@ for r, o, c in ((.0165, .001, INK), (.0118, .0024, lin('#58230f')), (.0075, .003
     M.flake([E + nE * (o + .0015)] + [E + nE * o + (uE * math.sin(i / 8 * math.tau) * .92 + sE * math.cos(i / 8 * math.tau) * 1.12) * r for i in range(9)], Hd, c, jitter=0)
 for x, y, r in ((.0035, .0055, .0036), (-.004, -.004, .0018)):
     c = E + nE * .0056 + uE * y + sE * x; M.flake([c + uE * r, c + sE * r, c - uE * r, c - sE * r], Hd, lin('#ffffff'), jitter=0)
-M.blade(E + V((-.004, .017, .012)), (.15, .25, -1), (.6, 1, .2), .040, .014, Hd, CREAM, SUN, ridge=.2)
+q0, q1 = BODY.on(.80, math.radians(46)), BODY.on(.655, math.radians(40)); M.blade(q0[0] + q0[1] * .0012, q1[0] - q0[0], q0[1] + q1[1], (q1[0] - q0[0]).length, .011, Hd, CREAM, SUN, ridge=.22, n=4)   # the brow lies on the skull
 for i in range(3): M.blade((.013, .3305 - i * .003, .272), (.9, .12 - i * .16, -.42), (0, 1, .1), .050, .0022, Hd, CREAM, CREAM, ridge=.5, at=.2)
 
 
@@ -64,10 +64,12 @@ def leg(p, n, u, a): return mix(mix(GOLD, SUN, max(0, n.z) * .5), DARK, smooth(.
 
 
 A_, F_, H_, T_, S_, P_ = b(ArmL=1), b(ForeL=1), b(HandL=1), b(ThighL=1), b(ShinL=1), b(FootL=1)
-M.loft([((.034, .245, .100), .022, .034, b(Chest=.7, ArmL=.3)), ((.044, .200, .096), .020, .027, A_), ((.046, .130, .080), .0125, .0150, b(ArmL=.5, ForeL=.5)), ((.045, .070, .090), .0095, .0105, F_),
-        ((.044, .028, .100), .0105, .0110, b(ForeL=.5, HandL=.5)), ((.044, .014, .112), .0140, .0110, H_), ((.044, .010, .136), .0120, .0080, H_), ((.044, .006, .146), .004, .003, H_)], sides=6, sub=2, paint=leg)
+M.loft([((.034, .245, .100), .022, .034, b(Chest=.7, ArmL=.3)), ((.044, .200, .096), .020, .027, A_), ((.046, .134, .067), .0130, .0155, b(ArmL=.5, ForeL=.5)), ((.045, .076, .083), .0095, .0105, F_),
+        ((.044, .029, .100), .0105, .0110, b(ForeL=.5, HandL=.5)), ((.044, .0125, .110), .0135, .0110, H_), ((.044, .010, .124), .0120, .0080, H_)], sides=6, sub=2, paint=leg)
 M.loft([((.030, .262, -.130), .024, .036, b(Hips=.7, ThighL=.3)), ((.046, .215, -.118), .027, .043, T_), ((.056, .140, -.080), .0165, .0200, b(ThighL=.5, ShinL=.5)), ((.054, .105, -.126), .0105, .0125, S_),
-        ((.052, .078, -.168), .0100, .0110, b(ShinL=.5, FootL=.5)), ((.051, .040, -.152), .0095, .0100, P_), ((.050, .014, -.132), .0145, .0100, P_), ((.050, .010, -.100), .0125, .0080, P_), ((.050, .006, -.088), .004, .003, P_)], sides=6, sub=2, paint=leg)
+        ((.052, .078, -.168), .0100, .0110, b(ShinL=.5, FootL=.5)), ((.051, .040, -.152), .0095, .0100, P_), ((.050, .013, -.132), .0140, .0105, P_), ((.050, .010, -.112), .0125, .0080, P_)], sides=6, sub=2, paint=leg)
+for x, z, w in ((.044, .118, H_), (.050, -.118, P_)):   # three toes to a foot
+    for k in (-1, 0, 1): M.loft([((x + k * .0070, .0085, z), .0050, .0060, w), ((x + k * .0100, .0080, z + .017 + (k == 0) * .003), .0056, .0068, w), ((x + k * .0112, .0045, z + .028 + (k == 0) * .003), .0022, .0030, w)], sides=5, sub=1, turn=0, paint=lambda p, n, u, a, k=k: mix(DARK, RUST, .10 + .22 * (k == 0) + .25 * max(0, n.y)))
 for i in range(3): M.blade((.058, .205 - i * .022, -.120 + i * .008), (.10, -1, -.35), (1, .1, 0), .06, .030, T_, GOLD, SUN, ridge=.12, split=.8)
 M.mirror(m0)
 arm = armature(rig, 'GroundAnimalRig'); ob = mesh(M, 'GroundAnimal', [material('GroundAnimal')], rig); bind(ob, arm)
@@ -77,9 +79,9 @@ def feet(p, fr=None, hd=None):
     """front and hind paws reach for places: ((z, y, tip) left, (...) right) from where they rest"""
     fr = fr or ((0, 0, 0),) * 2; hd = hd or ((0, 0, 0),) * 2
     for i, s in enumerate('LR'):
-        z, y, a = fr[i]; rig.leg(p, 'Arm' + s, 'Fore' + s, 'Hand' + s, (0, .026 + y, .100 + z), -1, a)
-        z, y, a = hd[i]; c, k = math.cos(math.radians(a)), math.sin(math.radians(a)); vy, vz = .066, -.045       # the heel lifts about the toes
-        rig.leg(p, 'Thigh' + s, 'Shin' + s, 'Foot' + s, (0, .012 + y + vy * c - vz * k, -.125 + z + vy * k + vz * c), 1, a)
+        for (z, y, a), names, bend, (py, pz), (ay, az) in ((fr[i], ('Arm', 'Fore', 'Hand'), -1, (.003, .147), (.026, .100)), (hd[i], ('Thigh', 'Shin', 'Foot'), 1, (.003, -.089), (.078, -.170))):
+            c, k = math.cos(math.radians(a)), math.sin(math.radians(a)); vy, vz = ay - py, az - pz             # wrist and heel lift about the toes' tips, so nothing dips under the ground
+            rig.leg(p, *[x + s for x in names], (0, py + y + vy * c - vz * k, pz + z + vy * k + vz * c), bend, a)
     return p
 
 
@@ -89,21 +91,23 @@ def tl(p, *r):
 
 def idle(t):
     """six seconds: it noses the air, looks hard to its left, forgets why, flicks an ear; the tail goes on thinking"""
-    w = math.tau / 6; br = math.sin(w * 3 * t); y = keys(t, (0, 0), (1.2, 0), (1.34, 46, 'o'), (2.6, 46), (2.74, 20, 'o'), (3.2, 20), (3.4, -14), (4.6, -14), (4.85, 0), (6, 0)); up = keys(t, (0, 0), (1.2, 0), (1.45, 1), (2.6, 1), (3.1, 0), (6, 0))
+    w = math.tau / 6; br = math.sin(w * 3 * t); sh = keys(t, (0, 0), (.5, 1), (2.5, 1), (3.3, -1), (4.7, -1), (5.6, 0), (6, 0));   # sh: its weight, on the left feet and then the right
+    y = keys(t, (0, 0), (1.2, 0), (1.34, 46, 'o'), (2.6, 46), (2.74, 20, 'o'), (3.2, 20), (3.4, -14), (4.6, -14), (4.85, 0), (6, 0)); up = keys(t, (0, 0), (1.2, 0), (1.45, 1), (2.6, 1), (3.1, 0), (6, 0))
     sn = math.sin(t * 34) * keys(t, (0, 0), (3.5, 0), (3.6, 1), (4.3, 1), (4.5, 0), (6, 0)); fl = keys(t, (0, 0), (5.0, 0), (5.07, 1), (5.17, .1), (5.24, 1), (5.4, 0), (6, 0))
-    p = {'Root': (0, 0, 0), 'Hips': (0, 0, 0, 0, br * .0014, 0), 'Chest': (br * .7 - up * 4, 0, 0), 'Neck': (-up * 9, y * .28, 0), 'Head': (up * 4 + sn * 2 - 3, y * .62, -y * .16), 'EarL': (fl * 26 - up * 8, 0, -fl * 18), 'EarR': (-up * 8, 0, 0)}
+    p = {'Root': (0, 0, 0), 'Hips': (0, 0, sh * 1.2, sh * .0075, br * .0014 - .004 - abs(sh) * .002, up * .006), 'Chest': (br * .7 - up * 4, 0, -sh * 2.4), 'Neck': (-up * 9, y * .28, 0), 'Head': (up * 4 + sn * 2 - 3, y * .62, -y * .16), 'EarL': (fl * 26 - up * 8, 0, -fl * 18), 'EarR': (-up * 8, 0, 0)}
+    for q in 'LR': p['Thigh' + q] = (0, 0, -sh * 3.2); p['Arm' + q] = (0, 0, -sh * 1.2)
     s = lambda k: math.sin(w * 2 * t - k * .8); tl(p, (s(0) * 3, s(0) * 9, 0), (s(1) * 4, s(1) * 9, 0), (s(2) * 5, s(2) * 10, 0), (s(3) * 6, s(3) * 12, 0), (s(4) * 8, s(4) * 14, 0)); return feet(p)
 
 
 HT, SPEED = .5, 1.6
 def hop(t):
     """a bound: both hind feet, a stretch, both hands, a gather. In place; it covers 0.8 m each time"""
-    def step(ph, lift, tip0, tip1, duty=.27):
+    def step(ph, lift, tip0, tip1, duty=.25):
         ph %= 1; reach = SPEED * HT * duty / 2
         if ph < duty: k = ph / duty; return (reach * (1 - 2 * k), 0, tip1 * max(0, k - .5) * 2)
         k = (ph - duty) / (1 - duty); return (-reach + 2 * reach * (k * k * (3 - 2 * k)), lift * math.sin(math.pi * k) ** .8, tip1 * (1 - k) ** 2 + tip0 * math.sin(math.pi * k))
-    f = t / HT; w = f * math.tau; s = math.sin; hd = (step(f, .075, 20, 48), step(f - .05, .075, 20, 48)); fr = (step(f - .52, .085, 40, 30), step(f - .46, .085, 40, 30))
-    p = {'Root': (0, 0, 0), 'Hips': (s(w - 1.0) * 13, 0, 0, 0, .012 + .024 * s(w - 1.35), 0), 'Chest': (-s(w - 1.6) * 15, 0, 0), 'Neck': (s(w - 1.2) * 9 + 6, 0, 0), 'Head': (-s(w - 1.4) * 8 - 2, 0, 0), 'EarL': (-s(w - 2) * 14 - 12, 0, 0), 'EarR': (-s(w - 2.2) * 14 - 12, 0, 0)}
+    f = t / HT; w = f * math.tau; s = math.sin; hd = (step(f, .052, 20, 42), step(f - .05, .052, 20, 42)); fr = (step(f - .53, .080, 40, 30, .23), step(f - .47, .080, 40, 30, .23))
+    p = {'Root': (0, 0, 0), 'Hips': (s(w - 1.0) * 9.5, 0, 0, 0, -.019 + .018 * (1 - math.cos(2 * (w - .80))), 0), 'Chest': (-s(w - 1.6) * 9.5, 0, 0), 'Neck': (s(w - 1.2) * 9 + 6, 0, 0), 'Head': (-s(w - 1.4) * 8 - 2, 0, 0), 'EarL': (-s(w - 2) * 14 - 12, 0, 0), 'EarR': (-s(w - 2.2) * 14 - 12, 0, 0)}
     tl(p, *[(s(w - .9 - i * .75) * (10 + i * 3) + [-18, -14, -10, -4, 0][i], 0, 0) for i in range(5)]); return feet(p, fr, hd)
 
 

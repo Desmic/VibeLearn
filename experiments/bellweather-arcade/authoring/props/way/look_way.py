@@ -4,6 +4,8 @@ job: {"load": [[file, [x,y,z], yaw]], "light": "shade|warm|day", "shots": [{"nam
       "keys":{}, "eyes":[yaw,pitch], "move":{node:{"rot":[x,y,z] deg,"pos":[dx,dy,dz]}}, "light", "ortho", "hide": []}]}
 All in the game's axes. The gloss is taken off after the import, as the game's own lambertize does."""
 import bpy, sys, os, math, json
+import numpy as np
+RN = {}
 from mathutils import Vector, Euler
 a = sys.argv[sys.argv.index("--") + 1:]; outdir = a[0]; job = json.load(open(a[1])); os.makedirs(outdir, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -73,7 +75,9 @@ for s in job["shots"]:
     light(s.get("light", job.get("light", "day")))
     for n, (l, r) in rest.items():
         if n in ("sun", "fill", "cam"): continue
-        o = sc.objects[n]; o.location = l; o.rotation_euler = r; o.hide_render = any(h in n for h in s.get("hide", []))
+        o = sc.objects.get(n)
+        if not o: continue
+        o.location = l; o.rotation_euler = r; o.hide_render = any(h in n for h in s.get("hide", []))
     for o in sc.objects:
         if o.type == "MESH" and o.data.shape_keys:
             for k in o.data.shape_keys.key_blocks[1:]: k.slider_min = -2; k.slider_max = 2; k.value = s.get("keys", {}).get(k.name, 0)
@@ -84,6 +88,15 @@ for s in job["shots"]:
         o = sc.objects[n]
         if "rot" in t: rx, ry, rz = [math.radians(q) for q in t["rot"]]; o.rotation_euler = Euler((rx, -rz, ry), "XYZ")
         if "pos" in t: o.location = rest[n][0] + B(t["pos"])
+    for o in [o for o in sc.objects if o.name.endswith("~still")]: bpy.data.objects.remove(o)
+    if job.get("restnormals"):
+        for o in [o for o in sc.objects if o.type == "MESH" and o.data.shape_keys]:
+            kb = o.data.shape_keys.key_blocks; n = len(o.data.vertices); base = np.empty(n * 3); kb[0].data.foreach_get("co", base); co = base.copy()
+            for k in kb[1:]:
+                if k.value: d = np.empty(n * 3); k.data.foreach_get("co", d); co += k.value * (d - base)
+            for k in kb: k.value = 0
+            if o.name not in RN: bpy.context.view_layer.update(); nn = np.empty(len(o.data.loops) * 3); o.data.corner_normals.foreach_get("vector", nn); RN[o.name] = nn.reshape(-1, 3).copy()
+            c = o.copy(); c.data = o.data.copy(); c.name = o.name + "~still"; sc.collection.objects.link(c); c.shape_key_clear(); c.data.vertices.foreach_set("co", co); c.data.update(); c.data.normals_split_custom_set(RN[o.name]); c.hide_render = False; o.hide_render = True
     p, q = B(s["pos"]), B(s["look"]); cam.location = p; cam.rotation_euler = (q - p).to_track_quat("-Z", "Y").to_euler()
     if s.get("ortho"): cd.type = "ORTHO"; cd.ortho_scale = s["ortho"]
     else: cd.type = "PERSP"; cd.angle_y = math.radians(s.get("fov", 40))

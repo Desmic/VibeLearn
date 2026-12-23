@@ -26,10 +26,11 @@ export function findNetwork(all = os.networkInterfaces()) {
 
 // ---------- the bare address becomes the level ----------
 /** runs in the page before the game: the level's settings are filled in, whatever the address names itself wins, and a quality he
- *  chose in the game's settings on that phone is kept for the next time */
+ *  chose in the game's settings on that phone, Auto too, is kept for the next time. On a phone Auto is Medium, and is not measured */
 const LEVEL = JSON.parse(fs.readFileSync(path.join(GAME, 'tools/hosted/level.json'), 'utf8'));
 export const START = `<script>(function(){var u=new URL(location.href),q=u.searchParams,s=null;try{s=localStorage.getItem('bellweather.graphics')}catch(e){}`
-  + `if(!q.has('quality'))q.set('quality',/^(low|medium|high)$/.test(s)?s:'${LEVEL.quality}');`
+  + `if(!q.has('quality'))q.set('quality',q.has('auto')||s==='auto'?'auto':/^(low|medium|high)$/.test(s)?s:'${LEVEL.quality}');`
+  + `if(q.get('quality')==='auto'&&matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<820)q.set('auto','medium');`
   + `new URLSearchParams('${LEVEL.settings}').forEach(function(v,k){if(!q.has(k))q.set(k,v)});history.replaceState(history.state,'',u)})()</script>`;
 
 // ---------- the server (in a thread of its own: a click into a Windows console window can stop whatever prints there) ----------
@@ -40,7 +41,7 @@ export function makeServer(folder, tell = () => {}) {
   const root = path.resolve(folder), known = new Map(), here = new Set();
   const load = async f => {   // a file, its tag (from what is in it: a rebuild that changes nothing is not sent again) and its packed form
     const st = await fs.promises.stat(f); if (!st.isFile()) throw Error('not a file');
-    const key = st.mtimeMs + ' ' + st.size, hit = known.get(f), get = async () => { const b = await fs.promises.readFile(f); return f === path.join(root, 'index.html') ? Buffer.from(b.toString('utf8').replace('<head>', '<head>' + START)) : b; };
+    const key = st.mtimeMs + ' ' + st.size, hit = known.get(f), get = async () => { const b = await fs.promises.readFile(f); return f === path.join(root, 'index.html') ? Buffer.from(b.toString('utf8').replace('<head>', '<head>' + START).replace(/<title>.*?<\/title>/, '<title>Bellweather · The First Words</title>') /* (PH1-R5) */) : b; };
     if (hit?.key === key) return { ...hit, body: hit.packed ?? await get() };
     const plain = await get(), packed = /\.(js|css|json|html)$/.test(f) ? await gzip(plain, { level: 5 }) : null;
     const entry = { key, tag: 'W/"' + createHash('sha1').update(plain).digest('hex').slice(0, 20) + '"', packed }; known.set(f, entry);
@@ -100,6 +101,10 @@ async function main() {
       : net.vpn ? [`The laptop has no Wi-Fi of its own right now, only a VPN (${net.vpn}). Join your Wi-Fi, then start this again.`]
         : ['The laptop is not on a Wi-Fi. Join the one your phone is on, then start this again.']), ''); return 1;
   }
+  // (PH1-R3) said before the first listener: Windows may ask at that moment, long before the game is ready
+  if (!here) say(
+    'This opens the game to every device on this Wi-Fi until you close this window. They can get the game\'s files, nothing else.',
+    'Windows may ask about Node.js: allowing it lets the phone in, refusing keeps it out. It may not ask at all.', '');
   let port = 0;
   for (const p of PORTS) {
     if (await free(address, p)) { port = p; break; }
@@ -107,7 +112,7 @@ async function main() {
   }
   if (!port) { say('Other programs are using the places this needs. Restart the laptop, then start this again.', ''); return 1; }
 
-  const root = given ?? path.join(GAME, 'phone', 'dist');
+  const root = given ?? path.join(GAME, 'phone', ...(here ? ['here'] : []), 'dist');   // (PH1-R7) a try-out never empties the game a phone is playing from
   if (!given) {
     say('Getting the newest version ready. This takes a minute or more.', '');
     const b = await build(root), have = path.join(root, 'index.html');
@@ -127,7 +132,8 @@ async function main() {
     if (m.kind === 'up') up('up');
     else if (m.kind === 'error') up(m.code);
     else if (m.kind === 'open') {
-      clearTimeout(waiting); const d = devices.get(m.from), kind = /iPhone|iPad/.test(m.agent) ? 'An iPhone or iPad' : /Android/.test(m.agent) ? 'An Android phone' : m.from === address || m.from.startsWith('127.') ? 'This computer' : 'Another device';
+      const d = devices.get(m.from), kind = /iPhone|iPad/.test(m.agent) ? 'An iPhone or iPad' : /Android/.test(m.agent) ? 'An Android phone' : m.from === address || m.from.startsWith('127.') ? 'This computer' : 'Another device';
+      if (kind !== 'This computer') clearTimeout(waiting);   // (PH1-R4) the laptop's own look says nothing about the phone
       if (!d) say(`${clock()}  ${kind} has opened the game.`); clearTimeout(d?.quiet); devices.set(m.from, { t0: Date.now(), bytes: 0, kind, told: false, quiet: null });
     } else if (m.kind === 'sent') {
       const d = devices.get(m.from); if (!d || d.told) return; d.bytes += m.bytes; d.last = Date.now(); clearTimeout(d.quiet);
@@ -145,8 +151,7 @@ async function main() {
   }
   if (self?.statusCode !== 200) say(`The laptop itself got no answer at that address${net.vpn ? `. Turn off the VPN (${net.vpn})` : ''}. Close this window and start it again.`, '');
   if (!here) say(
-    'The game is open to every device on this Wi-Fi until you close this window. They can get the game\'s files, nothing else.',
-    'Windows may ask about Node.js: allowing it lets the phone in, refusing keeps it out. It may not ask at all.', '',
+    'The game is open on this Wi-Fi now. Closing this window ends it.',
     'On the phone: reloading starts the level again, and the microphone will probably not work, so type what you want to say.', '');
   say(here ? 'Closing this window ends it.' : 'Waiting for the phone...');
   if (!here) {

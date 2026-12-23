@@ -15,7 +15,8 @@ import path from 'node:path';
 
 export const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 
-export async function harness({ title, outDefault, tool, lane = 'flow' }) {
+// (task BP1) `entry`: the address to open instead of the manifest's testEntry (the play server on the first level)
+export async function harness({ title, outDefault, tool, lane = 'flow', entry = null }) {
   const OUT = arg('out', outDefault); mkdirSync(OUT, { recursive: true });
   const ONLY = arg('only', '') ? new Set(arg('only', '').split(',')) : null;
   let BASE = arg('base', ''); const ROOT = arg('root', 'out');
@@ -24,7 +25,12 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   let server;
   // A fresh local Chrome profile. Requests come only from the selected build.
   const localRTX = process.env.VL_RTX_OFFLINE === '1';
-  if (localRTX) BASE = 'http://gpu.test';
+  // (task BP1) VL_CHIP=intel: the logic lane (tools/probes/README.md, "A logic run"): the laptop's Intel chip, Low tier, 844x390, one window
+  // for everyone, every frame drawn. For what the game does; never look, motion, sound or speed. tools/lock.mjs holds the lane and sets it;
+  // without it the lane is taken here, and given back when this process ends.
+  const intel = process.env.VL_CHIP === 'intel', offline = localRTX || intel;   // (task BP1)
+  if (intel) { const { takeLock } = await import('./probes/lib/player.mjs'); await takeLock(tool, console.log, { logic: true }); }   // (task BP1)
+  if (offline) BASE = 'http://gpu.test';   // (task BP1: offline)
   if (!BASE) {
     const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain' };
     server = http.createServer((req, res) => {
@@ -48,9 +54,9 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     return !!ok;
   };
   // VL_GPU=1 (on the PC): a real Chrome on the discrete GPU instead of software GL, so the same probes run on the RTX
-  const browser = localRTX || process.env.VL_GPU
-    ? await chromium.launch({ headless: false, channel: 'chrome', args: ['--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio',
-      ...(localRTX ? offlineChromeArgs : [])] })
+  const browser = offline || process.env.VL_GPU   // (task BP1: offline)
+    ? await chromium.launch({ headless: false, channel: 'chrome', args: [intel ? '--force_low_power_gpu' : '--force_high_performance_gpu' /* (task BP1) */, '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio',
+      ...(intel ? ['--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check'] : []) /* (task BP1) */, ...(offline ? offlineChromeArgs : [])] })
     : await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
   // How the test player acts (--input): 'mouse' (clicks; the old default), 'keyboard' (a laptop:
   // E to act, Space to read on, number keys to choose, WASD), or 'touch' (a phone: taps and the
@@ -58,10 +64,11 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const desk = INPUT === 'keyboard';
   // --viewport WxH (or VL_VIEWPORT): another screen, e.g. a phone held sideways (844x390, 932x430: landscape first, 13 Nov)
   const VP = (arg('viewport', process.env.VL_VIEWPORT ?? '').match(/^(\d+)x(\d+)$/) ?? []).slice(1).map(Number);
-  const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk ? { width: 1024, height: 640 } : { width: 844, height: 390 };
+  const viewport = VP.length ? { width: VP[0], height: VP[1] } : desk && !intel /* (task BP1) */ ? { width: 1024, height: 640 } : { width: 844, height: 390 };
   const orientation = `${viewport.width >= viewport.height ? 'landscape' : 'portrait'} ${viewport.width}x${viewport.height}`;
-  const ctx = await browser.newContext({ ...(localRTX ? { serviceWorkers: 'block' } : {}), ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: viewport } } : {}), viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
-  if (localRTX) {
+  if (intel && viewport.width > 1000) { await browser.close(); throw Error('VL_CHIP=intel is for 844x390 only: the Intel chip cannot hold a larger picture'); }   // (task BP1)
+  const ctx = await browser.newContext({ ...(offline ? { serviceWorkers: 'block' } : {}), ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: viewport } } : {}), viewport, deviceScaleFactor: +(process.env.VL_DPR || 1), hasTouch: !desk, isMobile: INPUT === 'touch' });
+  if (offline) {   // (task BP1)
     const folder = path.resolve(ROOT);
     await ctx.setOffline(true);
     await ctx.route('**/*', async route => {
@@ -75,16 +82,16 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
     });
   }
   const page = await ctx.newPage();
-  if (localRTX) {
+  if (offline) {   // (task BP1)
     const card = await page.evaluate(() => {
       const gl = document.createElement('canvas').getContext('webgl2');
       const info = gl?.getExtension('WEBGL_debug_renderer_info');
       return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown';
     });
     console.log('Chrome renderer', card);
-    if (!/NVIDIA.*RTX/i.test(card)) {
+    if (!(intel ? /Intel/i : /NVIDIA.*RTX/i).test(card)) {   // (task BP1)
       await browser.close();
-      throw Error('RTX renderer required for this run, got ' + card);
+      throw Error((intel ? 'the Intel chip' : 'RTX renderer') + ' required for this run, got ' + card);
     }
   }
   page.setDefaultTimeout(60000);
@@ -96,12 +103,12 @@ export async function harness({ title, outDefault, tool, lane = 'flow' }) {
   const takeReading = async () => { if (R) R.readingMerge(reading, await page.evaluate(() => window.__vlReadingTake?.() ?? null).catch(() => null)); };
   // The game draws only when asked (draw=lazy, src/main.ts): every screenshot first draws the frame as it stands.
   // VL_DRAW=always opts out (a frame every tick, as before 26 Nov: the clock ran ~15x slow on this renderer).
-  const LAZY = process.env.VL_DRAW !== 'always';
+  const LAZY = process.env.VL_DRAW !== 'always' && !intel;   // (task BP1: a real chip draws every frame)
   if (LAZY) { const shoot = page.screenshot.bind(page); page.screenshot = async o => { await page.evaluate(() => window.__arcade?.draw?.()).catch(() => {}); return shoot(o); }; }
   page.on('pageerror', e => errors.push({ segment: state.current, msg: e.message, t: Date.now() }));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error') errors.push({ segment: state.current, msg: t, t: Date.now(), at: page.url().split('?')[1]?.slice(-40) }); if (/^\[(kit|learning|prop|budget)\]/.test(t)) logs.push(t); });
 
-  const Q = (process.env.VL_QUALITY ? GAME.testEntry.replace(/quality=\w+/, 'quality=' + process.env.VL_QUALITY).replace(/&sea=0|&grass=0/g, '') : GAME.testEntry) + (process.env.VL_DRAW !== 'always' ? '&draw=lazy' : '');   // (look-dev at a tier sees everything)   // VL_QUALITY=medium|high: look at a richer tier
+  const Q = (entry ?? (process.env.VL_QUALITY ? GAME.testEntry.replace(/quality=\w+/, 'quality=' + process.env.VL_QUALITY).replace(/&sea=0|&grass=0/g, '') : GAME.testEntry)) /* (task BP1: entry) */ + (LAZY ? '&draw=lazy' : '');   // (look-dev at a tier sees everything)   // VL_QUALITY=medium|high: look at a richer tier
   let cdp = null;
   // In-page path planner (game-agnostic: needs only __arcade.walkable and snapshot). A* on a
   // 0.25 m grid over a box around the player and the target; the goal is the walkable cell nearest the

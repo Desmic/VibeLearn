@@ -8,7 +8,7 @@ rig = Rig({'Root': ((0, 0, 0), (0, 0, .05), None), 'Body': ((0, 0, 0), (0, 0, .0
   'ArmL': ((.020, .012, .040), (.085, .016, .066), 'Body'), 'HandL': ((.085, .016, .066), (.200, .014, .030), 'ArmL'), 'TipL': ((.200, .014, .030), (.335, .010, -.105), 'HandL'),
   'ArmR': ((-.020, .012, .040), (-.085, .016, .066), 'Body'), 'HandR': ((-.085, .016, .066), (-.200, .014, .030), 'ArmR'), 'TipR': ((-.200, .014, .030), (-.335, .010, -.105), 'HandR'), 'Feet': ((0, -.020, -.012), (0, -.028, -.035), 'Body')})
 def coat(p, n, u, a):
-    if n.y > -.25: return mix(mix(INK, BLUE, max(0, n.y) * .9), TEAL, .35 * max(0, n.y - .55) * 2)
+    if n.y > .10 or p.z > .10 and n.y > -.1: return mix(mix(INK, BLUE, max(0, n.y) * .9), TEAL, .35 * max(0, n.y - .55) * 2)
     if u > .86: return mix(THROAT, BELLY, .1)
     return mix(SHADE, BELLY, .55 + abs(n.x) * .4)
 B_, H_ = b(Body=1), b(Head=1)
@@ -26,6 +26,23 @@ for i in range(9):                                                              
     M.blade(p - V((0, .0006 * i, 0)), d, (0, 1, 0), .118 + .012 * math.sin(i / 8 * math.pi) - i * .002, .046 - i * .0022, ww(p.x), mix(INK, BLUE, .5), INK, ridge=.06, split=.72, at=.3, w2=ww(p.x + .02), bend=.03)
 for i in range(6): p = on_wing(.02 + i * .07); M.blade(p - V((0, .001, .004)), (.16 + i * .06, 0, -1), (0, 1, 0), .080 + i * .003, .040, ww(p.x), BLUE, INK, ridge=.06, split=.74, at=.4)
 for i in range(9): p = on_wing(.02 + i * .085); M.blade(p + V((0, .0022, -.003)), (.42 + i * .10, -.03, -1), (0, 1, 0), .056 - i * .002, .036 - i * .001, ww(p.x), mix(BLUE, TEAL, .55), BLUE, ridge=.045, split=.86, at=.45)   # coverts with the sea on them
+# one skin under the feathers, from the leading edge to just short of their tips: the tips then make one curve instead of a saw, no light comes
+# through the folded wrist, and its underside is the pale lining of the wing
+QD = [(.02 + i * .07, V((.16 + i * .06, 0, -1)).normalized(), .080 + i * .003) for i in range(6)]
+for i in range(9): t = .40 + i * .070; q = on_wing(min(1, t + .06)) - on_wing(max(0, t - .02)); QD.append((t, q.normalized().lerp(V((.05, 0, -1)), .52 - i * .055).normalized(), .118 + .012 * math.sin(i / 8 * math.pi) - i * .002))
+QS = [(b_[0], (a[1] + b_[1] * 2 + c[1]) / 4, (a[2] + b_[2] * 2 + c[2]) / 4) for a, b_, c in zip([QD[0]] + QD, QD, QD[1:] + [QD[-1]])]
+def quill(t):
+    for a, c in zip(QS, QS[1:]):
+        if t <= c[0]: k = max(0, (t - a[0]) / (c[0] - a[0])); return a[1].lerp(c[1], k), a[2] + (c[2] - a[2]) * k
+    return QS[-1][1:]
+for y, k, c0, c1 in ((-.0014, .93, mix(BLUE, INK, .4), mix(INK, BLUE, .22)), (-.0066, .88, mix(SHADE, BELLY, .55), mix(SHADE, BLUE, .25))):
+    pv = None
+    for i in range(23):
+        t = i / 22 * .97; p = on_wing(t); d, l = quill(t); m = p + d * l * k * .55; e = p + d * l * k; lo = V((0, y, 0))
+        cur = [M.vert(p + lo * .5, ww(p.x)), M.vert(m + lo, ww(p.x + .01)), M.vert(e + lo * .7, ww(p.x + .02))]
+        if pv:
+            for j, (u, v) in enumerate(((c0, mix(c0, c1, .5)), (mix(c0, c1, .5), c1))): M.tri(pv[j], cur[j], cur[j + 1], (u, u, v), [(t, 0), (t + .1, 0), (t + .1, .3)]); M.tri(pv[j], cur[j + 1], pv[j + 1], (u, v, v), [(t, 0), (t + .1, .3), (t, .3)])
+        pv = cur
 for i in range(12):                                                                                       # the leading edge itself, so the wing has a thickness
     a, c = on_wing(i / 12), on_wing((i + 1) / 12); th = .0052 * (1 - i / 13); A = [M.vert(a + V((0, th * s, 0)), ww(a.x)) for s in (1, -1)] + [M.vert(a + V((0, 0, th * 1.5)), ww(a.x))]; C = [M.vert(c + V((0, th * s, 0)), ww(c.x)) for s in (1, -1)] + [M.vert(c + V((0, 0, th * 1.5)), ww(c.x))]
     for x, y, col in ((0, 2, BLUE), (2, 1, SHADE)): M.tri(A[x], A[y], C[y], col); M.tri(A[x], C[y], C[x], col)

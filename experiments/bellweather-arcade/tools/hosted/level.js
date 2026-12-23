@@ -5,14 +5,25 @@
   (location.hash.slice(1).split('&')).forEach(function (p) { var m = /^([a-z0-9]+)=([a-z0-9.,_-]*)$/i.exec(p); if (m && !q.has(m[1])) q.set(m[1], m[2]); });
   try { saved = localStorage.getItem('bellweather.graphics'); } catch (e) { /* no storage here */ }
   // the title comes up before the city only when the quality is named (src/title-first.ts)
-  if (!q.has('quality')) q.set('quality', /^(low|medium|high)$/.test(saved) ? saved : level.quality);
+  // (PH1-R1) Auto stays Auto: after measuring, the game comes back with `auto=high` alone, and a named quality would overrule it
+  if (!q.has('quality')) q.set('quality', q.has('auto') || saved === 'auto' ? 'auto' : /^(low|medium|high)$/.test(saved) ? saved : level.quality);
+  // on a phone (src/quality.ts isPhoneLike) Auto is Medium, and is not measured
+  if (q.get('quality') === 'auto' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820) q.set('auto', 'medium');
   new URLSearchParams(level.settings).forEach(function (v, k) { if (!q.has(k)) q.set(k, v); });
   window.__vlSearch = '?' + q; window.__vlVariant = 'level';
   window.addEventListener('hashchange', function () { location.reload(); });
-  // a file that is blocked or missing must not leave a black page: say so while the page still loads
-  function show(msg) { var el = document.getElementById('loading'); if (el && !el.hidden) { el.style.padding = '24px'; el.style.textAlign = 'center'; el.textContent = 'The game could not start: ' + msg; } }
-  window.addEventListener('error', function (e) { show(e.message || 'script error'); });
-  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; show(r && r.message ? r.message : String(r)); });
+  // (PH1-R2, R6) The page starts the game through this, and hears here when it could not start (a stray error in a load that goes on
+  // says nothing). The reason goes to the console. What the player sees is the game's own monitor (src/lost-screen.ts), which the game
+  // has often put up already; its words in plain text only if even that file is out of reach.
+  window.__vlStart = function (game, screenFile) {
+    game.catch(function (e) {
+      console.error('The game could not start:', e);
+      var el = document.getElementById('loading'); if (!el || el.dataset.held) return;
+      return screenFile().then(function (m) { m.noPicture(el, ['The game could not load.'], 'Try again'); }).catch(function () {
+        el.hidden = false; el.dataset.held = '1'; el.textContent = 'The game could not load. Touch to try again.'; el.style.cursor = 'pointer'; el.onclick = function () { location.reload(); };
+      });
+    });
+  };
 })();
 // 2. Models are published as base64 text (claude.ai does not serve .glb). Every request for a .glb is answered from its text,
 // whichever loader asks, so a new way of loading in the game needs no change here. Pictures inside a model are asked for as

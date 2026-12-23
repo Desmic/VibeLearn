@@ -13,9 +13,10 @@ from way_lib import *
 
 KEYS = ["blink", "open", "smile", "browUp", "browSad", "eyeX", "eyeY", "wide", "round", "closed", "teeth",
         "browL", "browR", "smirk", "narrow", "pages"]
-BRASS, BRASS_HI, BRASS_LO, LIP, LIP_HI = srgb("#fbb343"), srgb("#ffd984"), srgb("#c98a40"), srgb("#5e2a35"), srgb("#7d3a3a")
+BRASS, BRASS_HI, BRASS_LO, LIP, LIP_HI = srgb("#fbb343"), srgb("#ffd984"), srgb("#c98a40"), srgb("#b06a2c"), srgb("#cf8436")
+LINE = srgb("#4a2230")
 BROW, BROW_HI, BROW_LO = srgb("#6e3238"), srgb("#b8623a"), srgb("#3d2036")
-MASK, LIDC = srgb("#dc9a45"), srgb("#eebf72")
+MASK, LIDC = srgb("#eda03f"), srgb("#e39a3e")
 INK, THROAT, CREAM = srgb("#3a2844"), srgb("#1d1026"), srgb("#ffeec6")
 PAGE2 = srgb("#f7d9a6")
 STONE, STONE2, STONE3 = srgb("#ecc9b8"), srgb("#e0ae9f"), srgb("#cfa6b4")
@@ -98,7 +99,11 @@ poly = lambda t: [H[k][:2] for k in t.split()]
 whole, eh, mh = poly("c0 f1 f2 f3 b5 k5 j1 j2 j3 j4 c6"), poly("e1 e2 e3 e4 e5 e6 e7 e8"), poly("m0 m1 m2 m3 m4 m5 m6")
 bm = bmesh.new(); vr = [bm.verts.new(q) for q in hp]; vl = [v if q[0] == 0 else bm.verts.new((-q[0], q[1], q[2])) for v, q in zip(vr, hp)]
 lay = bm.faces.layers.int.new("fac"); ft = {0: BRASS}; r_ = random.Random(4)
+ACC = [srgb(h) for h in ("#f08544", "#ffe9ae", "#cf7f86", "#f6a03a")]
 def tone_at(x, y):
+    if r_.random() < .20: return ACC[r_.randrange(4)]
+    if x > .55 and y < 2.95: return srgb("#cc7a55")
+    if y < 2.35: return srgb("#dd8a3c")
     if y > 3.5 - .1 * x: return BRASS_HI if x < .22 else BRASS
     if x < .11 and y > 2.93: return BRASS_HI if x < .06 else BRASS
     if y > 2.93 and x > .6: return BRASS_HI
@@ -139,7 +144,7 @@ bp.away = 1; both(bp, SWAP)
 
 # ── the mouth: one skin from the sheet in over the lips to the throat, so a slot can become any mouth ──
 NA = 64
-def mouth(W=.33, hu=.010, hl=.022, lift=.022, liftL=0., fwd=0., n=5., lip=.046, tuck=0., drop=0., key=None):
+def mouth(W=.325, hu=-.010, hl=-.006, lift=.012, liftL=0., fwd=0., n=5., lip=.040, tuck=0., drop=0., key=None):
     ph = np.linspace(0, 2 * np.pi, NA, endpoint=False) + np.pi / NA; c, s = np.cos(ph), np.sin(ph); low = s < 0
     e = 2 / n; sx, sy = np.sign(c) * np.abs(c) ** e, np.sign(s) * np.abs(s) ** e
     def ring(off, dz, k=1., on=1.):
@@ -151,13 +156,13 @@ def mouth(W=.33, hu=.010, hl=.022, lift=.022, liftL=0., fwd=0., n=5., lip=.046, 
     for t in (.33, .68): q = outer * (1 - t) + r2 * t; q[:, 2] += .03; out.append(q)
     if key:
         for q, w in zip(out, (1., .6, .2)): d = moved(outer[:, 0], outer[:, 1], key); q += np.stack(d, 1) * w
-    return np.concatenate(out + [r2, ring(lip * .86, .022), ring(lip * .5, .040), ring(lip * .14, .028), ring(0., -.02), ring(.02, -.12, .8), ring(.02, -.20, .5, .6)])
+    return np.concatenate(out + [r2, ring(lip * .86, .022), ring(lip * .62, .040), ring(lip * .14, .028), ring(0., -.02), ring(.02, -.12, .8), ring(.02, -.20, .5, .6)])
 v0 = mouth(); nr = len(v0) // NA; f = grid_faces(nr, NA, loop=True)
-tones = [([MASK, MASK, MASK, LIP, LIP_HI, LIP_HI, INK, THROAT, THROAT])[i // NA] for i in range(len(f))]
+tones = [([MASK, MASK, MASK, LIP, LIP_HI, LINE, INK, THROAT, THROAT])[i // NA] for i in range(len(f))]
 f.append(tuple(range((nr - 1) * NA, nr * NA))); tones.append(THROAT)
-mo = Piece(v0, f, tones, smooth=True, local=True)
-for k, a in dict(open=dict(W=.300, hu=.040, hl=.170, lift=.0, n=3.0), smile=dict(W=.40, hu=.010, hl=.036, lift=.100), wide=dict(W=.42, hu=.034, hl=.050, lift=.026, n=5.), round=dict(W=.140, hu=.090, hl=.105, fwd=.075, n=2.3, lift=0, lip=.052),
-                 closed=dict(W=.325, hu=-.010, hl=-.004, lift=.004, lip=.038, fwd=.010), teeth=dict(W=.355, hu=.040, hl=-.022, lift=.006, tuck=.05, lip=.042), smirk=dict(W=.365, lift=.006, liftL=.110, hl=.026)).items():
+mo = Piece(v0, f, tones, smooth=True, local=True); mo.posed = mouth(W=.31, hu=.05, hl=.12, lift=0., n=3.)
+for k, a in dict(open=dict(W=.300, hu=.040, hl=.170, lift=.0, n=3.0), smile=dict(W=.415, hu=-.006, hl=.004, lift=.125), wide=dict(W=.42, hu=.034, hl=.050, lift=.026, n=5.), round=dict(W=.140, hu=.090, hl=.105, fwd=.075, n=2.3, lift=0, lip=.052),
+                 closed=dict(W=.300, hu=-.012, hl=-.008, lift=.0, lip=.026, fwd=.014), teeth=dict(W=.355, hu=.040, hl=-.022, lift=.006, tuck=.05, lip=.042), smirk=dict(W=.365, lift=.006, liftL=.110)).items():
     mo.keys[k] = mouth(**a, key=k)
 for k in ("browUp",): pass
 mo.away = 2; P.append(mo)
@@ -165,7 +170,7 @@ mo.away = 2; P.append(mo)
 fl = plate([(-.31, 2.746, .43), (0, 2.740, .50), (.31, 2.746, .43), (.32, 2.86, .41), (-.32, 2.86, .41)], [], back=.03, bevel=.006, tone=CREAM, jitter=.03, seed=2, local=True)
 def flap(dy, sx=1., dz=0.): return lambda v: np.stack([v[:, 0] * sx, v[:, 1] + dy, v[:, 2] + dz], 1)
 fl.away = 3; fl.move(lambda v: v + np.array([0, .045, 0]))
-fl.key("teeth", flap(-.072, 1.05, .01)).key("wide", flap(-.045, 1.25)).key("round", flap(.02, .42, .04)).key("open", flap(-.035, .9)).key("smile", flap(.012, 1.1)); P.append(fl)
+fl.key("teeth", flap(-.072, 1.05, .01)).key("wide", flap(-.045, 1.25)).key("round", flap(.02, .42, .04)).key("open", flap(-.035, .9)).key("smile", flap(.03, 1.1)); P.append(fl)
 
 # ── the lids ──
 def lid(which, eu=30., el=-31., tilt=-3., dx=0.):
@@ -177,23 +182,51 @@ def lid(which, eu=30., el=-31., tilt=-3., dx=0.):
     return np.concatenate(rows) + EYE
 for w in "ul":
     g = grid_faces(10, 27, flip=(w == "l"))
-    lp = Piece(lid(w), g, [INK] * 26 + ([BROW_LO] * 52 if w == "u" else [BRASS] * 52) + [LIDC] * 26 * 6, smooth=True, local=True)
-    for k, a in dict(blink=dict(eu=-15, el=-8), narrow=dict(eu=17, el=-15), smile=dict(eu=30, el=-23), browUp=dict(eu=35, el=-33), browSad=dict(eu=26, tilt=-14), eyeY=dict(eu=38, el=-26), eyeX=dict(dx=7), smirk=dict(el=-24), browR=dict(eu=41), open=dict(eu=29)).items():
+    lp = Piece(lid(w), g, [INK] * 26 + ([BROW_LO] * 52 if w == "u" else [srgb("#c97a38")] * 52) + [LIDC] * 26 * 3 + [srgb("#c4683c")] * 26 * 3, smooth=True, local=True)
+    for k, a in dict(blink=dict(eu=-15, el=-8), narrow=dict(eu=17, el=-15), smile=dict(eu=30, el=-28), browUp=dict(eu=35, el=-33), browSad=dict(eu=26, tilt=-14), eyeY=dict(eu=38, el=-19), eyeX=dict(dx=7), smirk=dict(el=-28), browR=dict(eu=41), open=dict(eu=29)).items():
         lp.keys[k] = lid(w, **a)
     lp.away = 4 if w == "u" else 5; P.append(lp); m = lp.mirrored(SWAP); m.keys["eyeX"] = lid(w, dx=-7) * np.array([-1, 1, 1.]); P.append(m)
 
+# the socket: brass from the edge of the opening back to the lids, so a shut eye is shut to its corners (AS2-R14)
+for s in (1,):
+    ho = np.array([H["e%d" % i] for i in range(1, 9)]); q = np.concatenate([ho[::-1], ho[-1:]])[:8]; ring0, ring1 = [], []
+    for k in range(32):
+        t = k / 32 * 8; i = int(t); a_ = q[i] * (1 - t + i) + q[(i + 1) % 8] * (t - i); ring0.append(a_ + np.array([0, 0, -.012])); d = a_[:2] - EYE[:2]; d = d / np.linalg.norm(d); ring1.append(np.array([*(EYE[:2] + d * .184), EYE[2] + .050]))
+    sv = np.concatenate([ring0, (np.array(ring0) + np.array(ring1)) / 2 + np.array([0, 0, -.012]), ring1]); sf = grid_faces(3, 32, loop=True)
+    nz_ = np.cross(sv[sf[0][1]] - sv[sf[0][0]], sv[sf[0][2]] - sv[sf[0][0]])[2]
+    if nz_ < 0: sf = [tuple(reversed(f_)) for f_ in sf]
+    so = Piece(sv, sf, [srgb("#b8652f")] * 32 + [srgb("#7e3c30")] * 32, local=True); so.away = 6
+    for k in MOVES: so.keys[k] = so.v + np.stack(moved(so.v[:, 0], so.v[:, 1], k), 1) * np.repeat([1., .4, 0.], 32)[:, None]
+    both(so, SWAP)
+
 # ── the pages: thin cream leaves standing out from behind each temple, as from a book held open ──
-for i, (tip, w, z, zt) in enumerate([((1.10, 4.02), .13, .12, .05), ((1.42, 3.78), .15, .15, .10), ((1.57, 3.40), .155, .18, .20), ((1.49, 3.02), .14, .21, .22), ((1.22, 2.72), .12, .24, .19)]):
-    r0 = np.array([.52, 3.22 - i * .05]); t = np.array(tip); d = t - r0; L = np.linalg.norm(d); d /= L; q = np.array([-d[1], d[0]]); a = 11 - i * 5
-    at = lambda s, o, zz: (*(r0 + d * L * s + q * o), z + zz + zt * s)
-    pg = plate([at(0, -.05, .0), at(.55, -w, .02), at(.88, -w * .75, .015), at(1, -.01, 0), at(.90, w * .62, .02), at(.55, w * .8, .02), at(0, .05, .0)], [at(.55, 0, .055), at(.9, 0, .035)], back=.022, bevel=.005, segs=1, tone=[CREAM, PAGE2][i % 2], jitter=.05, seed=21 + i, extra=[(7, 8), (8, 3)]); pg.page = 1; rp = random.Random(60 + i); marks = []
-    for k in range(4):                           # lines of its writing, too small to read
-        o_ = w * (-.48 + .30 * k); z_ = lambda s0: .0665 - .045 * abs(o_) / w - .022 * abs(s0 - .55) - .02 * pos_(s0 - .9); e = .90 - .09 * abs(k - 1.4)
-        for a0, a1 in ((.40, .40 + rp.uniform(.10, .18)), (.62, .62 + rp.uniform(.06, .13)), (.79, e)):
-            if a1 - a0 > .03: marks.append(tube([at(a0, o_, z_(a0)), at((a0 + a1) / 2, o_ + .003, z_((a0 + a1) / 2)), at(a1, o_, z_(a1))], [.0035, .006, .003], srgb("#a06a4a"), seg=3, local=True, cap=False))
-    pg = [pg] + marks
-    for g_ in pg: g_.key("pages", lambda v, a=a: rot("Z", a, (.45, 3.1, 0))(v) + np.array([.05 * (1 - abs(a) / 14), 0, .03])).key("browUp", lambda v, a=a: rot("Z", a * .2, (.45, 3.1, 0))(v)); both(g_)
-P.append(plate([(0, 3.85, .30), (.64, 3.72, .28), (.80, 3.35, .28), (.76, 2.86, .28), (.58, 2.56, .30), (.2, 2.34, .32), (-.2, 2.34, .32), (-.58, 2.56, .30), (-.76, 2.86, .28), (-.80, 3.35, .28), (-.64, 3.72, .28)], [], back=.1, bevel=0, tone=INK, jitter=0, local=True))
+# nine a side, thin and bent, fanned over each other; `pages` turns them two ways at once, so they pass over each other
+FAN = [(-26, -44, .98), (-19, -2, 1.0), (-13, -36, .96), (-6, 9, 1.0), (0, -27, .99), (6, 23, .80), (12, -16, .84), (18, 31, .76), (24, 2, .74)]
+def leafpt(ang, L, i, s, o, up=0.):
+    """a point of page i: s along it, o across it"""
+    a = math.radians(ang); d, q = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]); bow = float(np.interp(ang, [-10, 8, 28], [.34, .30, .10]))
+    xy = np.array([.50, 3.17]) + d * L * s + q * o * (.72 + .28 * min(1, s * 1.6)); return (*xy, .105 + .012 * (8 - i) + bow * s ** 1.7 - .30 * o * o + .02 * math.sin(3.2 * s + i) + up)
+for i, (a0, a1, L) in enumerate(FAN):
+    rp = random.Random(60 + i); W_ = .135 + rp.uniform(-.012, .012); cut = [rp.uniform(-.03, .02) for _ in range(5)]; S = [0, .3, .5, .68, .84, 1.]; O = [-1, -.5, 0, .5, 1]
+    def page(ang):
+        v = [leafpt(ang, L, i, s + (cut[j] - .05 * (j in (0, 4)) if s == 1. else 0), o * W_) for s in S for j, o in enumerate(O)]; return np.array(v + [(x, y, z_ - .007) for x, y, z_ in v])
+    v0 = page(a0); n_ = len(S) * 5; g = grid_faces(len(S), 5); fl_ = lambda t: [t[0], t[1], t[2], t[3]]
+    nn = np.cross(v0[g[0][1]] - v0[g[0][0]], v0[g[0][2]] - v0[g[0][0]])[2]; g = g if nn > 0 else [tuple(reversed(t)) for t in g]
+    tn = tuple(np.array([CREAM, PAGE2, srgb("#ffe0b4"), srgb("#e9c4b0")][i % 4]) * rp.uniform(.94, 1.04)); ed = [j for j in range(5)] + [k * 5 + 4 for k in range(1, len(S))] + [(len(S) - 1) * 5 + j for j in (3, 2, 1, 0)] + [k * 5 for k in range(len(S) - 2, 0, -1)]
+    side = [(b_, a_, a_ + n_, b_ + n_) for a_, b_ in zip(ed, ed[1:] + ed[:1])]; pg = Piece(v0, g + [tuple(t_ + n_ for t_ in reversed(t)) for t in g] + side, [tn] * len(g) * 2 + [srgb("#c98a5a")] * len(side), smooth=True, local=True); pg.keys["pages"] = page(a1); pg.keys["browUp"] = page(a0 + 2)
+    rows_ = [(o, x) for o in np.linspace(-.80, .80, 7) for x in [rp.random()]]; spans = []
+    for o, x in rows_:                           # its writing: seven lines, broken into words, ending where they like
+        s = .34 + .02 * rp.random(); end = rp.uniform(.66, .95)
+        while s < end - .05: e_ = min(s + rp.uniform(.05, .21), end); spans.append((s, e_, o)); s = e_ + .022
+    def ink(ang):
+        out_ = []
+        for s, e_, o in spans:
+            for t in (s, (s + e_) / 2, e_): out_ += [leafpt(ang, L, i, t, o * W_ - .0052, .0035), leafpt(ang, L, i, t, o * W_ + .0052, .0035)]
+        return np.array(out_)
+    fi = []
+    for k in range(len(spans)): b_ = k * 6; fi += [(b_, b_ + 2, b_ + 3, b_ + 1), (b_ + 2, b_ + 4, b_ + 5, b_ + 3)]
+    mk = Piece(ink(a0), fi, srgb("#a5604a"), local=True); mk.keys["pages"] = ink(a1); mk.keys["browUp"] = ink(a0 + 2); both(pg); both(mk); pg.page = 1; pg.sweep = page
+P.append(plate([(x * .88, 3.17 + (y - 3.17) * .84, z - .03) for x, y, z in [(0, 3.85, .30), (.64, 3.72, .28), (.80, 3.35, .28), (.76, 2.86, .28), (.58, 2.56, .30), (.2, 2.34, .32), (-.2, 2.34, .32), (-.58, 2.56, .30), (-.76, 2.86, .28), (-.80, 3.35, .28), (-.64, 3.72, .28)]], [], back=.1, bevel=0, tone=INK, jitter=0, local=True))
 for p in P: p.keys.pop("_", None); p.move(LEAN)
 face = build("GateFace", P, keys=KEYS)
 
@@ -212,20 +245,26 @@ for i, (x, y, wi, hi, zf) in enumerate(ST):
     prof = [(-.55 * wi, zf), (.30 * hi, zf * .62), (hi, .02), (.35 * hi, -.24), (-.6 * wi, -.26), (-.75 * wi, zf * .55)]
     rails.append([(*(c + nn * a_), z_) for a_, z_ in prof])
 M.append(fold(rails, .014, [(STONE, .6), (STONE2, .22), (STONE3, .18)], 41))
-cowl = build("GateCowl", M)
+cowl = build("GateCowl", M); STO = surface(M)
+for w_ in (0, .25, .5, .75, 1.):                 # no page may touch the stone, wherever the riffle stands (AS2-R16)
+    bad = 0
+    for p in P:
+        if getattr(p, "page", 0): bad += len(surface([Piece(p.v * (1 - w_) + p.keys["pages"] * w_, [q for q in p.f if min(i % 30 for i in q) >= 10], p.tone)]).overlap(STO)); m_ = p.mirrored(); bad += len(surface([Piece(m_.v * (1 - w_) + m_.keys["pages"] * w_, [q for q in m_.f if min(i % 30 for i in q) >= 10], m_.tone)]).overlap(STO))
+    print("NOTE pages at", w_, "touch the stone in", bad, "places")
 
 # ── what lives on it: a nest in the lap of its left brow, and red leaves spilling over the right shoulder ──
-N, rn = [], random.Random(8); NC = np.array([.98, 4.53, .06])
+N, rn = [], random.Random(8); NC = np.array([.0, 0., 0.])
 for i in range(46):
     a, r, y = rn.uniform(0, 6.283), rn.uniform(.12, .19), rn.uniform(-.05, .05); pts = []
     for k in range(6):
         t = a + k * rn.uniform(.25, .4); q = r + rn.uniform(-.012, .012) + y * .4; pts.append(NC + np.array([math.cos(t) * q, y + rn.uniform(-.015, .015), math.sin(t) * q * .85]))
     N.append(tube(pts, [.004, .008, .009, .009, .007, .003], [srgb("#b98247"), srgb("#d9a866"), srgb("#8a5a34"), srgb("#e6c089")][i % 4], seg=4, smooth=False))
 N.append(ball(NC + np.array([0, -.03, 0]), (.15, .05, .13), srgb("#6b4430"), 12, 8))
-for q in [(-.05, .025, .03), (.05, .03, .01), (.0, .03, -.05)]: N.append(ball(NC + np.array(q), (.036, .044, .036), srgb("#8fd3cc"), 12, 8))
-N += spray([(-.62, 4.36, .12), (-1.0, 4.20, .26), (-1.34, 3.86, .30), (-1.50, 3.44, .26), (-1.47, 3.02, .18), (-1.40, 2.66, .16)], 150, .115, .26, 4, .13)
-N += spray([(-1.1, 4.1, .30), (-.75, 4.22, .36), (-.35, 4.28, .36)], 50, .10, .2, 5, .10)
-N += spray([(.70, 4.50, .10), (.95, 4.47, .22), (1.24, 4.52, .16)], 34, .085, .45, 6, .07)
+for q in [(-.055, .045, .04), (.055, .05, .035), (.0, .05, -.05)]: N.append(ball(NC + np.array(q), (.047, .060, .047), srgb("#a8e6dc"), 12, 8))
+tilt = rot("X", 38, (0, 0, 0))                   # tipped toward whoever looks up, so its eggs are seen
+for p in N: p.v = tilt(p.v * 1.25) + np.array([.60, 4.425, .24])
+N += spray([(-.62, 4.36, .12), (-1.0, 4.20, .26), (-1.34, 3.86, .30), (-1.50, 3.44, .26), (-1.47, 3.02, .18), (-1.40, 2.66, .16)], 150, .115, .22, 4, .10, on=STO)
+N += spray([(-1.1, 4.1, .30), (-.75, 4.22, .36), (-.35, 4.28, .36)], 60, .11, .2, 5, .09, on=STO)
 grown = build("GateGrown", N)
 
 # ── the eyes ──
@@ -260,13 +299,24 @@ for s, nm in ((-1, "L"), (1, "R")):
     l.parent = e; l.location = (0, 0, 0); lights.append(l)
 
 uv_all([face, cowl, grown] + eyes)
-brass = paint_mat(scale=1.5, edge=.02, edge_tint="#fff0c2", patch="#ee9a4a", patch_k=.30, cool_k=.05, dab=.10, ao=.26, ao_k=.8, fleck=.18)
-stone = paint_mat(scale=.85, edge=.03, edge_tint="#ffe9cd", patch="#f0a070", patch_k=.45, cool_k=.22, dab=.10, ao=.45, ao_k=.8, fleck=.55)
+# the writing is too fine for places of its own in the picture: every word takes its colour from one spot of the brows
+me_ = face.data; cols = np.empty(len(me_.polygons) * 4); me_.attributes["Tone"].data.foreach_get("color", cols); cols = cols.reshape(-1, 4)[:, :3]; uvl = me_.uv_layers.active.data
+word = np.abs(cols - np.array(srgb("#a5604a"))).max(1) < 1e-4; brow = np.abs(cols - np.array(BROW)).max(1) < .05
+def uvarea(p): q = [uvl[i].uv for i in p.loop_indices]; return abs(sum(a.x * b.y - b.x * a.y for a, b in zip(q, q[1:] + q[:1]))) / 2
+spot = max((p for p in me_.polygons if brow[p.index]), key=uvarea); c_ = sum((uvl[i].uv.copy() for i in spot.loop_indices), Vector((0, 0))) / len(spot.loop_indices)
+for p in me_.polygons:
+    if word[p.index]:
+        for i in p.loop_indices: uvl[i].uv = c_
+print("NOTE words", int(word.sum()), "faces")
+ST_B = [("#ff8440", .085, .80, 8, (.2, .9, .5), .11), ("#8d63a8", .045, .62, 7, (.9, .2, 1.2), .10), ("#fff2c4", .075, .90, 10, (.4, 1.3, .2), .10), ("#cf4a50", .022, .85, 10, (1.2, .5, .8), .14)]
+ST_S = [("#ff8d62", .075, .80, 6, (.2, .9, .5), .11), ("#7568b4", .075, .65, 5, (.9, .2, 1.2), .10), ("#fff3da", .10, .85, 7, (.4, 1.3, .2), .10), ("#d24a58", .020, .80, 9, (1.2, .5, .8), .32)]
+brass = paint_mat(scale=1.5, edge=.024, edge_tint="#fff3cc", hot="#d8502f", patch="#ee8a4a", patch_k=.16, cool="#8a6ab8", cool_k=.05, dab=.10, ao=.26, ao_k=.85, fleck=0, strokes=ST_B, cracks=(3.2, .018, .40, "#8a4030"))
+stone = paint_mat(scale=.95, edge=.034, edge_tint="#fff0d8", hot="#e0704a", patch="#f0a070", patch_k=.45, cool_k=.30, dab=.10, ao=.45, ao_k=.85, fleck=.6, strokes=ST_S, cracks=(2.6, .016, .35, "#8a5058"))
 grow = paint_mat(scale=4, edge=0, patch_k=.12, dab=.2, ao=.12, ao_k=.6, fleck=0)
 img = bake([([face], brass), ([cowl], stone), ([grown] + eyes, grow)], "gate-face-paint", 2048)
 for o in [face]: settle(o)
 dress([face], flat_mat("GateFaceBrass", img)); dress([cowl], flat_mat("GateFaceStone", img)); dress([grown], flat_mat("GateGrown", img)); dress(eyes, flat_mat("GateEyeInk", img)); dress(lights, GL)
-export("gate-face.glb", draco=False, morphs=True)
+export("gate-face.glb", draco=True, morphs=True, morph_normals=False)
 
 if "arch" in argv:
     # the same arch, from its own script, less the blank plate, its frame and the finial that stood on it

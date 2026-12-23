@@ -94,6 +94,6 @@ lamp = cur[-1] + V((0, -.052, 0))
 for i in range(6):
     a = i / 6 * math.tau; d = V((math.cos(a), 0, math.sin(a))); M.blade(lamp + V((0, .044, 0)) + d * .004, d * .75 + V((0, -1, 0)), d + V((0, .5, 0)), .055, .034, W, BRASS, GOLD, ridge=.12, bend=-.12)
 M.ball(lamp, .021, W, lin('#fff1c4'), n=7, m=5, mat=1, jitter=0)
-mesh(M, 'Boat', [material('Boat'), material('BoatLamp', tex=False, glow=('#ffc766', 1.0))]); export(OUT)
+mesh(M, 'Boat', [material('Boat', tile='strokes-soft'), material('BoatLamp', tex=False, glow=('#ffc766', 1.0))]); export(OUT)
 lo = [min(p[i] for p in M.v) for i in range(3)]; hi = [max(p[i] for p in M.v) for i in range(3)]
 print('NOTE boat box', [round(x, 3) for x in lo], [round(x, 3) for x in hi], 'lamp', [round(x, 3) for x in lamp])

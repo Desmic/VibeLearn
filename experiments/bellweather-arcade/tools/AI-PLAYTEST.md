@@ -13,6 +13,32 @@ sees only what a player sees (a screenshot, the words and buttons on screen) and
 what to do next. It finds the things scripts can't: unclear lines, hidden goals, answers you
 can guess without learning, and moments where a new player gets stuck.
 
+## Running the first level (23 December 2026, task BP1)
+
+The play server now opens the first level by default, from its title, at the address `play-local.cmd` uses. The old game is `--level old`
+(chosen by itself for a `--start` with `beat=` or `lab=`, and for `--intent game|utter|ngram`). **No fresh player has played through it yet;
+starting one waits for Desmic's word.** What the procedure in section 7 of `docs/WORKFLOWS.md` asks for does not change.
+
+```text
+# use a finished copy of the build (bash tools/probes/bp1-build.sh), and keep it for the whole run
+node tools/lock.mjs logic <who> -- node tools/playserver.mjs --port 7791 --root <copy>/out --input keyboard --persona student --out <neutral folder>
+```
+
+- **The tester's brief** at a keyboard is `tools/playtest/tester-keys.md`: any key, typing, holding a key or the mouse button. By touch it stays
+  `tester.md`, which gained a held finger. Neither says that this game wants words.
+- **What the tester reads:** lines painted in the world are in `writing`, those that came and went are in `meanwhile`.
+- **The clock** is held while the tester thinks, and only while the player can act. The title, the lab, the film, the Warden's scene and the Gate
+  play on: their voices and parts of their pictures run on the page's own time and would part from the game's. The next look brings
+  `earlier`, up to eight pictures of what passed. A tester who is slow therefore misses nothing of a film, but sees it as stills.
+- **The interview:** `tools/playtest/first-level-intent.json` (draft wording) reaches the interviewer and the leak guard only
+  (`node tools/intent.mjs --level` prints it); the default questions are `pass-questions.md`, which name nothing.
+- **In the report** (`/trace`, `report.md`): game seconds and steps in each place, and each thing the player said with what it became (a thing, a
+  creature of letters, loose letters, a change to the last thing, a word at his ring, nothing seen), with a count for the first 90 seconds of the morning.
+  The recorder's events are in `events.jsonl`, the pictures of films in `between-*.jpg`.
+- **What such a run cannot say:** the logic lane draws at Low on the Intel chip and a tester sees stills. Nothing about look, motion, sound or speed.
+- `tools/playtest/drive.mjs` posts a written list of steps to show that the tool works. Whoever wrote the list knows the game: it is not a play-test.
+- `tools/probes/bp1-wrong.mjs` plays wrong on purpose at each place and writes down what the game does first and its longest silence.
+
 ## Opening review · 17 December 2026
 
 [Opening through Mira’s departure](../../../docs/MIRA-OPENING.md) records a directed review. The intermediate automated run had 48 passing checks, yet screenshots showed Mira fading during her close-up and the direction button opening Zip’s composer. Both have targeted checks now. Keep a fresh blind run separate from that evidence. After the run ask what the player thinks happened, what they were trying to do and where they would go next.

@@ -24,7 +24,7 @@ F = []
 
 # ── the ring: folded stone, thick at the foot like a bell's lip, swept to a point high on the left ──
 t0 = math.degrees(math.asin(-C / HB)); secs = []
-ST = [(t0, .60, .34), (-18, .46, .30), (6, .40, .27), (26, .47, .28), (44, .36, .24), (62, .33, .25), (80, .30, .22), (97, .34, .24), (113, .44, .22), (128, .74, .15), (141, .44, .23), (160, .36, .27), (183, .47, .27), (200, .44, .31), (180 - t0, .64, .35)]
+ST = [(t0, .60, .34), (-18, .46, .30), (6, .40, .27), (26, .54, .28), (44, .60, .24), (62, .56, .24), (80, .30, .22), (97, .34, .24), (113, .44, .22), (128, .74, .15), (141, .44, .23), (160, .36, .27), (183, .47, .27), (200, .44, .31), (180 - t0, .64, .35)]
 for th, o, d in ST:
     a = math.radians(th); n_ = np.array([math.cos(a) / A, math.sin(a) / HB]); n_ /= np.linalg.norm(n_); c = np.array([A * math.cos(a), C + HB * math.sin(a)])
     sec = []
@@ -53,11 +53,12 @@ for th in np.linspace(t0, 180 - t0, 44):
 F.append(fold(lip, .006, [(GOLD, .8), (GOLD_HI, .2)], 3, jitter=.05))
 
 # ── what grows on it ──
-F += spray([(.62, 2.50, .20), (.92, 2.28, .24), (1.10, 1.92, .25), (1.16, 1.50, .28), (1.24, 1.10, .34)], 120, .115, .28, 5, .13)
-F += spray([(.30, 2.66, .16), (.58, 2.60, .22), (.85, 2.44, .28)], 46, .10, .22, 6, .10)
-F += spray([(-1.40, .05, .22), (-1.22, .35, .33), (-1.30, .70, .28)], 46, .13, .75, 8, .13)
-F += spray([(1.52, .04, .16), (1.42, .30, .28)], 26, .13, .8, 9, .13)
-F += spray([(-1.0, 2.52, .05), (-1.18, 2.30, -.14), (-1.22, 1.95, -.20)], 30, .10, .3, 10, .10, fwd=-1.)
+ON = surface(F)
+F += spray([(.62, 2.50, .20), (.92, 2.28, .24), (1.10, 1.92, .25), (1.16, 1.50, .28), (1.24, 1.10, .34)], 126, .115, .28, 5, .11, on=ON)
+F += spray([(.30, 2.66, .16), (.58, 2.60, .22), (.85, 2.44, .28)], 49, .10, .22, 6, .10, on=ON)
+F += spray([(-1.40, .05, .22), (-1.22, .35, .33), (-1.30, .70, .28)], 49, .13, .70, 8, .13, on=ON)
+F += spray([(1.52, .04, .16), (1.42, .30, .28)], 28, .13, .7, 9, .13, on=ON)
+F += spray([(-1.0, 2.52, .05), (-1.18, 2.30, -.14), (-1.22, 1.95, -.20)], 35, .10, .3, 10, .09, fwd=-1., on=ON)
 frame = build("Frame", F)
 
 # ── the leaves ──
@@ -107,16 +108,18 @@ low = [(-.735, 1.715, .24), (-.66, 1.675, .27), (-.40, 1.705, .26), (-.06, 1.755
 high = [(.36, 1.885, .195), (.20, 1.840, .205), (-.06, 1.832, .225), (-.40, 1.795, .25), (-.64, 1.805, .26), (-.735, 1.775, .24)]
 LT = [plate(low + high, [(-.64, 1.74, .315), (-.40, 1.75, .305), (-.06, 1.795, .28), (.20, 1.808, .255), (.37, 1.85, .23)], back=.05, bevel=.006, tone=DARK, jitter=.2, seed=3, extra=[(13, 14), (14, 15), (15, 16), (16, 17), (17, 6)], local=True)]
 LT.append(ball((PV[0], PV[1], .31), (.046, .046, .032), GOLD_HI, 14, 8, local=True))
-for k, (x, y) in enumerate(((.02, 1.77), (.08, 1.775))): LT.append(tube([(x, y, .235), (x + .005, y - .05 - .03 * k, .24), (x - .004, y - .10 - .06 * k, .24)], [.005, .004, .003], GOLD, seg=4)); LT.append(leaf((x - .004, y - .09 - .06 * k, .242), .085, (0, -1, .05), (0, 0, 1), GOLD_HI if k else srgb("#e8483a")))
-latch = build("Latch", LT, pivot=PV)
+CH = []; TOPP = (.05, 1.772, .235)               # the charms hang from one ring and are a node of their own, so they can stay upright
+for k, (x, y) in enumerate(((.02, 1.77), (.08, 1.775))): CH.append(tube([TOPP, (x + .005, y - .05 - .03 * k, .24), (x - .004, y - .10 - .06 * k, .24)], [.005, .004, .003], GOLD, seg=4)); CH.append(leaf((x - .004, y - .09 - .06 * k, .242), .085, (0, -1, .05), (0, 0, 1), GOLD_HI if k else srgb("#e8483a")))
+latch = build("Latch", LT, pivot=PV); charms = build("Charms", CH, pivot=TOPP)
 
 # ── the seam's light ──
 ys = np.linspace(.17, TOP - .02, 30); sp = [(float(seam_x(y)), y, .016) for y in ys]
 seam = build("Seam", [tube(sp, np.interp(np.linspace(0, 1, 30), [0, .06, .9, 1], [.005, .017, .017, .005]), (1, 1, 1), seg=8, flat=4.4, up=(0, 0, 1))])
 
-uv_all([frame] + leaves + [latch], margin=.003)
+uv_all([frame] + leaves + [latch, charms], margin=.003)
 stone = paint_mat(scale=.95, edge=.026, edge_tint="#ffeccf", patch="#f0a070", patch_k=.45, cool_k=.22, dab=.10, ao=.40, ao_k=.8, fleck=.5)
 shell = paint_mat(scale=2.0, edge=.008, edge_tint="#fff0c8", patch="#ffc890", patch_k=.22, cool_k=.05, dab=.09, ao=.14, ao_k=.6, fleck=.12)
-img = bake([([frame], stone), (leaves + [latch], shell)], "way-door-paint", 2048)
-dress([frame], flat_mat("DoorStone", img)); dress(leaves + [latch], flat_mat("DoorLeaf", img)); dress([seam], flat_mat("DoorSeam", color=srgb("#0e2a2e"), emit=srgb("#5ff2de"), strength=1.5))
+img = bake([([frame], stone), (leaves + [latch, charms], shell)], "way-door-paint", 2048)
+dress([frame], flat_mat("DoorStone", img)); dress(leaves + [latch, charms], flat_mat("DoorLeaf", img)); dress([seam], flat_mat("DoorSeam", color=srgb("#0e2a2e"), emit=srgb("#5ff2de"), strength=1.5))
+charms.parent = latch; charms.location = to_b(np.array(TOPP) - np.array(PV))[0]
 export("way-door.glb", draco=False, morphs=True)

@@ -1,0 +1,14 @@
+== landed 9ba86a6 (b-81ae2a00bac5)
+before leaving: picture 3.21 s, sound's clock 3.29 (running); the light's first voice 26.04 s, the key 25.03 s; keys still to come 124, letters 122
+away 6 s: picture 9.23 s, sound's clock 3.30 (suspended); the light's first voice 32.05 s, the key 25.03 s; keys still to come 124, letters 37
+back, sounding 1 s: picture 10.58 s, sound's clock 4.42 (running); the light's first voice 32.28 s, the key 25.03 s; keys still to come 100, letters 37
+before leaving: picture 28.66 s, sound's clock 28.77 (running); the light's first voice 26.03 s, the key 25.03 s; keys still to come 0, letters 0
+away 6 s: picture 34.75 s, sound's clock 28.80 (suspended); the light's first voice 32.09 s, the key 25.03 s; keys still to come 0, letters 0
+back, sounding 1 s: picture 36.20 s, sound's clock 29.90 (running); the light's first voice 32.45 s, the key 25.03 s; keys still to come 0, letters 0
+== this build {"id":"b-8840055c8bb1","when":"2026-12-23T04:07:19.923Z"}
+before leaving: picture 3.14 s, sound's clock 3.24 (running); the light's first voice 26.04 s, the key 25.03 s; keys still to come 124, letters 122
+away 6 s: picture 9.16 s, sound's clock 3.25 (suspended); the light's first voice 32.05 s, the key 25.03 s; keys still to come 124, letters 37
+back, sounding 1 s: picture 10.61 s, sound's clock 4.37 (running); the light's first voice 26.03 s, the key 25.03 s; keys still to come 39, letters 37
+before leaving: picture 27.11 s, sound's clock 27.17 (running); the light's first voice 26.03 s, the key 25.03 s; keys still to come 0, letters 0
+away 6 s: picture 33.16 s, sound's clock 27.19 (suspended); the light's first voice 32.05 s, the key 25.03 s; keys still to come 0, letters 0
+back, sounding 1 s: picture 34.84 s, sound's clock 28.18 (running); the light's first voice 33.95 s, the key 25.03 s; keys still to come 0, letters 0

@@ -5,7 +5,14 @@
 // are exposed except moving the stick, which uses the game's fast-forward hook.
 //
 //   node tools/playserver.mjs [--port 7788] [--root out] [--out playtest] [--input touch]
-//        [--persona commuter] [--protocol blind|directed] [--intent game|utter|ngram] [--start '&lab=utter'] [--pixels 1]
+//        [--persona commuter] [--protocol blind|directed] [--intent level|game|utter|ngram] [--start '&lab=utter'] [--pixels 1] [--level first|old]
+//
+// (task BP1) --level first (the default): the first level, from its title, at the address play-local.cmd opens (tools/playtest/first-level.mjs), with
+// this level's intent and neutral questions, the painted lines among the writing, progress by the place a player has got to, and what each thing they
+// said became. --level old: the old game as before (also chosen by itself for a --start with beat= or lab=, and for --intent game|utter|ngram).
+//   node tools/lock.mjs logic <who> -- node tools/playserver.mjs --root <build>/out --input keyboard --persona student --out <folder>
+// On the first level the clock is held while the tester thinks, only while the player can act: each action runs on for a moment and then the game
+// waits. The title, the lab, the film, the Warden's scene and the Gate play on, and the next look brings pictures of what passed (`earlier`).
 //
 // Two protocols (tools/AI-PLAYTEST.md):
 //   blind (default): the tester gets only GET /brief (tools/playtest/tester.md + a persona: no
@@ -25,6 +32,8 @@
 //   {type:'move', dir, seconds}    hold the stick: dir forward|back|left|right (≤ 8 s)
 //   {type:'wait', seconds}         let the game run (≤ 10 s)
 //   {type:'key', key}              press a key (e.g. Escape)
+//   {type:'type', text}            (task BP1) type letters; nothing is opened first or sent after
+//   {type:'hold', key|x,y, seconds} (task BP1) keep a key, a finger or the mouse button down (≤ 8 s)
 //   {type:'think', text}           blind: say something aloud (optional, unprompted)
 //   {type:'stop'}                  blind: put the phone down; play actions are refused after it
 //   directed only: reload, note {text, kind}, understand, verdict, GET /intent, compare
@@ -42,14 +51,21 @@ import { writeFileSync, appendFileSync, readFileSync, existsSync } from 'node:fs
 import { designVocabulary, questionLeaks, metWords } from './lib/leak.mjs';
 import { harness, arg } from './harness.mjs';
 import { hands } from './lib/hands.mjs';
-import { buildIntent, buildUtterIntent, buildNgramIntent } from './intent.mjs';
+import { buildIntent, buildUtterIntent, buildNgramIntent, buildLevelIntent, LEVEL_INTENT } from './intent.mjs';
+import * as FL from './playtest/first-level.mjs';   // (task BP1)
 import { resolve as resolvePath } from 'node:path';
 import { pathToFileURL as toUrl } from 'node:url';
 
 const PORT = +arg('port', 7788);
 // one report per persona and protocol, so several testers of one build sit side by side in quality/<build>/
 const LAB = (arg('start', '').match(/lab=([a-z0-9-]+)/) ?? [])[1];   // a test area or variant: kept apart in the report name
-const h = await harness({ title: 'AI play-test', outDefault: 'playtest', tool: `playserver-${arg('protocol', 'blind')}-${arg('persona', arg('protocol', 'blind') === 'blind' ? 'commuter' : 'newcomer')}${LAB ? '-' + LAB : ''}`, lane: 'comprehension' });
+// (task BP1) which game: the first level, or the old one
+const LEVEL = arg('level', /(^|[&?])(beat|lab)=/.test(arg('start', '')) || ['game', 'utter', 'ngram'].includes(arg('intent', 'level')) ? 'old' : 'first') !== 'old';
+if (LEVEL && (process.env.VL_GPU || process.env.VL_RTX_OFFLINE === '1')) process.env.VL_DRAW ??= 'always';   // (a real card draws every frame)
+const RESUMING = arg('resume', '0') === '1';
+if (RESUMING) delete process.env.VL_CHIP;   // (an interview opens no game: it takes no lane)
+const ENTRY = LEVEL ? FL.address({ trace: 1, ...(process.env.VL_CHIP === 'intel' ? { quality: 'low', adaptive: 0 } : process.env.VL_QUALITY ? { quality: process.env.VL_QUALITY } : {}) }) : null;
+const h = await harness({ entry: ENTRY, title: 'AI play-test', outDefault: 'playtest', tool: `playserver-${arg('protocol', 'blind')}-${arg('persona', arg('protocol', 'blind') === 'blind' ? 'commuter' : 'newcomer')}${LAB ? '-' + LAB : ''}`, lane: 'comprehension' });
 const { page, OUT, GAME } = h;
 let hand = null;   // set once PIXELS is known (below)
 const PROTOCOL = arg('protocol', 'blind');
@@ -64,10 +80,11 @@ const PERSONA = arg('persona', PROTOCOL === 'blind' ? 'commuter' : 'newcomer');
 if (PROTOCOL === 'blind' && !PERSONAS[PERSONA]) throw Error(`--persona must be one of ${Object.keys(PERSONAS).join(', ')} for a blind test`);
 const MAX = +arg('max', 80);
 // --intent utter|ngram: the intent of a test area (lab=utter, lab=ngram) instead of the whole game's
-const INTENT = arg('intent', 'game');
+const INTENT = arg('intent', LEVEL ? 'level' : 'game');   // (task BP1: level)
 let intentCache = null;
 const intent = async () => {
   if (intentCache) return intentCache;
+  if (INTENT === 'level') return (intentCache = buildLevelIntent(JSON.parse(readFileSync(LEVEL_INTENT, 'utf8'))));   // (task BP1)
   if (INTENT === 'ngram') {
     const { NGRAM_LAB } = await import(toUrl(resolvePath(arg('root', 'out'), 'src/worlds/ngram-lab.js')).href);
     return (intentCache = buildNgramIntent(NGRAM_LAB));
@@ -78,7 +95,7 @@ const intent = async () => {
 };
 const intentMd = async () => (await intent()).md;
 /** what was tested: the whole game, or a test area (results carry it as their segment) */
-const AREA = INTENT === 'game' ? 'game' : INTENT;
+const AREA = INTENT === 'game' ? 'game' : INTENT === 'level' ? 'first-level' : INTENT;
 const LOG = `${OUT}/playlog.jsonl`;
 // --resume 1: pick a finished run back up from its folder (the play log and the interview so far),
 // for the interview only; no game is opened. A container restart used to lose runs 21-23's interviews.
@@ -103,13 +120,46 @@ await page.addInitScript(() => {
     if (seen.size > 2000) for (const [k, v] of seen) if (now - v.last > 60000) seen.delete(k); };
   setInterval(scan, 150);
 });
-if (RESUME) {} else if (arg('fresh', '1') === '1') await h.fresh(START); else await h.open(START);
+if (LEVEL && !RESUME) await page.addInitScript(FL.watcher);   // (task BP1)
+if (RESUME) {} else if (LEVEL) await h.open(START); /* (task BP1: a new browser has no save to clear, and a second load of the city takes minutes) */ else if (arg('fresh', '1') === '1') await h.fresh(START); else await h.open(START);
 // Each look's full state is kept beside the play log (never shown to the tester), so any step can be opened again
 // exactly as the tester had it: node tools/jump.mjs <out> <step> (and node tools/triage.mjs <out> lists the complaints)
 const STATE = `${OUT}/state.jsonl`, t0 = Date.now();
 if (!RESUME) writeFileSync(STATE, '');
 
+// ── (task BP1) the first level: what the recorder heard, where the player is, the clock, and the pictures of what plays by itself ──
+const EVENTS = `${OUT}/events.jsonl`; if (!RESUME) writeFileSync(EVENTS, '');
+let heardTo = 0, acting = false, looking = false, settleAt = 0, takeN = 0, takeAt = 0, earlier = [], place = null, filming = null;
+const now1 = () => page.evaluate(FL.standing).catch(() => null);
+/** the recorder's new events, kept beside the play log; what the player said is noted with the place they said it in */
+async function gather(s) {
+  const r = await page.evaluate(n => { const T = window.__vlTrace; if (!T) return null; const c = T.count, fresh = c.total - n; return { total: c.total, list: fresh > 0 ? T.dump().slice(-fresh).filter(e => ['word', 'line', 'run', 'play', 'input', 'control', 'voice', 'page', 'error'].includes(e.kind)) : [] }; }, heardTo).catch(() => null);
+  if (!r) return; heardTo = r.total; for (const e of r.list) { if (e.data?.by) delete e.data.by; if (e.what === 'said') { e.place = place ?? FL.placeOf(s); e.ring = !!s?.ring; } appendFileSync(EVENTS, JSON.stringify(e) + '\n'); }
+}
+const heard = () => existsSync(EVENTS) ? readFileSync(EVENTS, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+/** when the player gets control (after the film, after the Warden) the clock runs on for 5 s before it may be held: what the game does by itself
+ *  at that moment (the lens goes round him and his say line opens 3.65 s into the morning: START.arrive + settled in first-words-run.ts) has to have happened before a tester looks */
+let hadHands = false, handAt = 0; const handOver = s => { const on = FL.inHand(s); if (on && !hadHands) { handAt = Date.now() + 5000; settleAt = Math.max(settleAt, handAt); } hadHands = on; };
+const holdClock = on => page.evaluate(on => window.__arcade?.hold?.(on), on).catch(() => {});
+if (LEVEL && !RESUME) { let inTick = false;
+  // the page is watched between a tester's two calls: while the player can act and nobody is acting, the clock is held; while something plays by
+  // itself, a picture is kept every 2.5 s, with the writing on it
+  filming = setInterval(async () => { if (inTick) return; inTick = true; try {
+    const s = await now1(); if (!s) return; handOver(s); place = FL.placeOf(s); await gather(s);
+    if (FL.inHand(s) || s.title) { if (HOLD && !s.title && !acting && !looking && Date.now() > settleAt) await holdClock(true); return; }
+    if (looking || Date.now() - takeAt < 2500) return; takeAt = Date.now();
+    const file = `${OUT}/between-${String(++takeN).padStart(3, '0')}.jpg`; await page.screenshot({ path: file, type: 'jpeg', quality: 72, timeout: 120000 }); earlier.push(file);
+    const told = await page.evaluate(() => window.__ptPainted?.() ?? []).catch(() => []); log({ between: file, place, painted: told });
+  } catch { /* the page is going */ } finally { inTick = false; } }, 500); }
+/** how long the game runs on after an action before the clock is held (ms): long enough to see that it was taken; for more there is `wait` */
+const SETTLE = { type: 200, look: 200, move: 300, wait: 0, think: 0 }, SETTLE_ELSE = 2200;
+
 async function observe() {
+  // (task BP1) the last action runs out first; pictures of what played by itself go with this look, at most 8, spread over the time
+  let shown = []; if (LEVEL) { handOver(await now1()); while (acting || Date.now() < settleAt) await new Promise(r => setTimeout(r, 100)); looking = true; const e = earlier.splice(0); shown = e.length <= 8 ? e : Array.from({ length: 8 }, (_, i) => e[Math.round(i * (e.length - 1) / 7)]); }
+  try { return await look1(shown); } finally { looking = false; }
+}
+async function look1(shown) {   // (task BP1: was the body of observe)
   step++;
   // a turn of the camera still running is waited out (run 41: "The turn-to-goal button turned me toward the edge and the
   // arrow still points right"). The 0.75 s turn was caught a third of the way round: software rendering here runs the game
@@ -174,7 +224,10 @@ async function observe() {
     const shaped = [...byShape.values()].map(([t, d]) => [t, d]);
     const keep = shaped.filter(([t]) => !shaped.some(([u]) => u !== t && u.includes(t)));
     return keep.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t); }, seen.writing).catch(() => []);
-  seen.meanwhile = meanwhile;
+  // (task BP1) the lines painted in the world are writing on the screen like any other: a person reads them
+  const lines = LEVEL ? (seen.painted ?? []).map(l => l.text).filter(t => t && !seen.writing.some(w => w.includes(t))) : [];
+  if (LEVEL) { const s = await now1(); place = FL.placeOf(s); seen.level = s; seen.place = place; seen.inWorld = await page.evaluate(() => [...(window.__ptWorld?.words ?? [])]).catch(() => []); seen.made = await page.evaluate(() => window.__ptWorld?.made ?? {}).catch(() => ({})); seen.earlier = shown; await gather(s); }
+  seen.meanwhile = meanwhile.filter(t => !lines.includes(t));
   const st = await page.evaluate(() => { const s = window.__arcade?.snapshot?.() ?? {}; let store = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); store[k] = localStorage.getItem(k); } } catch {}
     return { url: location.search, store, elapsed: s.elapsed, position: s.position, view: s.view, camera: s.camera, look: (() => { const c = window.__vlDebug?.camera; if (!c) return null; const d = c.getWorldDirection(c.position.clone()); return [c.position.x + d.x * 10, c.position.y + d.y * 10, c.position.z + d.z * 10]; })(), beat: window.__vlStory?.debug?.beat ?? null, goal: window.__vlGuide?.goalText ?? null, frozen: !!window.__vlStory?.frozen }; }).catch(e => ({ error: String(e) }));
   appendFileSync(STATE, JSON.stringify({ step, t: Date.now(), real: (Date.now() - t0) / 1000, ...st }) + '\n');
@@ -182,17 +235,24 @@ async function observe() {
   // the game's clock holds while the tester reads this still, and runs again for its next play action (27 Nov, run 44:
   // looks 6-7 s apart, the 15 s flight was two looks and could not be steered; a person sees the screen all the
   // time and answers in a fraction of a second). --hold 0: the clock runs on while the tester thinks, as before
-  if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(true)).catch(() => {});
-  if (PROTOCOL !== 'blind') return { step, shot, ...seen };
+  if (LEVEL) handOver(seen.level);   // (task BP1) a look that began in the film and ended in the player's hands must not hold the clock at that instant
+  if (HOLD && (!LEVEL || (FL.inHand(seen.level) && Date.now() > settleAt))) await page.evaluate(() => window.__arcade?.hold?.(true)).catch(() => {});   // (task BP1: never over a film)
+  const before = shown.length ? { earlier: shown } : {};   // (task BP1)
+  if (PROTOCOL !== 'blind') return { step, shot, ...before, ...seen };
   // blind: what is written on the screen, unlabelled (calling one line "the goal" would already tell the tester something)
-  if (PIXELS) return { step, shot, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
-  return { step, shot, writing: seen.writing, ...(meanwhile.length ? { meanwhile } : {}), buttons: seen.buttons, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
+  if (PIXELS) return { step, shot, ...before, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
+  return { step, shot, ...before, writing: [...seen.writing, ...lines] /* (task BP1) */, ...(seen.meanwhile.length ? { meanwhile: seen.meanwhile } : {}), buttons: seen.buttons, ...(step >= MAX ? { note: 'this is your last look' } : {}) };
 }
 
-async function act(a) {
+async function act(a) {   // (task BP1) on the first level the clock runs on for a moment after it, then is held by the watcher above
+  if (!LEVEL) return act1(a);
+  while (acting || looking || Date.now() < handAt /* a picture taken as control came: his line opens before the hands move */) await new Promise(r => setTimeout(r, 100)); acting = true;
+  try { return await act1(a); } finally { settleAt = Math.max(handAt, Date.now() + (SETTLE[a.type] ?? SETTLE_ELSE)); acting = false; }
+}
+async function act1(a) {   // (task BP1: was act)
   const t0 = Date.now();
   switch (a.type) {
-    case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': { if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(false)).catch(() => {}); const r = await hand(a); if (r && !r.ok) return r; break; }
+    case 'tap': case 'tapAt': case 'look': case 'move': case 'wait': case 'key': case 'type': case 'hold': /* (task BP1) */ { if (HOLD) await page.evaluate(() => window.__arcade?.hold?.(false)).catch(() => {}); const r = await hand(a); if (r && !r.ok) return r; break; }
     case 'reload': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; await page.reload(); await page.waitForFunction(() => document.getElementById('loading')?.hidden, null, { timeout: 240000 }); await page.waitForTimeout(1200); break;
     case 'note': if (PROTOCOL === 'blind') return { ok: false, why: 'unknown action type' }; notes.push({ step, kind: a.kind ?? 'note', text: a.text }); break;
     case 'think': notes.push({ step, kind: 'think', text: String(a.text ?? '').slice(0, 600) }); break;
@@ -222,22 +282,22 @@ const playLog = () => readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
 /** every word the tester has met: on screen while playing, said aloud, said in the interview */
 function met() {
   const texts = [];
-  for (const e of playLog()) if (e.observe) { const o = e.observe; texts.push(o.goal, o.card, o.action, o.hint, o.toast, o.thought, o.prompt, ...(o.buttons ?? []), ...(o.labels ?? []), ...(o.panels ?? []), ...(o.writing ?? [])); }
+  for (const e of playLog()) if (e.observe) { const o = e.observe; texts.push(o.goal, o.card, o.action, o.hint, o.toast, o.thought, o.prompt, ...(o.buttons ?? []), ...(o.labels ?? []), ...(o.panels ?? []), ...(o.writing ?? []), ...(o.painted ?? []).map(l => l.text), ...(o.meanwhile ?? []), ...(o.inWorld ?? [])); } else if (e.between) texts.push(...(e.painted ?? []).map(l => l.text)); else if (e.act?.type === 'type') texts.push(e.act.text);   // (task BP1: the painted lines, the words that stand in the world, and what they typed themselves)
   for (const n of notes) texts.push(n.text);
   for (const m of interview) if (m.role === 'player') texts.push(m.text);
   return metWords(texts.filter(Boolean));
 }
 let designCache = null;
-const design = async () => designCache ??= designVocabulary({ nouns: GAME.nouns ?? [], intents: [(await intent()).md, ...(await intent()).items.map(i => i.text)] });
+const design = async () => designCache ??= designVocabulary({ nouns: GAME.nouns ?? [], intents: (await intent()).guard ? [(await intent()).guard] /* (task BP1) */ : [(await intent()).md, ...(await intent()).items.map(i => i.text)] });
 
 /** objective numbers from the play log: where the time went, without asking anyone */
 function metrics() {
   const log = playLog(), goals = [], stalls = [], repeats = [], turns = []; let cur = null, failed = 0, runFrom = null, prevSig = null, lastAct = '', run = 0, prevCam = null, prevWhy = null, looked = false, goalTap = false, menuTap = false;
   for (const e of log) {
     if (e.observe) {
-      const g = e.observe.objective ?? e.observe.goal ?? '(no goal shown)';
+      const g = e.observe.place ?? e.observe.objective ?? e.observe.goal ?? '(no goal shown)';   // (task BP1: on the first level, the place)
       if (!cur || cur.goal !== g) { cur = { goal: g, from: e.step, to: e.step }; goals.push(cur); } else cur.to = e.step;
-      const sig = JSON.stringify([e.observe.goal, e.observe.writing, e.observe.buttons]);
+      const sig = JSON.stringify([e.observe.goal, e.observe.writing, e.observe.buttons, ...(e.observe.level ? [e.observe.painted, e.observe.place, e.observe.level.things, e.observe.level.saying, e.observe.level.met, (e.observe.at ?? []).map(v => Math.round(v))] : [])]);   // (task BP1: the first level's own signs of change)
       if (sig === prevSig) { runFrom ??= e.step - 1; } else { if (runFrom !== null && e.step - 1 - runFrom >= 3) stalls.push([runFrom, e.step - 1]); runFrom = null; }
       prevSig = sig;
       // the camera turning by itself: between two looks at the screen, with no drag to look
@@ -262,9 +322,22 @@ function metrics() {
   // (task P1-H2b) how often the goal could be read: looks with a goal on screen (painted, or the goal line), and game seconds the
   // painted goal thought stood fully drawn
   const goalShown = obs.filter(o => o.goal).length, goalSecs = obs.reduce((a, o) => o.goalSecs ?? a, null), painted = obs.some(o => o.painted);
-  return { steps, goalShown, goalSecs, painted, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: goals[1]?.from ?? null, stalls, repeats, turns };
+  // (task BP1) the first level: game seconds in each place, and what each thing they said became
+  let level = null; if (obs.some(o => o.level)) { const secs = {}, ev = heard(); let p = null; for (const o of obs) { if (p && o.level?.t != null && p.level?.t != null) secs[p.place] = (secs[p.place] ?? 0) + Math.max(0, o.level.t - p.level.t); p = o; }
+    const said = FL.sayings(ev, { made: obs.at(-1).made ?? {}, acts: ACTS }), tally = {}; for (const x of said) tally[x.became] = (tally[x.became] ?? 0) + 1;
+    const start = ev.find(e => e.kind === 'run' && e.data?.to === 'play')?.t ?? 0, first = said.filter(x => x.t - start <= 90 && /^the morning/.test(x.place ?? ''));
+    level = { places: Object.entries(secs).map(([place, s]) => ({ place, secs: Math.round(s) })), said, tally, firstWords: { within: 90, said: first.length, things: first.filter(x => /^a thing/.test(x.became)).length, creatures: first.filter(x => /^a creature/.test(x.became)).length, letters: first.filter(x => x.became === 'loose letters').length } }; }
+  return { level, steps, goalShown, goalSecs, painted, stoppedAt, failed, goals: goals.map(g => ({ goal: g.goal, steps: g.to - g.from + 1, from: g.from })), firstProgress: goals[1]?.from ?? null, stalls, repeats, turns };
 }
+const ACTS = LEVEL ? (await import(toUrl(resolvePath(arg('root', 'out'), 'src/worlds/first-words-play.js')).href)).PLAY_ACTS ?? {} : {};   // (task BP1)
+/** (task BP1) the first level's own account: where the time went, and what each word became */
+const levelMd = l => [`- game seconds in each place: ${l.places.map(p => `${p.place} ${p.secs}`).join(' · ') || 'none'}`,
+  `- said ${l.said.length} thing(s): ${Object.entries(l.tally).map(([k, n]) => `${n} became ${k}`).join(', ') || '—'}`,
+  `- in the first ${l.firstWords.within} s of the morning: ${l.firstWords.said} said; ${l.firstWords.things} a thing, ${l.firstWords.creatures} a creature of letters, ${l.firstWords.letters} loose letters`,
+  ...l.said.map(x => `  - ${x.t.toFixed(0)} s, ${x.place}: “${x.text}” → ${x.became}${x.detail ? ` (${x.detail})` : ''}${x.reply ? `; then ${x.reply}` : ''}`)].join('\n');
 function metricsMd(m) {
+  if (m.level) return [`- ${m.steps} steps; ${m.stoppedAt ? `stopped at step ${m.stoppedAt}` : 'did not stop on their own'}; first new place at step ${m.firstProgress ?? '—'}; ${m.failed} action(s) that didn't work`, `- steps in each place, in order: ${m.goals.map(g => `${g.goal} ${g.steps}`).join(' · ')}`, levelMd(m.level),   // (task BP1)
+    `- stretches with nothing on screen changing (3+ steps): ${m.stalls.map(([a, b]) => `${a}–${b}`).join(', ') || 'none'}`, `- the same action 3+ times in a row: ${m.repeats.map(r => `step ${r.step} (${r.act})`).join(', ') || 'none'}`].join('\n');
   return [`- ${m.steps} steps; ${m.stoppedAt ? `put the phone down at step ${m.stoppedAt}` : 'did not stop on their own'}; first progress (the goal changed) at step ${m.firstProgress ?? '—'}; ${m.failed} action(s) that didn't work`,
     `- steps per goal: ${m.goals.map(g => `“${g.goal}” ${g.steps}`).join(' · ')}`,
     `- the goal on screen ${m.painted ? '(painted in the world) ' : ''}at ${m.goalShown ?? 0} of ${m.steps} looks${m.goalSecs !== null && m.goalSecs !== undefined ? `; fully drawn for ${m.goalSecs} game seconds in all` : ''}`,
@@ -279,13 +352,13 @@ function trace() {
   let last = '', repeat = 0, prevAct = '';
   for (const e of playLog()) {
     if (e.observe) {
-      const o = e.observe, bits = [o.goal && `goal “${o.goal}”`, o.card && `card “${o.card}”`, o.prompt && `prompt “${o.prompt}”`, o.action && `action “${o.action}”`,
+      const o = e.observe, bits = [o.place && `in ${o.place}`, o.level?.saying != null && `on the say line “${o.level.saying}”`, o.painted?.length && `painted ${o.painted.map(l => `${l.who ? l.who + ' ' : ''}“${l.text}”`).join(' ')}`, o.meanwhile?.length && LEVEL && `came and went ${o.meanwhile.map(x => `“${x}”`).join(' ')}`, o.earlier?.length && `${o.earlier.length} pictures of what played by itself` /* (task BP1) */, o.goal && `goal “${o.goal}”`, o.card && `card “${o.card}”`, o.prompt && `prompt “${o.prompt}”`, o.action && `action “${o.action}”`,
         o.toast && `toast “${o.toast}”`, o.thought && `thought “${o.thought}”`, o.labels?.length && `labels ${o.labels.map(x => `“${x}”`).join(' ')}`,
         o.panels?.length && `panels ${o.panels.map(x => `“${x.replace(/\s+/g, ' ').slice(0, 160)}”`).join(' ')}`,
         o.writing?.length && `all writing ${o.writing.map(x => `“${x.slice(0, 160)}”`).join(' ')}`, o.buttons?.length && `buttons [${o.buttons.join(' | ')}]`].filter(Boolean).join('; ');
       L.push(`- **step ${e.step}** (${e.shot})${o.at ? ` at ${o.at[0]},${o.at[2]}` : ''}: ${bits === last ? '(screen text unchanged)' : bits || '(no text)'}`); last = bits;
     } else if (e.act && !['understand', 'verdict', 'compare'].includes(e.act.type)) {
-      const a = e.act, d = a.type === 'think' ? `said: “${a.text}”` : a.type === 'tap' ? `tapped “${a.label}”` : a.type === 'tapAt' ? `tapped the screen at ${a.x},${a.y}` : a.type === 'move' ? `held the stick ${a.dir} ${a.seconds ?? 1}s` : a.type === 'look' ? `dragged to look (${a.dx ?? 0}, ${a.dy ?? 0})` : a.type === 'wait' ? `waited ${a.seconds ?? 1}s` : a.type === 'stop' ? 'put the phone down' : JSON.stringify(a);
+      const a = e.act, d = a.type === 'think' ? `said: “${a.text}”` : a.type === 'tap' ? `tapped “${a.label}”` : a.type === 'tapAt' ? `tapped the screen at ${a.x},${a.y}` : a.type === 'move' ? `held the stick ${a.dir} ${a.seconds ?? 1}s` : a.type === 'look' ? `dragged to look (${a.dx ?? 0}, ${a.dy ?? 0})` : a.type === 'wait' ? `waited ${a.seconds ?? 1}s` : a.type === 'stop' ? (KEYS_BRIEF ? 'stopped playing' : 'put the phone down') : a.type === 'type' ? `typed “${a.text}”` : a.type === 'key' ? `pressed ${a.key}` : a.type === 'hold' ? `held ${a.key ?? `the point ${a.x},${a.y}`} for ${a.seconds ?? 1}s` /* (task BP1) */ : JSON.stringify(a);
       repeat = d === prevAct && a.type !== 'think' ? repeat + 1 : 0; prevAct = d;
       L.push(`  - → ${d}${e.failed ? ` ✗ did not work (${e.failed})` : ''}${repeat >= 2 ? `  ⟲ same action ${repeat + 1} times in a row` : ''}`);
     }
@@ -298,9 +371,11 @@ async function interviewerBrief() {
   return readFileSync('tools/playtest/interviewer.md', 'utf8').replaceAll('{port}', String(PORT)).replace('{intent}', it.md).replace('{items}', it.items.map(i => `- **${i.id}**: ${i.text}`).join('\n'))
     .replace('{experience}', (it.experience ?? []).map(i => `- **${i.id}**${i.draft ? ' (draft)' : ''}: ${i.text}`).join('\n') || '- none stated');
 }
+const KEYS_BRIEF = LEVEL && h.INPUT === 'keyboard';   // (task BP1) a player at a laptop gets a laptop's brief
+const DOWN = () => KEYS_BRIEF ? 'you have stopped playing' : 'you have put the phone down';   // (task BP1)
 function testerBrief() {
-  const vs = page.viewportSize();
-  return readFileSync(PIXELS ? 'tools/playtest/tester-pixels.md' : 'tools/playtest/tester.md', 'utf8').replace('{persona}', PERSONAS[PERSONA]).replaceAll('{port}', String(PORT)).replace('{max}', String(MAX)).replace('{width}', vs.width).replace('{height}', vs.height);
+  const vs = page.viewportSize(), laptop = t => PIXELS ? t.replace(/<<[\s\S]*?>>/g, '') : t.replace(/<<|>>/g, '');   // (task BP1: << >> is what a tester with writing and buttons is told besides)
+  return laptop(readFileSync(KEYS_BRIEF ? 'tools/playtest/tester-keys.md' : PIXELS ? 'tools/playtest/tester-pixels.md' : 'tools/playtest/tester.md', 'utf8')).replace('{persona}', PERSONAS[PERSONA]).replaceAll('{port}', String(PORT)).replace('{max}', String(MAX)).replace('{width}', vs.width).replace('{height}', vs.height);
 }
 async function ask(m) {
   const role = m.role === 'player' ? 'player' : 'interviewer', text = String(m.text ?? '').trim();
@@ -349,7 +424,7 @@ function report() {
     const kp = findings?.keepPlaying, ex = intentCache?.experience ?? [], M = metrics();
     const exWords = { felt: 'felt it, unasked', asked: 'when asked', not: 'felt otherwise', unclear: 'unclear' };
     const exMd = findings && ex.length ? ex.map(i => { const f = (findings.experience ?? []).find(x => x.id === i.id); return `- **${i.id}**${i.draft ? ' (draft)' : ''} — ${f ? exWords[f.level] : 'not graded'}: ${q(f?.evidence)}\n  _${i.text}_`; }).join('\n') : '- none stated';
-    const md = `# Blind play-test (${PERSONA}; ${h.orientation})\n\nScreen: ${h.orientation} (${INPUT_NOTE()}). ${step} steps; ${stoppedAt ? `put the phone down at step ${stoppedAt}` : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/tester.md). ` +
+    const md = `# Blind play-test (${PERSONA}; ${h.orientation})\n\nScreen: ${h.orientation} (${INPUT_NOTE()}). ${step} steps; ${stoppedAt ? `${KEYS_BRIEF ? 'stopped playing' : 'put the phone down'} at step ${stoppedAt}` /* (task BP1) */ : 'did not stop on their own'}. The tester was told only that it was a game it had never seen (tools/playtest/${KEYS_BRIEF ? 'tester-keys.md' : 'tester.md'}). ` +
       `The interviewer alone saw the intent; ${refusals.length} question${refusals.length === 1 ? ' was' : 's were'} refused for leaking before the reveal.\n\n` +
       `## What they understood, by how it came out\n${items}\n\n## What they felt (for a person to confirm; an AI player can't feel motion, sound or delight)\n${exMd}\n\n## The play, measured\n${metricsMd(M)}\n\n## Keep playing\n${kp ? `- ${kp.score}/10; next part: **${kp.next}**. ${q(kp.why)}` : '- not asked'}\n\n` +
       `## Where they got stuck\n${list(findings?.stuck, s => `- (step ${s.step}) ${s.what} — ${q(s.evidence)}`)}\n\n## What they liked\n${list(findings?.liked, s => `- ${s.step ? `(step ${s.step}) ` : ''}${q(s.evidence)}`)}\n\n` +
@@ -390,7 +465,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = req.url.split('?')[0];
     if (url === '/brief') return send(200, blind ? testerBrief() : { error: 'the directed protocol has no fixed brief' });
-    if (url === '/observe') { if (after) return send(409, { error: 'you have put the phone down' }); return send(200, await observe()); }
+    if (url === '/observe') { if (after) return send(409, { error: DOWN() }); return send(200, await observe()); }
     if (blind && ['/trace', '/interview', '/interview/brief', '/interview/pending', '/findings'].includes(url) && !after) return send(409, { error: 'not during play' });
     if (url === '/trace') return send(200, trace());
     if (url === '/interview/brief') return send(200, await interviewerBrief());
@@ -404,16 +479,16 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/act' && req.method === 'POST') {
       const a = await body();
-      if (a.type === 'end') { const md = report(); send(200, { ok: true, report: `${OUT}/report.md`, md }); setTimeout(async () => { await h.browser.close(); server.close(); process.exit(0); }, 200); return; }
+      if (a.type === 'end') { const md = report(); send(200, { ok: true, report: `${OUT}/report.md`, md }); setTimeout(async () => { clearInterval(filming); /* (task BP1) */ await h.browser.close(); server.close(); process.exit(0); }, 200); return; }
       if (blind) {
         if (['understand', 'verdict', 'compare', 'note', 'reload'].includes(a.type)) return send(400, { ok: false, why: 'unknown action type' });
-        if (after) return send(409, { ok: false, why: 'you have put the phone down' });
+        if (after) return send(409, { ok: false, why: DOWN() });
         if (a.type === 'stop' || (step >= MAX && a.type === 'interview')) {
           if (a.type === 'stop') { stopped = true; stoppedAt = step; log({ act: a }); }
           // the interview comes with the putting down (26 Nov, run 42: the tester could not be reached again after it said
           // DONE, and the run had no interview). One batch of neutral questions, answered in one go, in the same
           // conversation: --questions <file> (default tools/playtest/batch-questions.md); checked like any question
-          const qf = arg('questions', 'tools/playtest/batch-questions.md');
+          const qf = arg('questions', LEVEL ? 'tools/playtest/pass-questions.md' /* (task BP1: they name nothing) */ : 'tools/playtest/batch-questions.md');
           if (existsSync(qf) && !interview.length) {
             // each question is checked on its own: one that uses a word the tester never met (a run that stopped before the
             // engine, asked about the engine) is left out and logged, and the rest are asked, numbered again

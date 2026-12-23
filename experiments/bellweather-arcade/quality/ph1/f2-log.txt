@@ -1,0 +1,31 @@
+  26.3 game-blocked {"held":"1","hidden":false,"monitor":true,"text":"VIBELEARN // SIM-LAB ● NO PICTURE > The game could not load. Try again"} | console: The game could not start: TypeError: Failed to fetch dynamically imported module: http://127.0.0.2:49266/some/folder/src/main.js
+  26.6 still f2-game-blocked-844x390.jpg
+  39.0 game-blocked a touch on it opened the game again: the title is up
+  53.3 world-blocked {"held":"1","hidden":false,"monitor":true,"text":"VIBELEARN // SIM-LAB ● NO PICTURE > The game could not load. Try again"} | console: The game could not start: TypeError: Failed to fetch
+    at window.fetch (http://127.0.0.2:49266/some/folder/:48:35)
+    at loadAtelier (http://127.0.0.2:49266/
+  53.4 still f2-world-blocked-844x390.jpg
+  63.0 game-blocked {"held":"1","hidden":false,"monitor":true,"text":"VIBELEARN // SIM-LAB ● NO PICTURE > The game could not load. Try again"} | console: The game could not start: TypeError: Failed to fetch dynamically imported module: http://127.0.0.2:49266/some/folder/src/main.js
+  63.1 still f2-game-blocked-1920x1080.jpg
+  64.7 game-blocked a touch on it opened the game again: the title is up
+  74.1 world-blocked {"held":"1","hidden":false,"monitor":true,"text":"VIBELEARN // SIM-LAB ● NO PICTURE > The game could not load. Try again"} | console: The game could not start: TypeError: Failed to fetch
+    at window.fetch (http://127.0.0.2:49266/some/folder/:48:35)
+    at loadAtelier (http://127.0.0.2:49266/
+  74.2 still f2-world-blocked-1920x1080.jpg
+  94.9 all-blocked {"held":"1","hidden":false,"monitor":false,"text":"The game could not load. Touch to try again."} | console: The game could not start: TypeError: Failed to fetch dynamically imported module: http://127.0.0.2:49266/some/folder/src/main.js
+  95.0 still f2-all-blocked-844x390.jpg
+ 113.7 no-3d {"held":"1","hidden":false,"monitor":true,"text":"VIBELEARN // SIM-LAB ● NO PICTURE > Your browser has switched off 3D graphics for this page for a moment, after a graphics reset. Try again If it keeps happening, close this tab and open the game again, or restart the browser."} | console: The game could not start: Error: no WebGL context (shown to the player)
+    at http://127.0.0.2:49266/some/folder/src/main.js:175:11
+    at async http://127.0.0
+ 113.7 still f2-no-3d-844x390.jpg
+ 136.7 stray errors while it loads {"held":null,"hidden":false,"monitor":false,"text":""}
+ 170.8 and it went on to load
+ 183.6 phone, Auto pressed: {"choice":"auto","tier":"medium","hash":"#level&quality=auto&auto=measure"}
+ 187.3 phone, sent auto=high: {"choice":"auto","tier":"medium","hash":"#level&auto=high"}
+ 189.4 phone, Auto kept from before: {"choice":"auto","tier":"medium","hash":""}
+ 242.6 computer, Auto pressed, after measuring: {"choice":"auto","tier":"medium","hash":"#level&quality=auto&auto=measure"}
+ 262.7 computer, opened again with no hash: {"choice":"auto","tier":"medium","hash":""}
+ 265.5 Settings shows: Auto
+ 265.6 still f2-auto-settings-1920x1080.jpg
+ 313.7 computer, sent auto=high (what the game does when it measures High): {"choice":"auto","tier":"high","hash":"#level&auto=high"}
+ 494.6 done

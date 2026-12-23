@@ -3,7 +3,7 @@ import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file_
 from life_lib import *
 OUT = sys.argv[sys.argv.index('--') + 1]
 clear(); M = Model(jitter=.045, tile=.34)
-WHITE, CREAM, LILAC, DEEP = lin('#fffdf8'), lin('#fff0d8'), lin('#c6b9ea'), lin('#9685cc')
+WHITE, CREAM, LILAC, DEEP = lin('#f6efe6'), lin('#fff0d8'), lin('#c6b9ea'), lin('#9685cc')
 INK, INK2, GOLD, CORAL, LEG, LEGD = lin('#2a2150'), lin('#4a3f86'), lin('#ffb52e'), lin('#f0672f'), lin('#e8902f'), lin('#8a3f3a')
 
 NK = [(0, .872, .150), (0, .925, .245), (0, 1.010, .255), (0, 1.090, .185), (0, 1.175, .135), (0, 1.262, .150)]   # the S of the neck; the last is the head's joint
@@ -19,7 +19,9 @@ b = lambda **k: k
 def white(p, n, u, a):
     """white paint: warm where the sun finds it, lilac turned under"""
     k = n.y * .5 + .5; c = mix(DEEP, LILAC, k / .28) if k < .28 else mix(LILAC, WHITE, (k - .28) / .3)
-    return mix(c, CREAM, .5 * max(0, n.y - .5) * 2)
+    c = mix(c, CREAM, .5 * max(0, n.y - .5) * 2); nk = smooth(.84, .95, p.y)
+    if nk: c = mix(c, lin('#ffcf8a'), nk * .55 * smooth(.15, .95, n.x)); c = mix(c, LILAC, nk * .62 * smooth(.10, .95, -n.x)); c = mix(c, DEEP, nk * .45 * smooth(.35, 1, n.z) * smooth(1.27, 1.20, p.y))   # the neck: gold on its left, lavender on its right and under the throat
+    return c
 
 
 # body, neck and head are one drawn line from the tail to the beak
@@ -28,7 +30,7 @@ body = [((0, .665, -.40), .020, .014, b(Tail=1)), ((0, .690, -.30), .052, .040, 
         ((0, .925, .232), .040, .046, b(Neck1=.5, Neck2=.5)), ((0, 1.010, .250), .031, .034, b(Neck2=.5, Neck3=.5)), ((0, 1.090, .190), .027, .029, b(Neck3=.5, Neck4=.5)),
         ((0, 1.175, .138), .0255, .027, b(Neck4=.5, Neck5=.5)), ((0, 1.235, .130), .029, .031, b(Neck5=.6, Head=.4)), ((0, 1.283, .158), .037, (.036, .034), b(Head=1)),
         ((0, 1.283, .205), .031, (.027, .028), b(Head=1)), ((0, 1.272, .243), .017, (.016, .017), b(Head=1))]
-L = M.loft(body, sides=10, sub=3, paint=white, wob=.0012)
+L = M.loft(body, sides=10, sub=4, paint=white, wob=.0012)
 
 
 def on(u, deg, lift=0): p, n, w = L.on(u, math.radians(deg)); return p + n * lift, n, w

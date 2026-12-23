@@ -8,6 +8,7 @@ baked into one picture per model; the exported materials are plain colour maps, 
 import bpy, bmesh, math, os, random, sys
 import numpy as np
 from mathutils import Vector, Matrix, geometry
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
@@ -40,6 +41,7 @@ class Piece:
         self.v = np.asarray(v, float).reshape(-1, 3); self.f = [tuple(q) for q in f]
         self.tone = tone if isinstance(tone, list) else [tone] * len(self.f)
         self.smooth, self.local, self.keys, self.rough = smooth, local, dict(keys or {}), rough
+        self.posed = None                        # another pose to unwrap and paint it in (a shut mouth hides its own throat)
         self.away = 0                            # moving parts are painted standing apart, so none leaves its shadow on another
 
     def key(self, name, fn):
@@ -48,6 +50,7 @@ class Piece:
     def move(self, fn):
         self.v = np.asarray(fn(self.v), float)
         for k in self.keys: self.keys[k] = np.asarray(fn(self.keys[k]), float)
+        if self.posed is not None: self.posed = np.asarray(fn(self.posed), float)
         return self
 
     def mirrored(self, rename=None):
@@ -173,13 +176,30 @@ def leaf(c, s, d, up, tone):
 REDS = [srgb(h) for h in ("#d92f3f", "#e8483a", "#b61f4a", "#f0654a", "#c42a5e")]; GREENS = [srgb(h) for h in ("#4e7d3f", "#7da34a", "#2f6b57")]
 
 
-def spray(path, count, size, greens, seed, spreadr=.09, stem=.014, fwd=1.):
-    """a hanging stem with leaves, red and green"""
-    r = random.Random(seed); pts = [Vector(p) for p in path]; N = [tube(path, [stem] * (len(path) - 1) + [stem * .3], srgb("#5f3a3a"), seg=5)]
-    for i in range(count):
-        t = r.random() ** .8 * (len(pts) - 1); k = min(int(t), len(pts) - 2); p = pts[k].lerp(pts[k + 1], t - k)
-        d = Vector((r.gauss(0, 1), r.gauss(.1, .8), r.uniform(.1, 1.2) * fwd)); p = p + Vector((r.gauss(0, spreadr * .5), r.gauss(0, spreadr * .5), r.uniform(0, spreadr) * fwd))
-        N.append(leaf(p, size * r.uniform(.7, 1.25), d, (r.gauss(0, .3), 1, .5 * fwd), r.choice(GREENS if r.random() < greens else REDS)))
+def surface(pieces):
+    """the stone as something to lay things on: ask it for the nearest point, or cast a ray"""
+    v, f = [], []
+    for p in pieces: n = len(v); v += [Vector(q) for q in p.v]; f += [tuple(i + n for i in q) for q in p.f]
+    return BVHTree.FromPolygons(v, f)
+
+
+def spray(path, count, size, greens, seed, spreadr=.09, stem=.014, fwd=1., on=None):
+    """a creeper: its stem lies on the stone (`on`), short twigs leave the stem, every leaf leaves a twig (AS2-R18)"""
+    r = random.Random(seed); pts, nor = [], []; q = [Vector(p) for p in path]; q = [a.lerp(b, k / 3) for a, b in zip(q, q[1:]) for k in range(3)] + [q[-1]]
+    for p in q:
+        n = Vector((0, .25, fwd))
+        if on:
+            co, nn, _, dist = on.find_nearest(p)
+            if co is not None and dist < .7: p = co + nn * .018; n = nn + Vector((0, .25, 0))
+        pts.append(p); nor.append(n.normalized())
+    N = [tube(pts, [stem] * (len(pts) - 1) + [stem * .3], srgb("#5f3a3a"), seg=5)]; nt = max(3, round(count / 7))
+    for i in range(nt):
+        t = min((i + r.random()) / nt, .999) * (len(pts) - 1) if i < nt - 1 else len(pts) - 1.001; k = int(t); p = pts[k].lerp(pts[k + 1], t - k); n = nor[k]
+        d = (n * .75 + Vector((r.gauss(0, .7), r.gauss(.05, .6), r.gauss(0, .5)))).normalized(); w = spreadr * r.uniform(.9, 2.0); m = p + d * w * .55; e = p + d * w - Vector((0, w * .25, 0))
+        N.append(tube([p, m, e], [stem * .45, stem * .32, stem * .15], srgb("#6d3a36"), seg=3, cap=False))
+        for j in range(7):
+            s = .15 + .85 * j / 6; b = p.lerp(m, s * 2) if s < .5 else m.lerp(e, s * 2 - 1); ld = d * (.5 + .7 * (j == 6)) + n * .25 + Vector((r.gauss(0, .75), r.gauss(-.05, .7), r.gauss(0, .55)))
+            N.append(leaf(b, size * r.uniform(.8, 1.3), ld, (n.x + r.gauss(0, .3), n.y + .5, n.z + r.gauss(0, .2)), r.choice(GREENS if r.random() < greens else REDS)))
     return N
 
 
@@ -198,7 +218,7 @@ def build(name, pieces, pivot=(0, 0, 0), keys=(), smooth_angle=None):
     for p in pieces:
         V.append(p.v - off); F += [tuple(i + n for i in q) for q in p.f]; T += p.tone; S += [p.smooth] * len(p.f); L += [p.local] * len(p.f)
         for k in keys: K[k].append(p.keys.get(k, p.v) - off)
-        AW.append(np.tile([0, 0, 6. * p.away], (len(p.v), 1))); n += len(p.v)
+        AW.append(np.tile([0, 0, 6. * p.away], (len(p.v), 1)) + (p.posed - p.v if p.posed is not None else 0)); n += len(p.v)
     V = to_b(np.concatenate(V)); me = bpy.data.meshes.new(name); me.from_pydata([tuple(x) for x in V], [], F); me.update()
     me.polygons.foreach_set("use_smooth", S)
     a = me.attributes.new("Tone", "FLOAT_COLOR", "FACE"); a.data.foreach_set("color", [c for t in T for c in (*t, 1)])
@@ -234,7 +254,7 @@ def uv_all(objs, margin=.004):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2c2350", ao=.35, ao_k=.75, patch="#d98a6a", patch_k=.3, dab=.16, fleck=.5, cool_k=.2):
+def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2c2350", ao=.35, ao_k=.75, patch="#d98a6a", patch_k=.3, dab=.16, fleck=.5, cool_k=.2, strokes=(), cracks=None, hot=None):
     """the painter: emits the finished colour, for baking"""
     m = bpy.data.materials.new("paint"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N, Lk = nt.nodes.new, nt.links.new
     def val(x): n = N("ShaderNodeValue"); n.outputs[0].default_value = x; return n.outputs[0]
@@ -275,6 +295,19 @@ def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2
     for i in range(3): Lk(lv, lum.inputs[i])     # a patch is never brighter than what it lies on
     c = mix(math_("MULTIPLY", ramp(sb.outputs[1], .72, .74), patch_k), c, mix(1.0, srgb(patch), lum.outputs[0], "MULTIPLY"))
     c = mix(math_("MULTIPLY", ramp(sep.outputs[1], .82, .84), cool_k), c, mix(1.0, srgb(cool), lum.outputs[0], "MULTIPLY"))
+    # broken strokes, as in painting 34 and sheet 58: long hard-edged shards of a neighbour's colour, gathered in places
+    # strokes: [(colour, share, strength, size, turn, stretch)]
+    fine = N("ShaderNodeTexNoise"); fine.inputs["Scale"].default_value = 34 * scale; Lk(pos, fine.inputs["Vector"]); fv = fine.outputs[0]
+    for i, (h, share, kk_, sz, turn, stretch) in enumerate(strokes):
+        mp = N("ShaderNodeMapping"); Lk(wv.outputs[0], mp.inputs["Vector"]); mp.inputs["Rotation"].default_value = turn; mp.inputs["Scale"].default_value = (1, 1, stretch); mp.inputs["Location"].default_value = (i * 3.7, i * 1.3, i * 2.1)
+        vs = N("ShaderNodeTexVoronoi"); vs.inputs["Scale"].default_value = sz * scale; Lk(mp.outputs[0], vs.inputs["Vector"]); ss = N("ShaderNodeSeparateColor"); Lk(vs.outputs["Color"], ss.inputs[0])
+        gt = N("ShaderNodeTexNoise"); gt.inputs["Scale"].default_value = 1.7 * scale; Lk(mp.outputs[0], gt.inputs["Vector"])
+        pick = math_("ADD", ss.outputs[0], math_("MULTIPLY", math_("SUBTRACT", gt.outputs[0], .5), .55)); m_ = math_("MULTIPLY", ramp(pick, 1 - share - .01, 1 - share + .01), ramp(fv, .27, .33))
+        m_ = math_("MULTIPLY", m_, math_("LESS_THAN", own.outputs["Fac"], .95))      # brows, lids and pages keep their own plain colour
+        c = mix(math_("MULTIPLY", m_, kk_), c, mix(1.0, srgb(h), lum.outputs[0], "MULTIPLY"))
+    if cracks:                                   # thin drawn lines between the planes of colour: (size, width, strength, colour)
+        ve = N("ShaderNodeTexVoronoi"); ve.feature = "DISTANCE_TO_EDGE"; ve.inputs["Scale"].default_value = cracks[0] * scale; Lk(st.outputs[0], ve.inputs["Vector"])
+        cm = math_("MULTIPLY", math_("SUBTRACT", 1.0, ramp(ve.outputs["Distance"], cracks[1] * .5, cracks[1])), ramp(fv, .44, .56)); cm = math_("MULTIPLY", cm, math_("LESS_THAN", own.outputs["Fac"], .95)); c = mix(math_("MULTIPLY", cm, cracks[2]), c, mix(1.0, srgb(cracks[3]), lum.outputs[0], "MULTIPLY"))
     # planes that look up are warmer and lighter, planes that look down cooler
     nz = N("ShaderNodeSeparateXYZ"); Lk(geo.outputs["Normal"], nz.inputs[0]); z = nz.outputs[2]
     c = mix(math_("MULTIPLY", ramp(z, .15, .95), .22), c, srgb("#fff0cf"))
@@ -287,6 +320,8 @@ def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2
         em = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .008, .07), ramp(sep.outputs[2], .25, .45))
         aoi = N("ShaderNodeAmbientOcclusion"); aoi.inside = True; aoi.samples = 8; aoi.only_local = True; aoi.inputs["Distance"].default_value = edge * 2.5
         c = mix(math_("MULTIPLY", math_("MULTIPLY", em, .75), ramp(aoi.outputs["AO"], .3, .75)), c, srgb(edge_tint))
+        if hot:                                  # where the edge tint breaks off, a hot line of the painter's under-colour
+            hm = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .02, .10), math_("SUBTRACT", 1.0, ramp(sep.outputs[2], .25, .45))); c = mix(math_("MULTIPLY", hm, .8), c, srgb(hot))
     # flecks
     if fleck:
         vf = N("ShaderNodeTexVoronoi"); vf.inputs["Scale"].default_value = 26 * scale; Lk(st.outputs[0], vf.inputs["Vector"]); sf = N("ShaderNodeSeparateColor"); Lk(vf.outputs["Color"], sf.inputs[0])
@@ -341,11 +376,11 @@ def dress(objs, mat):
             if a in o.data.attributes: o.data.attributes.remove(o.data.attributes[a])
 
 
-def export(fname, draco=True, morphs=False):
+def export(fname, draco=True, morphs=False, morph_normals=True):
     os.makedirs(OUT, exist_ok=True); p = os.path.join(OUT, fname)
     kw = dict(export_format="GLB", export_yup=True, export_apply=not morphs, export_materials="EXPORT", export_image_format="JPEG", export_jpeg_quality=88, export_image_quality=88,
               export_animations=False, export_cameras=False, export_lights=False, export_draco_mesh_compression_enable=draco, export_draco_mesh_compression_level=6)
-    if morphs: kw.update(export_morph=True, export_morph_normal=True, export_morph_tangent=False)
+    if morphs: kw.update(export_morph=True, export_morph_normal=morph_normals, export_morph_tangent=False)
     known = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     bpy.ops.export_scene.gltf(filepath=p, **{k: v for k, v in kw.items() if k in known})
     print("EXPORTED", p, os.path.getsize(p)); return p

@@ -1,5 +1,6 @@
 """(task AS3) The brush: a small tile of dry strokes that every living thing here is painted with. Multiplies the vertex colour.
-python strokes.py  ->  strokes.png (256 x 256, tiles both ways; strokes run along u)"""
+python strokes.py  ->  strokes.png and strokes-soft.png (256 x 256, tile both ways; strokes run along u). The soft one has the same
+strokes, fainter and warm: for bread and pale paint, where the cool ones read as dirt (AS3-D4, AS3-D7)"""
 import numpy as np, os
 from PIL import Image
 r = np.random.default_rng(39); N = 512
@@ -17,4 +18,5 @@ for i in range(520):
     col = cool if r.random() < .42 else warm
     im = np.where(m[..., None], im * (1 - k[..., None]) + col * k[..., None], im)
 im = im / im.max()
-Image.fromarray((im.clip(0, 1) * 255).astype('uint8')).resize((256, 256), 1).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strokes.png'))
+soft = 1 - (1 - im.mean(2, keepdims=True)) * .62 * np.array([.45, .85, 1.25])
+for n, x in (('strokes', im), ('strokes-soft', soft)): Image.fromarray((x.clip(0, 1) * 255).astype('uint8')).resize((256, 256), 1).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), n + '.png'))

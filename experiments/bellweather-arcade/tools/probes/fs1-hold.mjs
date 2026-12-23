@@ -1,0 +1,14 @@
+// Task FS1, FS1-R1 and R7: the film's own modules without the game (headless, no lock): Continue's light let go, is its voice still sounding 4 s later;
+// and three touches on a held sound, how far its clock ran.   node tools/probes/fs1-hold.mjs <build>/out [<compiled sources>]
+import { chromium } from 'playwright'; import { existsSync, readFileSync, statSync } from 'node:fs'; import path from 'node:path'; import { offlineChromeArgs } from '../lib/offline-chrome.mjs';
+const [root, src] = process.argv.slice(2).map(p => path.resolve(p)), map = /<script type="importmap">[\s\S]*?<\/script>/.exec(readFileSync(root + '/index.html', 'utf8'))?.[0] ?? '', sleep = s => new Promise(r => setTimeout(r, s * 1000));
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu', ...offlineChromeArgs] });
+try {
+  const p = await b.newPage({ viewport: { width: 844, height: 390 } }); p.on('pageerror', e => console.log('PAGE ERROR', e.message));
+  await p.route('**/*', r => { const n = decodeURIComponent(new URL(r.request().url()).pathname); if (n === '/') return r.fulfill({ contentType: 'text/html', body: map + '<div id=app><div id=loading hidden></div></div>' }); const f = src && n.startsWith('/src/') ? path.join(src, n.slice(5)) : path.join(root, n); return existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+  await p.addInitScript(() => { const S = window.sung = new Set(), st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { if (this.type === 'sawtooth') { S.add(this); this.addEventListener('ended', () => S.delete(this)); } return st.apply(this, a); }; });
+  await p.goto('http://lab.test/?level=city&title=1'); await p.mouse.click(400, 200); await p.evaluate(async () => { window.L = (await import('/src/film/lab-first.js')).lab; window.X = await import('/src/sfx.js'); await import('/src/opening-film.js'); X.audio(); });
+  await p.mouse.click(400, 200); await p.waitForFunction(() => X.audio().ctx.currentTime > .3, null, { timeout: 60000 }); await p.evaluate(() => L.light()); await sleep(5); const n = () => p.evaluate(() => sung.size);
+  console.log('Continue: sung notes while the light gathers', await n()); await p.evaluate(() => L.lifted()); await sleep(4); console.log('4 s after it is let go', await n());
+  await p.evaluate(() => X.holdSound(true)); await sleep(1.5); const t = () => p.evaluate(() => +X.audio().ctx.currentTime.toFixed(2)), a = await t(); for (let i = 0; i < 3; i++) { await p.mouse.click(400, 200); await sleep(1.5); } console.log('held: three touches moved the clock by', +(await t() - a).toFixed(2), 's'); await p.evaluate(() => X.holdSound(false)); await sleep(1.5); console.log('let go: state', await p.evaluate(() => X.audio().ctx.state));
+} finally { await b.close(); }

@@ -89,7 +89,19 @@ export function buildNgramIntent(spec) {
   return { md: md2, items, experience, json: { places: spec.places, items, experience } };
 }
 
+/** (task BP1) the first level's intent (tools/playtest/first-level-intent.json), for the interviewer and for the leak guard's design words */
+export function buildLevelIntent(spec) {
+  const items = spec.items.map(i => ({ id: i.id, text: i.text })), experience = (spec.experience ?? []).map(x => ({ id: x.id, text: x.text, draft: !!x.draft }));
+  const md = [`# What ${spec.title} means to say`, '', `_${spec.status}_`, '', ...spec.about, '', '## How it goes', ...spec.run.map((r, i) => `${i + 1}. ${r}`), '',
+    '## What a newcomer could tell back', ...items.map(i => `- ${i.text}`), '', '## What the player should feel (drafts)', ...experience.map(x => `- ${x.text}`), ''].join('\n');
+  // what the leak guard reads: the same text without the everyday words, which would have it refuse "What did you hear?"
+  const plain = new Set((spec.everyday ?? []).map(w => w.toLowerCase())), guard = md.replace(/[A-Za-z’']+/g, w => plain.has(w.toLowerCase().replace(/’/g, "'")) ? '' : w);
+  return { md, guard, items, experience, json: { ...spec, items, experience } };
+}
+export const LEVEL_INTENT = 'tools/playtest/first-level-intent.json';   // (task BP1)
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--level')) { console.log(buildLevelIntent(JSON.parse(readFileSync(LEVEL_INTENT, 'utf8'))).md); process.exit(0); }   // (task BP1) node tools/intent.mjs --level
   const i = process.argv.indexOf('--root'), { GAME } = await loadGame(i > 0 ? process.argv[i + 1] : 'out');
   const it = buildIntent(GAME);
   console.log(process.argv.includes('--json') ? JSON.stringify(it.json, null, 1) : it.md);

@@ -32,7 +32,7 @@ if "face" in what:
     sheet("face-4-eyes", strip("gf", "e"), 6, 320); sheet("face-5-what-are-you-after", strip("gf", "m"), 9, 300)
     for z, w in (("844", 844), ("1920", 1920)):
         for p in strip("gt", f"t{z}"): pass
-        fs = sorted(glob.glob(f"{S}/gt/t{z}-*.jpg")); sheet(f"face-6-true-size-{z}", [(p, os.path.basename(p)[len(z) + 2:-4]) for p in fs], 2, w if z == "844" else 1200)
+        fs = sorted(glob.glob(f"{S}/gt/t{z}-*.jpg")); sheet(f"face-6-true-size-{z}", [(p, os.path.basename(p)[len(z) + 2:-4]) for p in fs], 2, w if z == "844" else 1920)
     f844 = [p for p in sorted(glob.glob(f"{S}/gt/t844-*.jpg"))]
     cells = []
     for p in f844:

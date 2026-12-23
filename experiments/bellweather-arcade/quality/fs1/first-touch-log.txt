@@ -1,0 +1,6 @@
+== before the task (sources of b-60b1f2aeb3dd)
+before { before: 68, piledOnTheFirstTenth: 68, afterTheTouch: 1 }
+== landed 9ba86a6 (b-81ae2a00bac5)
+before { before: 0, piledOnTheFirstTenth: 0, afterTheTouch: 183 }
+== this build {"id":"b-8840055c8bb1","when":"2026-12-23T04:07:19.923Z"}
+after  { before: 0, piledOnTheFirstTenth: 0, afterTheTouch: 183 }

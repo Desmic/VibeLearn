@@ -34,7 +34,9 @@ if LEVEL:   # (task PH1) the present page itself (out/index.html), with the leve
     swap(r'<title>.*?</title>','<title>Bellweather \u00b7 The First Words</title>')
     swap(r'<script type="importmap">.*?</script>','',re.S)
     swap(r'href="/style\.css"','href="style.css"')
-    swap(r'src="/src/main\.js"','src="./src/main.js"')
+    # (PH1-R2) the game is started by a call that can answer when it fails (level.js, __vlStart)
+    swap(r'<script type="module" src="/src/main\.js"></script>',"<script type=\"module\">__vlStart(import('./src/main.js'),()=>import('./src/lost-screen.js'))</script>")
+    if not (out/'src/lost-screen.js').exists(): raise SystemExit('src/lost-screen.js is gone: tools/hosted/level.js shows the game\u2019s monitor from it')
     page=re.sub(r'url\(([\'"]?)/(?!/)',r'url(\1',page)
     if re.search(r'(?:src|href)="/(?!/)',page): raise SystemExit('out/index.html still asks for a file from the root')
     keep_index=page

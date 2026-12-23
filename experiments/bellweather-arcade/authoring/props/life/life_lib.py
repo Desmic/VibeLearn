@@ -143,7 +143,7 @@ class Rig:
     def leg(s, pose, up, low, foot, target, bend, flat=0):
         """two bones reach for `target` (where the foot bone's head goes); bend +1 the joint goes forward, -1 back"""
         a, b, c = s.b[up][0], s.b[low][0], s.b[foot][0]; l1, l2 = (b - a).yz.length, (c - b).yz.length
-        h = s.world(pose, s.b[up][2]) @ a; dz, dy = target[2] - h.z, target[1] - h.y; D = min(math.hypot(dz, dy), (l1 + l2) * .9995); D = max(D, abs(l1 - l2) * 1.01)
+        h = s.world(pose, s.b[up][2]) @ a; dz, dy = target[2] - h.z, target[1] - h.y; D = math.hypot(dz, dy); s.short = max(getattr(s, 'short', -9), D - (l1 + l2) * .9995); D = min(D, (l1 + l2) * .9995); D = max(D, abs(l1 - l2) * 1.01)
         base = math.degrees(math.atan2(dy, dz)); k = math.degrees(math.acos(max(-1, min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))))); phi = base + bend * k
         jz, jy = h.z + math.cos(math.radians(phi)) * l1, h.y + math.sin(math.radians(phi)) * l1; tz, ty = h.z + dz / math.hypot(dz, dy) * D, h.y + dy / math.hypot(dz, dy) * D
         s.aim(pose, up, phi); s.aim(pose, low, math.degrees(math.atan2(ty - jy, tz - jz))); r = pose.get(foot, (0, 0, 0)); pose[foot] = (flat - s.pitch(pose, low), *r[1:])
@@ -164,11 +164,11 @@ def clear():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 
 
-def material(name, tex=True, glow=None, two=True, factor=None):
+def material(name, tex=True, glow=None, two=True, factor=None, tile='strokes'):
     m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = not two; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    b.inputs['Metallic'].default_value = 0; b.inputs['Roughness'].default_value = .85
+    b.inputs['Metallic'].default_value = 0; b.inputs['Roughness'].default_value = .85; b.inputs['Base Color'].default_value = (1, 1, 1, 1)   # (Blender's own default is .8 grey, and the game would multiply by it: AS3-R5)
     if tex:
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(HERE, 'strokes.png'), check_existing=True); nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(HERE, tile + '.png'), check_existing=True); nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
     if factor: b.inputs['Base Color'].default_value = (*lin(factor), 1)
     if glow: b.inputs['Emission Color'].default_value = (*lin(glow[0]), 1); b.inputs['Emission Strength'].default_value = glow[1]
     return m
@@ -209,7 +209,7 @@ def bind(ob, arm): ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.o
 FPS = 30
 def clip(arm, rig, name, secs, fn, loop=False):
     """fn(seconds) -> pose, baked at 30 a second onto its own track"""
-    bpy.context.scene.render.fps = FPS; n = round(secs * FPS); arm.animation_data_create(); act = bpy.data.actions.new(name); arm.animation_data.action = act; last = {}
+    bpy.context.scene.render.fps = FPS; n = round(secs * FPS); rig.short = -9; arm.animation_data_create(); act = bpy.data.actions.new(name); arm.animation_data.action = act; last = {}
     rest = {b.name: b.bone.matrix_local.to_quaternion() for b in arm.pose.bones}; P = [fn(i / FPS) for i in range(n + 1)]
     if loop: P[n] = P[0]
     used = {b for p in P for b in p}
@@ -225,7 +225,7 @@ def clip(arm, rig, name, secs, fn, loop=False):
     except Exception: pass
     tr.mute = False
     for b in arm.pose.bones: b.rotation_quaternion = (1, 0, 0, 0); b.location = (0, 0, 0)
-    print('CLIP', name, f'{secs:.2f} s', 'loop' if loop else '', flush=True)
+    print('CLIP', name, f'{secs:.2f} s', 'loop' if loop else '', f'a leg falls short by {rig.short * 1000:.1f} mm at worst (below 0: never)' if rig.short > -9 else '', flush=True)
 
 
 def keyshape(ob, name, moved, pivot=(0, 0, 0)):

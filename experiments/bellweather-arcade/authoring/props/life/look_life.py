@@ -22,7 +22,7 @@ def plain(name, c, glow=0):
     return m
 
 
-def as_game(ob, tint=None, person=False):
+def as_game(ob, tint=None, person=False, factors={}):
     """as the game draws it: colour map x vertex colour x the material's colour, no shine"""
     for s in ob.material_slots:
         m = s.material
@@ -31,14 +31,14 @@ def as_game(ob, tint=None, person=False):
         nt = m.node_tree; b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if not b: continue
         img = next((n for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image and any(l.to_node.type != 'NORMAL_MAP' for o in n.outputs for l in o.links)), None); em = b.inputs['Emission Strength'].default_value
-        f = [1, 1, 1] if img or ob.data.color_attributes else list(b.inputs['Base Color'].default_value[:3])
+        f = factors.get(m.name.split('.')[0], [1, 1, 1])[:3]   # the file's own colour, as the game multiplies it (AS3-R5)
         for l in list(b.inputs['Base Color'].links): nt.links.remove(l)
         cur = None
-        for src in ([img.outputs['Color']] if img else []) + (['vc'] if ob.data.color_attributes and not person else []) + [tint or f]:
+        for src in ([img.outputs['Color']] if img else []) + (['vc'] if ob.data.color_attributes and not person else []) + [f] + ([tint] if tint else []):
             if src == 'vc': n = nt.nodes.new('ShaderNodeVertexColor'); n.layer_name = ob.data.color_attributes[0].name; src = n.outputs['Color']
             mu = nt.nodes.new('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY'; mu.inputs[0].default_value = (1, 1, 1)
             if cur: nt.links.new(cur, mu.inputs[0])
-            if isinstance(src, (list, tuple)): mu.inputs[1].default_value = lin(tint) if tint and isinstance(tint, str) else src[:3]
+            if isinstance(src, (list, tuple)): mu.inputs[1].default_value = src[:3]
             elif isinstance(src, str): mu.inputs[1].default_value = lin(src)
             else: nt.links.new(src, mu.inputs[1])
             cur = mu.outputs[0]
@@ -49,9 +49,10 @@ T = {}
 for name, t in J['things'].items():
     was, acts = set(bpy.data.objects), set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=t['glb']); new = [o for o in bpy.data.objects if o not in was]
     root = bpy.data.objects.new('at-' + name, None); sc.collection.objects.link(root)
+    d = open(t['glb'], 'rb').read(); fac = {m.get('name', ''): m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in json.loads(d[20:20 + int.from_bytes(d[12:16], 'little')]).get('materials', [])}
     for o in new:
         if not o.parent: o.parent = root
-        if o.type == 'MESH' and o.data.materials: as_game(o, t.get('tint'), '/characters/' in t['glb'])   # (a townsperson's vertex colours are masks for the skin's shader, not paint)
+        if o.type == 'MESH' and o.data.materials: as_game(o, t.get('tint'), '/characters/' in t['glb'], fac)   # (a townsperson's vertex colours are masks for the skin's shader, not paint)
         elif o.type == 'MESH': o.hide_render = True
         if o.animation_data:
             for tr in o.animation_data.nla_tracks: tr.mute = True
@@ -138,5 +139,7 @@ for sh in J['shots']:
         if n in sh.get('hide', []): t['hide'] = True
         put(n, t)
     sc.render.resolution_x, sc.render.resolution_y = sh.get('res', (640, 480)); cam.data.type = 'PERSP'; cam.data.angle = math.radians(sh.get('fov', 30)); cam.data.clip_start = .01; cam.data.clip_end = 900
+    if sh.get('follow'):                               # the camera keeps its place about a person's bone: [who, bone, from, at], both counted from it
+        w_, b_, f_, a_ = sh['follow']; h_ = places(w_, [b_])[0]; h_ = [h_.x, h_.z, -h_.y]; sh['from'] = [x + y for x, y in zip(h_, f_)]; sh['at'] = [x + y for x, y in zip(h_, a_)]
     cam.location = B(sh['from']); cam.rotation_euler = (B(sh['from']) - B(sh['at'])).to_track_quat('Z', 'Y').to_euler()
     sc.render.filepath = os.path.join(OUT, sh['name'] + '.png'); bpy.ops.render.render(write_still=True); print('SHOT', sh['name'], flush=True)

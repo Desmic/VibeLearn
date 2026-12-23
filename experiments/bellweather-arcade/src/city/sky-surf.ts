@@ -117,9 +117,8 @@ const frag = /* glsl */ `
   }
 `;
 
-// Flying fish gather in the skiff's pressure wave. Each pair of long
-// pectoral fins repeats the folded silhouette of the canopy and the sail.
-function buildShoal(group:T.Group, lane:T.CatmullRomCurve3, length:number){
+/** one flying fish, 1.3 m long, its nose along +x (task LW1: taken out of buildShoal, unchanged) */
+export function fishGeometry(){ // (task LW1)
   const geo=new T.BufferGeometry();
   const pts:number[]=[],rgb:number[]=[];
   const corners=[
@@ -140,6 +139,13 @@ function buildShoal(group:T.Group, lane:T.CatmullRomCurve3, length:number){
   geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geo.computeVertexNormals();
+  return geo; // (task LW1)
+} // (task LW1)
+
+// Flying fish gather in the skiff's pressure wave. Each pair of long
+// pectoral fins repeats the folded silhouette of the canopy and the sail.
+function buildShoal(group:T.Group, lane:T.CatmullRomCurve3, length:number){
+  const geo=fishGeometry(); // (task LW1: the shape shared with the wall's fish)
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.08,side:T.DoubleSide});
   const fish=new T.InstancedMesh(geo,material,7);
   fish.name='Flying fish';fish.count=0;fish.frustumCulled=false;
@@ -349,3 +355,30 @@ export function buildSkySurf(parent:T.Group, lane:T.CatmullRomCurve3, length:num
     }
   };
 }
+
+// (task LW1) the same fish thrown up beside a rider on the wall of water: they leave the water in a fan ahead of a hard turn and fall
+// back to it, over whatever way is up there. `tick` splashes where each comes down.
+export function flyingFish(count:number){ // (task LW1)
+  const geo=fishGeometry(),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.08,side:T.DoubleSide,emissive:new T.Color('#2a2430')}); // (task LW1)
+  const mesh=new T.InstancedMesh(geo,mat,count);mesh.name='wall-ride-fish';mesh.count=0;mesh.frustumCulled=false; // (task LW1)
+  const fish=Array.from({length:count},()=>({a:0,b:0,h:0,va:0,vb:0,vh:0,wait:-1,live:false,size:1})); // (task LW1)
+  const at=new T.Vector3(),next=new T.Vector3(),up=new T.Vector3(),ea=new T.Vector3(),eb=new T.Vector3(),z=new T.Vector3(),x=new T.Vector3(),m=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(); // (task LW1)
+  return { mesh, // (task LW1)
+    launch(seat:import('../kit/steered-seat').SteeredSeat,_S:unknown){ // (task LW1)
+      if(fish.some(f=>f.live))return;const S=seat.state,side=-Math.sign(S.turning)||1,c=Math.cos(S.way),n=Math.sin(S.way); // (task LW1)
+      fish.forEach((f,i)=>{const on=5+i*1.7,off=side*(2.6+(i*3%5)*.9),sp=S.speed*.95+(i%3)*1.4;f.a=S.a+c*on+n*off;f.b=S.b+n*on-c*off;f.va=c*sp+n*side*1.6;f.vb=n*sp-c*side*1.6;f.vh=5+(i*2%5)*.7;f.h=0;f.wait=i*.09;f.live=true;f.size=.62+.12*(i%4)}); // (task LW1)
+    }, // (task LW1)
+    tick(dt:number,W:{surface:import('../kit/steered-seat').RideSurface;time:{value:number}},drops:{throw(p:T.Vector3,v:T.Vector3,l:number,z:number,s?:number):void}){ // (task LW1)
+      let n=0;for(const f of fish){if(!f.live)continue;if(f.wait>0){f.wait-=dt;f.a+=f.va*dt;f.b+=f.vb*dt;continue} // (task LW1)
+        const w=W.surface.wave!(f.a,f.b,W.time.value);if(f.h===0){f.h=w+.05}f.vh-=8.4*dt;f.a+=f.va*dt;f.b+=f.vb*dt;f.h+=f.vh*dt; // (task LW1)
+        W.surface.at(f.a,f.b,f.h,at);W.surface.at(f.a+f.va*.05,f.b+f.vb*.05,f.h+f.vh*.05,next);W.surface.frame(f.a,f.b,ea,eb,up); // (task LW1)
+        if(f.vh<0&&f.h<w){f.live=false;for(let k=0;k<9;k++)drops.throw(at,x.copy(up).multiplyScalar(1.5+Math.random()*3).addScaledVector(ea,(Math.random()-.5)*3+f.va*.2).addScaledVector(eb,(Math.random()-.5)*3+f.vb*.2),.6,.04+Math.random()*.05);continue} // (task LW1)
+        x.subVectors(next,at).normalize();z.crossVectors(x,up).normalize();up.crossVectors(z,x);m.makeBasis(x,up,z);q.setFromRotationMatrix(m);m.compose(at,q,s.setScalar(f.size));mesh.setMatrixAt(n++,m); // (task LW1)
+      }mesh.count=n;if(n)mesh.instanceMatrix.needsUpdate=true; // (task LW1)
+    }, // (task LW1)
+    dispose(){mesh.dispose();geo.dispose();mat.dispose()} // (task LW1)
+  }; // (task LW1)
+} // (task LW1)
+
+// (task LW1) the wall of water's workbench (city/wall-ride-try.ts), only with `?wallride=1`
+if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('wallride')==='1')void import('./wall-ride-try').then(m=>m.tryWallRide()); // (task LW1)

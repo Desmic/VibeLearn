@@ -92,7 +92,7 @@ function frame(elapsed: number) {
     ready = isReady();
     // (task FS1, F16) the load outlasted their talk: the key is pressed and the light is gathering (film/lab-first.ts). It has its first breath, and the
     // sky opens out of it
-    const w = lab.waited; if (ready && w > 0) { if (w < 3) ready = false; else { t = FILM.sky.open[0] - .02; for (const id of ['clear', 'gone', 'key']) fired.add(id); sound?.roomEnd(.6); } }
+    const w = lab.waited; if (ready && w > 0) { if (w < 3) ready = false; else { t = FILM.sky.open[0] - .02; for (const id of ['clear', 'gone', 'key']) fired.add(id); sound?.roomEnd(1.3); /* (FS1-R3: it opens with the light) */ } }
     if (!ready) t = HOLD.at;
   } else frameAt = performance.now();
   const g = game, cam = g.camera, L = FILM.lab;
@@ -238,5 +238,6 @@ const api = {
 };
 W.__vlFilm = api;
 lab.began(roomNow);   // (the room is heard with the first line, whoever starts it)
+lab.lift(() => early?.roomEnd(1.1));   // (task FS1, FS1-R1: after Continue no film comes to end the light's voice)
 if (P.get('film') === '1') setTimeout(play, 0);
 void ({} as V3);

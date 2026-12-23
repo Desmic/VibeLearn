@@ -3,7 +3,7 @@ each shape key moves anything (a key that moves nothing is a fault).
 usage: blender -b -t 4 --factory-startup --python check_way.py"""
 import bpy, os, numpy as np
 D = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "props", "way"))
-NEED = {"gate-face.glb": ["GateFace", "GateEyeL", "GateEyeR"], "way-door.glb": ["Frame", "LeafL", "LeafR", "Latch", "Seam"], "seal-lodge.glb": ["Lodge", "LeafL", "LeafR", "Glow", "Speak"], "gate-arch-face.glb": ["Stone", "Brass", "Glow", "Ivy", "Flowers"]}
+NEED = {"gate-face.glb": ["GateFace", "GateEyeL", "GateEyeR"], "way-door.glb": ["Frame", "LeafL", "LeafR", "Latch", "Seam", "Charms"], "seal-lodge.glb": ["Lodge", "LeafL", "LeafR", "Glow", "Speak"], "gate-arch-grown.glb": ["Stone", "Glow", "Ivy"], "gate-arch-face.glb": ["Stone", "Brass", "Glow", "Ivy", "Flowers"]}
 KEYS = "blink open smile browUp browSad eyeX eyeY wide round closed teeth browL browR smirk narrow pages".split()
 for f in sorted(NEED):
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(D, f)); obs = {o.name: o for o in bpy.data.objects}; tot = 0

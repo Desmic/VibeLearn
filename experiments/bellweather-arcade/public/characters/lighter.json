@@ -1,0 +1,1661 @@
+{
+ "about": "Lighter copies of the town's people and the Warden (task AS4, 23 Dec 2026). low: a near person on a phone; far: a person in the distance. farFrom: metres from which the far copy could not be told from the full one in Blender stills, by one pair of eyes; the townspeople and the elder were looked at from 7, 12 and 18 m, so their 24 and 30 are estimates (the difference was still there at 18). Not yet seen in the game. pictureMB: uncompressed with mips.",
+ "court": {
+  "count": {
+   "elder": 1,
+   "gardener": 3,
+   "baker": 2,
+   "kiter": 1,
+   "child": 2,
+   "weaver": 2,
+   "cloud": 1,
+   "topknot": 2,
+   "seagreen": 2,
+   "twists": 3,
+   "braid": 2,
+   "tails": 2,
+   "warden": 1
+  },
+  "total": {
+   "full": {
+    "triangles": 254891,
+    "pictureMB": 235.2,
+    "KB": 8939
+   },
+   "low": {
+    "triangles": 179297,
+    "pictureMB": 54.9,
+    "KB": 3818
+   },
+   "far": {
+    "triangles": 61906,
+    "pictureMB": 5.9,
+    "KB": 1267
+   }
+  }
+ },
+ "people": {
+  "baker": {
+   "full": {
+    "file": "baker.glb",
+    "bytes": 671584,
+    "triangles": 10089,
+    "points": 9057,
+    "materials": [
+     "Baker"
+    ],
+    "pictures": [
+     {
+      "name": "BakerNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 227936
+     },
+     {
+      "name": "BakerColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 238516
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "baker-low.glb",
+    "bytes": 287508,
+    "triangles": 6998,
+    "points": 6749,
+    "materials": [
+     "Baker"
+    ],
+    "pictures": [
+     {
+      "name": "BakerNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 62934
+     },
+     {
+      "name": "BakerColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 61890
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "baker-far.glb",
+    "bytes": 102288,
+    "triangles": 2396,
+    "points": 4083,
+    "materials": [
+     "Baker"
+    ],
+    "pictures": [
+     {
+      "name": "BakerColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 26226
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 18,
+    "1920x1080": 24
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/baker.blend",
+    "fullSha256": "87d73325da8ac3a543b9865c41d8019766c1fc4b20d17819b5c1f14dd0801eb1",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "gardener": {
+   "full": {
+    "file": "gardener.glb",
+    "bytes": 727880,
+    "triangles": 9853,
+    "points": 10428,
+    "materials": [
+     "Gardener"
+    ],
+    "pictures": [
+     {
+      "name": "GardenerNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 288880
+     },
+     {
+      "name": "GardenerColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 237750
+     }
+    ],
+    "bones": 23,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "gardener-low.glb",
+    "bytes": 289328,
+    "triangles": 6605,
+    "points": 8134,
+    "materials": [
+     "Gardener"
+    ],
+    "pictures": [
+     {
+      "name": "GardenerNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 71864
+     },
+     {
+      "name": "GardenerColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 63554
+     }
+    ],
+    "bones": 23,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "gardener-far.glb",
+    "bytes": 131232,
+    "triangles": 2799,
+    "points": 5325,
+    "materials": [
+     "Gardener"
+    ],
+    "pictures": [
+     {
+      "name": "GardenerColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 26466
+     }
+    ],
+    "bones": 23,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 24,
+    "1920x1080": 30
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/gardener.blend",
+    "fullSha256": "44291bfc110d9f3782da36c03cfbdc3931609854bbc4cad1fa4b652f78adc224",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "tuner": {
+   "full": {
+    "file": "tuner.glb",
+    "bytes": 660744,
+    "triangles": 9670,
+    "points": 8387,
+    "materials": [
+     "Tuner"
+    ],
+    "pictures": [
+     {
+      "name": "TunerNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 214488
+     },
+     {
+      "name": "TunerColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 240068
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "tuner-low.glb",
+    "bytes": 288508,
+    "triangles": 7000,
+    "points": 6563,
+    "materials": [
+     "Tuner"
+    ],
+    "pictures": [
+     {
+      "name": "TunerNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 58988
+     },
+     {
+      "name": "TunerColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 64320
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "tuner-far.glb",
+    "bytes": 102848,
+    "triangles": 2400,
+    "points": 3421,
+    "materials": [
+     "Tuner"
+    ],
+    "pictures": [
+     {
+      "name": "TunerColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 26556
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 18
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/tuner.blend",
+    "fullSha256": "ef34f1cf5f3d37d8a3099f6d4994518ce2290d7ada7203f6eca7b68994138b06",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "weaver": {
+   "full": {
+    "file": "weaver.glb",
+    "bytes": 763840,
+    "triangles": 9999,
+    "points": 11154,
+    "materials": [
+     "Weaver"
+    ],
+    "pictures": [
+     {
+      "name": "WeaverNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 357558
+     },
+     {
+      "name": "WeaverColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 209068
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "weaver-low.glb",
+    "bytes": 310680,
+    "triangles": 8000,
+    "points": 10236,
+    "materials": [
+     "Weaver"
+    ],
+    "pictures": [
+     {
+      "name": "WeaverNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 87354
+     },
+     {
+      "name": "WeaverColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 51660
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "weaver-far.glb",
+    "bytes": 97616,
+    "triangles": 2170,
+    "points": 3835,
+    "materials": [
+     "Weaver"
+    ],
+    "pictures": [
+     {
+      "name": "WeaverColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 24666
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 18
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/weaver.blend",
+    "fullSha256": "c01a86db5801b21d2e37b6639d9fd4bcc71ad5fb208d353ed2ce9691a1cf1d58",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "kiter": {
+   "full": {
+    "file": "kiter.glb",
+    "bytes": 674836,
+    "triangles": 9689,
+    "points": 8403,
+    "materials": [
+     "Kiter"
+    ],
+    "pictures": [
+     {
+      "name": "KiterNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 218216
+     },
+     {
+      "name": "KiterColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 257838
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "kiter-low.glb",
+    "bytes": 284504,
+    "triangles": 6999,
+    "points": 6513,
+    "materials": [
+     "Kiter"
+    ],
+    "pictures": [
+     {
+      "name": "KiterNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 55010
+     },
+     {
+      "name": "KiterColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 69316
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "kiter-far.glb",
+    "bytes": 96240,
+    "triangles": 2399,
+    "points": 3098,
+    "materials": [
+     "Kiter"
+    ],
+    "pictures": [
+     {
+      "name": "KiterColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 28596
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 18
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/kiter.blend",
+    "fullSha256": "f48c5fd003af51a54007fc48801b14b7124cc41e02c6eaafc112887fdf3d9fbd",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "child": {
+   "full": {
+    "file": "child.glb",
+    "bytes": 644584,
+    "triangles": 13579,
+    "points": 11076,
+    "materials": [
+     "Child"
+    ],
+    "pictures": [
+     {
+      "name": "ChildNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 203298
+     },
+     {
+      "name": "ChildColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 181092
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "child-low.glb",
+    "bytes": 293340,
+    "triangles": 7998,
+    "points": 7301,
+    "materials": [
+     "Child"
+    ],
+    "pictures": [
+     {
+      "name": "ChildNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 56728
+     },
+     {
+      "name": "ChildColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 60066
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "child-far.glb",
+    "bytes": 86640,
+    "triangles": 2398,
+    "points": 3653,
+    "materials": [
+     "Child"
+    ],
+    "pictures": [
+     {
+      "name": "ChildColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 24262
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 24
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/child.blend",
+    "fullSha256": "cd8934a53a1bfa158921da1377950c2037a55ed71f365801da3f0c6bb8113acd",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "twists": {
+   "full": {
+    "file": "twists.glb",
+    "bytes": 573720,
+    "triangles": 9808,
+    "points": 8571,
+    "materials": [
+     "Twists"
+    ],
+    "pictures": [
+     {
+      "name": "TwistsNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 181170
+     },
+     {
+      "name": "TwistsColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 194836
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "twists-low.glb",
+    "bytes": 269144,
+    "triangles": 7000,
+    "points": 6420,
+    "materials": [
+     "Twists"
+    ],
+    "pictures": [
+     {
+      "name": "TwistsNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 50884
+     },
+     {
+      "name": "TwistsColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 59688
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "twists-far.glb",
+    "bytes": 89120,
+    "triangles": 2400,
+    "points": 3311,
+    "materials": [
+     "Twists"
+    ],
+    "pictures": [
+     {
+      "name": "TwistsColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 23174
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 18
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/twists.blend",
+    "fullSha256": "b9afbc05c995c4e5bd8b3a0987a9a202e54edd09f3af61d989982faa6f83f862",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "braid": {
+   "full": {
+    "file": "braid.glb",
+    "bytes": 618024,
+    "triangles": 9915,
+    "points": 8710,
+    "materials": [
+     "Braid"
+    ],
+    "pictures": [
+     {
+      "name": "BraidNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 199644
+     },
+     {
+      "name": "BraidColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 198868
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "braid-low.glb",
+    "bytes": 286356,
+    "triangles": 6999,
+    "points": 6568,
+    "materials": [
+     "Braid"
+    ],
+    "pictures": [
+     {
+      "name": "BraidNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 53840
+     },
+     {
+      "name": "BraidColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 60578
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "braid-far.glb",
+    "bytes": 98036,
+    "triangles": 2398,
+    "points": 3541,
+    "materials": [
+     "Braid"
+    ],
+    "pictures": [
+     {
+      "name": "BraidColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 23182
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 24
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/braid.blend",
+    "fullSha256": "7dcd08200288749131c6eaa258b6ad9bf455b6ef38474be0804d1f57beb314a9",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "topknot": {
+   "full": {
+    "file": "topknot.glb",
+    "bytes": 609020,
+    "triangles": 9734,
+    "points": 8768,
+    "materials": [
+     "Topknot"
+    ],
+    "pictures": [
+     {
+      "name": "TopknotNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 184618
+     },
+     {
+      "name": "TopknotColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 198518
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "topknot-low.glb",
+    "bytes": 284060,
+    "triangles": 6999,
+    "points": 6382,
+    "materials": [
+     "Topknot"
+    ],
+    "pictures": [
+     {
+      "name": "TopknotNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 51444
+     },
+     {
+      "name": "TopknotColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 59792
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "topknot-far.glb",
+    "bytes": 95068,
+    "triangles": 2395,
+    "points": 3369,
+    "materials": [
+     "Topknot"
+    ],
+    "pictures": [
+     {
+      "name": "TopknotColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 24556
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 24,
+    "1920x1080": 30
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/topknot.blend",
+    "fullSha256": "8f47ea33a73f2e5854155ba50759d18f10046dcbbc14fff21f2fc6a76e54cd10",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "cloud": {
+   "full": {
+    "file": "cloud.glb",
+    "bytes": 658048,
+    "triangles": 9664,
+    "points": 9661,
+    "materials": [
+     "Cloud"
+    ],
+    "pictures": [
+     {
+      "name": "CloudNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 293784
+     },
+     {
+      "name": "CloudColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 177162
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "cloud-low.glb",
+    "bytes": 277352,
+    "triangles": 7000,
+    "points": 7743,
+    "materials": [
+     "Cloud"
+    ],
+    "pictures": [
+     {
+      "name": "CloudNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 77394
+     },
+     {
+      "name": "CloudColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 47152
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "cloud-far.glb",
+    "bytes": 104640,
+    "triangles": 2599,
+    "points": 4643,
+    "materials": [
+     "Cloud"
+    ],
+    "pictures": [
+     {
+      "name": "CloudColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 20782
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 18,
+    "1920x1080": 30
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/cloud.blend",
+    "fullSha256": "cc38562a93c59d0a79bb2c58a46d6f82c12a485baaaf7bfb8c0d5a9614c5349d",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "seagreen": {
+   "full": {
+    "file": "seagreen.glb",
+    "bytes": 611016,
+    "triangles": 10121,
+    "points": 8445,
+    "materials": [
+     "Seagreen"
+    ],
+    "pictures": [
+     {
+      "name": "SeagreenNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 187914
+     },
+     {
+      "name": "SeagreenColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 204972
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "seagreen-low.glb",
+    "bytes": 276204,
+    "triangles": 6999,
+    "points": 6085,
+    "materials": [
+     "Seagreen"
+    ],
+    "pictures": [
+     {
+      "name": "SeagreenNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 49070
+     },
+     {
+      "name": "SeagreenColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 59192
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "seagreen-far.glb",
+    "bytes": 86148,
+    "triangles": 2399,
+    "points": 2872,
+    "materials": [
+     "Seagreen"
+    ],
+    "pictures": [
+     {
+      "name": "SeagreenColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 23852
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 18,
+    "1920x1080": 30
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/seagreen.blend",
+    "fullSha256": "658003126a3d03127a0260fbe53aeaf4c83df9fc0cf3c49b62af1768dc9ab12c",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "tails": {
+   "full": {
+    "file": "tails.glb",
+    "bytes": 699832,
+    "triangles": 9851,
+    "points": 9408,
+    "materials": [
+     "Tails"
+    ],
+    "pictures": [
+     {
+      "name": "TailsNormal",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 253946
+     },
+     {
+      "name": "TailsColour",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 247330
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 11.18
+   },
+   "low": {
+    "file": "tails-low.glb",
+    "bytes": 270596,
+    "triangles": 6999,
+    "points": 7252,
+    "materials": [
+     "Tails"
+    ],
+    "pictures": [
+     {
+      "name": "TailsNormal-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 56026
+     },
+     {
+      "name": "TailsColour-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 57484
+     }
+    ],
+    "bones": 21,
+    "shapes": [
+     "blink",
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": true,
+    "record": true,
+    "pictureMB": 2.8
+   },
+   "far": {
+    "file": "tails-far.glb",
+    "bytes": 112544,
+    "triangles": 2400,
+    "points": 4592,
+    "materials": [
+     "Tails"
+    ],
+    "pictures": [
+     {
+      "name": "TailsColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 24550
+     }
+    ],
+    "bones": 21,
+    "shapes": [],
+    "mask": true,
+    "record": true,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 18,
+    "1920x1080": 24
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/tails.blend",
+    "fullSha256": "3485f3ee52366b1d553e92fdf275aee02f3cd6ba44308aaeebeea8ab3fe7d20d",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Meshy (record kept in asset.extras)"
+   }
+  },
+  "elder": {
+   "full": {
+    "file": "elder.glb",
+    "bytes": 1178428,
+    "triangles": 13979,
+    "points": 9285,
+    "materials": [
+     "Elder",
+     "ElderEyes"
+    ],
+    "pictures": [
+     {
+      "name": "ElderNormal",
+      "size": [
+       2048,
+       2048
+      ],
+      "bytes": 480174
+     },
+     {
+      "name": "ElderColour",
+      "size": [
+       2048,
+       2048
+      ],
+      "bytes": 461252
+     },
+     {
+      "name": "ElderEye",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 1328
+     }
+    ],
+    "bones": 28,
+    "shapes": [
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": false,
+    "record": false,
+    "pictureMB": 45.09
+   },
+   "low": {
+    "file": "elder-low.glb",
+    "bytes": 484192,
+    "triangles": 10499,
+    "points": 7093,
+    "materials": [
+     "Elder",
+     "ElderEyes"
+    ],
+    "pictures": [
+     {
+      "name": "ElderNormal-low",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 162538
+     },
+     {
+      "name": "ElderColour-low",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 129306
+     },
+     {
+      "name": "ElderEye",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 1096
+     }
+    ],
+    "bones": 28,
+    "shapes": [
+     "smile",
+     "open",
+     "press",
+     "browUp",
+     "browSad"
+    ],
+    "mask": false,
+    "record": false,
+    "pictureMB": 11.53
+   },
+   "far": {
+    "file": "elder-far.glb",
+    "bytes": 101424,
+    "triangles": 2999,
+    "points": 4934,
+    "materials": [
+     "Elder"
+    ],
+    "pictures": [
+     {
+      "name": "ElderColour-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 27668
+     }
+    ],
+    "bones": 28,
+    "shapes": [],
+    "mask": false,
+    "record": false,
+    "pictureMB": 0.35
+   },
+   "farFrom": {
+    "844x390": 12,
+    "1920x1080": 24
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/people/elder.blend",
+    "fullSha256": "b0810e909002505da221ec6c0fba769e22ca8fe73eeeef54416321154560de51",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Tencent HY 3D Global (record: authoring/characters/ai/people/README.txt)"
+   }
+  },
+  "warden": {
+   "full": {
+    "file": "warden.glb",
+    "bytes": 723636,
+    "triangles": 16000,
+    "points": 10730,
+    "materials": [
+     "Warden"
+    ],
+    "pictures": [
+     {
+      "name": "WardenGlint",
+      "size": [
+       2048,
+       2048
+      ],
+      "bytes": 16456
+     },
+     {
+      "name": "WardenNormal",
+      "size": [
+       2048,
+       2048
+      ],
+      "bytes": 305848
+     },
+     {
+      "name": "WardenColour",
+      "size": [
+       2048,
+       2048
+      ],
+      "bytes": 277732
+     }
+    ],
+    "bones": 23,
+    "shapes": [],
+    "mask": false,
+    "record": false,
+    "pictureMB": 67.11
+   },
+   "low": {
+    "file": "warden-low.glb",
+    "bytes": 297072,
+    "triangles": 12000,
+    "points": 8286,
+    "materials": [
+     "Warden"
+    ],
+    "pictures": [
+     {
+      "name": "WardenGlint-low",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 2386
+     },
+     {
+      "name": "WardenNormal-low",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 118778
+     },
+     {
+      "name": "WardenColour-low",
+      "size": [
+       1024,
+       1024
+      ],
+      "bytes": 79464
+     }
+    ],
+    "bones": 23,
+    "shapes": [],
+    "mask": false,
+    "record": false,
+    "pictureMB": 12.58
+   },
+   "far": {
+    "file": "warden-far.glb",
+    "bytes": 96692,
+    "triangles": 5200,
+    "points": 4137,
+    "materials": [
+     "Warden"
+    ],
+    "pictures": [
+     {
+      "name": "WardenGlint-far",
+      "size": [
+       256,
+       256
+      ],
+      "bytes": 866
+     },
+     {
+      "name": "WardenColour-far",
+      "size": [
+       512,
+       512
+      ],
+      "bytes": 32964
+     }
+    ],
+    "bones": 23,
+    "shapes": [],
+    "mask": false,
+    "record": false,
+    "pictureMB": 1.75
+   },
+   "farFrom": {
+    "844x390": 30,
+    "1920x1080": 60
+   },
+   "madeFrom": {
+    "blend": "authoring/characters/warden/warden.blend",
+    "fullSha256": "8572ca48e40a94e31088588e79af52c8cb06e82359009723d78ffcc811234654",
+    "script": "authoring/characters/people/lighter/lighter.py",
+    "origin": "Tencent HY 3D Global (record: authoring/characters/ai/warden/README.txt)"
+   }
+  }
+ }
+}

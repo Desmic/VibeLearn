@@ -1,0 +1,7 @@
+{
+  "input_task_id": "FILL-IN-task-id-of-town-thistle",
+  "animation_type": "biped",
+  "skeleton_template": "mixamo",
+  "height_meters": 1.42,
+  "include_fingers": true
+}

@@ -30,3 +30,10 @@ Brief docs/briefs/task-CM2.md. Started 23 Dec 2026, no git changes. One build co
 - Left as it is: at the closed door at 1920 a pier of the gallery holds about a fifth of the right side (door-1920-t149.jpg); the other side would lose the wall of water.
 - Not met: D1222-37. No line is asked for in the near shot in my four runs, so no caption could show, at either size.
 - d6make-1920 (b-70a15708bba4): the crook is out of the picture (making-1920.jpg). One run, and the kite stood elsewhere than in d5make; cm2-what.mjs, which asks whether the choice sees the crook, never got the logic slot and was withdrawn. tsc clean at 10:36. Raw stills deleted; rows and timelines kept in _scratch_review/cm2/runs. Reported 23 Dec.
+
+## Follow-up round, 23 December (model: Claude Opus 5.6)
+
+**Item 1, CM2-R1, done** (build b-ee53862123d5). `src/kit/close-in.ts:95`: `k` rests at 1, so `closeInBlend` begins the move in once.
+- Kit alone (`node --no-warnings tools/probes/cm2-rest.mjs`, no browser): the old line began the move 189 times in 12 s and never arrived from 70, 95, 130 or 160 degrees (0.9 to 5 m short); the new one begins once and arrives and rests from all five turns.
+- In the game (RTX look runs, `tools/probes/cm2-talks.py <run dir>` reads the rows): every talk he stayed for arrived within 5 cm and rested. By the planter 91 deg (844) and 99 (1920); by the flower bed 128 and 130. Stills: `quality/cm2/r1-talks-844-b-ee53862123d5.jpg`, `quality/cm2/r1-talks-1920-b-ee53862123d5.jpg`.
+- Still there, seen in the same stills: he is cut by the right edge in the planter talk at 1920 (R17, item 12); the white-haired rider is seen from behind at both sizes (R16, item 9); between two stops by the planter at 844 (t 22.7) the lens is low and he is not in the picture (R8, item 10).

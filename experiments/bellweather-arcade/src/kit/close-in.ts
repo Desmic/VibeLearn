@@ -92,7 +92,7 @@ export function createCloseIn(spec: CloseInSpec, clear: (from: T.Vector3, to: T.
       if (!near || zip.speed >= spec.still) dwellT = 0;   // (it has to be a stop that stays: any step starts the count again)
       api.seen = { speed: +zip.speed.toFixed(2), near: near?.id ?? null, nd: +nd.toFixed(2), dwell: +dwellT.toFixed(2), want, busy };
       if (subject && Math.hypot(subject.at.x - zip.pos.x, subject.at.z - zip.pos.z) > spec.reach + .9) want = 0;
-      k = want > k ? Math.min(1, k + dt / spec.secsIn) : Math.max(0, k - dt / spec.secsOut);
+      k = want > k ? Math.min(1, k + dt / spec.secsIn) : want < k ? Math.max(0, k - dt / spec.secsOut) : k;   // (task CM2, CM2-R1: it slipped off 1 every other frame, and the move in began again each time)
       if (k <= 0) { if (want <= 0 && dwellT <= 0) subject = null; return; }
       if (!subject) return;
       // the way the lens stands, chosen once per approach (so it never hops)

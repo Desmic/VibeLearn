@@ -5,7 +5,7 @@
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2886,
+  "triangles": 3146,
   "bones": 19,
   "clips": {
    "Still": 8,
@@ -17,7 +17,7 @@
    "Heron"
   ],
   "nodes": [],
-  "bytes": 227520
+  "bytes": 234352
  },
  "swift.glb": {
   "script": "authoring/props/life/build_swift.py",
@@ -25,7 +25,7 @@
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 962,
+  "triangles": 1314,
   "bones": 11,
   "clips": {
    "Fly": 0.27,
@@ -37,11 +37,11 @@
    "Swift"
   ],
   "nodes": [],
-  "bytes": 84048
+  "bytes": 98500
  },
  "swift-far.glb": {
   "script": "authoring/props/life/build_swift.py",
-  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; no texture: vertex colours only",
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
@@ -58,7 +58,7 @@
   "nodes": [
    "SwiftFar"
   ],
-  "bytes": 5784
+  "bytes": 5724
  },
  "ground-animal.glb": {
   "script": "authoring/props/life/build_ground-animal.py",
@@ -66,7 +66,7 @@
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2268,
+  "triangles": 2540,
   "bones": 24,
   "clips": {
    "Idle": 6,
@@ -78,11 +78,11 @@
    "GroundAnimal"
   ],
   "nodes": [],
-  "bytes": 222760
+  "bytes": 235096
  },
  "boat.glb": {
   "script": "authoring/props/life/build_boat.py",
-  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes-soft.png drawn by strokes.py",
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
@@ -97,7 +97,7 @@
   "nodes": [
    "Boat"
   ],
-  "bytes": 101968
+  "bytes": 98672
  },
  "rod.glb": {
   "script": "authoring/props/life/build_rod.py",
@@ -119,7 +119,7 @@
    "Tip",
    "Rod"
   ],
-  "bytes": 57088
+  "bytes": 57012
  },
  "watering-can.glb": {
   "script": "authoring/props/life/build_watering-can.py",
@@ -142,11 +142,11 @@
  },
  "loaf.glb": {
   "script": "authoring/props/life/build_loaf.py",
-  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes-soft.png drawn by strokes.py",
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2200,
+  "triangles": 2300,
   "bones": 0,
   "clips": {},
   "shapes": [],
@@ -156,11 +156,11 @@
   "nodes": [
    "Loaf"
   ],
-  "bytes": 86300
+  "bytes": 86888
  },
  "far-walker.glb": {
   "script": "authoring/props/life/build_far-walker.py",
-  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; the brush tile strokes.png drawn by strokes.py",
+  "tool": "Blender 5.2 (background), authoring/props/life/life_lib.py; no texture: vertex colours only",
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
@@ -179,6 +179,6 @@
   "nodes": [
    "FarWalker"
   ],
-  "bytes": 39928
+  "bytes": 39852
  }
 }

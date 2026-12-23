@@ -31,7 +31,8 @@ export interface LabScore { strikes: { t: number; who: string; key: 'letter' | '
 export function filmSound() {
   const A = audio();
   const live: { g: GainNode; srcs: Node[] }[] = [];
-  let labBus: { g: GainNode; srcs: Node[] } | null = null;   // (task FS1)
+  let labBus: { g: GainNode; srcs: Node[] } | null = null, labScore: LabScore | null = null, labZero = 0, labWatch = false;   // (task FS1)
+  const labOff = (secs: number) => { const L = labBus; if (!A || !L) return; labBus = null; const t = A.ctx.currentTime; holdAt(L.g.gain, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); setTimeout(() => L.g.disconnect(), secs * 1000 + 400); };   // (task FS1)
   let noiseBuf: AudioBuffer | null = null;
   const noise = (ctx: AudioContext) => {
     if (noiseBuf) return noiseBuf;
@@ -62,7 +63,7 @@ export function filmSound() {
     const mix = c.createGain(); mix.gain.value = .27;
     const fs = vowel === 'ah' ? [[730, 6], [1090, 8], [2440, 10]] : [[500, 6], [850, 8], [2400, 10]];
     for (const [ff, q] of fs) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; mix.connect(bp).connect(o.g); }
-    const srcs: Node[] = [];
+    const srcs: Node[] = [];   // (task FS1)
     for (const d of [-7, 0, 6]) { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f, o.t0); s.detune.value = d;
       if (fall) s.frequency.exponentialRampToValueAtTime(f * (1 - fall), o.t0 + secs);
       const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 4.6 + Math.random(); vg.gain.value = 6; vib.connect(vg).connect(s.detune);
@@ -75,7 +76,7 @@ export function filmSound() {
   };
   /** a struck glass: inharmonic partials, a long ring */
   const glass = (f: number, vol = .05, at = 0) => {
-    const o = out(vol, at); if (!o || !A) return; const c = A.ctx; const srcs: Node[] = [];
+    const o = out(vol, at); if (!o || !A) return; const c = A.ctx; const srcs: Node[] = [];   // (task FS1)
     for (const [k, v, d] of [[1, 1, 2.4], [2.76, .17, 1.2], [5.4, .055, .6], [8.9, .018, .3]]) {
       const s = c.createOscillator(), g = c.createGain(); s.type = 'sine'; s.frequency.value = f * k; g.gain.value = 0; g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(v, o.t0 + .033); g.gain.exponentialRampToValueAtTime(.0005, o.t0 + d);
       s.connect(g).connect(o.g); s.start(o.t0); srcs.push(s); }
@@ -123,7 +124,12 @@ export function filmSound() {
      *  have done, the key, then the light: one far voice breathing with it, a second and a third joining. All of it is set ahead on the sound's own
      *  clock, so a page held by the building of the city holds none of it */
     lab(o: LabScore) {
-      labRoom(); if (!A || !canSound()) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = []; labBus = { g: bus, srcs };
+      labRoom(); if (!A || !canSound()) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = [];   // (task FS1)
+      // (FS1-R2) the sound's clock stands while the page is hidden and the picture's does not: when it runs again, what is still to come is set anew from where they are   // (task FS1)
+      if (labBus) labOff(.05); labBus = { g: bus, srcs }; labScore = o; labZero = t0;   // (task FS1)
+      // (twice, a moment apart: the first reading after the page was held may be an old one)   // (task FS1)
+      if (!labWatch) { labWatch = true; const again = this.lab.bind(this), late = () => c.state === 'running' && !!labBus && !!labScore && Math.abs(c.currentTime - labScore.since - labZero) > .15;   // (task FS1)
+        const look = () => { if (late()) setTimeout(() => { if (late()) again(labScore!); }, 120); }, every = setInterval(() => { if (labBus) look(); else { clearInterval(every); labWatch = false; c.removeEventListener('statechange', look); } }, 700); c.addEventListener('statechange', look); }   // (task FS1)
       if (o.talk) {
         // a key across a small room: the finger's dull knock, the bottom of its travel a moment after
         const dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 2300; dull.Q.value = .4; dull.connect(bus);
@@ -136,17 +142,17 @@ export function filmSound() {
         const enter = t0 + o.waitAt; if (enter > now) for (const [d, v, r] of [[0, .3, .74], [.105, .1, 1]]) { const n = c.createBufferSource(), g = c.createGain(); n.buffer = keys[1]; n.playbackRate.value = r; g.gain.value = v; n.connect(g); g.connect(dull); n.start(enter + d); srcs.push(n); }
       }
       // the light: sung, far off, never quite still; it swells as the light does (lab-first.ts begins its breath 1 s after the key)
-      const from = Math.max(now + .05, t0 + o.waitAt + 1), far = c.createBiquadFilter(), sway = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();
-      far.type = 'lowpass'; far.frequency.value = 900; far.Q.value = .4; sway.gain.value = .64; depth.gain.value = .3; lfo.frequency.value = 1 / o.breath; lfo.connect(depth).connect(sway.gain); lfo.start(from + o.breath / 4); srcs.push(lfo); far.connect(sway).connect(bus);
+      const lit = t0 + o.waitAt + 1, from = Math.max(now + .05, lit), beat = lit + o.breath / 4, far = c.createBiquadFilter(), sway = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();   // (task FS1)
+      far.type = 'lowpass'; far.frequency.value = 900; far.Q.value = .4; sway.gain.value = .64; depth.gain.value = .3; lfo.frequency.value = 1 / o.breath; lfo.connect(depth).connect(sway.gain); lfo.start(beat + Math.max(0, Math.ceil((from - beat) / o.breath)) * o.breath); srcs.push(lfo); far.connect(sway).connect(bus);   // (task FS1)
       for (const [n, at, v] of [[52, 0, .085], [59, 10.4, .06], [64, 20.8, .045]]) {
-        const g = c.createGain(), mix = c.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0, from + at); g.gain.linearRampToValueAtTime(v, from + at + 5); mix.gain.value = .3; for (const [ff, q] of [[500, 5], [850, 7]]) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; mix.connect(bp).connect(g); }
+        const g = c.createGain(), mix = c.createGain(); const s0 = Math.max(from, lit + at); /* (a voice that should be there already comes in within 1.2 s) */ g.gain.value = 0; g.gain.setValueAtTime(0, s0); g.gain.linearRampToValueAtTime(v, Math.max(s0 + 1.2, lit + at + 5)); mix.gain.value = .3; for (const [ff, q] of [[500, 5], [850, 7]]) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; mix.connect(bp).connect(g); }   // (task FS1)
         const dry = c.createGain(); dry.gain.value = .12; mix.connect(dry).connect(g); g.connect(far);
-        for (const d of [-6, 5]) { const s = c.createOscillator(), vib = c.createOscillator(), vg = c.createGain(); s.type = 'sawtooth'; s.frequency.value = midi(n); s.detune.value = d; vib.frequency.value = 4.4 + Math.random() * .8; vg.gain.value = 5; vib.connect(vg).connect(s.detune); s.connect(mix); s.start(from + at); vib.start(from + at); srcs.push(s, vib); }
+        for (const d of [-6, 5]) { const s = c.createOscillator(), vib = c.createOscillator(), vg = c.createGain(); s.type = 'sawtooth'; s.frequency.value = midi(n); s.detune.value = d; vib.frequency.value = 4.4 + Math.random() * .8; vg.gain.value = 5; vib.connect(vg).connect(s.detune); s.connect(mix); s.start(s0); vib.start(s0); srcs.push(s, vib); }   // (task FS1)
       }
-      const air = c.createBufferSource(), af = c.createBiquadFilter(), ag = c.createGain(); air.buffer = noise(c); air.loop = true; af.type = 'bandpass'; af.frequency.value = 620; af.Q.value = .6; ag.gain.value = 0; ag.gain.setValueAtTime(0, from); ag.gain.linearRampToValueAtTime(.08, from + 7); air.connect(af).connect(ag).connect(far); air.start(from); srcs.push(air);
+      const air = c.createBufferSource(), af = c.createBiquadFilter(), ag = c.createGain(); air.buffer = noise(c); air.loop = true; af.type = 'bandpass'; af.frequency.value = 620; af.Q.value = .6; ag.gain.value = 0; ag.gain.setValueAtTime(0, from); ag.gain.linearRampToValueAtTime(.08, Math.max(from + 1.2, lit + 7)); air.connect(af).connect(ag).connect(far); air.start(from); srcs.push(air);   // (task FS1)
     },
     /** (task FZ1) the room goes in `secs`, whenever that is (it lasts as long as the city takes) */
-    roomEnd(secs: number) { if (!A) return; roomAway(A.ctx, secs); const L = labBus; if (!L) return; labBus = null; const t = A.ctx.currentTime; holdAt(L.g.gain, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); setTimeout(() => L.g.disconnect(), secs * 1000 + 400); },   // (task FS1)
+    roomEnd(secs: number) { if (!A) return; roomAway(A.ctx, secs); labOff(secs); },   // (task FS1)
     key() { click(.3, 1150); click(.12, 1700, .105); },   // down, and up (task SN2: it was three bare bursts of noise)
     sky(secs: number) {
       ahead();
