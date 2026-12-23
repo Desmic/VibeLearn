@@ -1,7 +1,7 @@
 # Things to ask a generator for (task AS1)
 
-23 December 2026. Nothing is blocked: every thing on the list was made in Blender or in code and is good enough to show. These two are what a generator could
-still better, in this order. Both must come back cut into the same named parts, or the movement in `src/worlds/first-words-made.ts` cannot be used.
+23 December 2026. Nothing is blocked: every thing on the list was made in Blender or in code and is good enough to show. The first is what a generator could
+still better. It must come back cut into the same named parts, or the movement in `src/worlds/first-words-made.ts` cannot be used.
 
 ## 1. The dragon's head and hands (only if generations are to spare)
 - **What our own gets wrong:** seen from riding distance the jaw is a plain wedge, the toes are cones and the neck has no muscle; Painting 34 has a second, finer layer
@@ -11,12 +11,9 @@ still better, in this order. Both must come back cut into the same named parts, 
   small pearl lights along the spine. Late afternoon sun from the right, violet shadow."
 - **Model prompt:** "Stylised faceted dragon after the picture, low-poly sculpted planes, clean silhouette, closed surfaces, no base, no ground, no rider."
 - **Pose:** four feet down, neck and tail straight, wings out flat, mouth just open.
-- **Parts that come apart:** Body, Neck1, Neck2, Head, Jaw, Tail1 to Tail4, and on each side three wing pieces and the legs, each with its pivot at the joint.
+- **Parts that come apart (these names, or the movement skips them without a word):** Body, Neck1 to Neck3, Head, Jaw, Tail1 to Tail6, and on each side (L and R at the end of the name)
+  Wing1 to Wing3, Fore and Hind, each with its pivot at the joint, and an empty point `Seat` on the back between the wings, where he rides.
 - **Size:** 1.75 m high, about 3.7 m nose to tail, 4.3 m across the wings; under 15,000 triangles; one texture of 1,024 at most, or painted corners.
 
-## 2. The house
-- **What our own gets wrong:** it is a toy: one shell, no inside, and the windows are lit discs. Painting 34's houses have people and beams behind the glass. Still: `quality/as1/house.jpg`.
-- **Reference picture prompt:** "A tiny house for one, like a seashell under two swept coral roof blades that rise to a point, warm light in a long curved window with a
-  table and a lamp seen inside, a round door, red and teal leaves at its foot. Bold flat faceted planes, gouache, late sun, violet shadow, plain ground."
-- **Model prompt:** "Stylised faceted miniature house after the picture, closed surfaces, the window an opening with a simple lit room behind it, no ground."
-- **Parts:** roof, shell, room and lamp, plants. **Size:** 1.9 m high, 2.5 m long; under 6,000 triangles.
+## 2. The house: no longer asked for
+Rebuilt here on 23 December (AS1-R17): a lit room behind open windows, a door ajar, brushwork on roof and walls. Still: `quality/as1/house.jpg`.

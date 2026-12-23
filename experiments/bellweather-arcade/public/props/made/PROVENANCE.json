@@ -9,7 +9,7 @@
   "parts": 22,
   "draws": 66,
   "materials": 7,
-  "bytes": 255244
+  "bytes": 255912
  },
  "dog.glb": {
   "script": "authoring/props/made/build_dog.py",
@@ -29,11 +29,11 @@
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2806,
-  "parts": 16,
-  "draws": 19,
+  "triangles": 3046,
+  "parts": 18,
+  "draws": 21,
   "materials": 4,
-  "bytes": 80028
+  "bytes": 87352
  },
  "bird.glb": {
   "script": "authoring/props/made/build_bird.py",
@@ -44,8 +44,8 @@
   "triangles": 826,
   "parts": 9,
   "draws": 9,
-  "materials": 5,
-  "bytes": 26524
+  "materials": 6,
+  "bytes": 26748
  },
  "fish.glb": {
   "script": "authoring/props/made/build_fish.py",
@@ -77,11 +77,11 @@
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 6552,
+  "triangles": 6902,
   "parts": 7,
   "draws": 8,
   "materials": 3,
-  "bytes": 141368
+  "bytes": 162900
  },
  "house.glb": {
   "script": "authoring/props/made/build_house.py",
@@ -89,11 +89,11 @@
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 3152,
+  "triangles": 6143,
   "parts": 1,
-  "draws": 6,
-  "materials": 6,
-  "bytes": 69392
+  "draws": 8,
+  "materials": 8,
+  "bytes": 130828
  },
  "moon.glb": {
   "script": "authoring/props/made/build_moon.py",
@@ -101,11 +101,11 @@
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2458,
+  "triangles": 2084,
   "parts": 3,
   "draws": 3,
   "materials": 3,
-  "bytes": 48356
+  "bytes": 42136
  },
  "star.glb": {
   "script": "authoring/props/made/build_star.py",
@@ -113,11 +113,11 @@
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 680,
-  "parts": 3,
-  "draws": 3,
-  "materials": 2,
-  "bytes": 13848
+  "triangles": 900,
+  "parts": 4,
+  "draws": 5,
+  "materials": 4,
+  "bytes": 20912
  },
  "boat.glb": {
   "script": "authoring/props/made/build_boat.py",

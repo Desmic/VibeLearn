@@ -52,7 +52,7 @@ for s in (1, -1):
     e = [p + V((.007, .003 * s, 0)) for p in e]
     head.paint(f([(e[0], e[1], e[3]), (e[1], e[2], e[3])]), EYE, lambda m, n: EYE.colour, jitter=0, shade=0)
     c = (e[0] + e[1] + e[2] + e[3]) / 4 + V((.004, .002 * s, .0)); head.paint(f([(c + V((0, 0, -.013)), c + V((.003, -.006 * s, .002)), c + V((-.003, .006 * s, .002))), (c + V((.003, -.006 * s, .002)), c + V((0, 0, .013)), c + V((-.003, .006 * s, .002)))]), DARK, lambda m, n: lin('#1a0c28'), jitter=0, shade=0)
-    head.paint(blade(Y(.135, .018, .094), Y(.082, .09, .1), Y(.1, .055, .122), .009), FUR, lambda m, n: plum, shade=.1)
+    head.paint(blade(Y(.132, .018, .092), Y(.082, .086, .096), Y(.096, .052, .107), .007), FUR, lambda m, n: plum, shade=.1)
     ear = part('Ear' + ('L' if s > 0 else 'R'), Y(.03, .062, .125), 'Head')
     a, b, t, m = Y(.062, .03, .13), Y(.0, .108, .1), Y(.02, .1, .238), Y(.058, .075, .15); bk = Y(-.015, .055, .13)
     ear.paint(f([(a, t, m), (m, t, b), (a, m, b)]), FUR, lambda q, n: lin('#ff9fae'), shade=.2); ear.paint(f([(a, bk, t), (bk, b, t)]), FUR, lambda q, n: plum, shade=0)
@@ -61,9 +61,9 @@ for s in (1, -1):
     head.paint(blade(Y(.03, .09, .05), Y(.05, .095, .02), Y(.0, .145, .005), .01), FUR, milky, shade=.2)
 DARK.colour = lin('#ffffff')
 
-C = [V(p) for p in ((-.245, 0, .345), (-.335, 0, .39), (-.385, 0, .48), (-.37, 0, .585), (-.31, 0, .665))]; rad = [.03, .029, .029, .03, .016]; par = 'Body'
-for i in range(4):
+C = [V(p) for p in ((-.245, 0, .345), (-.31, 0, .368), (-.362, 0, .418), (-.386, 0, .486), (-.38, 0, .558), (-.346, 0, .62), (-.288, 0, .655))]; rad = [.03, .029, .029, .029, .029, .027, .013]; par = 'Body'   # (task AS1) six pieces, a rounder hook
+for i in range(6):
     p = part(f'Tail{i + 1}', C[i], par); par = p.name; d = C[i + 1] - C[i]
-    p.paint(clay([('limb', [(C[i] - d * .08, rad[i]), (C[i + 1] + d * .05, rad[i + 1])])], voxel=.0085, smooth=2, count=90), FUR, milky if i == 3 else fur, **kw)
+    p.paint(clay([('limb', [(C[i] - d * .08, rad[i]), (C[i + 1] + d * .05, rad[i + 1])])], voxel=.0085, smooth=2, count=90), FUR, (lambda m, n: mix(fur(m, n), milky(m, n), (i - 3) / 2)) if i > 3 else fur, **kw)
 motes(body, [t[:3] for t in body.tris if t[4] is FUR], 11, .0052, lambda m, k: k.z > -.1 and abs(k.y) > .3 and m.x < .1)
 export(list(parts.values()), OUT)

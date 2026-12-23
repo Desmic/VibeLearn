@@ -5,8 +5,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from made_kit import *
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-SKIN = Mat('Skin', '#ffffff', sides=2, glow=.09); GOLD = Mat('Gold', '#ffd98a', keep=True); RIB = Mat('Ribbon', '#ffe9c0', sides=2)
-coral, rose, gold, ice, turq, blue, lilac = (lin(c) for c in ('#f04a3a', '#ff8a6a', '#ffdf90', '#e8fff4', '#2fcfd0', '#3a86e0', '#c9a0f0'))
+SKIN = Mat('Skin', '#ffffff', sides=2, glow=.3, lift='#ffd2b0'); GOLD = Mat('Gold', '#ffd98a', keep=True); RIB = Mat('Ribbon', '#ffe9c0', sides=2)
+coral, rose, gold, ice, turq, blue, lilac = (lin(c) for c in ('#f0402e', '#ff7f5a', '#ffd268', '#c8fbe6', '#14c4c8', '#2a78e4', '#b47cf0'))
+# (task AS1) the light comes through the skins (their glow), and the paint is stronger, so that the side away from the sun stays bright
 bone = lambda m, n: mix(lin('#c8843a'), lin('#ffe6a8'), n.z * .5 + .5)
 N, K, A, B, C = V((.0, -.02, 1.18)), V((.05, .0, .62)), V((1.02, .1, 1.62)), V((.62, .06, 1.0)), V((-.72, .1, .74))
 parts = {}

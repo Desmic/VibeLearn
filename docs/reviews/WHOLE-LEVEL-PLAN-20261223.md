@@ -369,13 +369,17 @@ Checks of what the game does (saving, keys, answers accepted) can use the Intel 
 
 ## 3. The owner's to decide
 
-- **His bare isle:** a small taste of it after the ride, where a few things he writes stay; or leave it for later worlds. (The ride goes ahead either way.)
-- **After the name comes up:** credits and then free play in the city with the words back; or credits and back to the title. (Suggested: free play.)
-- **How far Zip may know the player is there:** looks and gestures only; or one day a word. (Building looks only.)
+Six of the seven first listed here were answered by Desmic on 23 December (`docs/DECISIONS-20261210.md`, the entries of that day); each line now says what he said. Still his: the wording of Zip's sky line and the place of the help link.
+
+- **His bare isle:** answered by Desmic on 23 December, on a call, in his words as relayed to the supervisor: "I think we could showcase that as well. I need to look at it. While playing, so to make up my mind about it, but I think we could keep that in so that me and other testers, if they come along, can test it." So a small taste of it after the ride is built and stays in for testers; he makes up his mind when he has played it. (GT2 writes it as what will be built.)
+- **After the name comes up:** answered on the same call: "I think free play would be good." Credits, then free play in the city with the words back.
+- **How far Zip may know the player is there:** answered on the same call: "I think we agreed on looks and gestures, right?" Looks and gestures only (ZP1 builds these); no word about the player.
 - **Words of self-harm:** decided by Desmic on 23 December (none of the three choices first offered here): Zip answers in the scene with the sky, thoughts as clouds in it; no helpline number is shown in the scene; a help link stays one tap away, outside the scene. Still his, before any of it ships: the exact wording of Zip's line, and where the link sits. Until then such words make nothing and Zip is silent. (`docs/DECISIONS-20261210.md`, 23 December.)
-- **On foot:** walking and a real run only; or jump and glide too. (An agent recorded "not now" for jump and glide until the reskin; that has largely landed.)
-- **Credits:** the names and the wording. (His joke stays as the first line.)
-- **Publishing:** when the level goes public, and whether Render's auto-deploy is held until then.
+- **The order of work** (typed, 23 December): "also we need to lock in for AAA level graphics, world, feel, art design and gameplay first, little details we can add later". The packages of section 2 are taken in that order, and small look and wording questions are kept on a list, not put to him.
+- **Looks chosen from stills** (typed, 23 December): "Look decisions: Zip: v5; Mira: calm; Gate: painted; Loved things: later; Boat: rework; The spoken house: later; Name on the title: later." (`docs/DECISIONS-20261210.md`, the entry on the four looks.)
+- **On foot:** answered on the same call: "I think jump and glide is a good mechanic." Jump and glide are built (JG1); the packages with places a jump could clear (RD1, PB1, HN1, WL2) say what it does to them.
+- **Credits:** answered on the same call: "yeah, Desmic as the creator, the Claude as the agent. Claude and GPT as the agents who have made this possible. I think that would be nice." His joke stays as the first line.
+- **Publishing:** answered on the same call: "It should be held until I say so. I think we need to held our game to certain quality, then go public." Nothing is published without his word. Render's auto-deploy reads as on but has deployed nothing since 7 November (looked at read-only on 23 December), so no push of that day is public.
 
 ## 4. Documents to mend
 

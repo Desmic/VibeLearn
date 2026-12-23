@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from made_kit import *
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-HIDE = Mat('Hide', '#ffb487')                       # coral, the town's own roofs
+HIDE = Mat('Hide', '#ffb494', glow=.028, lift='#7a48e0')   # (task AS1) violet in its shade, as Painting 34 has it: a breath of violet light of its own, and violet in the paint of what looks away from the sun
+#                     # coral, the town's own roofs
 SKIN = Mat('Wing', '#7ff0e4', sides=2)              # a kite's skin
 GOLD = Mat('Gold', '#ffd98a', keep=True)            # horns, claws, ribs
 EYE = Mat('Eye', '#b8fff2', keep=True, glow=.9)
@@ -18,7 +19,7 @@ teal, turq, pale, deep = lin('#0f7f8c'), lin('#2fd0c4'), lin('#c9fff0'), lin('#1
 def hide(m, n):
     """wine along the spine, coral on the flank, peach under: belly found by the way a plane looks"""
     k = n.z * .5 + .5 + noise(m * 3.1) * .3
-    return ramp(k, (0, lin('#ffe3a0')), (.24, lin('#ffc27a')), (.36, hot), (.55, coral), (.72, wine), (1, lin('#5a1a48')))
+    return ramp(k, (0, lin('#ffe3a0')), (.24, lin('#ffc27a')), (.36, hot), (.55, coral), (.72, lin('#94286a')), (1, lin('#6e2c92')))   # (task AS1) wine and violet along the spine
 
 
 def bone(m, n):

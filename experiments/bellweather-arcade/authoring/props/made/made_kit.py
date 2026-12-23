@@ -35,8 +35,10 @@ def ramp(k, *stops):
 
 
 class Mat:
-    def __init__(self, name, colour, keep=False, glow=0, sides=1, rough=.85):
+    def __init__(self, name, colour, keep=False, glow=0, sides=1, rough=.85, lift=None, fade=False):
+        """glow: its own light, past 1 it blooms; lift: the colour of that light when it is not the material's own; fade: see-through, by the paint's fourth number"""   # (task AS1)
         self.name, self.colour, self.keep, self.glow, self.sides, self.rough = name, lin(colour), keep, glow, sides, rough
+        self.lift, self.fade = lin(lift) if lift else None, fade   # (task AS1)
 
 
 class Part:
@@ -201,6 +203,55 @@ def paint_skin(part, tris, mat, fn, jitter=.1):
         part.tri(a, b, c, fn(u, v, (a + b + c) / 3) * (1 + R.uniform(-jitter, jitter)), mat)
 
 
+def strokes(part, tris, mat, fn, n, long, wide, along, seed=5, off=.006, where=lambda m, k: True, wander=.35):   # (task AS1)
+    """broken brushwork: `n` single flat strokes of paint laid on the planes of a thing, ragged at the end. along(centre) -> the way the brush went; fn(rng, centre) -> colour"""
+    r = random.Random(seed); pool = []
+    for t in tris:
+        c = (t[1] - t[0]).cross(t[2] - t[0])
+        if c.length > 1e-7 and where((t[0] + t[1] + t[2]) / 3, c.normalized()): pool.append((c.length, t, c.normalized()))
+    for _, t, k in r.choices(pool, weights=[p[0] for p in pool], k=n):
+        a, b = sorted((r.random(), r.random())); c = t[0] * a + t[1] * (b - a) + t[2] * (1 - b) + k * off * r.uniform(.6, 1.5)
+        d = V(along(c)); d = d - k * d.dot(k)
+        if d.length < 1e-4: continue
+        w = k.cross(d.normalized()); d = (d.normalized() + w * r.uniform(-wander, wander)).normalized(); w = k.cross(d); L = long * r.uniform(.5, 1.2) / 2; W = wide * r.uniform(.5, 1.2) / 2
+        P = [c - d * L * r.uniform(.8, 1) - w * W * .7, c + d * L * r.uniform(.6, 1) - w * W, c + d * L * r.uniform(.8, 1.2) + w * W * .5, c - d * L * r.uniform(.6, 1) + w * W]; col = fn(r, c)
+        part.tri(P[0], P[1], P[2], col, mat); part.tri(P[0], P[2], P[3], col, mat)
+
+
+def carve(tris, balls, holes):   # (task AS1)
+    """hollow a clay thing: balls [(centre, radii)] make the room inside, holes [(outline, way in)] open its wall. Returns (outside, room): the planes that were there, and the cut ones"""
+    from mathutils.bvhtree import BVHTree
+    was = BVHTree.FromPolygons([p for t in tris for p in t], [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(len(tris))])
+    def obj(bm):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('c'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('c', me); bpy.context.scene.collection.objects.link(o); return o
+    bm = bmesh.new()
+    for t in tris: bm.faces.new([bm.verts.new(p) for p in t])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary]); o = obj(bm); cut = []
+    for c, r in balls:
+        b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); bmesh.ops.transform(b, matrix=Matrix.LocRotScale(V(c), None, V(r)), verts=b.verts); cut.append(obj(b))
+    for line, way in holes:
+        b = bmesh.new(); A = [b.verts.new(V(p) - V(way) * .5) for p in line]; B = [b.verts.new(V(p) + V(way)) for p in line]; n = len(line); b.faces.new(A); b.faces.new(B)
+        for i in range(n): b.faces.new((A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]))
+        cut.append(obj(b))
+    for c in cut:
+        m = o.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = c
+    o.modifiers.new('t', 'TRIANGULATE'); ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; vs = [v.co.copy() for v in ev.vertices]; out, room = [], []
+    for p in ev.polygons:
+        t = tuple(vs[i] for i in p.vertices); m = (t[0] + t[1] + t[2]) / 3; (out if was.find_nearest(m)[3] < .002 else room).append(t)
+    for x in cut + [o]: bpy.data.objects.remove(x, do_unlink=True)
+    return out, room
+
+
+def halo(part, c, r, mat, inner=.5, rays=(), k=30):   # (task AS1)
+    """a soft round of light standing behind a thing that turns its face to the player: full at the middle, nothing at the rim; rays: [(angle, how much longer)]"""
+    c = V(c); far = [r * max([1] + [1 + g * max(0, 1 - abs((i / k * math.tau - a + math.pi) % math.tau - math.pi) / .16) for a, g in rays]) for i in range(k)]
+    at = lambda i, t: c + V((math.sin(i / k * math.tau), 0, math.cos(i / k * math.tau))) * far[i % k] * t; q = lambda t: (*mat.colour, inner * (1 - t) ** 1.7)
+    for i in range(k):
+        for a, b in ((0, .3), (.3, .6), (.6, 1)):
+            part.tris.append((at(i, a), at(i, b), at(i + 1, b), [q(a), q(b), q(b)], mat))
+            if a: part.tris.append((at(i, a), at(i + 1, b), at(i + 1, a), [q(a), q(b), q(a)], mat))
+
+
 PEARL = Mat('Mote', '#e6fff8', keep=True, glow=.95)
 
 
@@ -245,7 +296,7 @@ def export(parts, out, empties=(), size=1.0):
             i = len(verts)
             verts += [(q - p.pivot) * size for q in (a, b, c)]
             faces.append((i, i + 1, i + 2)); mi.append(names.index(m.name))
-            cols += [[min(1, max(0, k[j] / max(1e-4, m.colour[j]))) for j in range(3)] + [1]] * 3
+            cols += [[min(1, max(0, q[j] / max(1e-4, m.colour[j]))) for j in range(3)] + [q[3] if len(q) > 3 else 1] for q in (k if isinstance(k, list) else [k] * 3)]   # (task AS1) one colour a plane, or one a corner
         me.from_pydata(verts, [], faces)
         for n in names:
             me.materials.append(mats[n])
@@ -281,7 +332,12 @@ def export(parts, out, empties=(), size=1.0):
         if s.keep:
             m['extras'] = {**m.get('extras', {}), 'keep': True}
         if s.glow:
-            m['emissiveFactor'] = [round(min(1, x * s.glow), 4) for x in s.colour]
+            g = [x * s.glow for x in (s.lift or s.colour)]; top = max(1, *g); m['emissiveFactor'] = [round(x / top, 4) for x in g]   # (task AS1)
+            if top > 1:
+                m['extensions'] = {**m.get('extensions', {}), 'KHR_materials_emissive_strength': {'emissiveStrength': round(top, 3)}}   # (task AS1) past 1 the game's glow pass takes it up
+                if 'KHR_materials_emissive_strength' not in j.setdefault('extensionsUsed', []): j['extensionsUsed'].append('KHR_materials_emissive_strength')
+        if s.fade:
+            m['alphaMode'] = 'BLEND'   # (task AS1)
     b = json.dumps(j, separators=(',', ':')).encode(); b += b' ' * (-len(b) % 4)
     open(out, 'wb').write(b'glTF' + struct.pack('<II', 2, 20 + len(b) + len(rest)) + struct.pack('<I', len(b)) + b'JSON' + b + rest)
     tris = sum(len(p.tris) for p in parts)

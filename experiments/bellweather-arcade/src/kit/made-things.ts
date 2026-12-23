@@ -343,9 +343,9 @@ export function buildParts(parts: PartSpec[], o: { colour?: string | null; mat?:
 const grey = new WeakMap<T.BufferGeometry, T.BufferGeometry>();   // (task AS1)
 export function lightOnly(geo: T.BufferGeometry): T.BufferGeometry {   // (task AS1)
   const had = grey.get(geo), c = geo.getAttribute('color'); if (had || !c) return had ?? geo;
-  const out = geo.clone(), a = new Float32Array(c.count * 3);
-  for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i), l = r * .3 + g * .55 + b * .15; a[i * 3] = l + (r - l) * .2; a[i * 3 + 1] = l + (g - l) * .2; a[i * 3 + 2] = l + (b - l) * .2; }
-  out.setAttribute('color', new T.BufferAttribute(a, 3)); grey.set(geo, out); return out;
+  const n = c.itemSize, out = geo.clone(), a = new Float32Array(c.count * n);   // (task AS1) a halo's paint has a fourth number, how much is seen of it
+  for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i), l = r * .3 + g * .55 + b * .15; a[i * n] = l + (r - l) * .2; a[i * n + 1] = l + (g - l) * .2; a[i * n + 2] = l + (b - l) * .2; if (n > 3) a[i * n + 3] = c.getW(i); }   // (task AS1)
+  out.setAttribute('color', new T.BufferAttribute(a, n)); grey.set(geo, out); return out;
 }
 
 /** (task AS1) Where a made thing is sat on, in the world: its own `Seat` point, whatever size it has just now. False: it has none. */

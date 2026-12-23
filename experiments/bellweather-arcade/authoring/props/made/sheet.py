@@ -19,6 +19,9 @@ for m in J['materials']:
     mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = m['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1])[:3]
     nt.links.new(vc.outputs['Color'], mul.inputs[0]); nt.links.new(mul.outputs[0], bs.inputs['Base Color'])
     bs.inputs['Specular IOR Level'].default_value = 0
+    if m.get('alphaMode') == 'BLEND':   # (task AS1)
+        for l in list(bs.inputs['Alpha'].links): nt.links.remove(l)
+        nt.links.new(vc.outputs['Alpha'], bs.inputs['Alpha'])
 bpy.context.view_layer.update()
 def box():
     P = [o.matrix_world @ V(c) for o in thing if o.type == 'MESH' for c in o.bound_box]
@@ -62,7 +65,7 @@ elif mode == 'views':
     hd = next((o for o in thing if o.name == 'Head'), None)
     if hd: shot('face', (1, .8, .15), zoom=float(os.environ.get('FACE', 3.4)), at=hd.matrix_world.translation + V((size.x * .04, 0, 0)), figure=False)
 elif mode == 'figure':   # beside a person 1.7 m tall; and the side a flat thing turns to the player
-    shot('figure', (1, .12, .1), both=True); shot('player', (.35, -1, .1), figure=False)
+    shot('figure', (1, .12, .1), both=True); shot('player', (.35, -1, .1), figure=False); shot('near', (.3, float(os.environ.get("NEARY", -1)), .02), zoom=2.4, at=(mid.x + size.x * .02, mid.y, size.z * .27), figure=False) if os.environ.get('NEAR') else None   # (task AS1)
 elif mode == 'strip':
     M = json.load(open(a[4]))[a[5]]; by = {o.name: o for o in thing}; rest = {o.name: (o.location.copy(), o.rotation_mode) for o in thing}
     for o in thing: o.rotation_mode = 'XYZ'

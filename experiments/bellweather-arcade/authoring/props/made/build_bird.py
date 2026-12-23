@@ -4,9 +4,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 from made_kit import *
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-F = Mat('Feather', '#8fd8ff', sides=2)
+F = Mat('Feather', '#f2f8ff', sides=2, glow=.1, lift='#9fd0ff')   # (task AS1) pale, so the paint holds the hue: it has to be found against a violet awning
+WING = Mat('WingFeather', '#fff8ea', sides=2, glow=.24, lift='#ffdfa8')   # (task AS1) the wings are the part that is seen from afar: pale and warm, with a light of their own
 CREAM = Mat('Breast', '#fff0d2', keep=True); GOLD = Mat('Gold', '#ffc04a', keep=True); DARK = Mat('Dark', '#2a1030', keep=True)
-deep, blue, sky, ice, cream = lin('#1f3f9c'), lin('#2f74e0'), lin('#4fb8f5'), lin('#c4f4ff'), lin('#fff0d2')
+deep, blue, sky, ice, cream = lin('#2a55c8'), lin('#3f94f4'), lin('#74d0ff'), lin('#e4fbff'), lin('#fff0d2')
+sun = lin('#ffc95e')   # (task AS1)
 
 
 def coat(m, n):
@@ -36,12 +38,12 @@ def wing(s, L):
     S = V((.04, .055 * s, .335)); w = part('Wing' + L, S)
     f = (lambda T: T) if s > 0 else (lambda T: [(a, c, b) for a, b, c in T])
     Y = lambda x, y, z: V((x, y * s, z)); W = Y(.075, .19, .385)
-    w.paint(f([(Y(.09, .05, .345), Y(-.08, .05, .33), Y(-.035, .17, .37)), (Y(.09, .05, .345), Y(-.035, .17, .37), W), (Y(.09, .05, .35), W, Y(.03, .12, .378))]), F, lambda m, n: blue, shade=0)
+    w.paint(f([(Y(.09, .05, .345), Y(-.08, .05, .33), Y(-.035, .17, .37)), (Y(.09, .05, .345), Y(-.035, .17, .37), W), (Y(.09, .05, .35), W, Y(.03, .12, .378))]), WING, lambda m, n: sky, shade=0)
     for i in range(7):
         t = i / 6; a = math.radians(8 + t * 82); r = .33 - t * .13; d = V((-math.sin(a), math.cos(a) * s, .22 * (1 - t))); o = W.lerp(Y(-.06, .06, .335), t * .82)
         q = V((-d.y * s, d.x * s, 0)).normalized() * .034 * s; tip = o + d * r; m = o + d * r * .62; ridge = m + V((0, 0, .008))
-        c = lambda m0, n, t=t: ramp((m0 - o).length / r, (0, deep), (.45, blue), (.8, sky), (1, ice))
-        w.paint(f([(o, m + q, ridge), (m + q, tip, ridge), (tip, m - q, ridge), (m - q, o, ridge)]), F, c, shade=0, jitter=.14)
+        c = lambda m0, n, t=t: ramp((m0 - o).length / r, (0, blue), (.2, sky), (.42, ice), (.7, cream), (1, sun))   # (task AS1)
+        w.paint(f([(o, m + q, ridge), (m + q, tip, ridge), (tip, m - q, ridge), (m - q, o, ridge)]), WING, c, shade=0, jitter=.14)
     return w
 
 
@@ -49,7 +51,7 @@ wing(1, 'L'); wing(-1, 'R')
 tail = part('Tail', (-.17, 0, .29))
 for i in (-2, -1, 0, 1, 2):
     o = V((-.16, i * .008, .29)); d = V((-1, i * .2, -.06 + abs(i) * .02)).normalized(); r = .22 - (.05 if i == 0 else 0); q = V((0, .02, 0)); m = o + d * r * .7
-    tail.paint([(o, m - q, m + V((0, 0, .006))), (m - q, o + d * r, m + V((0, 0, .006))), (o + d * r, m + q, m + V((0, 0, .006))), (m + q, o, m + V((0, 0, .006)))], F, lambda m0, n: ramp((m0 - o).length / r, (0, deep), (.6, blue), (1, ice)), shade=0)
+    tail.paint([(o, m - q, m + V((0, 0, .006))), (m - q, o + d * r, m + V((0, 0, .006))), (o + d * r, m + q, m + V((0, 0, .006))), (m + q, o, m + V((0, 0, .006)))], F, lambda m0, n: ramp((m0 - o).length / r, (0, blue), (.45, sky), (.75, ice), (1, sun)), shade=0)
 beak = part('Beak', (.19, 0, .4), 'Head')
 beak.paint(tube([((.19, 0, .402), (.022, .02)), ((.255, 0, .388), .002)], 5), GOLD, lambda m, n: mix(lin('#d9742a'), lin('#ffc04a'), n.z * .5 + .6), shade=.2)
 eyes = part('Eyes', (.16, 0, .42), 'Head')

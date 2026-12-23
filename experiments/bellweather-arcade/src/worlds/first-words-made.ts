@@ -8,9 +8,9 @@ import type { ThingSpec } from '../kit/utter';
 import type { MadeMoves, PartMove } from '../kit/made-things';
 
 export const MADE_LOOKS: Record<string, { prop: string; height: number }> = {
-  dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .4 },
-  fish: { prop: 'made/fish', height: .6 }, kite: { prop: 'made/kite', height: 1.7 }, tree: { prop: 'made/tree', height: 2.7 }, house: { prop: 'made/house', height: 1.9 },
-  moon: { prop: 'made/moon', height: 2.4 }, star: { prop: 'made/star', height: 2.2 }, boat: { prop: 'made/boat', height: 1.9 },
+  dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .65 },   // (task AS1) the bird was .4: lost against the awnings on a phone
+  fish: { prop: 'made/fish', height: .6 }, kite: { prop: 'made/kite', height: 1.7 }, tree: { prop: 'made/tree', height: 2.7 }, house: { prop: 'made/house', height: 2.7 },   // (task AS1) the house was 1.9, no taller than he is
+  moon: { prop: 'made/moon', height: 2.75 }, star: { prop: 'made/star', height: 2.45 }, /* (task AS1) the same size as before: the height now takes in their light */ boat: { prop: 'made/boat', height: 1.9 },
 };
 
 export const MADE_THINGS: Record<string, ThingSpec> = {
@@ -51,7 +51,7 @@ export const MADE_MOVES: Record<string, MadeMoves> = {
       { part: 'Fore' + s, axis: 'z', rest: 0, go: .5, hz: 0, goHz: 1.6, at: i * .5, lean: -.7, goLean: .03 }, { part: 'Fore' + s + '2', axis: 'z', rest: 0, go: .4, hz: 0, goHz: 1.6, at: i * .5 - .25, lean: -.08, goLean: -.3 },
       { part: 'Hind' + s, axis: 'z', rest: 0, go: .48, hz: 0, goHz: 1.6, at: .25 + i * .5, lean: .8, goLean: 0 }, { part: 'Hind' + s + '2', axis: 'z', rest: 0, go: .36, hz: 0, goHz: 1.6, at: i * .5, lean: -1.5, goLean: .08 }]),
     { part: 'EarL', axis: 'y', rest: .32, go: .05, hz: .23, goHz: .5 }, { part: 'Head', axis: 'z', rest: .03, go: .03, hz: .19, goHz: 3.2, lean: -.72, goLean: 0 }, { part: 'Head', axis: 'y', rest: .34, go: .1, hz: .09, goHz: .3 },
-    ...chain(['Tail1', 'Tail2', 'Tail3', 'Tail4'], 'x', .2, .12, .34, .8, -.13, 1.15), { part: 'Tail1', axis: 'z', rest: 0, go: 0, hz: 0, goHz: 0, lean: -.55, goLean: 0 },
+    ...chain(['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'], 'x', .13, .08, .34, .8, -.09, 1.1), /* (task AS1) six pieces now */ { part: 'Tail1', axis: 'z', rest: 0, go: 0, hz: 0, goHz: 0, lean: -.55, goLean: 0 },
   ] },
   bird: { full: 2.4, parts: [wing('Wing', 'L', .62, .7, 2.6, 4), wing('Wing', 'R', .62, .7, 2.6, 4),
     { part: 'Body', axis: 'y', slide: true, rest: .025, go: .03, hz: 2.6, goHz: 4, at: .25 }, { part: 'Tail', axis: 'z', rest: .14, go: .1, hz: 2.6, goHz: 4, at: .4 }, { part: 'Head', axis: 'y', rest: .3, go: .08, hz: .4, goHz: .5 }] },
@@ -62,7 +62,7 @@ export const MADE_MOVES: Record<string, MadeMoves> = {
   // the skins hold still in the wind and the ribbons run
   kite: { full: 2.5, parts: [...['RibbonA', 'RibbonB'].flatMap((r, k) => [...chain([1, 2, 3, 4, 5, 6, 7].map(i => r + i), 'z', .1, .15, .8, 1.5, -.13, 1.07).map(m => ({ ...m, at: m.at! + k * .4 })), ...chain([1, 2, 3, 4, 5, 6, 7].map(i => r + i), 'y', .1, .14, .55, 1.1, -.11).map(m => ({ ...m, at: m.at! + k * .3 }))])] },
   boat: { full: 1.6, parts: [{ part: 'Hull', axis: 'x', rest: .035, go: .05, hz: .2, goHz: .3 }, { part: 'Hull', axis: 'z', rest: .025, go: .04, hz: .27, goHz: .4, goLean: .05 }, { part: 'Sail', axis: 'y', rest: .06, go: .04, hz: .16, goHz: .6 }] },
-  moon: { full: 1, parts: [{ part: 'Ring', axis: 'y', rest: .5, go: .5, hz: .05, goHz: .05 }, { part: 'Ring', axis: 'z', rest: .1, go: .1, hz: .07, goHz: .07 }] },
+  moon: { full: 1, parts: [{ part: 'Globe', axis: 'y', rest: .3, go: .3, hz: .05, goHz: .05 }, { part: 'Globe', axis: 'z', rest: .06, go: .06, hz: .07, goHz: .07 }] },   // (task AS1) its ring is gone; the globe sways
   star: { full: 1, parts: [{ part: 'Small', axis: 'z', rest: .5, go: .5, hz: .06, goHz: .06 }, { part: 'Star', axis: 'y', rest: .35, go: .35, hz: .11, goHz: .11 }] },
   tree: { full: 1, parts: [1, 2, 3, 4, 5, 6].flatMap((i): PartMove[] => [{ part: 'Crown' + i, axis: 'x', rest: .03, go: .03, hz: .19 + i * .013, goHz: .19, at: i * .17 }, { part: 'Crown' + i, axis: 'z', rest: .035, go: .035, hz: .23, goHz: .23, at: i * .29 }]) },
 };
