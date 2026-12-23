@@ -6,7 +6,7 @@ import type { Guide } from '../guide';
 import { sfx, audio } from '../sfx';
 import { createSayLine, listen, recogniserClass, type SayMark } from '../kit/say-line';
 import { readFree, freeWords, isBlocked, lineFor, type FreeRead, type SiteSpec } from '../kit/utter';
-import { buildParts, MAKERS } from '../kit/made-things';
+import { buildParts, MAKERS, lightOnly } from '../kit/made-things';   // (task QM2, AS1-R1) lightOnly
 import { compileObject, type Compiling } from '../kit/compile';
 import { lamplight } from './lamplight';   // (task LN1) what a made light looks like
 import { inked } from '../city/quiet-signs';   // (task SB3)
@@ -252,7 +252,7 @@ export function buildDream(o: DreamOpts) {
   let seed = 11; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const recolour = (obj: T.Object3D, colour: string | null | undefined, mat: { color?: string; opacity?: number; emissive?: number } | null, glow: number) => {
     obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const list = (Array.isArray(me.material) ? me.material : [me.material]).map(m0 => {
-      const m = (m0 as T.MeshLambertMaterial).clone(); const c = colour ?? mat?.color; if (c && m.color) m.color.lerp(new T.Color(c), .75);
+      const m = (m0 as T.MeshLambertMaterial).clone(); const c = m0.userData.keep || me.userData.keep ? null : colour ?? mat?.color; if (c && m.color) { const to = new T.Color(c), own = m.vertexColors && m.emissive ? Math.max(m.emissive.r, m.emissive.g, m.emissive.b) : 0; m.color.lerp(to, m.vertexColors ? .92 : .75); if (own) m.emissive.copy(to).multiplyScalar(own); if (m.vertexColors) me.geometry = lightOnly(me.geometry); }   // (task QM2, AS1-R1) a red kite is red: the painted planes give up their old hue and their own light takes the word's (the kite's sail is white, with a beige light through it); eyes and gold keep theirs
       if (mat?.opacity !== undefined && mat.opacity < 1) { m.transparent = true; m.opacity = mat.opacity; m.depthWrite = false; }
       if ((glow > 0 || mat?.emissive) && m.emissive) { m.emissive.copy(m.color ?? new T.Color('#ffffff')); m.emissiveIntensity = glow * .5 + (mat?.emissive ?? 0); }
       return m; }); me.material = Array.isArray(me.material) ? list : list[0]; });

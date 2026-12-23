@@ -89,7 +89,7 @@ export const PLAY_NUMBERS: Record<string, number> = { six: 6, seven: 7, eight: 8
   '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, '11': 11, '12': 12, '15': 15, '20': 20, '100': 24 };
 /** (task LN1) flat things that keep their face to the player as they fly; things with wings, and which of their parts those are */
 export const PLAY_FACES = ['kite', 'star', 'moon', 'plane', 'umbrella', 'flag', 'butterfly'];
-export const PLAY_FLAPS: Record<string, number[]> = { bird: [2, 3] };
+export const PLAY_FLAPS: Record<string, number[]> = {};   // (task QM1, AS1-R3) the bird's wings are in MADE_MOVES (worlds/first-words-made.ts) with the rest of it
 
 /** the three acts' sizes */
 export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,

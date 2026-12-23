@@ -58,6 +58,7 @@ export interface PlayOpts {
   lift: (y: number) => void;
 }
 import { meshFirstHit } from '../kit/tri-bvh';   // (task CM2)
+import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task QM1, AS1-R3, AS1-D1)
 import { ZIP_MAKING } from '../worlds/zip-hero-look';   // (task PL1)
 import { inked, quietSigns, QUIET } from './quiet-signs'; import { holdTongues, keepSight } from '../painted-life';   // (task GI1; keepSight: task SB3)
 type Phase = 'all' | 'lost' | 'words';
@@ -232,6 +233,7 @@ export function buildPlay(o: PlayOpts) {
     const c = o.camera.position;
     for (const t of things) { if (t.gone) continue; const flap = PLAY_FLAPS[t.word];
       for (const m of t.members) { const b = m.body, p = m.holder.position; if (b.frozen) continue;
+        stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed: b.speed, mode: b.mode, phase: b.phase });   // (task QM1, AS1-R3) its parts move: wings, neck, legs, tail
         if (flap && b.mode !== 'ground') wingsOf(m, flap).forEach((w, i) => { w.rotation.x = (i ? -1 : 1) * Math.sin(t.t * 9 + b.phase) * .7; });
         if (b.mode !== 'hover' && b.mode !== 'float') continue;
         if (m.place) { b.home.x += (m.place.x - b.home.x) * Math.min(1, dt * .8); b.home.z += (m.place.z - b.home.z) * Math.min(1, dt * .8); }
@@ -296,7 +298,7 @@ export function buildPlay(o: PlayOpts) {
       if (off) mm.body.offset = off.clone();
     }
     made(t, at);
-    bark(fill(PLAY_LINES['creature-' + kind] ?? '', { w: word, k: kind }), 3);
+    if (k.kind !== 'still') /* (task QM1, WK1-D9) "floating coffin" had his line about what floats */ bark(fill(PLAY_LINES['creature-' + kind] ?? '', { w: word, k: kind }), 3);
   }
   function makePainted(r: FreeRead, word: string, m: Mods) {
     const spec = o.spec.things[r.thing!];
@@ -330,7 +332,8 @@ export function buildPlay(o: PlayOpts) {
   }
   // Two short reaction shots. Keep both subjects in frame, including an airborne first creation.
   // The shot ends on movement, another making or a directed scene. Never steer the player.
-  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; /** (task CM2) the answer: the lens's way from him, how far, and the two it holds */ close?: { n: T.Vector3; D: number; at: number } | null; lens?: T.Vector3; from?: [number, number] } | null = null;
+  let detail: { start: number; origin: T.Vector3; axis: T.Vector3; thing?: Thing; letters?: Block[]; answered?: boolean; /** (task CM2) the answer: the lens's way from him, how far, and the two it holds */ close?: { n: T.Vector3; D: number; at: number } | null; lens?: T.Vector3; from?: [number, number];
+    /** (task QM1, CM2-R2) the side being chosen, one weighed a frame: how many are in, the best so far, the frame it last ran in, when it began, where the thing was then */ pick?: { i: number; best: number; side: [number, number]; ran: number; since: number; p: T.Vector3 } } | null = null;
   let framedLetters = false;
   // (task HT1, AV4-F09) the lens goes to the first making's shots, between them and back to the player's view in one eased move each, never a cut
   // (its place under everything else: `frameMaking()`, the hook after the game's camera). MAKING: the shots' clock and the glides' lengths, s
@@ -363,13 +366,34 @@ export function buildPlay(o: PlayOpts) {
     return null;
   }
   /** (task CM2) how many lines from a lens at `c` to him and to what he made are crossed by something standing (a crook with its line, a trunk: they stood across the first making's picture) */
-  let standing: T.Mesh[] | null = null; const cCast = new T.Raycaster(), cRay = new T.Ray(), cBox = new T.Box3(), cHit = new T.Vector3();
+  interface Stood { q: T.Mesh; at: T.Vector3; r: number; one: boolean /* one of many alike: a stand-in with its own place */ }   // (task QM1, CM2-R2)
+  let standing: Stood[] | null = null; const cRay = new T.Ray(), cBox = new T.Box3(), cHit = new T.Vector3(), cMat = new T.Matrix4() /* (task QM1, CM2-R2) */;
+  /** (task QM1, CM2-R2: the picture froze for a quarter of a second at the first making) what stands round him, gathered a little a frame before he has made anything, each one's
+   *  search tree built with it; gathered again where he has walked on, and kept until the answer has been shown */
+  let gathering: Generator<void, void, void> | null = null; const stoodAt = new T.Vector3(1e6, 0, 0), stillAt = new T.Vector3(1e6, 0, 0); let stillFor = 0, stoodNow = ''; const stoodSlow: [number, string][] = [];   // (task QM1, CM2-R2) (stoodSlow: the steps of the gathering that took over 4 ms, for its probe)
+  function* gatherStanding(z: T.Vector3): Generator<void, void, void> {   // (task QM1, CM2-R2)
+    const out: Stood[] = [], own = o.root; stoodAt.copy(z); let top: T.Object3D = root, n = 0; while (top.parent) top = top.parent; const todo = [top]; stoodNow = 'walk';   // (task QM1, CM2-R2)
+    while (todo.length) { const x = todo.pop()!; if (++n % 12 === 0) yield; if (!x.visible || x === own || x.userData.person || x.name === 'painted-life') continue; const q = x as T.Mesh, M = q.material as T.Material | undefined;   // (task QM1, CM2-R2)
+      if (q.isMesh && M && !Array.isArray(M) && !M.transparent && q.geometry?.getAttribute('position') && (q.geometry.index?.count ?? q.geometry.getAttribute('position').count) * ((q as T.InstancedMesh).count ?? 1) < 240000 && cBox.setFromObject(q).distanceToPoint(stoodAt) < 8.5 && !(q as T.SkinnedMesh).isSkinnedMesh) {   // (task QM1, CM2-R2)
+        if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); const B = q.geometry.boundingSphere!, I = q as T.InstancedMesh; if (!I.isInstancedMesh) out.push({ q, at: new T.Vector3(), r: 0, one: false });   // (task QM1, CM2-R2)
+        else for (let i = 0; i < I.count; i++) { if (i % 60 === 59) yield; I.getMatrixAt(i, cMat); cMat.premultiply(I.matrixWorld); const r = B.radius * cMat.getMaxScaleOnAxis(); cHit.copy(B.center).applyMatrix4(cMat); if (r < .004 || cHit.distanceTo(stoodAt) - r > 8.5) continue; const m = new T.Mesh(I.geometry, I.material); m.matrixWorld.copy(cMat); out.push({ q: m, at: cHit.clone(), r, one: true }); } }   // (task QM1, CM2-R2: a ray asked every lantern in the city one by one)
+      todo.push(...x.children); }   // (task QM1, CM2-R2: 7 m, and what he may walk before it is gathered again)
+    cRay.direction.set(0, 1, 0); for (const { q } of out) { yield; stoodNow = 'tree ' + (q.name || q.parent?.name || '?'); cRay.origin.copy(stoodAt); meshFirstHit(q, cRay, 0, .01, .02); }   // (task QM1, CM2-R2)
+    standing = out;   // (task QM1, CM2-R2)
+  }
+  function tickStanding(dt: number) {   // (task QM1, CM2-R2)
+    const z = o.zip(), shows = !!detail?.thing && !detail.answered; if (phase !== 'all' || regained || (madeCount > 0 && !shows) || (window as any).__vlFilm?.playing) { gathering = null; standing = null; return; }   // (task QM1, CM2-R2)
+    stillFor = z.distanceToSquared(stillAt) < 1e-5 ? stillFor + dt : 0; stillAt.copy(z);   // (task QM1, CM2-R2)
+    if (!shows && stillFor > .25 && z.distanceTo(stoodAt) > 1.4) { standing = null; gathering = gatherStanding(z); }   // (task QM1, CM2-R2)
+    if (!standing && !gathering && shows) gathering = gatherStanding(z);   // (task QM1, CM2-R2)
+    if (gathering) { const end = performance.now() + (shows ? 5 : 1.5); for (let t = performance.now(); t < end;) { const done = gathering.next().done, u = performance.now(); if (u - t > 4) stoodSlow.push([+(u - t).toFixed(1), stoodNow]); t = u; if (done) { gathering = null; break; } } }   // (task QM1, CM2-R2)
+  }
   function barred(c: T.Vector3, z: T.Vector3, p: T.Vector3) {
-    if (!standing) { standing = []; let top: T.Object3D = root; while (top.parent) top = top.parent; const own = o.root;
-      const walk = (x: T.Object3D) => { if (!x.visible || x === own || x.userData.person || x.name === 'painted-life') return; const q = x as T.Mesh, M = q.material as T.Material | undefined;
-        if (q.isMesh && M && !Array.isArray(M) && !M.transparent && q.geometry?.getAttribute('position') && (q.geometry.index?.count ?? q.geometry.getAttribute('position').count) * ((q as T.InstancedMesh).count ?? 1) < 240000 && cBox.setFromObject(q).distanceToPoint(z) < 7) standing!.push(q); x.children.forEach(walk); }; walk(top); }
+    if (!standing) { const G = gathering ?? gatherStanding(z); gathering = null; while (!G.next().done) { /* all of it now: only where nothing was gathered in time */ } }   // (task QM1, CM2-R2)
+    for (const s of standing!) if (!s.one) { const B = s.q.geometry.boundingSphere!; s.at.copy(B.center).applyMatrix4(s.q.matrixWorld); s.r = B.radius * s.q.matrixWorld.getMaxScaleOnAxis(); }   // (task QM1, CM2-R2: as it stands now)
     const crossed = (x: number, y: number, w: number, side: number) => { cRay.origin.copy(c); cRay.direction.set(x - c.x, y - c.y, w - c.z); const L = cRay.direction.length(); cRay.direction.divideScalar(L); cRay.origin.x += cRay.direction.z * side; cRay.origin.z -= cRay.direction.x * side;
-      return standing!.some(q => { let d = meshFirstHit(q, cRay, 0, L - .5, .02); if (d === undefined && (q as T.InstancedMesh).isInstancedMesh) { cCast.ray.copy(cRay); cCast.far = L - .5; d = cCast.intersectObject(q, false)[0]?.distance ?? null; } return typeof d === 'number' && d < L - .5; }); };
+      const O = cRay.origin, D = cRay.direction; return standing!.some(({ q, at, r }) => { const u = Math.max(0, Math.min(L, (at.x - O.x) * D.x + (at.y - O.y) * D.y + (at.z - O.z) * D.z)), dx = O.x + D.x * u - at.x, dy = O.y + D.y * u - at.y, dq = O.z + D.z * u - at.z; if (dx * dx + dy * dy + dq * dq > r * r * 1.01) return false;   // (task QM1, CM2-R2: only what the line comes near)
+        const d = meshFirstHit(q, cRay, 0, L - .5, .02); return typeof d === 'number' && d < L - .5; }); };   // (task QM1, CM2-R2)
     let n = 0; for (const [x, y, w] of [[z.x, z.y + .45, z.z], [z.x, z.y + 1.2, z.z], [p.x, p.y + .4, p.z], [(z.x + p.x) / 2, z.y + 1.1, (z.z + p.z) / 2]]) for (const side of [-.12, .12]) if (crossed(x, y, w, side)) n++;
     // (a lamp's thin crook stood between the two at 1920, on neither's line: the space between them is looked through too)
     for (let i = 1; i < 24; i++) { const u = i / 24; if (crossed(z.x + (p.x - z.x) * u, z.y + 1.6, z.z + (p.z - z.z) * u, 0)) { n += 2.5; break; } }
@@ -385,7 +409,7 @@ export function buildPlay(o: PlayOpts) {
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
         z.distanceToSquared(origin) > .16 || elapsed > (thing ? MAKING.end /* (task HT1: 3.4; the moves take their share) */ : MAKING.lettersEnd /* (task CM2: 2.3) */) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
-      if ((window as any).__vlRun?.phase !== 'scene') glide.start(MAKING.back, thing ? MAKING.over : 0, undefined, MAKING.rate);   // (task HT1; task CM2: the letters' shot too, it was left by a cut)
+      if ((window as any).__vlRun?.phase !== 'scene' && (!thing || detail.from) /* (task QM1, CM2-R2) the lens had not left him yet */) glide.start(MAKING.back, thing ? MAKING.over : 0, undefined, MAKING.rate);   // (task HT1; task CM2: the letters' shot too, it was left by a cut)
       detail = null; clearLens(null); return false;
     }
     const aim = z.clone(), tan = Math.tan(cam.fov * Math.PI / 360);
@@ -400,9 +424,11 @@ export function buildPlay(o: PlayOpts) {
       }
       // (task LN1, AV4-P08: one of the court's people stood before the lens, his back over Zip) the side of the two the lens stands on, and how
       // far round toward the front, chosen once: the first where nobody is between it and him or what he made
-      if (!detail.from) { const at = m.place ?? p; if (Math.hypot(at.x - z.x, at.z - z.z) > .5) axis.set(at.x - z.x, 0, at.z - z.z).normalize();   // (task LN1: the pair's own line, to where the thing comes to rest)
-        const to = new T.Vector3(), who = (folkAll ?? []).filter(shown).map(f => nv.setFromMatrixPosition(f.matrixWorld).clone()).filter(f => f.distanceTo(z) < 9); let best = 1e9; detail.from = [1, .38];
-        for (const [i, [sd, al]] of ([[1, .38], [1, .1], [1, .75], [-1, .38], [-1, .1], [-1, .75]] as const).entries()) {
+      // (task QM1, CM2-R2) one side is weighed a frame; until all six are in, the player's own view stays, and only then does the lens set out
+      if (!detail.from) { const C = detail.pick ??= { i: 0, best: 1e9, side: [1, .38], ran: -1, since: clock, p: p.clone() }; if (C.ran === clock) return false; C.ran = clock; if (!standing && clock - C.since < .8) return false;   // (task QM1, CM2-R2)
+        const at = m.place ?? C.p; if (Math.hypot(at.x - z.x, at.z - z.z) > .5) axis.set(at.x - z.x, 0, at.z - z.z).normalize();   // (task LN1: the pair's own line, to where the thing comes to rest)
+        const to = new T.Vector3(), who = (folkAll ?? []).filter(shown).map(f => nv.setFromMatrixPosition(f.matrixWorld).clone()).filter(f => f.distanceTo(z) < 9);
+        { const i = C.i++, p = C.p, [sd, al] = ([[1, .38], [1, .1], [1, .75], [-1, .38], [-1, .1], [-1, .75]] as const)[i];   // (task QM1, CM2-R2)
           const R = cam.aspect > 1.95 ? 3.4 : 4.6, cx = (z.x + p.x) / 2 + axis.z * sd * R + axis.x * al * R, cz = (z.z + p.z) / 2 - axis.x * sd * R + axis.z * al * R; let bad = i * .3; if (i && !o.walkable(cx, cz)) bad += 2;
             { const g = Math.atan2(cx - z.x, cz - z.z) - Math.atan2(cam.position.x - z.x, cam.position.z - z.z); bad += Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) / Math.PI * 1.5; bad += barred(new T.Vector3(cx, z.y + (cam.aspect > 1.95 ? 1.05 : 1.6), cz), z, at) * .8; }   // (task CM2) the least way round him, all else alike; nothing standing across the picture
           for (const f of who) if (Math.hypot(f.x - cx, f.z - cz) < 1.3) bad += 2;
@@ -413,7 +439,8 @@ export function buildPlay(o: PlayOpts) {
               const d = Math.max(.5, Math.hypot(at.x - x, at.z - y)), a = Math.atan2(z.x - x, z.z - y) - Math.atan2(at.x - x, at.z - y), w = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) + Math.atan2(S.r + .15, d) - H * .86, h = Math.atan2(at.y + Math.max(m.body.height + .3, S.hi + .12) - z.y - 1.05, d) - Math.atan2(.73, R) - V * .82;
               over = Math.min(over, Math.max(0, w) + Math.max(0, h)); }
             bad += Math.min(6, over * 12) + Math.max(0, .15 /* (task CM2: .5, which sent the lens half round him to his front) */ + n.x * Math.sin(o.zipYaw()) + n.z * Math.cos(o.zipYaw())) * 6 /* (his face, not his back: the answer is a cut in to it from here) */; }
-          if (bad < best) { best = bad; detail.from = [sd, al]; } } standing = null; }
+          if (bad < C.best) { C.best = bad; C.side = [sd, al]; } } if (C.i < 6) return false;   // (task QM1, CM2-R2)
+        detail.from = C.side; detail.start = clock; glide.start(MAKING.into, MAKING.over, undefined, MAKING.rate); }   // (task QM1, CM2-R2)
       const [sideK, alongK] = detail.from;
       // (task CS2, the 844x390 stills: a wide with Zip a third of the frame's height and the kite a speck at its top) on a wide,
       // short screen (aspect past 1.95; the game's lens is the same 56 deg up and down at every size, so a phone's frame holds
@@ -530,7 +557,7 @@ export function buildPlay(o: PlayOpts) {
     detail = null;
     if (phase === 'all' && madeCount === 0) {
       const origin = o.zip().clone();
-      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t }; glide.start(MAKING.into, MAKING.over, undefined, MAKING.rate /* (task CM2, AV5 P 85: half round him in a second) */);   // (task HT1)
+      detail = { start: clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t };   // (task HT1) (task QM1, CM2-R2: the lens sets out in frameShots, once its side is chosen)
       api.onFirstMade?.(at.clone());
     }
     if (phase === 'all') api.onMade?.(at.clone());
@@ -771,7 +798,8 @@ export function buildPlay(o: PlayOpts) {
   let startled = false;   // (supervisor, 20 Dec) the first time a thing of his swells, he jumps back from it (ZC5's recorded `startle`), once
   function act(a: 'bigger' | 'many' | 'ride' | 'smaller') {
     const t = lastMade!;
-    if (a === 'bigger' && !startled) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }
+    const still = !!t.natures?.includes('still'); if (still && (a === 'many' || a === 'ride')) return;   // (task QM1, WK1-R2) a word that only stands there is left standing: no twelve of it, no ride
+    if (a === 'bigger' && !startled && !still /* (task QM1, WK1-R2) */) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }
     if (a === 'bigger' || a === 'smaller') {
       for (const m of t.members) {
         const box = new T.Box3().setFromObject(m.inner), s = box.getSize(new T.Vector3()), now = m.holder.scale.x, size = Math.max(.3, Math.max(s.x, s.y, s.z) / Math.max(.01, now)), was = m.grow?.to ?? now;   // (task PL1, CR3a-11) `was`: the size it stands at, or is still growing to: its reach was made for that one
@@ -785,8 +813,8 @@ export function buildPlay(o: PlayOpts) {
         if (spotTo) { if (airy(t.props)) settleAt(m, spotTo); else { m.place = new T.Vector3(spotTo.x, spotTo.y, spotTo.z); m.slide = { from: m.holder.position.clone(), to: m.place }; m.body.home.copy(m.place); } }
         else if (a === 'bigger') { m.body.hoverH = Math.max(m.body.hoverH, 3 + size * to * .35); m.body.landed = false; m.body.vel.y = 0; m.holder.position.y += .2; }
       }
-      if (a === 'bigger') { t.facts.big = 1; t.facts.tiny = 0; t.props.tall = Math.max(t.props.tall ?? 0, .8); sfx.expand(); bark(PLAY_LINES.bigger, 2.4); town(PLAY_TOWN.bigger, t.members[0].holder.position); }
-      else { t.facts.tiny = 1; t.facts.big = 0; t.props.weight = Math.min(t.props.weight ?? .5, .2); sfx.pop(); bark(PLAY_LINES.smaller, 2); }
+      if (a === 'bigger') { t.facts.big = 1; t.facts.tiny = 0; t.props.tall = Math.max(t.props.tall ?? 0, .8); sfx.expand(); if (!still) bark(PLAY_LINES.bigger, 2.4); /* (task QM1, WK1-R2) */ town(PLAY_TOWN.bigger, t.members[0].holder.position); }
+      else { t.facts.tiny = 1; t.facts.big = 0; t.props.weight = Math.min(t.props.weight ?? .5, .2); sfx.pop(); if (!still) bark(PLAY_LINES.smaller, 2); /* (task QM1, WK1-R2) */ }
       if (inRow) return;   // (task PL1: a row is asked once, by makeRow)
       if (pageState === 'loose') later(a === 'bigger' ? 1.2 : .4, () => checkPage(t));
       if (phase === 'words') later(.8, () => checkProblems(t));
@@ -832,21 +860,21 @@ export function buildPlay(o: PlayOpts) {
       const fx = -Math.sin(way), fz = -Math.cos(way), w = Math.min(.45, best * .2); out = k => { const u = k * Math.PI * 2, f = best * (1 - Math.cos(u)) / 2, s = Math.sin(u) * w; return new T.Vector3(from.x + fx * f - fz * s, g(), from.z + fz * f + fx * s); }; }   // (task PL1)
     m.body.mode = 'owned'; if (chaser?.m === m) chaser = null;   // (task PL1: it went on chasing the page with him on it)
     riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? out /* (task PL1) */ ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, g(), p.z); }), seat, then };
-    sfx.whoosh(); bark(PLAY_LINES.ride, 2); town(PLAY_TOWN.ride, from);
+    sfx.whoosh(); if (!t.natures?.includes('still')) bark(PLAY_LINES.ride, 2); /* (task QM1, WK1-R2) */ town(PLAY_TOWN.ride, from);
   }
   /** (task PL1, CR3a-03) no more rides from here on. If he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
   function endRide(then: () => void) {
     rideShut = true; const R = riding; if (!R) return false;   // (task PL1)
     const p0 = R.m.holder.position.clone(), to = R.from.clone().setY(g()); R.path = k => p0.clone().lerp(to, k * k * (3 - 2 * k)); R.k = 0; R.dur = Math.max(.5, Math.min(1.5, p0.distanceTo(to) / 4)); R.down = true; R.then = then; return true;   // (task PL1)
   }
-  const prevRide = new T.Vector3();
+  const prevRide = new T.Vector3(), onIt = new T.Vector3();   // (task QM1, AS1-D1)
   function tickRide(dt: number) {
     const R = riding!; R.k = Math.min(1, R.k + dt / R.dur);
     const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.hypot(ahead.x - p.x, ahead.z - p.z) > 1e-3 ? Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z)) : R.yaw ?? o.zipYaw(); R.yaw = yaw;   // (task PL1: at the end nothing is ahead, and every ride set him down facing south)
     R.m.holder.position.set(p.x, p.y, p.z); R.m.holder.rotation.y = yaw + Math.PI / 2;
     // (round 2, AV1 #5) what carries him stays a size that leaves him in the frame: a big boat or kite eases down while he rides
-    if (!R.down /* (task PL1) */) { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * 1.15 / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
-    o.ride(new T.Vector3(p.x, p.y + R.seat, p.z), yaw); prevRide.copy(p);
+    if (!R.down /* (task PL1) */) { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * (seatOf(R.m.inner, onIt) ? 2.6 : 1.15) /* (task QM1, AS1-D1) what has a place to sit keeps its size: "ride" shrank the dragon */ / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
+    o.ride(seatOf(R.m.inner, onIt) ? onIt.clone() : new T.Vector3(p.x, p.y + R.seat, p.z), yaw); prevRide.copy(p);   // (task QM1, AS1-D1) on its back, where its model says
     if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null; setDown = R.m;   // (task PL1)
       // (round 2, AV1 #5) on landing it lifts off to one side and away from the lens, so it does not cover him
       { const z = o.zip(), cam = o.camera.position, toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize(), sd = new T.Vector3(toCam.z, 0, -toCam.x); R.m.body.home.copy(z).addScaledVector(sd, 2.6).addScaledVector(toCam, -1.6).setY(z.y + ((R.t.props.flies ?? 0) >= .5 ? 2.2 : 0)); }
@@ -1367,7 +1395,7 @@ export function buildPlay(o: PlayOpts) {
     // words for met things nearby (what he stands beside primes what he says)
     const z = o.zip();
     for (const S of sources) if (Math.hypot(z.x - S.at.x, z.z - S.at.z) < 5) for (const w of S.s.words) if (allowed(w) && !ghosts.some(g => g.w === w)) ghosts.push({ w, c: .5 });
-    if (phase === 'all') for (const t of things.slice().reverse()) if (!t.gone && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!ghosts.some(g => g.w === a)) ghosts.push({ w: a, c: .5 });
+    if (phase === 'all') for (const t of things.slice().reverse()) if (!t.gone && !t.natures?.includes('still') /* (task QM1, WK1-R2) */ && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!ghosts.some(g => g.w === a)) ghosts.push({ w: a, c: .5 });
     let g4 = ghosts.slice(0, 4); const total = g4.reduce((x, g) => x + g.c, 0) || 1;
     if (!ghostsOn) g4 = g4.slice().sort((x, y) => x.w < y.w ? -1 : 1);
     const held = phase === 'all' ? [...new Set([...ribbon.map(r => r.word).reverse(), ...PLAY_STAPLES])] : [...[...borrowed.keys()], ...[...met].reverse()];
@@ -1534,7 +1562,7 @@ export function buildPlay(o: PlayOpts) {
     const on = (p: T.Vector3, r: number) => { const u = Math.max(0, Math.min(1, ((p.x - from.x) * ax + (p.z - from.z) * az) / L2)); return u < .75 && Math.hypot(from.x + ax * u - p.x, from.z + az * u - p.z) < r; };
     return sources.some(S => S.s.kind === 'touch' && !!S.obj?.visible && on(S.at, 1.3)) || things.some(t => !t.gone && !airy(t.props) && t.members.some(m => { const r = sizeAt(m).r; return r < 2.5 && on(m.holder.position, r + .3); })); };
   const api = {
-    barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
+    stoodSlow, /* (task QM1, CM2-R2: for its probe) */ barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     /** (task PL1, P09) the lens is showing what he made first, or on its way back from it; `leaveShot`: it need not */ get makingShot() { return phase === 'all' && !regained && madeCount > 0 && (!!detail?.thing || glide.active); }, leaveShot,   // (task PL1)
     root, world, get phase() { return phase; }, pieces, trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
@@ -1574,7 +1602,7 @@ export function buildPlay(o: PlayOpts) {
       // (task LN1, CR2-02; task PL1) what he made in the closed shell is not asked when the shell goes: the dark would clear before he had met it.
       // A light still standing there answers when he comes up to the dark (`shining`); a bell does not ring itself (`leftIn`) (task PL1)
       if (trap.shut) heldShut = true; else if (heldShut && phase === 'words' && trap.state !== 'opening') { heldShut = false; for (const t of things) leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
-      world.tick(dt, z); tickPlaces(dt); tickSight(dt); tickLow(dt) /* (task CM2) */; tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
+      world.tick(dt, z); tickPlaces(dt); tickStanding(dt); /* (task QM1, CM2-R2) */ tickSight(dt); tickLow(dt) /* (task CM2) */; tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
       for (const t of things) {
         if (t.gone) continue; t.t += dt;
         for (const m of t.members) {
