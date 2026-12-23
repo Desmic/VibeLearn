@@ -1,7 +1,7 @@
 # Four new people for the town (task AS4, 23 December 2026)
 
 Written by Claude (Opus worker AS4) from `docs/WORLD-BIBLE.md` section 4, `docs/THE-STORY.md` section 2, painting 40 and board 7.
-Who they are is Claude's, for Desmic to overrule. Nobody here is modelled on a real person. Nothing has been drawn or generated yet.
+Who they are is Claude's, for Desmic to overrule. Nobody here is modelled on a real person. Thistle was drawn, made and rigged on 23 Dec; the other three wait for Desmic's word on her, and nothing of theirs is ordered.
 
 | name | who | height | outline from across the court | part in CT1's data |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ dress came back rigged with four chains that had to be undone by hand.
 ## 1. `thistle`, the old woman who laughs
 
 **Who.** She is three hundred and something and has let every year of it show, because she likes how it looks. She was an Asker once, very serious, for about
-a century. Then one morning the question itself struck her as funny, and it has stayed funny. She still asks it.
+a century. Then one morning the question itself struck her as funny, and it has stayed funny. She still asks it. Under the laugh lies what the man with the glass flowers carries too: something old that nobody has answered, and no gift reaches it (AS4-R7, board 7).
 **After.** Things nobody could have needed. People bring them to her. They go in the pocket.
 **Face.** Small, brown, folded like a paper bag used many times: deep laughing lines out from the eyes, high round cheeks, a big nose, a long upper lip. At rest
 she looks as if she has just been told something and is deciding whether to let on.
@@ -58,7 +58,7 @@ small, pale and flared, and her white hair adds a hand's height.
 >
 > Make a modelling reference sheet of this one character for a 3D modeller: 16:9 landscape, three full-figure views in one row on a plain flat mid-grey background: left, exactly from the front; middle, exactly from her left side in profile; right, exactly from the back. Orthographic, no perspective, all three the same size with the feet on one ground line, clearly separated with empty grey between them, the same person, hair and clothes in all three.
 >
-> She is a very old, very small woman, about five and a half heads tall, narrow-shouldered and upright, full of life. Warm brown skin with many deep soft wrinkles, fans of laughing lines from the corners of her eyes, high round cheeks, a large nose, a long upper lip. Her white hair is fine and dense and stands straight up and outward from her head in one airy crest like thistledown, about as tall as her face, made of seven or eight large pointed clumps with a clear outline, and it never touches her forehead or eyes. She looks privately amused: brown eyes open, level and looking straight ahead, lips closed in one clear, nearly straight line. Eyebrows white and clearly drawn, well above the eyes.
+> She is a very old, very small woman, about five and a half heads tall, narrow-shouldered and upright, full of life. Warm brown skin with many deep soft wrinkles, fans of laughing lines from the corners of her eyes, high round cheeks, a large nose, a long upper lip. Her white hair is fine and dense and stands straight up and outward from her head in one airy crest like thistledown, about as tall as her face, made of seven or eight large pointed clumps with a clear outline, and it never touches her forehead or eyes. She looks amused at the mouth, with something older and unanswered in the eyes: brown eyes open, level and looking straight ahead, lips closed in one clear, nearly straight line. Eyebrows white and clearly drawn, well above the eyes.
 >
 > She wears a bell-shaped coat of stiff folded cloth that starts narrow at the shoulders and flares out wide to a pointed, petal-like hem at the knee; pale rose outside with fine gold edges, dusk-violet lining just visible at the hem; no collar, the chest plain and smooth; elbow-length sleeves. Across the front below the waist is one very large, soft, slightly sagging patch pocket in cream, empty. One thin straight seam of teal light runs down the coat beside the pocket. Under it narrow cream trousers to the ankle. Bare feet. Large, bony, expressive hands. On the backs of her hands and beside her eyes a faint pattern of pale teal lines, thin as leaf veins, painted flat on the skin, barely brighter than the skin itself. No jewellery, no flowers, no hat, no glasses, no shawl.
 >

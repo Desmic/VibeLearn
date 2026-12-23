@@ -25,7 +25,7 @@
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 1314,
+  "triangles": 1374,
   "bones": 11,
   "clips": {
    "Fly": 0.27,
@@ -37,7 +37,7 @@
    "Swift"
   ],
   "nodes": [],
-  "bytes": 98500
+  "bytes": 101020
  },
  "swift-far.glb": {
   "script": "authoring/props/life/build_swift.py",
@@ -58,7 +58,7 @@
   "nodes": [
    "SwiftFar"
   ],
-  "bytes": 5724
+  "bytes": 5736
  },
  "ground-animal.glb": {
   "script": "authoring/props/life/build_ground-animal.py",
@@ -66,7 +66,7 @@
   "origin": "modelled, painted and animated in code for this game by Claude (task AS3); no generator, no outside model, motion or texture",
   "licence": "project-owned",
   "made": "2026-12-23",
-  "triangles": 2540,
+  "triangles": 2604,
   "bones": 24,
   "clips": {
    "Idle": 6,
@@ -78,7 +78,7 @@
    "GroundAnimal"
   ],
   "nodes": [],
-  "bytes": 235096
+  "bytes": 235804
  },
  "boat.glb": {
   "script": "authoring/props/life/build_boat.py",
@@ -119,7 +119,7 @@
    "Tip",
    "Rod"
   ],
-  "bytes": 57012
+  "bytes": 56748
  },
  "watering-can.glb": {
   "script": "authoring/props/life/build_watering-can.py",
@@ -138,7 +138,7 @@
    "Spout",
    "WateringCan"
   ],
-  "bytes": 67784
+  "bytes": 67720
  },
  "loaf.glb": {
   "script": "authoring/props/life/build_loaf.py",
@@ -156,7 +156,7 @@
   "nodes": [
    "Loaf"
   ],
-  "bytes": 86888
+  "bytes": 92532
  },
  "far-walker.glb": {
   "script": "authoring/props/life/build_far-walker.py",

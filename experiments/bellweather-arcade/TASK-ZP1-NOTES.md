@@ -1,0 +1,90 @@
+# Task ZP1, "Zip notices": notes
+
+Worker: Opus 5.6 (`claude-opus-5-6`). Brief: `docs/briefs/task-ZP1.md` (first part only). Started 23 Dec 2026.
+
+## Where it stands (21:30)
+
+- [x] The listener, its data, the wire script, the probes. The build copy is `_scratch_review/zp1/game-a`; after a change to my two files `node tools/probes/zp1-quick.mjs` puts them into it (no full build).
+- [x] Type check of the copy: one error, `src/city/talk.ts` 118, another worker's. (Again after the last edits: `_scratch_review/zp1/tsc3.log`)
+- [x] `quality/zp1/table.txt`: thing, answer, a repeat, the grave words.
+- [x] The clips on him (look run, `run-clips`): `quality/zp1/stage-answers.jpg`, `stage-hurt-and-habit.jpg`. Thrown out after seeing them: `Mope` (walks 2 m off), `Thinker` (sits on air), `PointFwd` and `NodYes` as first answers (too faint).
+- [x] Letting go (Intel, `letgo.log`): 9 of 9.
+- [ ] `ring` (Intel, `ring.log`): the pool's close-in, and a line that opens with words on it. Found by the first run at the pool: he "listened" 6 s to nobody. Mended, this run proves it.
+- [ ] `made844`, `made1080` (look runs, queued 20:47 and 20:53): `bash tools/probes/zp1-run.sh made844`, logs beside. Then sheets with `tools/probes/zp1-sheet.py`.
+- [x] `_scratch_review/zp1/report-1.txt`, handed back PARTIAL about 22:15: the three runs above were still queued; its first section says how to finish. When they end: `bash tools/probes/zp1-finish.sh 844` (and 1080), look at the sheets, fill in the rows.
+
+SP1's `src/level.ts` and `src/kit/moments.ts` did not exist when I started, so the listener takes `on` as an argument.
+
+## How it works
+
+- His eyes go to the thing at once, his face follows, and his body has its opinion once v5's own making gesture is done. A thing gets a first answer, a second one, then a glance.
+- The answer comes from what was made (word, kind, nature), never from the text of a line. Nature `still`: his eyes rest on it, he is calm, and for 12 s nothing playful is shown.
+- After the loss only the answers marked `low` have a body; the rest are a look and are owed (not counted as given).
+- The first making of all keeps the run's own delight and shot; mine only adds the look up into the lens.
+
+## Last caller wins: where it shows, and what I did about it
+
+Nothing arbitrates looks and faces today. My listener stands in front of `rig.lookAt` and the body's `feel`, `express`, `act`, `react` at run time, passes everyone else's calls through, and remembers them. It yields at once and puts back what was there. Provisional: ZM1's weaker look would replace it. It still shows where two OTHERS meet: the greeting of a passer-by (main.ts, 4 s) against the loose page; the trap's look against a lender's.
+
+## Where I stop and IM1 begins
+
+IM1: everything that happens because the player does nothing in the morning (sitting down, Mira, a question). Mine: reactions to things that happen, and where his eyes rest in an ordinary pause (from 3.2 s of standing). IM1 holds as `'idle'` and all of mine is let go.
+
+Ideas for a long wait after the Warden, not built: he goes back to the place on the paving where the page lay; he tries his voice, mouth open, no sound, and looks round to see whether anybody saw.
+
+## When Mira makes something (MI1)
+
+`made` may be told with `by: () => where she stands`. He is the guest then: no gesture of his own to wait for, his looks round go to her and not to the lens, and it does not use up his first making. MI1 has to tell it; not tried (her makings are in MI1's copy only).
+
+## Faults
+
+- ZP1-D1: at the pool the open line already has words on it, and he listened to nobody for 6 s. Mended 23 Dec (only letters that arrive one to three at a time are somebody typing); see `ring`.
+- ZP1-D2: `BackAway`, `SadWalkFwd` and `Mope` carry him over the ground while his feet's place stays: when `BackAway` ends he slides about a metre forward again. Wanted from ZM1: a step back in place.
+- ZP1-D3: the mark `first-word` cannot be made out in the stage stills (side view, 1.9 m). Not judged further; the mark is ZM1's.
+
+## From the supervisor, 23 Dec 21:30
+
+- The running speed is FT1's, not mine (line 104 of the brief is out of date there). The listener reads `STRIDE_SPEEDS` (`src/worlds/first-words-stride.ts`): when he is slow enough for his body to answer, when his feet take it back, and a plain glance is half as long at a run. FT1's file must land with or before mine. Still mine: how he moves when hurt.
+- The great tree is found by the name `oa-canopy-body` (`restOn`, in zip-notices.ts). PT1 rebuilds the crown and keeps the name or writes the replacement line under "For ZP1" in `TASK-PT1-NOTES.md`. No such page at 21:35, so nothing changed. Look again before the next round. If the name is gone he simply does not look at the tree.
+- HP1 (the view from the high place) and MW1 (one mark on every made thing) write to me in their notes if they need a line. `notice(what, at)` is there for both.
+
+## Round two (24 Dec, just after midnight; the supervisor's 23:57 message)
+
+- **The ghost's second half** (data): he shakes 2.7 s, goes white, then gold and waves to it with his whole arm (`WaveOverhead`), then looks round. The second ghost: a hello. The word "fear" went from the ghosts to the sad words: he kneels by it, he does not wave at it.
+- **The first key** (listener and `NOTICE_HEARS`): in the frame the first letter comes, light runs out from his ring over the whole of him (`skin.wave`, the one his makings use), he goes white with his crown up for half a second, then curious, his head round to the lens as far as it goes. Each letter after it is a small ripple. In the middle of an answer he looks round for 1.6 s and goes on; a mere glance is dropped for the player. He listens as long as letters come (12 s at most, was 6). Hurt: half the light, no white. After a grave word: none of the light.
+- He does not turn his body: new things are placed by his heading (`spot`), so turning him would move where they appear.
+- **Not seen yet.** The queued runs have the build from before this.
+- **The wire script** `tools/probes/zp1-wire.py` is made anew for the split files, with `--check` (finds every place, writes nothing). It stops by itself once `src/level.ts` exists.
+- All stills of mine up to now show **body v5** (my probe asks for `zip=v5`).
+
+## The ring run (24 Dec, 01:13, Intel, `ring.log`; the listener from before round two, body v5)
+
+4 PASS of 4. Proved: the pool's ring opens in the middle of an answer (`crossed`) and everything of his is let go; nothing begins while it is open; his eyes come to the lens when somebody types.
+**Not proved, though it says PASS:** that he does not listen to a line that opens with words already on it (ZP1-D1). `crossed` was still showing then, and he never listens during an answer, so that check could not have failed. To do in the joined run: wait until `state.showing` is null, open a line with words on it, and look for no `listens` and no `feels a key` in the log.
+
+## For JB1
+
+From `experiments/bellweather-arcade` (the same script and name as before, its turn in the chain as before):
+```
+python -X utf8 tools/probes/zp1-wire.py <copy>/src --check     # finds every place, writes nothing
+python -X utf8 tools/probes/zp1-wire.py <copy>/src
+```
+- 24 Dec: `--check` passes on a fresh copy of the checkout's src and on `_scratch_review/jb1/chain/src` as it stood (after MI1, CT1, JN1, RD1, LW1, SY1, AS1, PB1, FG1, JG1, HN1, ZM1, IN1; AF1 and GT2 were not in that text). Where a joined line differs the script knows both forms: `sayLine`, `acts` in `makeRow`, `ridePlace.abort()`.
+- Told only in the joined text: what Mira makes (`by`), a join said aloud (`makeNamed`), and the end of a ride the player steers (without it he would count as riding for good).
+- Type check of both wired copies: `_scratch_review/zp1/wire-try.log` (`tools/probes/zp1-wire-try.sh`; "TRY ENDED <name>: tsc exit N").
+- Needs with it: `src/city/zip-notices.ts` and `src/worlds/first-words-zip-notices.ts` as the checkout has them now, not the older ones in `jb1/chain`; and FT1's `src/worlds/first-words-stride.ts`, `src/kit/stride.ts`. Off with `zp1=0`.
+
+## Shots for the joined run (JB1)
+
+Address: the launcher's, with `zip=v5&title=0`, muted, at 844x390 and 1920x1080. Stills every 0.4 s, the player's own camera behind him.
+1. **Ghost:** say `a ghost` as the second making or later; 11 s from the making. Wanted: shaking, then white, then the arm over his head.
+2. **First key, standing:** after 25 s without typing open the line, type `s`, wait 1 s, then `omething` a letter each 0.2 s, wait 5 s. From the frame before the key, stills every 0.1 s for the first second. Wanted: the light running over him, white, head round; the ripples; and that he lets go about 4 s after the last letter.
+3. **First key in the middle of an answer:** say `a dragon`, 3 s after it type `b`. Wanted: he looks round and then goes on with the dragon.
+4. **First key while hurt:** after the loss, once the page is read and 6 s are over, type `k`. Wanted: half the light on his grey.
+5. **Grave:** say `a war`, type `b` 3 s later. Wanted: nothing lights up.
+Read beside each: `window.__vlZipNotices.log` (`feels a key`, `listens`) and `.state`.
+
+## After the first look run (23 Dec, late)
+
+- made844 ran: the makings are seen and good, the ghost weakest. `quality/zp1/844-*.jpg`. The wall, ride and "after" parts were lost to two probe faults (the Warden at 90 s; an open say line), mended in `zp1-look.mjs`.
+- Queued again: `bash tools/probes/zp1-run2.sh rest844`, `... made1080`; `ring` from before. Next: their strips, the ghost's second half bigger, the rows in the report.

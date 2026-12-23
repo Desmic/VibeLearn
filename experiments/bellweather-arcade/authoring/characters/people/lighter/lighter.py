@@ -21,13 +21,15 @@ SET = {
     # centimetre at 1024, 52 across a face: halved evenly the faces blur first, so the face keeps the full density and the cloth gives it up)
     'town': {'low': {'tris': 7000, 'colour': 512, 'normal': 512, 'near': 3.2, 'hand': .35, 'head': 1.0, 'foot': .35, 'face': 0., 'web': 84},
              'far': {'tris': 2400, 'colour': 256, 'hand': .6, 'head': 1.0, 'foot': .5, 'face': .5, 'web': 84}},
-    'cloud': {'far': {'tris': 2600, 'shell': .009, 'hair': 1000, 'hand': .2, 'foot': .15}},   # her curls (new_skin below)
-    'weaver': {'low': {'tris': 8000, 'weld': .008}, 'far': {'shell': .009, 'hair': 1100, 'cut': .25}},
+    'cloud': {'low': {'tris': 7400, 'paint': .15}, 'far': {'tris': 2600, 'shell': .009, 'hair': 1000, 'hand': .2, 'foot': .15}},   # her curls (new_skin below)
+    'weaver': {'low': {'tris': 8300, 'weld': .008}, 'far': {'face': .1, 'big': 3, 'shell': .009, 'hair': 1100, 'cut': .25}},
     'gardener': {'low': {'tris': 7000, 'weld': .010, 'near': 2.6}, 'far': {'tris': 2800, 'weld': .022}},   # the leaves of the garland: 800 loops
-    'child': {'low': {'tris': 8000}, 'far': {}},
-    'elder': {'low': {'tris': 10500, 'keep': (-.16, .16, .58, .86, .1), 'colour': 1024, 'normal': 1024, 'near': 1.6, 'head': .35}, 'far': {'tris': 3000, 'head': .8, 'keep': (-.16, .16, .58, .86, .3)}},
-    'warden': {'low': {'tris': 12000, 'colour': 1024, 'normal': 1024, 'glint': 512, 'near': 1.6, 'hand': .3, 'head': .3, 'face': 0., 'line': .02, 'hem': .15, 'web': 86, 'keep': (-.11, 0., .48, .68, .05)},
-               'far': {'tris': 5200, 'own': 1, 'near': 1.6, 'colour': 512, 'glint': 256, 'hand': .35, 'head': .35, 'face': .06, 'line': .25, 'hem': .5, 'keep': (-.14, .14, .15, .72, .15)}},
+    'child': {'low': {'tris': 8000}, 'far': {'tris': 2600, 'face': .06, 'big': 3}},   # (AS4-R4: her grin had become a small crooked mouth)
+    'baker': {'low': {'tris': 7200, 'hold': (-.105, -.05, 1.295, 1.37)}, 'far': {'tris': 2500, 'face': .1, 'big': 3}},   # (AS4-R11: her drop earring)
+    'topknot': {'low': {'tris': 7400, 'paint': .15, 'soothe': (.0, .07, 1.702, 1.76)}, 'far': {}},   # (AS4-R12 his flowers; AS4-R10 a step of colour on his forehead)
+    'elder': {'low': {'tris': 12700, 'foot': .1, 'edge': 0., 'round': 1, 'keep': (-.3, .3, .16, .86, .1), 'colour': 1024, 'normal': 1024, 'near': 1.6, 'head': .35}, 'far': {'tris': 3400, 'edge': .35, 'head': .8, 'keep': (-.16, .16, .58, .86, .3)}},
+    'warden': {'low': {'tris': 14000, 'round': 1, 'edge': 0., 'hemto': .24, 'colour': 1024, 'normal': 1024, 'glint': 1024, 'near': 1.6, 'hand': .3, 'head': .3, 'face': 0., 'line': .02, 'hem': 0., 'web': 86, 'keep': (-.3, .3, .3, .75, .02)},
+               'far': {'tris': 7200, 'edge': .35, 'own': 1, 'near': 1.6, 'colour': 512, 'glint': 256, 'hand': .35, 'head': .35, 'face': .02, 'line': .1, 'hem': .5, 'keep': (-.14, .14, .15, .72, .15)}},
 }
 
 
@@ -93,7 +95,7 @@ def where_face(who, co):
     inf = json.load(open(os.path.join(PUB, who + '.json'), encoding='utf-8')); x, z = co[:, 0], co[:, 2]; m = inf['mouth']
     if who == 'warden': return (np.abs(x - m[0]) < .05) & (z > m[1] - .045) & (z < m[1] + .13) & (co[:, 1] < -m[2] + .055)
     e = inf['eyes']; ez = (e['L'][1] + e['R'][1]) / 2; ex = (e['L'][0] + e['R'][0]) / 2; d = ez - m[1]; fr = (np.abs(x - ex) < .02) & (np.abs(z - ez) < .03) & (co[:, 1] < 0); fy = co[fr, 1].min() if fr.any() else -.08
-    return (np.abs(x - ex) < .085) & (z > m[1] - d * .75) & (z < ez + d * (1.9 if who == 'gardener' else .75)) & (co[:, 1] < fy + .068)   # (.045 behind the nose was too little: the baker's outer eye corners lay beyond it and gave way; the gardener's forehead is painted, so hers goes up to the hair)
+    return (np.abs(x - ex) < .085) & (z > m[1] - d * (1.15 if who == 'weaver' else .75)) & (z < ez + d * (1.9 if who == 'gardener' else .75)) & (co[:, 1] < fy + (.085 if who == 'weaver' else .068))   # (.045 behind the nose was too little: the baker's outer eye corners lay beyond it and gave way; the gardener's forehead is painted, so hers goes up to the hair)
 
 
 def limb_weights(o, rig, who, s, co, moved, lids, nbody):
@@ -114,12 +116,21 @@ def limb_weights(o, rig, who, s, co, moved, lids, nbody):
         me = o.data; me.calc_loop_triangles(); uv = read(me.uv_layers[0].data, 'uv', 2); tl = read(me.loop_triangles, 'loops', 3, 'i'); tv = read(me.loop_triangles, 'vertices', 3, 'i'); pic = pixels(maps(me.materials[0])[1]['Base Color']); red = np.zeros(len(tl), bool)
         for a in range(7):   # any red inside a triangle keeps all three of its points: with the line's points alone the white beside it went and the red spread
             for b in range(7 - a): c = sample(pic, (uv[tl] * (np.array([a, b, 6 - a - b]) / 6)[None, :, None]).sum(1)); red |= c[:, 0] - np.maximum(c[:, 1], c[:, 2]) > .22
-        near = np.zeros(len(co), bool); near[tv[red].ravel()] = True; log(who, 'points on the red lines', int(near.sum())); w = np.where(near & (share['head'] < .5), np.minimum(w, s['line']), w); w = np.where(z < z.min() + .02 * np.ptp(z), np.minimum(w, s['hem']), w)
+        near = np.zeros(len(co), bool); near[tv[red].ravel()] = True; log(who, 'points on the red lines', int(near.sum())); w = np.where(near & (share['head'] < .5), np.minimum(w, s['line']), w); w = np.where(z < z.min() + s.get('hemto', .02) * np.ptp(z), np.minimum(w, s['hem']), w)
     # a body that is coarse already (Meshy spends most of the triangles on the hair of some) gives way less than the hair
     else:
         o.data.calc_loop_triangles(); tv = read(o.data.loop_triangles, 'vertices', 3, 'i'); b = float((share['head'][tv].mean(1) < .5).mean()); c = .3 if b < .35 else .6 if b < .55 else 1.; w = np.where(share['head'] < .5, w * c, w if b < .4 else w * .5); log(who, 'body has', round(b, 2), 'of the triangles; its readiness', c)
-    if 'keep' in s:   # a box (shares of his height, the front only) where a fold tore open, and how much less it gives way
-        a, b, c, d, q = s['keep']; h = np.ptp(z); k = (x > a * h) & (x < b * h) & (z > z.min() + c * h) & (z < z.min() + d * h) & (co[:, 1] < 0); w = np.where(k, w * q, w); log(who, 'points kept where a fold tore', int(k.sum()))
+    if 'keep' in s:   # a box (shares of his height, the front only unless `round`) where a fold tore open, and how much less it gives way
+        a, b, c, d, q = s['keep']; h = np.ptp(z); k = (x > a * h) & (x < b * h) & (z > z.min() + c * h) & (z < z.min() + d * h) & ((co[:, 1] < 0) | bool(s.get('round'))); w = np.where(k, w * q, w); log(who, 'points kept where a fold tore', int(k.sum()))
+    if 'hold' in s: a, b, c, d = s['hold']; k = (x > a) & (x < b) & (z > c) & (z < d); w = np.where(k, w * .05, w); log(who, 'points held', int(k.sum()))   # (metres)
+    if 'paint' in s:   # flowers: strong paint, held with the shapes under it
+        me = o.data; me.calc_loop_triangles(); uv = read(me.uv_layers[0].data, 'uv', 2); tl = read(me.loop_triangles, 'loops', 3, 'i'); tv = read(me.loop_triangles, 'vertices', 3, 'i'); c = sample(pixels(maps(me.materials[0])[1]['Base Color']), uv[tl].mean(1)); hot = ((c[:, 0] - c[:, 2] > .42) & ((c[:, 1] > .5) | (c[:, 0] - c[:, 1] > .45)) & (c[:, 0] > .6)); k = np.zeros(len(co), bool); k[tv[hot].ravel()] = True; w = np.where(k, np.minimum(w, s['paint']), w); log(who, 'points under strong paint', int(k.sum()))
+    if 'edge' in s:   # (AS4-D2) cloth is thin: its open edges, and points with the cloth's other side close behind them, crossed or pulled apart in the collapse (black slits)
+        me = o.data; me.calc_loop_triangles(); tv = read(me.loop_triangles, 'vertices', 3, 'i'); e = np.sort(np.concatenate([tv[:, [0, 1]], tv[:, [1, 2]], tv[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); rim = np.zeros(len(co), bool); rim[u[n == 1].ravel()] = True
+        bvh = BVHTree.FromPolygons([tuple(v) for v in co], [tuple(t) for t in tv]); nr = read(me.vertices, 'normal', 3); reach = s.get('thin', .012) * np.ptp(z); thin = np.zeros(len(co), bool)
+        for i in range(len(co)):
+            q = Vector(nr[i]); h = bvh.ray_cast(Vector(co[i]) - q * 5e-4, -q, reach); thin[i] = h[0] is not None
+        body = (share['head'] < .5) & (share['hand'] < .5) & (share['foot'] < .5); log(who, 'open edges', int((rim & body).sum()), 'thin cloth', int((thin & body).sum()), 'of', int(body.sum())); w = np.where(body & (rim | thin), np.minimum(w, s['edge']), w)
     if lids is not None: w[lids] = 0
     return np.clip(w, 0, 1), face
 
@@ -154,7 +165,7 @@ def settle(i, j, col, size, up, normal=False):
     return shrink(np.dstack([S, np.ones(S.shape[:2])]).astype('f'), size, normal)
 
 
-def repack(o, faceV, near, want):
+def repack(o, faceV, near, want, soothe=None):
     """the near copy's map laid out anew: Meshy's own islands, none turned (the normal map's directions hold), the face's `near` times larger than the rest.
     want: {key: (picture, side, is it a normal map)}"""
     me = o.data; me.calc_loop_triangles(); old = read(me.uv_layers[0].data, 'uv', 2).copy(); L = [list(p.loop_indices) for p in me.polygons]; V = [list(p.vertices) for p in me.polygons]
@@ -192,7 +203,16 @@ def repack(o, faceV, near, want):
     me.uv_layers['New'].data.foreach_set('uv', new.astype('f').ravel()); log('scale of the islands: face', np.round(sc[up2], 2)[:6], 'rest', round(float(np.median(sc[~up2 & ~flat])), 3)); out = {}
     tl = read(me.loop_triangles, 'loops', 3, 'i')
     for key, (pic, size, isn) in want.items():
-        up = 4 if size <= 512 else 2; i, j, t, w = raster(me, new, size * up, solid); out[key] = settle(i, j, sample(pic, (w[:, :, None] * old[tl[t]]).sum(1)), size, up, isn)
+        up = 4 if size <= 512 else 2; i, j, t, w = raster(me, new, size * up, solid); col = sample(pic, (w[:, :, None] * old[tl[t]]).sum(1))
+        if soothe and not isn:   # a step of colour where two islands of the paint meet: each point of the skin there takes the mean of the skin round it, by place and not by map
+            from mathutils.kdtree import KDTree
+            tv = read(me.loop_triangles, 'vertices', 3, 'i'); pt = (w[:, :, None] * read(me.vertices, 'co', 3)[tv[t]]).sum(1); a, b, c, d = soothe; m = np.nonzero((pt[:, 0] > a - .012) & (pt[:, 0] < b + .012) & (pt[:, 2] > c - .004) & (pt[:, 2] < d + .012) & (pt[:, 1] < 0) & (col.max(1) > .45))[0]; q = m[::max(1, len(m) // 6000)]; tree = KDTree(len(q))
+            for z_, p_ in enumerate(q): tree.insert(pt[p_], z_)
+            tree.balance(); src_ = col[q].copy(); log('skin soothed:', len(m), 'texels')
+            for p_ in m:
+                h_ = tree.find_range(pt[p_], .012)
+                if len(h_) > 4: g_ = np.array([np.exp(-(e_[2] / .006) ** 2) for e_ in h_]); mean_ = (src_[[e_[1] for e_ in h_]] * g_[:, None]).sum(0) / g_.sum(); f_ = np.clip(min(pt[p_][0] - a + .012, b + .012 - pt[p_][0], pt[p_][2] - c + .004, d + .012 - pt[p_][2]) / .006, 0, 1); col[p_] += (mean_ - col[p_]) * f_
+        out[key] = settle(i, j, col, size, up, isn)
         for (ux, uy), src_uv in spots:
             e = 1.5 / pic.shape[0]; v = np.median(np.concatenate([sample(pic, np.array([src_uv + np.array((dx, dy)) * e])) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]), 0); x, y = int(ux * size), int(uy * size); h = max(4, int(size * .012)); out[key][max(0, y - h):y + h + 1, max(0, x - h * 2):x + h * 2 + 1, :3] = (.5, .5, 1) if isn else v
     me.uv_layers.remove(me.uv_layers[0]); me.uv_layers[0].name = 'UVMap'; return out
@@ -334,7 +354,7 @@ def make(who, kind, over):
         for part in (fp, ~fp):   # the face unwrapped by itself and laid twice as large: the eyes are what is looked for, even from afar
             me.vertices.foreach_set('select', np.zeros(len(me.vertices), bool)); me.edges.foreach_set('select', np.zeros(len(me.edges), bool)); me.polygons.foreach_set('select', part); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=math.radians(s.get('angle', 60)), island_margin=.0, area_weight=.3, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
         T.use_uv_select_sync = True; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); me = o.data
-        d = me.uv_layers.active.data; q = read(d, 'uv', 2); q[np.repeat(fp, [len(p.vertices) for p in me.polygons])] *= 2; d.foreach_set('uv', q.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=s.get('gap', .002), shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); me = o.data
+        d = me.uv_layers.active.data; q = read(d, 'uv', 2); q[np.repeat(fp, [len(p.vertices) for p in me.polygons])] *= s.get('big', 2); d.foreach_set('uv', q.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=s.get('gap', .002), shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); me = o.data
         inf = {'Base Color': [], 'Emission Color': []}
         for m in mats:
             p = maps(m)[1]
@@ -348,7 +368,7 @@ def make(who, kind, over):
     else:
         new = []
         body = {k: v for k, v in maps(mats[0])[1].items() if not (far and k == 'Normal')}; sides = {'Base Color': 'colour', 'Normal': 'normal', 'Emission Color': 'glint'}; got = {}
-        if s.get('near', 1) != 1: got = repack(o, where_face(who, read(me.vertices, 'co', 3)), s['near'], {k: (pixels(im), s[sides[k]], k == 'Normal') for k, im in body.items()}); me = o.data
+        if s.get('near', 1) != 1: got = repack(o, where_face(who, read(me.vertices, 'co', 3)), s['near'], {k: (pixels(im), s[sides[k]], k == 'Normal') for k, im in body.items()}, s.get('soothe')); me = o.data
         for m in mats:
             nm = m.name; p = {k: v for k, v in maps(m)[1].items() if not (far and k == 'Normal')}; pics = {}
             if nm.endswith('Eyes'): pics = {k: im for k, im in p.items()}
@@ -359,12 +379,13 @@ def make(who, kind, over):
     for m in new: me.materials.append(m)
     me.polygons.foreach_set('material_index', np.minimum(mi, len(new) - 1).astype('i'))
     if far or who == 'warden':
-        # cloth: the wide faces decide (a carried normal from a lost fold leans sideways and shades a whole panel dark); head and hands keep the carried ones
-        an = np.zeros((len(me.vertices), 3)); part = np.zeros(len(me.vertices)); gn = {g.index: g.name for g in o.vertex_groups}
+        # cloth: the wide faces decide (a carried normal from a lost fold leans sideways and shades a whole panel dark); head and hands keep the carried ones,
+        # and so does the low Warden wherever the two nearly agree: his normal map is painted for them, and new ones gave his robe's foot pale patches (AS4-R1)
+        an = np.zeros((len(me.vertices), 3)); part = np.zeros(len(me.vertices)); tot = np.full(len(me.vertices), 1e-12); gn = {g.index: g.name for g in o.vertex_groups}
         for p in me.polygons:
-            for v in p.vertices: an[v] += np.array(p.normal) * p.area
+            for v in p.vertices: an[v] += np.array(p.normal) * p.area; tot[v] += p.area
         for v in me.vertices: part[v.index] = sum(g.weight for g in v.groups if gn[g.group].startswith(('Hand', 'Finger', 'Head', 'Jaw')))
-        ln = np.linalg.norm(an, axis=1); use = (part < .5) & (ln > 1e-12); nn[use] = an[use] / ln[use][:, None]
+        ln = np.linalg.norm(an, axis=1); use = (part < .5) & (ln > .6 * tot) & (far | (((an * nn).sum(1) < .9 * ln) & (read(me.vertices, 'co', 3)[:, 2] > (s.get('hemto', 0) + .02) * max(v.co.z for v in me.vertices)))); nn[use] = an[use] / ln[use][:, None]
     me.shade_smooth(); me.normals_split_custom_set_from_vertices([tuple(v) for v in nn])
     co = read(me.vertices, 'co', 3)
     if laid:

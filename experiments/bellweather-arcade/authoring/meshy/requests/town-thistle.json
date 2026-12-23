@@ -1,8 +1,8 @@
 {
   "image_urls": [
-    "@../../assets/third-party/meshy/in/town/FILL-IN-thistle-front.png",
-    "@../../assets/third-party/meshy/in/town/FILL-IN-thistle-side.png",
-    "@../../assets/third-party/meshy/in/town/FILL-IN-thistle-back.png"
+    "@../../assets/third-party/meshy/in/town/thistle-front.png",
+    "@../../assets/third-party/meshy/in/town/thistle-side.png",
+    "@../../assets/third-party/meshy/in/town/thistle-back.png"
   ],
   "ai_model": "meshy-7.5",
   "pose_mode": "a-pose",

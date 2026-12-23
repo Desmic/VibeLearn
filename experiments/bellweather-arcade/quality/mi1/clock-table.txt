@@ -1,0 +1,307 @@
+
+== With the town (after 84, latest 110) ==
+player                                             sets out  last line  Warden   the page says
+Says a lot (CT1's talker)                          1:49      3:25       3:27     1:49 | 3:25 | 3:30
+Six plain things                                   1:24      3:05       3:14     1:24 | 3:10-3:30 | seconds later
+Does nothing                                       0:56      2:45       never: her line waits 0:56 | 2:45-3:00 | never: her line waits
+Never stops typing                                 1:50      3:24       3:27     1:50 | 3:25-3:40 | next thing
+Shortest: a thing and her name in five seconds     0:04      1:43       1:48     - | - | 1:45-1:55
+Taps whole words (phone)                           1:24      3:03       3:08     
+Makes two things, plays with her, then only watches 0:51      2:42       never: her line waits 
+Silent until her last line, then wakes             0:45      3:08       3:17     
+Silent past 4:00, one word, and one more 5 s later 0:45      4:27       never: her line waits 
+Silent past 4:00, then a word every 8 s            0:45      4:27       4:32     
+Mira's model ready only at 2:30, he makes things   2:30      4:00       4:04     
+
+Says a lot (CT1's talker)
+ 0:05  he makes a thing
+ 0:12  he makes a thing
+ 0:19  he makes a thing
+ 0:31  asked: the child
+ 0:56  answered: the child
+ 1:17  asked: the rider
+ 1:37  answered: the rider
+ 1:49  MIRA SETS OUT (breath); made so far 15
+ 2:22  the wind takes the page
+ 2:29  he catches the page
+ 3:05  the page is given
+ 3:25  her last line hangs (amid held 52 s, rest held 20 s)
+ 3:26  it stands whole
+ 3:27  THE WARDEN (letters), the line reads "kit"
+
+Six plain things
+ 0:07  he makes a thing
+ 0:21  he makes a thing
+ 0:35  he makes a thing
+ 0:40  asked: the child
+ 1:02  answered: the child
+ 1:24  MIRA SETS OUT (breath); made so far 6
+ 1:57  the wind takes the page
+ 2:09  he catches the page
+ 2:45  the page is given
+ 3:05  her last line hangs (amid held 21 s, rest held 20 s)
+ 3:06  it stands whole
+ 3:14  THE WARDEN (letters), the line reads "kit"
+
+Does nothing
+ 0:26  asked: the child
+ 0:56  MIRA SETS OUT (lull); made so far 0
+ 1:49  the wind takes the page
+ 2:09  the nearest thing brings the page
+ 2:45  the page is given
+ 2:45  her last line hangs (amid held 12 s)
+ 2:46  it stands whole
+20:00  still there after twenty minutes: {"idle":1200,"floor":false,"hanging":1033.3}
+
+Never stops typing
+ 0:04  he makes a thing
+ 0:08  he makes a thing
+ 0:11  he makes a thing
+ 1:50  MIRA SETS OUT (latest); made so far 35
+ 2:23  the wind takes the page
+ 2:28  he catches the page
+ 3:04  the page is given
+ 3:24  her last line hangs (rest held 20 s)
+ 3:26  it stands whole
+ 3:27  THE WARDEN (letters), the line reads "gia"
+
+Shortest: a thing and her name in five seconds
+ 0:02  he makes a thing
+ 0:04  MIRA SETS OUT (name); made so far 1
+ 0:11  he makes a thing
+ 0:37  the wind takes the page
+ 0:44  he catches the page
+ 1:20  the page is given
+ 1:43  her last line hangs (rest held 20 s, own held 3 s)
+ 1:44  it stands whole
+ 1:48  THE WARDEN (letters), the line reads "kit"
+
+Taps whole words (phone)
+ 0:07  he makes a thing
+ 0:19  he makes a thing
+ 0:31  he makes a thing
+ 1:24  MIRA SETS OUT (breath); made so far 7
+ 1:57  the wind takes the page
+ 2:07  he catches the page
+ 2:43  the page is given
+ 3:03  her last line hangs (rest held 20 s)
+ 3:04  it stands whole
+ 3:08  THE WARDEN (growing)
+
+Makes two things, plays with her, then only watches
+ 0:07  he makes a thing
+ 0:21  he makes a thing
+ 0:51  MIRA SETS OUT (lull); made so far 2
+ 1:24  the wind takes the page
+ 1:36  he catches the page
+ 2:12  the page is given
+ 2:42  her last line hangs (rest held 20 s, acts held 10 s)
+ 2:44  it stands whole
+20:00  still there after twenty minutes: {"idle":1120.4,"floor":false,"hanging":1035.7}
+
+Silent until her last line, then wakes
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 2:43  he makes a thing
+ 2:43  his first word lands whole; her line comes down
+ 2:52  he makes a thing
+ 3:00  he makes a thing
+ 3:08  he makes a thing
+ 3:08  her last line hangs (rest held 20 s, acts held 6 s)
+ 3:10  it stands whole
+ 3:17  THE WARDEN (letters), the line reads "kit"
+
+Silent past 4:00, one word, and one more 5 s later
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 4:07  he makes a thing
+ 4:07  his first word lands whole; her line comes down
+ 4:13  he makes a thing
+ 4:27  her last line hangs (rest held 20 s)
+ 4:28  it stands whole
+20:00  still there after twenty minutes: {"idle":946.1,"floor":false,"hanging":931}
+
+Silent past 4:00, then a word every 8 s
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 4:07  he makes a thing
+ 4:07  his first word lands whole; her line comes down
+ 4:16  he makes a thing
+ 4:24  he makes a thing
+ 4:27  her last line hangs (rest held 20 s)
+ 4:28  it stands whole
+ 4:32  THE WARDEN (letters), the line reads "kit"
+
+Mira's model ready only at 2:30, he makes things
+ 0:06  he makes a thing
+ 0:18  he makes a thing
+ 0:30  he makes a thing
+ 2:30  MIRA SETS OUT (latest); made so far 12
+ 3:03  the wind takes the page
+ 3:15  he catches the page
+ 3:51  the page is given
+ 4:00  her last line hangs (rest held 9 s)
+ 4:01  it stands whole
+ 4:04  THE WARDEN (letters), the line reads "kit"
+
+== Until the town is wired (after 50, latest 75) ==
+player                                             sets out  last line  Warden   the page says
+Says a lot (CT1's talker)                          0:50      2:26       2:29     
+Six plain things                                   0:52      2:33       2:43     
+Does nothing                                       0:45      2:34       never: her line waits 
+Never stops typing                                 1:15      2:50       2:53     
+Shortest: a thing and her name in five seconds     0:04      1:43       1:48     
+Taps whole words (phone)                           0:50      2:29       2:34     
+Makes two things, plays with her, then only watches 0:50      2:41       never: her line waits 
+Silent until her last line, then wakes             0:45      3:08       3:17     
+Silent past 4:00, one word, and one more 5 s later 0:45      4:27       never: her line waits 
+Silent past 4:00, then a word every 8 s            0:45      4:27       4:32     
+Mira's model ready only at 2:30, he makes things   2:30      4:00       4:04     
+
+Says a lot (CT1's talker)
+ 0:05  he makes a thing
+ 0:12  he makes a thing
+ 0:19  he makes a thing
+ 0:50  MIRA SETS OUT (breath); made so far 7
+ 1:23  the wind takes the page
+ 1:30  he catches the page
+ 2:06  the page is given
+ 2:26  her last line hangs (rest held 20 s)
+ 2:28  it stands whole
+ 2:29  THE WARDEN (letters), the line reads "kit"
+
+Six plain things
+ 0:07  he makes a thing
+ 0:21  he makes a thing
+ 0:35  he makes a thing
+ 0:52  MIRA SETS OUT (breath); made so far 4
+ 1:25  the wind takes the page
+ 1:37  he catches the page
+ 2:13  the page is given
+ 2:33  her last line hangs (rest held 20 s)
+ 2:35  it stands whole
+ 2:43  THE WARDEN (letters), the line reads "kit"
+
+Does nothing
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+20:00  still there after twenty minutes: {"idle":1200,"floor":false,"hanging":1044.3}
+
+Never stops typing
+ 0:04  he makes a thing
+ 0:08  he makes a thing
+ 0:11  he makes a thing
+ 1:15  MIRA SETS OUT (latest); made so far 23
+ 1:49  the wind takes the page
+ 1:54  he catches the page
+ 2:30  the page is given
+ 2:50  her last line hangs (rest held 20 s)
+ 2:52  it stands whole
+ 2:53  THE WARDEN (letters), the line reads "gia"
+
+Shortest: a thing and her name in five seconds
+ 0:02  he makes a thing
+ 0:04  MIRA SETS OUT (name); made so far 1
+ 0:11  he makes a thing
+ 0:37  the wind takes the page
+ 0:44  he catches the page
+ 1:20  the page is given
+ 1:43  her last line hangs (rest held 20 s, own held 3 s)
+ 1:44  it stands whole
+ 1:48  THE WARDEN (letters), the line reads "kit"
+
+Taps whole words (phone)
+ 0:07  he makes a thing
+ 0:19  he makes a thing
+ 0:31  he makes a thing
+ 0:50  MIRA SETS OUT (breath); made so far 4
+ 1:23  the wind takes the page
+ 1:33  he catches the page
+ 2:09  the page is given
+ 2:29  her last line hangs (rest held 20 s)
+ 2:30  it stands whole
+ 2:34  THE WARDEN (growing)
+
+Makes two things, plays with her, then only watches
+ 0:07  he makes a thing
+ 0:21  he makes a thing
+ 0:50  MIRA SETS OUT (breath); made so far 2
+ 1:23  the wind takes the page
+ 1:35  he catches the page
+ 2:11  the page is given
+ 2:41  her last line hangs (rest held 20 s, acts held 10 s)
+ 2:42  it stands whole
+20:00  still there after twenty minutes: {"idle":1122,"floor":false,"hanging":1037.3}
+
+Silent until her last line, then wakes
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 2:43  he makes a thing
+ 2:43  his first word lands whole; her line comes down
+ 2:52  he makes a thing
+ 3:00  he makes a thing
+ 3:08  he makes a thing
+ 3:08  her last line hangs (rest held 20 s, acts held 6 s)
+ 3:10  it stands whole
+ 3:17  THE WARDEN (letters), the line reads "kit"
+
+Silent past 4:00, one word, and one more 5 s later
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 4:07  he makes a thing
+ 4:07  his first word lands whole; her line comes down
+ 4:13  he makes a thing
+ 4:27  her last line hangs (rest held 20 s)
+ 4:28  it stands whole
+20:00  still there after twenty minutes: {"idle":946.1,"floor":false,"hanging":931}
+
+Silent past 4:00, then a word every 8 s
+ 0:45  MIRA SETS OUT (lull); made so far 0
+ 1:38  the wind takes the page
+ 1:58  the nearest thing brings the page
+ 2:34  the page is given
+ 2:34  her last line hangs (nothing held it)
+ 2:35  it stands whole
+ 4:07  he makes a thing
+ 4:07  his first word lands whole; her line comes down
+ 4:16  he makes a thing
+ 4:24  he makes a thing
+ 4:27  her last line hangs (rest held 20 s)
+ 4:28  it stands whole
+ 4:32  THE WARDEN (letters), the line reads "kit"
+
+Mira's model ready only at 2:30, he makes things
+ 0:06  he makes a thing
+ 0:18  he makes a thing
+ 0:30  he makes a thing
+ 2:30  MIRA SETS OUT (latest); made so far 12
+ 3:03  the wind takes the page
+ 3:15  he catches the page
+ 3:51  the page is given
+ 4:00  her last line hangs (rest held 9 s)
+ 4:01  it stands whole
+ 4:04  THE WARDEN (letters), the line reads "kit"

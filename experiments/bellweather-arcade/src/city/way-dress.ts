@@ -405,9 +405,6 @@ export function repaintFlightSchool(fs: T.Object3D, L: { blades: string[]; glaze
 export function courtLightPath(src: T.Mesh) {
   const L = OA_LIGHT_PATH, P = OA_GATE_PLACE.path; src.updateMatrixWorld(true);
   const g = src.geometry.clone(); g.applyMatrix4(src.matrixWorld); g.deleteAttribute('color');
-  { const P0 = g.attributes.position, I0 = g.index, n = I0 ? I0.count : P0.count, keep: number[] = [], a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3();   // (task WL1, HA1-R25) only the strip's top: the depth offset below pulled the slabs' unlit sides up through the floor, as broken dark lines along the joints
-    for (let i = 0; i < n; i += 3) { const [p, q, r] = [0, 1, 2].map(k => I0 ? I0.getX(i + k) : i + k); a.fromBufferAttribute(P0, p); b.fromBufferAttribute(P0, q).sub(a); d.fromBufferAttribute(P0, r).sub(a); b.cross(d).normalize(); if (Math.abs(b.y) > .3) keep.push(p, q, r); }
-    g.setIndex(keep); }
   const pos = g.attributes.position, bins = new Map<number, [number, number]>(), bz = (z: number) => Math.round(z / .5);
   for (let i = 0; i < pos.count; i++) { const k = bz(pos.getZ(i)), x = pos.getX(i), b = bins.get(k); if (b) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); } else bins.set(k, [x, x]); }
   const across = new Float32Array(pos.count);

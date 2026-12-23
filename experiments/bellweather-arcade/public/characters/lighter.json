@@ -20,17 +20,17 @@
    "full": {
     "triangles": 254891,
     "pictureMB": 235.2,
-    "KB": 8939
+    "KB": 8694
    },
    "low": {
-    "triangles": 179297,
-    "pictureMB": 54.9,
-    "KB": 3818
+    "triangles": 185697,
+    "pictureMB": 59.1,
+    "KB": 3878
    },
    "far": {
-    "triangles": 61906,
+    "triangles": 64911,
     "pictureMB": 5.9,
-    "KB": 1267
+    "KB": 1287
    }
   }
  },
@@ -38,9 +38,9 @@
   "baker": {
    "full": {
     "file": "baker.glb",
-    "bytes": 671584,
+    "bytes": 628384,
     "triangles": 10089,
-    "points": 9057,
+    "points": 9058,
     "materials": [
      "Baker"
     ],
@@ -59,7 +59,7 @@
        1024,
        1024
       ],
-      "bytes": 238516
+      "bytes": 194974
      }
     ],
     "bones": 21,
@@ -77,9 +77,9 @@
    },
    "low": {
     "file": "baker-low.glb",
-    "bytes": 287508,
-    "triangles": 6998,
-    "points": 6749,
+    "bytes": 284464,
+    "triangles": 7198,
+    "points": 6891,
     "materials": [
      "Baker"
     ],
@@ -90,7 +90,7 @@
        512,
        512
       ],
-      "bytes": 62934
+      "bytes": 62436
      },
      {
       "name": "BakerColour-low",
@@ -98,7 +98,7 @@
        512,
        512
       ],
-      "bytes": 61890
+      "bytes": 55878
      }
     ],
     "bones": 21,
@@ -116,9 +116,9 @@
    },
    "far": {
     "file": "baker-far.glb",
-    "bytes": 102288,
-    "triangles": 2396,
-    "points": 4083,
+    "bytes": 102920,
+    "triangles": 2497,
+    "points": 4245,
     "materials": [
      "Baker"
     ],
@@ -129,7 +129,7 @@
        256,
        256
       ],
-      "bytes": 26226
+      "bytes": 24492
      }
     ],
     "bones": 21,
@@ -139,12 +139,12 @@
     "pictureMB": 0.35
    },
    "farFrom": {
-    "844x390": 18,
+    "844x390": 24,
     "1920x1080": 24
    },
    "madeFrom": {
     "blend": "authoring/characters/people/baker.blend",
-    "fullSha256": "87d73325da8ac3a543b9865c41d8019766c1fc4b20d17819b5c1f14dd0801eb1",
+    "fullSha256": "d541ed135c259c3b5764fb21ffb618fd5319e844234a6bdf5b18a81151844ea5",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -152,7 +152,7 @@
   "gardener": {
    "full": {
     "file": "gardener.glb",
-    "bytes": 727880,
+    "bytes": 700976,
     "triangles": 9853,
     "points": 10428,
     "materials": [
@@ -173,7 +173,7 @@
        1024,
        1024
       ],
-      "bytes": 237750
+      "bytes": 210186
      }
     ],
     "bones": 23,
@@ -191,7 +191,7 @@
    },
    "low": {
     "file": "gardener-low.glb",
-    "bytes": 289328,
+    "bytes": 286844,
     "triangles": 6605,
     "points": 8134,
     "materials": [
@@ -204,7 +204,7 @@
        512,
        512
       ],
-      "bytes": 71864
+      "bytes": 72680
      },
      {
       "name": "GardenerColour-low",
@@ -212,7 +212,7 @@
        512,
        512
       ],
-      "bytes": 63554
+      "bytes": 59356
      }
     ],
     "bones": 23,
@@ -230,9 +230,9 @@
    },
    "far": {
     "file": "gardener-far.glb",
-    "bytes": 131232,
+    "bytes": 130288,
     "triangles": 2799,
-    "points": 5325,
+    "points": 5323,
     "materials": [
      "Gardener"
     ],
@@ -243,7 +243,7 @@
        256,
        256
       ],
-      "bytes": 26466
+      "bytes": 25462
      }
     ],
     "bones": 23,
@@ -258,7 +258,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/gardener.blend",
-    "fullSha256": "44291bfc110d9f3782da36c03cfbdc3931609854bbc4cad1fa4b652f78adc224",
+    "fullSha256": "9e00edb877cbd538c7bba680c8e53d13ed37d9a2495cc807a9775917e73336cc",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -266,7 +266,7 @@
   "tuner": {
    "full": {
     "file": "tuner.glb",
-    "bytes": 660744,
+    "bytes": 626412,
     "triangles": 9670,
     "points": 8387,
     "materials": [
@@ -287,7 +287,7 @@
        1024,
        1024
       ],
-      "bytes": 240068
+      "bytes": 204970
      }
     ],
     "bones": 21,
@@ -305,7 +305,7 @@
    },
    "low": {
     "file": "tuner-low.glb",
-    "bytes": 288508,
+    "bytes": 284296,
     "triangles": 7000,
     "points": 6563,
     "materials": [
@@ -318,7 +318,7 @@
        512,
        512
       ],
-      "bytes": 58988
+      "bytes": 58886
      },
      {
       "name": "TunerColour-low",
@@ -326,7 +326,7 @@
        512,
        512
       ],
-      "bytes": 64320
+      "bytes": 59290
      }
     ],
     "bones": 21,
@@ -344,7 +344,7 @@
    },
    "far": {
     "file": "tuner-far.glb",
-    "bytes": 102848,
+    "bytes": 101136,
     "triangles": 2400,
     "points": 3421,
     "materials": [
@@ -357,7 +357,7 @@
        256,
        256
       ],
-      "bytes": 26556
+      "bytes": 24830
      }
     ],
     "bones": 21,
@@ -372,7 +372,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/tuner.blend",
-    "fullSha256": "ef34f1cf5f3d37d8a3099f6d4994518ce2290d7ada7203f6eca7b68994138b06",
+    "fullSha256": "67a11ca7e66209a8eb3b5a7fd755c3c87a3e3db775ea44a07cbdac658c7bf528",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -380,9 +380,9 @@
   "weaver": {
    "full": {
     "file": "weaver.glb",
-    "bytes": 763840,
+    "bytes": 738192,
     "triangles": 9999,
-    "points": 11154,
+    "points": 11161,
     "materials": [
      "Weaver"
     ],
@@ -401,7 +401,7 @@
        1024,
        1024
       ],
-      "bytes": 209068
+      "bytes": 182798
      }
     ],
     "bones": 21,
@@ -419,9 +419,9 @@
    },
    "low": {
     "file": "weaver-low.glb",
-    "bytes": 310680,
-    "triangles": 8000,
-    "points": 10236,
+    "bytes": 313144,
+    "triangles": 8300,
+    "points": 10468,
     "materials": [
      "Weaver"
     ],
@@ -432,7 +432,7 @@
        512,
        512
       ],
-      "bytes": 87354
+      "bytes": 87880
      },
      {
       "name": "WeaverColour-low",
@@ -440,7 +440,7 @@
        512,
        512
       ],
-      "bytes": 51660
+      "bytes": 48860
      }
     ],
     "bones": 21,
@@ -458,9 +458,9 @@
    },
    "far": {
     "file": "weaver-far.glb",
-    "bytes": 97616,
+    "bytes": 98808,
     "triangles": 2170,
-    "points": 3835,
+    "points": 4032,
     "materials": [
      "Weaver"
     ],
@@ -471,7 +471,7 @@
        256,
        256
       ],
-      "bytes": 24666
+      "bytes": 22832
      }
     ],
     "bones": 21,
@@ -482,11 +482,11 @@
    },
    "farFrom": {
     "844x390": 12,
-    "1920x1080": 18
+    "1920x1080": 24
    },
    "madeFrom": {
     "blend": "authoring/characters/people/weaver.blend",
-    "fullSha256": "c01a86db5801b21d2e37b6639d9fd4bcc71ad5fb208d353ed2ce9691a1cf1d58",
+    "fullSha256": "7e560e8072650a811225e6d5cab9916d687f5827a082b03150110571e5f30afa",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -494,7 +494,7 @@
   "kiter": {
    "full": {
     "file": "kiter.glb",
-    "bytes": 674836,
+    "bytes": 656040,
     "triangles": 9689,
     "points": 8403,
     "materials": [
@@ -515,7 +515,7 @@
        1024,
        1024
       ],
-      "bytes": 257838
+      "bytes": 238218
      }
     ],
     "bones": 21,
@@ -533,7 +533,7 @@
    },
    "low": {
     "file": "kiter-low.glb",
-    "bytes": 284504,
+    "bytes": 281584,
     "triangles": 6999,
     "points": 6513,
     "materials": [
@@ -546,7 +546,7 @@
        512,
        512
       ],
-      "bytes": 55010
+      "bytes": 55638
      },
      {
       "name": "KiterColour-low",
@@ -554,7 +554,7 @@
        512,
        512
       ],
-      "bytes": 69316
+      "bytes": 64794
      }
     ],
     "bones": 21,
@@ -572,7 +572,7 @@
    },
    "far": {
     "file": "kiter-far.glb",
-    "bytes": 96240,
+    "bytes": 94872,
     "triangles": 2399,
     "points": 3098,
     "materials": [
@@ -585,7 +585,7 @@
        256,
        256
       ],
-      "bytes": 28596
+      "bytes": 27222
      }
     ],
     "bones": 21,
@@ -600,7 +600,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/kiter.blend",
-    "fullSha256": "f48c5fd003af51a54007fc48801b14b7124cc41e02c6eaafc112887fdf3d9fbd",
+    "fullSha256": "fce8f9c6a9d9f7e703fc5526fca1379dcf92d63ab1d4918b3c2921ead6dfa71b",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -608,9 +608,9 @@
   "child": {
    "full": {
     "file": "child.glb",
-    "bytes": 644584,
+    "bytes": 632688,
     "triangles": 13579,
-    "points": 11076,
+    "points": 11078,
     "materials": [
      "Child"
     ],
@@ -629,7 +629,7 @@
        1024,
        1024
       ],
-      "bytes": 181092
+      "bytes": 168548
      }
     ],
     "bones": 21,
@@ -647,9 +647,9 @@
    },
    "low": {
     "file": "child-low.glb",
-    "bytes": 293340,
+    "bytes": 291436,
     "triangles": 7998,
-    "points": 7301,
+    "points": 7302,
     "materials": [
      "Child"
     ],
@@ -660,7 +660,7 @@
        512,
        512
       ],
-      "bytes": 56728
+      "bytes": 56844
      },
      {
       "name": "ChildColour-low",
@@ -668,7 +668,7 @@
        512,
        512
       ],
-      "bytes": 60066
+      "bytes": 57288
      }
     ],
     "bones": 21,
@@ -686,9 +686,9 @@
    },
    "far": {
     "file": "child-far.glb",
-    "bytes": 86640,
-    "triangles": 2398,
-    "points": 3653,
+    "bytes": 86440,
+    "triangles": 2599,
+    "points": 3753,
     "materials": [
      "Child"
     ],
@@ -699,7 +699,7 @@
        256,
        256
       ],
-      "bytes": 24262
+      "bytes": 23370
      }
     ],
     "bones": 21,
@@ -714,7 +714,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/child.blend",
-    "fullSha256": "cd8934a53a1bfa158921da1377950c2037a55ed71f365801da3f0c6bb8113acd",
+    "fullSha256": "339e0f693aaaf00ba141dce6ddd6402c962f746833b35eb01acabc00495208b6",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -722,7 +722,7 @@
   "twists": {
    "full": {
     "file": "twists.glb",
-    "bytes": 573720,
+    "bytes": 551756,
     "triangles": 9808,
     "points": 8571,
     "materials": [
@@ -743,7 +743,7 @@
        1024,
        1024
       ],
-      "bytes": 194836
+      "bytes": 172128
      }
     ],
     "bones": 21,
@@ -761,7 +761,7 @@
    },
    "low": {
     "file": "twists-low.glb",
-    "bytes": 269144,
+    "bytes": 264476,
     "triangles": 7000,
     "points": 6420,
     "materials": [
@@ -774,7 +774,7 @@
        512,
        512
       ],
-      "bytes": 50884
+      "bytes": 50222
      },
      {
       "name": "TwistsColour-low",
@@ -782,7 +782,7 @@
        512,
        512
       ],
-      "bytes": 59688
+      "bytes": 54704
      }
     ],
     "bones": 21,
@@ -800,7 +800,7 @@
    },
    "far": {
     "file": "twists-far.glb",
-    "bytes": 89120,
+    "bytes": 87612,
     "triangles": 2400,
     "points": 3311,
     "materials": [
@@ -813,7 +813,7 @@
        256,
        256
       ],
-      "bytes": 23174
+      "bytes": 21654
      }
     ],
     "bones": 21,
@@ -828,7 +828,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/twists.blend",
-    "fullSha256": "b9afbc05c995c4e5bd8b3a0987a9a202e54edd09f3af61d989982faa6f83f862",
+    "fullSha256": "df4102d8b546a312fcb7122463124cd2a46dc98f026eb42252d258f5b1cc5c55",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -836,9 +836,9 @@
   "braid": {
    "full": {
     "file": "braid.glb",
-    "bytes": 618024,
+    "bytes": 601576,
     "triangles": 9915,
-    "points": 8710,
+    "points": 8712,
     "materials": [
      "Braid"
     ],
@@ -857,7 +857,7 @@
        1024,
        1024
       ],
-      "bytes": 198868
+      "bytes": 181882
      }
     ],
     "bones": 21,
@@ -875,7 +875,7 @@
    },
    "low": {
     "file": "braid-low.glb",
-    "bytes": 286356,
+    "bytes": 285616,
     "triangles": 6999,
     "points": 6568,
     "materials": [
@@ -888,7 +888,7 @@
        512,
        512
       ],
-      "bytes": 53840
+      "bytes": 54872
      },
      {
       "name": "BraidColour-low",
@@ -896,7 +896,7 @@
        512,
        512
       ],
-      "bytes": 60578
+      "bytes": 58390
      }
     ],
     "bones": 21,
@@ -914,9 +914,9 @@
    },
    "far": {
     "file": "braid-far.glb",
-    "bytes": 98036,
+    "bytes": 97080,
     "triangles": 2398,
-    "points": 3541,
+    "points": 3537,
     "materials": [
      "Braid"
     ],
@@ -927,7 +927,7 @@
        256,
        256
       ],
-      "bytes": 23182
+      "bytes": 22230
      }
     ],
     "bones": 21,
@@ -942,7 +942,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/braid.blend",
-    "fullSha256": "7dcd08200288749131c6eaa258b6ad9bf455b6ef38474be0804d1f57beb314a9",
+    "fullSha256": "dc9d30c22ff38bf8ec26e1178c8dce2bba7ba597107fa0becd9dc24d7398b27e",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -950,9 +950,9 @@
   "topknot": {
    "full": {
     "file": "topknot.glb",
-    "bytes": 609020,
+    "bytes": 593660,
     "triangles": 9734,
-    "points": 8768,
+    "points": 8770,
     "materials": [
      "Topknot"
     ],
@@ -971,7 +971,7 @@
        1024,
        1024
       ],
-      "bytes": 198518
+      "bytes": 182202
      }
     ],
     "bones": 21,
@@ -989,9 +989,9 @@
    },
    "low": {
     "file": "topknot-low.glb",
-    "bytes": 284060,
-    "triangles": 6999,
-    "points": 6382,
+    "bytes": 291648,
+    "triangles": 7399,
+    "points": 6761,
     "materials": [
      "Topknot"
     ],
@@ -1002,7 +1002,7 @@
        512,
        512
       ],
-      "bytes": 51444
+      "bytes": 51864
      },
      {
       "name": "TopknotColour-low",
@@ -1010,7 +1010,7 @@
        512,
        512
       ],
-      "bytes": 59792
+      "bytes": 57636
      }
     ],
     "bones": 21,
@@ -1028,9 +1028,9 @@
    },
    "far": {
     "file": "topknot-far.glb",
-    "bytes": 95068,
+    "bytes": 94136,
     "triangles": 2395,
-    "points": 3369,
+    "points": 3388,
     "materials": [
      "Topknot"
     ],
@@ -1041,7 +1041,7 @@
        256,
        256
       ],
-      "bytes": 24556
+      "bytes": 23348
      }
     ],
     "bones": 21,
@@ -1056,7 +1056,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/topknot.blend",
-    "fullSha256": "8f47ea33a73f2e5854155ba50759d18f10046dcbbc14fff21f2fc6a76e54cd10",
+    "fullSha256": "214dbc1ae2445fcf732f3515250d9ec1afbfc57a2e6869af12f92de6e59b3e00",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -1064,7 +1064,7 @@
   "cloud": {
    "full": {
     "file": "cloud.glb",
-    "bytes": 658048,
+    "bytes": 637008,
     "triangles": 9664,
     "points": 9661,
     "materials": [
@@ -1085,7 +1085,7 @@
        1024,
        1024
       ],
-      "bytes": 177162
+      "bytes": 155304
      }
     ],
     "bones": 21,
@@ -1103,9 +1103,9 @@
    },
    "low": {
     "file": "cloud-low.glb",
-    "bytes": 277352,
-    "triangles": 7000,
-    "points": 7743,
+    "bytes": 281624,
+    "triangles": 7400,
+    "points": 8049,
     "materials": [
      "Cloud"
     ],
@@ -1116,7 +1116,7 @@
        512,
        512
       ],
-      "bytes": 77394
+      "bytes": 77646
      },
      {
       "name": "CloudColour-low",
@@ -1124,7 +1124,7 @@
        512,
        512
       ],
-      "bytes": 47152
+      "bytes": 44668
      }
     ],
     "bones": 21,
@@ -1142,7 +1142,7 @@
    },
    "far": {
     "file": "cloud-far.glb",
-    "bytes": 104640,
+    "bytes": 103912,
     "triangles": 2599,
     "points": 4643,
     "materials": [
@@ -1155,7 +1155,7 @@
        256,
        256
       ],
-      "bytes": 20782
+      "bytes": 20060
      }
     ],
     "bones": 21,
@@ -1170,7 +1170,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/cloud.blend",
-    "fullSha256": "cc38562a93c59d0a79bb2c58a46d6f82c12a485baaaf7bfb8c0d5a9614c5349d",
+    "fullSha256": "608d1dc7c79d5bc9669624b8c145b24b65f00506b3f9892f25bcd69352b902cc",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -1178,9 +1178,9 @@
   "seagreen": {
    "full": {
     "file": "seagreen.glb",
-    "bytes": 611016,
+    "bytes": 588908,
     "triangles": 10121,
-    "points": 8445,
+    "points": 8449,
     "materials": [
      "Seagreen"
     ],
@@ -1199,7 +1199,7 @@
        1024,
        1024
       ],
-      "bytes": 204972
+      "bytes": 182104
      }
     ],
     "bones": 21,
@@ -1217,9 +1217,9 @@
    },
    "low": {
     "file": "seagreen-low.glb",
-    "bytes": 276204,
+    "bytes": 272152,
     "triangles": 6999,
-    "points": 6085,
+    "points": 6088,
     "materials": [
      "Seagreen"
     ],
@@ -1230,7 +1230,7 @@
        512,
        512
       ],
-      "bytes": 49070
+      "bytes": 48760
      },
      {
       "name": "SeagreenColour-low",
@@ -1238,7 +1238,7 @@
        512,
        512
       ],
-      "bytes": 59192
+      "bytes": 54446
      }
     ],
     "bones": 21,
@@ -1256,7 +1256,7 @@
    },
    "far": {
     "file": "seagreen-far.glb",
-    "bytes": 86148,
+    "bytes": 84200,
     "triangles": 2399,
     "points": 2872,
     "materials": [
@@ -1269,7 +1269,7 @@
        256,
        256
       ],
-      "bytes": 23852
+      "bytes": 21886
      }
     ],
     "bones": 21,
@@ -1284,7 +1284,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/seagreen.blend",
-    "fullSha256": "658003126a3d03127a0260fbe53aeaf4c83df9fc0cf3c49b62af1768dc9ab12c",
+    "fullSha256": "edb3ca0baa4768d74c6f4a3dbde2788364937bf9272f86393a91d559541c3ec0",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -1292,7 +1292,7 @@
   "tails": {
    "full": {
     "file": "tails.glb",
-    "bytes": 699832,
+    "bytes": 667852,
     "triangles": 9851,
     "points": 9408,
     "materials": [
@@ -1313,7 +1313,7 @@
        1024,
        1024
       ],
-      "bytes": 247330
+      "bytes": 214552
      }
     ],
     "bones": 21,
@@ -1331,7 +1331,7 @@
    },
    "low": {
     "file": "tails-low.glb",
-    "bytes": 270596,
+    "bytes": 268640,
     "triangles": 6999,
     "points": 7252,
     "materials": [
@@ -1344,7 +1344,7 @@
        512,
        512
       ],
-      "bytes": 56026
+      "bytes": 57046
      },
      {
       "name": "TailsColour-low",
@@ -1352,7 +1352,7 @@
        512,
        512
       ],
-      "bytes": 57484
+      "bytes": 53618
      }
     ],
     "bones": 21,
@@ -1370,9 +1370,9 @@
    },
    "far": {
     "file": "tails-far.glb",
-    "bytes": 112544,
+    "bytes": 111332,
     "triangles": 2400,
-    "points": 4592,
+    "points": 4603,
     "materials": [
      "Tails"
     ],
@@ -1383,7 +1383,7 @@
        256,
        256
       ],
-      "bytes": 24550
+      "bytes": 23254
      }
     ],
     "bones": 21,
@@ -1398,7 +1398,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/tails.blend",
-    "fullSha256": "3485f3ee52366b1d553e92fdf275aee02f3cd6ba44308aaeebeea8ab3fe7d20d",
+    "fullSha256": "45e2565f6ac937c4060e97708116c0a5e9e793ea6b29b70f028076cd96187351",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Meshy (record kept in asset.extras)"
    }
@@ -1406,7 +1406,7 @@
   "elder": {
    "full": {
     "file": "elder.glb",
-    "bytes": 1178428,
+    "bytes": 1182600,
     "triangles": 13979,
     "points": 9285,
     "materials": [
@@ -1453,9 +1453,9 @@
    },
    "low": {
     "file": "elder-low.glb",
-    "bytes": 484192,
-    "triangles": 10499,
-    "points": 7093,
+    "bytes": 528896,
+    "triangles": 12699,
+    "points": 8625,
     "materials": [
      "Elder",
      "ElderEyes"
@@ -1467,7 +1467,7 @@
        1024,
        1024
       ],
-      "bytes": 162538
+      "bytes": 168502
      },
      {
       "name": "ElderColour-low",
@@ -1475,7 +1475,7 @@
        1024,
        1024
       ],
-      "bytes": 129306
+      "bytes": 132296
      },
      {
       "name": "ElderEye",
@@ -1500,9 +1500,9 @@
    },
    "far": {
     "file": "elder-far.glb",
-    "bytes": 101424,
-    "triangles": 2999,
-    "points": 4934,
+    "bytes": 114940,
+    "triangles": 3400,
+    "points": 5698,
     "materials": [
      "Elder"
     ],
@@ -1513,7 +1513,7 @@
        256,
        256
       ],
-      "bytes": 27668
+      "bytes": 27584
      }
     ],
     "bones": 28,
@@ -1528,7 +1528,7 @@
    },
    "madeFrom": {
     "blend": "authoring/characters/people/elder.blend",
-    "fullSha256": "b0810e909002505da221ec6c0fba769e22ca8fe73eeeef54416321154560de51",
+    "fullSha256": "511e20a66f384481237d89dda1e50391ec614153743083f688c485f5fdfbd119",
     "script": "authoring/characters/people/lighter/lighter.py",
     "origin": "Tencent HY 3D Global (record: authoring/characters/ai/people/README.txt)"
    }
@@ -1576,9 +1576,9 @@
    },
    "low": {
     "file": "warden-low.glb",
-    "bytes": 297072,
-    "triangles": 12000,
-    "points": 8286,
+    "bytes": 320572,
+    "triangles": 14000,
+    "points": 9616,
     "materials": [
      "Warden"
     ],
@@ -1586,10 +1586,10 @@
      {
       "name": "WardenGlint-low",
       "size": [
-       512,
-       512
+       1024,
+       1024
       ],
-      "bytes": 2386
+      "bytes": 6140
      },
      {
       "name": "WardenNormal-low",
@@ -1597,7 +1597,7 @@
        1024,
        1024
       ],
-      "bytes": 118778
+      "bytes": 121518
      },
      {
       "name": "WardenColour-low",
@@ -1605,20 +1605,20 @@
        1024,
        1024
       ],
-      "bytes": 79464
+      "bytes": 76414
      }
     ],
     "bones": 23,
     "shapes": [],
     "mask": false,
     "record": false,
-    "pictureMB": 12.58
+    "pictureMB": 16.78
    },
    "far": {
     "file": "warden-far.glb",
-    "bytes": 96692,
-    "triangles": 5200,
-    "points": 4137,
+    "bytes": 112136,
+    "triangles": 7200,
+    "points": 5465,
     "materials": [
      "Warden"
     ],
@@ -1629,7 +1629,7 @@
        256,
        256
       ],
-      "bytes": 866
+      "bytes": 790
      },
      {
       "name": "WardenColour-far",
@@ -1637,7 +1637,7 @@
        512,
        512
       ],
-      "bytes": 32964
+      "bytes": 32570
      }
     ],
     "bones": 23,

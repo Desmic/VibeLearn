@@ -179,6 +179,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
   const sunDist = o.sunDistance ?? o.sun.position.distanceTo(o.sun.target.position);
   const w: number[] = [], tmpC = new T.Color(), tmpV = new T.Vector3();
   let forced: { name: string; k: number } | null = null;
+  let laid: ((cur: Live, t: number) => void) | null = null;   // (task LT1) a plan of light over the places' moods, under a forced one
   const blend = (at: T.Vector3) => {
     // inverse-distance weights with a plateau inside each place (r), sharp enough that a place owns its mood
     let sum = 0;
@@ -189,6 +190,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
       else if ((v0 as T.Color).isColor) { const c = cur[key] as T.Color; c.setRGB(0, 0, 0); o.anchors.forEach((a, i) => { tmpC.copy(moods[a.mood][key] as T.Color).multiplyScalar(w[i] / sum); c.r += tmpC.r; c.g += tmpC.g; c.b += tmpC.b; }); }
       else { const v = cur[key] as T.Vector3; v.set(0, 0, 0); o.anchors.forEach((a, i) => v.addScaledVector(moods[a.mood][key] as T.Vector3, w[i] / sum)); v.normalize(); }
     }
+    laid?.(cur, U.uTime.value);   // (task LT1)
     if (forced) {
       const m = moods[forced.name], k = forced.k;
       for (const key of Object.keys(m) as (keyof Live)[]) {
@@ -218,6 +220,8 @@ export function buildSkyMood(o: SkyMoodOpts) {
     untone(on: boolean) { U.uUnTone.value = on ? 1 : 0; },
     /** hold a named mood over the place's own by k (0 … 1), e.g. for a cutscene; null releases */
     force(name: string | null, k = 1) { forced = name && moods[name] ? { name, k } : null; },
+    /** (task LT1) lay a plan over the places' own moods (kit/light-plan.ts) */
+    lay(f: ((cur: Live, t: number) => void) | null) { laid = f; },
     tick(t: number, at: T.Vector3, camera: T.Camera) {
       U.uTime.value = t; sky.position.copy(camera.position);
       blend(at); apply(); banks?.tick(camera, cur);

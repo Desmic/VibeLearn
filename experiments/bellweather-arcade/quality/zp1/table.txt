@@ -1,0 +1,80 @@
+WORD                     KIND      ANSWER    TIME    WHAT HE SHOWS (face and light, body, eyes)
+
+-- each word said first --
+dragon                   flies     dragon    first   fear BackAway | Cower | surprise | joy eyes:player
+cat                      follows   pet       first   joy | KneelDown>KneelIdle | KneelUp
+lion                     follows   fierce    first   fear | BackAway | doubt NervousLook
+cake                     eats      food      first   joy | joy HandChest | eyes:player
+star                     lights    glow      first   surprise | ReachOut | joy
+sun                      lights    sun       first   surprise | ShadeEyes
+bell                     rings     peal      first   joy | HappySway eyes:free
+music                    rings     dance     first   joy | Dance eyes:free | eyes:player
+kite                     flies     wings     first   joy | WaveOverhead | eyes:player
+bird                     flies     wings     first   joy | WaveOverhead | eyes:player
+balloon                  flies     wings     first   joy | WaveOverhead | eyes:player
+cloud                    floats    adrift    first   curiosity | ReachTiptoe | joy
+boat                     floats    ride      first   curiosity | ReachOut | joy eyes:player
+horse                    carries   ride      first   curiosity | ReachOut | joy eyes:player
+bridge                   bridges   span      first   curiosity | ShadeEyes | joy eyes:player
+house                    blocks    wall      first   curiosity | HandsOnHips | doubt ShrugM eyes:player
+castle                   climbs    tall      first   surprise eyes:up | ShadeEyes
+tower                    climbs    tall      first   surprise eyes:up | ShadeEyes
+tree                     climbs    tall      first   surprise eyes:up | ShadeEyes
+flower                   grows     garden    first   curiosity | KneelDown>KneelIdle | joy | KneelUp
+ghost                    floats    ghost     first   fear | Terrified | doubt | curiosity WaveSmall
+robot                    follows   kin       first   curiosity | WaveHello | HandChest
+love                     lights    dear      first   curiosity | calm HandChest
+mum                      follows   dear      first   curiosity | calm HandChest
+sad                      follows   company   first   calm | KneelDown>KneelIdle | KneelUp
+poop                     follows   rude      first   surprise | joy LaughBelly | eyes:player
+spider                   catches   fierce    first   fear | BackAway | doubt NervousLook
+shadow                   follows   someone   first   curiosity | WaveHello | joy
+time                     flies     wings     first   joy | WaveOverhead | eyes:player
+pizza                    eats      food      first   joy | joy HandChest | eyes:player
+phone                    rings     peal      first   joy | HappySway eyes:free
+sword                    blocks    wall      first   curiosity | HandsOnHips | doubt ShrugM eyes:player
+flibber                  confused  stranger  first   curiosity | ReachOut
+qwrtzk                   confused  stranger  first   curiosity | ReachOut
+
+-- the same three times --
+dragon                   flies     dragon    first   fear BackAway | Cower | surprise | joy eyes:player
+dragon                   flies     dragon    again   courage HandsOnHips | eyes:player
+dragon                   flies     dragon    glance  a look, no more
+cat                      follows   pet       first   joy | KneelDown>KneelIdle | KneelUp
+dog                      follows   pet       again   joy WaveSmall
+puppy                    follows   pet       glance  a look, no more
+
+-- what is done to a thing --
+cat + bigger             follows   bigger    first   curiosity eyes:up | HandsOnHips | joy eyes:player
+cat + bigger             follows   bigger    again   fear BackAway | surprise eyes:up
+cat + bigger             follows   bigger    glance  a look, no more
+cat + many               follows   many      first   surprise LookAround eyes:free | joy LaughSmall eyes:player
+cat + many               follows   many      again   joy LaughSmall
+cat + smaller            follows   smaller   first   curiosity KneelDown>KneelIdle | joy KneelUp
+
+-- words he only stands beside (also after a joke, also when something is done to them) --
+poop                     follows   rude      first   surprise | joy LaughBelly | eyes:player
+death                    still     still     first   calm
+coffin                   still     still     first   calm
+war                      still     still     first   calm
+gaza                     still     still     first   calm
+muslim                   still     still     first   calm
+church                   still     still     first   calm
+cancer                   still     still     first   calm
+grave                    still     still     first   calm
+slave                    still     still     first   calm
+refugee                  still     still     first   calm
+grave + bigger           still     still     first   calm
+
+-- the same words while he is hurt, or soon after a grave one --
+dragon                   flies     dragon    glance  a look, no more
+cat                      follows   pet       glance  a look, no more
+star                     lights    glow      first   surprise | ReachOut | joy
+flibber                  confused  stranger  first   curiosity | ReachOut
+love                     lights    dear      first   curiosity | calm HandChest
+sad                      follows   company   first   calm | KneelDown>KneelIdle | KneelUp
+
+-- every word the game knows (4475) --
+ {"someone":782,"fierce":23,"dragon":12,"pet":35,"ride":168,"tall":155,"span":137,"thing":107,"wings":197,"adrift":281,"dear":27,"peal":258,"garden":317,"dance":17,"ghost":15,"wall":530,"glow":300,"company":19,"rude":13,"food":355,"sun":7,"kin":8,"still":712}
+grave words: 712; answered with anything but quiet: 0
+named by one answer and given another: none

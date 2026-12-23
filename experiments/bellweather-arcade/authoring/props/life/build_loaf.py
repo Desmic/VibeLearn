@@ -21,7 +21,7 @@ def form(d):
     return V((x * (1 - .035 * g), y - .026 * g + .006 * k * c, z * (1 - .05 * g)))
 
 
-bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1); K = []
+bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=7, radius=1)   # fine, so the corners of the light one below fall on the cuts' own lines (AS3-R27)
 for v in bm.verts: d = V((v.co.x, v.co.z, -v.co.y)).normalized(); v.co = B(form(d))
 lo = [min(v.co[i] for v in bm.verts) for i in range(3)]; hi = [max(v.co[i] for v in bm.verts) for i in range(3)]; want = (SIZE[0], SIZE[2], SIZE[1])
 for v in bm.verts: v.co = V([(v.co[i] - (lo[i] if i == 2 else (lo[i] + hi[i]) / 2)) * want[i] / (hi[i] - lo[i]) for i in range(3)])
@@ -37,8 +37,7 @@ def bake(p, n):
     if p.y < .010 and n.y < 0: return mix(BURNT, CRUST, .30)
     u, v = p.x / A, p.z / (D * (1 - .20 * abs(p.x / A) ** 2.4)); t = smooth(.0, .11, p.y); c = cut(u, v) if p.y > LOW + .006 else 1
     col = mix(mix(BURNT, CRUST, .30 + .9 * t), HONEY, .75 * smooth(.25, .95, n.y * .5 + .5) * t); col = mix(col, SHINE, .55 * smooth(.80, .99, n.dot(SUN)) * smooth(.45, .9, c))   # the glaze takes the light on each pad's near side
-    if c < .20: return mix(CRUMB, HONEY, c * 2)
-    return mix(col, CRUST, .45) if c < .40 else col   # the lip of a slash is a little darker
+    return mix(mix(CRUMB, HONEY, min(1, c * 2)), mix(col, CRUST, .45 * smooth(.62, .40, c)), smooth(.14, .34, c))   # the crumb in the slash, its lip a little darker
 
 
 for f in fs:

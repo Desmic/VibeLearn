@@ -1,0 +1,45 @@
+import * as T from 'three';
+import { HIGH_FORM, highGround, type Slab } from '../worlds/first-words-high-place';
+
+// (task HP1, the whole file) The high place: one long folded stone out of the east bed, leaning over the rail toward the water, a floor near its end and
+// an old bell at its point. All its measures are HIGH_FORM (src/worlds/first-words-high-place.ts). GREY for now: its form is judged before any art.
+//   const high = buildHighPlace(root, { him, onRing });   each frame: high.tick(dt)      high.ground: what a leap or a rider asks (top, free, roof)
+// The bell is his to ring: he goes into it, and the harder he comes the farther it swings and the louder it says so (onRing, 0 ... 1).
+type V3 = [number, number, number];
+export function buildHighPlace(parent: T.Object3D, o: { him?: () => { x: number; y: number; z: number } | null; onRing?: (hard: number, at: T.Vector3) => void } = {}) {
+  const F = HIGH_FORM, root = new T.Group(); root.name = 'high-place'; root.userData.noCameraBlock = true; parent.add(root);
+  const mat = (color: string, more: object = {}) => new T.MeshStandardMaterial({ color, roughness: .9, flatShading: true, side: T.DoubleSide, ...more });
+  const mesh = (tris: V3[], m: T.Material) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(tris.flat(), 3)); g.computeVertexNormals(); const q = new T.Mesh(g, m); q.castShadow = q.receiveShadow = true; root.add(q); return q; };
+  const quad = (a: V3, b: V3, c: V3, d: V3): V3[] => [a, b, c, a, c, d];
+  // the sheet: an upper face and two under faces that meet in one crease, along the spine; the crease lies square to the way it goes
+  // (docs/TOWN-SHAPES.md) smooth along the fold and sharp only at it; the crease climbs from one corner of the foot to the other shoulder (`c`)
+  const N = 48, way = new T.CatmullRomCurve3(F.spine.map(s => new T.Vector3(...s.at)), false, 'centripetal'), M = F.spine.length - 1, fine = Array.from({ length: N + 1 }, (_, i) => { const u = i / N * M, j = Math.min(M - 1, Math.floor(u)), e = u - j, a = F.spine[j], b = F.spine[j + 1], p = way.getPoint(i / N); return { at: [p.x, p.y, p.z] as V3, w: a.w + (b.w - a.w) * e, deep: a.deep + (b.deep - a.deep) * e, c: -.8 + 1.6 * Math.min(1, u / (M - 2)) }; });
+  const cross = fine.map((s, i) => { const a = fine[Math.max(0, i - 1)].at, b = fine[Math.min(N, i + 1)].at, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; return { l: [s.at[0], s.at[1], s.at[2] - s.w] as V3, r: [s.at[0], s.at[1], s.at[2] + s.w] as V3, k: [s.at[0] + nx * s.deep, s.at[1] + ny * s.deep, s.at[2] + s.c * s.w] as V3 }; });
+  const stone = mat(F.look.stone, { flatShading: false }); stone.name = 'high-stone';
+  for (const [p, q] of [['l', 'r'], ['k', 'l'], ['r', 'k']] as const) {   // three strips that share no corner, so each is smooth in itself and meets the next at a sharp edge
+    const g = new T.BufferGeometry(), ids: number[] = []; g.setAttribute('position', new T.Float32BufferAttribute(cross.flatMap(c => [...c[p], ...c[q]]), 3)); for (let i = 0; i < N; i++) { const a = i * 2; ids.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+    g.setIndex(ids); g.computeVertexNormals(); const face = new T.Mesh(g, stone); face.name = 'high-sheet'; face.castShadow = face.receiveShadow = true; root.add(face); }
+  // a lip: its flat top, and an under side that runs to one edge (a small fold of the same sheet)
+  const lipOf = (s: Slab): V3[] => { const [x, y, z] = s.at, [a, b] = s.half, d = s.thick * 1.6, p: V3[] = [[x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b]], e: V3 = [x - a * .3, y - d, z - b * .5], f: V3 = [x - a * .3, y - d, z + b * .5]; return [...quad(p[0], p[3], p[2], p[1]), ...quad(p[0], p[1], e, e), ...quad(p[1], p[2], f, e), ...quad(p[2], p[3], f, f), ...quad(p[3], p[0], e, f)]; };
+  mesh([...F.lips, F.floor].flatMap(lipOf), mat(F.look.lip)).name = 'high-lips';
+  // the bell on its short arm
+  const B = F.bell, arm = new T.Vector3(...B.arm), from = new T.Vector3(...B.from), up = new T.Vector3(0, 1, 0), rod = new T.Mesh(new T.CylinderGeometry(.03, .05, arm.distanceTo(from), 5), stone); rod.position.copy(arm).add(from).multiplyScalar(.5); rod.quaternion.setFromUnitVectors(up, from.clone().sub(arm).normalize()); root.add(rod);
+  const pts = Array.from({ length: 11 }, (_, i) => { const t = i / 10; return new T.Vector2((.18 + .82 * t ** 1.6 * (1 + .12 * Math.sin(t * 3))) * B.r, -t * B.r * 1.7 - B.rope); }), swing = new T.Group(); swing.position.copy(from); root.add(swing);
+  const bell = new T.Mesh(new T.LatheGeometry(pts, 9), mat(F.look.brass, { metalness: .4, roughness: .25, emissive: '#7a4c10', emissiveIntensity: .4 })); bell.name = 'high-bell'; bell.castShadow = true; swing.add(bell);
+  // whoever sings here: a stand-in, no more than a size (CT1's to settle)
+  const who = new T.Mesh(new T.CapsuleGeometry(F.who.r, F.who.tall - 2 * F.who.r, 3, 7), mat(F.look.who)); who.name = 'high-who-standin'; who.position.set(F.who.at[0], F.who.at[1] + F.who.tall / 2, F.who.at[2]); who.castShadow = true; root.add(who);
+
+  const mouth = new T.Vector3(B.from[0], B.from[1] - B.rope - B.r * .9, B.from[2]), last = new T.Vector3(), now = new T.Vector3(); let t = 0, ax = 0, az = 0, vx = 0, vz = 0, had = false, inIt = false;
+  const api = {
+    root, form: F, ground: highGround(F), rings: 0,
+    tick(dt: number) {
+      if (dt <= 0) return; t += dt; const h = o.him?.() ?? null;
+      if (h) { now.set(h.x, h.y, h.z); const d = Math.hypot(h.x - mouth.x, h.z - mouth.z), hit = d < B.r + .3 && h.y < mouth.y + .2 && h.y + 1.5 > mouth.y - B.r;
+        if (hit && !inIt) { const s = had ? Math.min(6, Math.hypot(now.x - last.x, now.z - last.z) / dt) : 1; if (s > .3) { const k = Math.min(1, .25 + s / 5), l = Math.max(d, .05); vx += (mouth.x - h.x) / l * k * 4.2; vz += (mouth.z - h.z) / l * k * 4.2; api.rings++; o.onRing?.(k, mouth.clone()); } }
+        inIt = d < B.r + .42 && hit || hit; last.copy(now); had = true; }
+      // a pendulum that takes its time; still, it only turns a little on its rope, and that is the glint seen from the court
+      vx += (-ax * 18 - vx * .55) * dt; vz += (-az * 18 - vz * .55) * dt; ax += vx * dt; az += vz * dt; swing.rotation.set(-az, 0, ax); bell.rotation.y = Math.sin(t * .4) * 1.4;
+    },
+  };
+  return api;
+}

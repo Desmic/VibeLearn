@@ -1,0 +1,8 @@
+{ "sources": [
+  { "id": "frog", "kind": "thing", "word": "frog", "lines": ["Wake me at…"] },
+  { "id": "lily", "kind": "thing", "word": "lily", "lines": ["At night, a bee, a frog, a frog, a…"] },
+  { "id": "boat", "kind": "thing", "word": "boat", "lines": ["The tide takes the boat home."] },
+  { "id": "heron", "kind": "thing", "word": "heron", "lines": ["I fish at night, at night, at…"] },
+  { "id": "reed", "kind": "thing", "word": "reed", "lines": ["Boat rocks. Reeds lean to the boat."] },
+  { "id": "fisher", "kind": "person", "lines": ["I fish at dawn."] }
+] }

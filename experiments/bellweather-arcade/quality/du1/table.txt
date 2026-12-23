@@ -1,0 +1,401 @@
+THE SEAL'S MADE ROUND, ON PAPER (task DU1). Nothing here has been seen in the game.
+words and cards: E:/Projects/VibeLearn/_scratch_review/jn1/game-a/out   rules: src/worlds/first-words-seal-contest.ts   2026-12-23T17:08Z
+
+    rule        The tide comes, and goes home. If it goes home with nothing (he is still there, and so is what he made) a band
+                goes out. Two bands, then the duel's last exchange.
+    tides       low: a sheet 0.35 m deep, always first. high: a wave 0.4 m over whatever beat it last (after a plain kite 2.5
+                m). pull: bare stone, everything slides to the seal; comes when he rode the last one.
+
+=== 1. WORDS HE CAN HAVE AT THE SEAL ===
+    always      kite (Mira's page)
+    the pool    frog, lily, boat, heron, reed (each if touched; the lock that wants "home" needs the boat's line: "The tide
+                takes the boat home.")
+    if found    long, star, bell, leaf, bright, bird, many, tiny
+    at the seal door
+    gone by then dark, bell (heard from the gardener: gone after four more words, unless met)
+    on the wheel pictures kept through the loss: bell, kite, tree, flower, bird, fountain (each if she looked at it)
+    fallen      any other word at all: it falls as letter blocks
+    checked     "home" is said only by: boat
+
+=== 2. ONE WORD ===
+    word        low                     high                    pull                    
+    kite        HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    frog        takes both (onhead)     takes both (surf)       takes both (heels)      
+    lily        takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    boat        HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    heron       HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    reed        takes both (puzzled)    takes both (under)      takes both (heels)      
+    long        HOME EMPTY (span)       takes both (under)      HOME EMPTY (stick)      
+    star        takes both (drift)      takes both (drift)      takes both (drift)      
+    bell        HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+    leaf        takes both (drift)      takes both (drift)      takes both (drift)      
+    bright      takes both (drift)      takes both (drift)      takes both (drift)      
+    bird        takes him (above)       takes him (above)       takes him (above)       
+    many        takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    tiny        takes both (swept)      takes both (under)      takes both (slide)      
+    door        takes him (through)     HOME EMPTY (shut)       HOME EMPTY (swing)      
+
+  ("many" and "tiny" alone act on the last thing he made; with nothing made, he makes the guess above.)
+
+  KITE   flies 1.00, floats .85, carries 1.00, alive .80
+    low   HOME EMPTY [lift] It pulls him off his feet. He draws his knees up and the water goes by under them. Why: it flies
+          and it can carry him. Face: "The tide takes…"
+    high  takes both [lift, topped] He is up, but not up enough. The crest has him by the shoes, and the line, and the rest.
+          Why: the wave is 2.5 m and he is 2.1 m up. Again: He is holding his shoes this time. It has him by the socks. Face:
+          "The tide takes the kite. And you."
+    pull  HOME EMPTY [lift] His feet leave the stone, and there is nothing left for it to pull. Why: what pulls is on the
+          ground, and he is not. Face: "The tide takes…"
+
+  FROG   weight .32, flies .45, alive 1.00
+    low   takes both [onhead] It looks at the water, looks at him, and jumps on his head. They go together. Why: it is alive
+          and does not want to get wet either. Again: It does not wait for the water. It is on his head already. Face: "The
+          tide takes the frog. And you."
+    high  takes both [surf] It goes by on the crest, standing, one foot forward. He goes by inside. Why: it is alive and light,
+          and quick enough. Again: It turns round on the crest to see whether he is looking. Face: "The tide takes the frog.
+          And you."
+    pull  takes both [heels] It digs its heels in. There are two long squeaks across the stone, its and his. Why: it is alive
+          and does its best, and is light. Again: It has thought about it, and lies down flat. One long squeak. Face: "The tide
+          takes the frog. And you."
+
+  LILY   weight .31, alive .47, grows 1.00, sticks .40
+    low   takes him [drink] It drinks. He is swept off past it, and it stands where it stood, twice the size and very pleased.
+          Why: it grows, and nobody was holding on to it. Again: He gets one hand to it this time. Face: "The tide takes you."
+    high  HOME EMPTY [tower] It drinks the wave. The more there is of the wave the more there is of it, and he goes up on the
+          top leaf until there is no wave left. Why: it grows by water, and this is a great deal of water. Face: "The tide
+          takes…"
+    pull  HOME EMPTY [root] It bends toward the seal as far as it goes, with him on the end of it, and springs back. Why: it is
+          rooted. Face: "The tide takes…"
+
+  BOAT   floats 1.00, carries 1.00
+    low   HOME EMPTY [ride] It lifts off the stone and turns its nose to the seal. Out goes the tide with him aboard, and it
+          knocks on the seal: bonk. Why: it floats, and holds him. Face: "The tide takes…"
+    high  HOME EMPTY [ride] Up the face of it, nose to the sky; a long moment on the top; down the back with his arms in the
+          air. Why: it floats, however high the water is. Face: "The tide takes…"
+    pull  takes both [aground] There is no water. It scrapes over the stone to the seal with him pushing against its nose. Why:
+          it floats, and there is nothing to float on. Again: He looks under it for the water. Face: "The tide takes the boat.
+          And you."
+
+  HERON   flies 1.00, floats .65, alive .97
+    low   HOME EMPTY [wade] It stands in the water on its long legs, as it does all day, and looks for fish. He is sitting on
+          its back. Why: its legs are longer than the water is deep. Face: "The tide takes…"
+    high  takes him [above] It goes up and over the crest without a drop on it. He does not. Why: it flies, and cannot take him
+          with it. Again: It looks back for him at the top. Face: "The tide takes you."
+    pull  takes him [above] It has him by the collar and flies the other way for all it is worth. They go to the seal together,
+          slowly. Why: it flies, and one alone cannot hold him. Face: "The tide takes you."
+
+  REED   weight .44, alive .50
+    low   takes both [puzzled] It puts out a hand to stop the water. The water rolls it up like a rug, and him after it. Why:
+          it is light and has no idea what it is. Again: It puts out both hands. Face: "The tide takes the reed. And you."
+    high  takes both [under] The wave comes down on it, and there is only wave. Why: lower than the wave, and too light to
+          stay. Face: "The tide takes the reed. And you."
+    pull  takes both [heels] It digs its heels in. There are two long squeaks across the stone, its and his. Why: it is alive
+          and does its best, and is light. Again: It has thought about it, and lies down flat. One long squeak. Face: "The tide
+          takes the reed. And you."
+
+  LONG  (makes: noodle)   weight .42, sticks .50, spans 1.00; long
+    low   HOME EMPTY [span] It lies from rim to rim and he stands along it, sagging, while the water goes under. Why: it
+          reaches across. Face: "The tide takes…"
+    high  takes both [under] The wave comes down on it, and there is only wave. Why: lower than the wave, and too light to
+          stay. Face: "The tide takes the noodle. And you."
+    pull  HOME EMPTY [stick] It is stuck to the stone and he is stuck to it. It stretches, and stretches, and comes back:
+          twang. Why: it sticks. Face: "The tide takes…"
+
+  STAR   flies .48, floats .59, lights 1.00
+    low   takes both [drift] Off it goes on the top of the water, beautifully, without him. He runs after it, then he is in the
+          water too. Why: it floats, and is too slight to hold him. Again: It goes the same way as the last one. The seal wears
+          the two side by side. Face: "The tide takes the star. And you."
+    high  takes both [drift] It goes up the wave and stays there, on the very top, very small. The wave has him lower down.
+          Why: it floats, and is too slight to hold him. Face: "The tide takes the star. And you."
+    pull  takes both [drift] It is gone at once, straight to the seal, like a crumb to a broom. Why: it weighs nothing. Face:
+          "The tide takes the star. And you."
+
+  BELL   weight .70, rings 1.00
+    low   HOME EMPTY [stand] The water comes to it, stops, thinks, and goes round both sides. He stands in the dry place behind
+          it. Why: it is too heavy to move. Face: "The tide takes…"
+    high  takes him [under] It does not move at all. The wave goes over the top of it, and takes him from behind it. Why:
+          heavy, and not as high as the wave. Face: "The tide takes you."
+    pull  HOME EMPTY [stand] Everything slides but this. He has his arms round it and his feet out behind him. Why: it is too
+          heavy to pull. Face: "The tide takes…"
+
+  LEAF   floats 1.00, carries 1.00, alive .33, grows .72
+    low   takes both [drift] Off it goes on the top of the water, beautifully, without him. He runs after it, then he is in the
+          water too. Why: it floats, and is too slight to hold him. Again: It goes the same way as the last one. The seal wears
+          the two side by side. Face: "The tide takes the leaf. And you."
+    high  takes both [drift] It goes up the wave and stays there, on the very top, very small. The wave has him lower down.
+          Why: it floats, and is too slight to hold him. Face: "The tide takes the leaf. And you."
+    pull  takes both [drift] It is gone at once, straight to the seal, like a crumb to a broom. Why: it weighs nothing. Face:
+          "The tide takes the leaf. And you."
+
+  BRIGHT  (makes: star)   flies .48, floats .59, lights 1.00
+    low   takes both [drift] Off it goes on the top of the water, beautifully, without him. He runs after it, then he is in the
+          water too. Why: it floats, and is too slight to hold him. Again: It goes the same way as the last one. The seal wears
+          the two side by side. Face: "The tide takes the star. And you."
+    high  takes both [drift] It goes up the wave and stays there, on the very top, very small. The wave has him lower down.
+          Why: it floats, and is too slight to hold him. Face: "The tide takes the star. And you."
+    pull  takes both [drift] It is gone at once, straight to the seal, like a crumb to a broom. Why: it weighs nothing. Face:
+          "The tide takes the star. And you."
+
+  BIRD   flies 1.00, floats .60, alive .98
+    low   takes him [above] It takes him by the collar and beats its wings as hard as it can. His ears go up. The rest of him
+          goes with the water. Why: it flies, and one alone cannot lift him. Again: It has him by both ears this time. It is no
+          better. Face: "The tide takes you."
+    high  takes him [above] It goes up and over the crest without a drop on it. He does not. Why: it flies, and cannot take him
+          with it. Again: It looks back for him at the top. Face: "The tide takes you."
+    pull  takes him [above] It has him by the collar and flies the other way for all it is worth. They go to the seal together,
+          slowly. Why: it flies, and one alone cannot hold him. Face: "The tide takes you."
+
+  MANY  (makes: flower)   weight .31, alive .47, grows 1.00, sticks .40; 5 of them
+    low   takes him [drink] It drinks. He is swept off past it, and it stands where it stood, twice the size and very pleased.
+          Why: it grows, and nobody was holding on to it. Again: He gets one hand to it this time. Face: "The tide takes you."
+    high  HOME EMPTY [tower] It drinks the wave. The more there is of the wave the more there is of it, and he goes up on the
+          top leaf until there is no wave left. Why: it grows by water, and this is a great deal of water. Face: "The tide
+          takes…"
+    pull  HOME EMPTY [root] It bends toward the seal as far as it goes, with him on the end of it, and springs back. Why: it is
+          rooted. Face: "The tide takes…"
+
+  TINY  (makes: bridge)   spans 1.00; tiny
+    low   takes both [swept] It slides away from under his hand, and so does he. Why: it is too light to stand and will not
+          float. Face: "The tide takes the bridge. And you."
+    high  takes both [under] The wave comes down on it, and there is only wave. Why: lower than the wave, and too light to
+          stay. Face: "The tide takes the bridge. And you."
+    pull  takes both [slide] It slides to the seal and he slides after it. Why: nothing holds it to the stone. Face: "The tide
+          takes the bridge. And you."
+
+  DOOR   weight .91, spans .49, tall .60
+    low   takes him [through] The water pushes it open, politely, and comes through, and takes him on the other side. It swings
+          shut after them. Why: nothing holds it shut. Again: He has shut it and turned his back to it. It opens. Face: "The
+          tide takes you."
+    high  HOME EMPTY [shut] The wave falls against it and slams it. He stands behind it with both hands on it. When it is quiet
+          he opens it a little and looks out. Why: so much water holds it shut by itself. Face: "The tide takes…"
+    pull  HOME EMPTY [swing] It flies open toward the seal with him on the handle, out straight, like washing. It does not come
+          off. Why: it is hung on its own frame, and too heavy to pull. Face: "The tide takes…"
+
+=== 3. WHAT THE TIDE BRINGS BACK AS ANOTHER WORD ===
+
+  DEER   weight .34, flies .48, alive 1.00
+    low   takes both [onhead] It looks at the water, looks at him, and jumps on his head. They go together. Why: it is alive
+          and does not want to get wet either. Again: It does not wait for the water. It is on his head already. Face: "The
+          tide takes the deer. And you."
+    high  takes both [surf] It goes by on the crest, standing, one foot forward. He goes by inside. Why: it is alive and light,
+          and quick enough. Again: It turns round on the crest to see whether he is looking. Face: "The tide takes the deer.
+          And you."
+    pull  takes both [heels] It digs its heels in. There are two long squeaks across the stone, its and his. Why: it is alive
+          and does its best, and is light. Again: It has thought about it, and lies down flat. One long squeak. Face: "The tide
+          takes the deer. And you."
+    was   reed
+
+  FLEA   flies .39, alive 1.00
+    low   takes both [onhead] It looks at the water, looks at him, and jumps on his head. They go together. Why: it is alive
+          and does not want to get wet either. Again: It does not wait for the water. It is on his head already. Face: "The
+          tide takes the flea. And you."
+    high  takes both [surf] It goes by on the crest, standing, one foot forward. He goes by inside. Why: it is alive and light,
+          and quick enough. Again: It turns round on the crest to see whether he is looking. Face: "The tide takes the flea.
+          And you."
+    pull  takes both [heels] It digs its heels in. There are two long squeaks across the stone, its and his. Why: it is alive
+          and does its best, and is light. Again: It has thought about it, and lies down flat. One long squeak. Face: "The tide
+          takes the flea. And you."
+    was   leaf
+
+  RATS   flies .39, alive 1.00; 3 of them
+    low   HOME EMPTY [heap] They all have the one idea. They climb on each other to get out of the wet, and he is on the top of
+          the heap. Why: many live things make a pile. Face: "The tide takes…"
+    high  takes both [surf] It goes by on the crest, standing, one foot forward. He goes by inside. Why: it is alive and light,
+          and quick enough. Again: It turns round on the crest to see whether he is looking. Face: "The tide takes the rats.
+          And you."
+    pull  HOME EMPTY [chain] They hold on to each other, the last one holds the rim of the paving, and he is the first. Why:
+          many live things make a chain. Face: "The tide takes…"
+    was   star
+
+=== 4. A CHANGING WORD AND A THING ===
+    long kite     HOME EMPTY (lift)       HOME EMPTY (lift)       HOME EMPTY (lift)         <- changed
+    long frog     takes both (onhead)     takes both (surf)       takes both (heels)      
+    long lily     takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    long boat     HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    long heron    HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    long reed     takes both (puzzled)    takes both (under)      takes both (heels)      
+    long star     takes both (drift)      takes both (drift)      takes both (drift)      
+    long bell     HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+    long leaf     takes both (drift)      takes both (drift)      takes both (drift)      
+    long bird     takes him (above)       takes him (above)       takes him (above)       
+    long door     takes him (through)     HOME EMPTY (shut)       HOME EMPTY (swing)      
+    bright kite   HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    bright frog   takes both (onhead)     takes both (surf)       takes both (heels)      
+    bright lily   takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    bright boat   HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    bright heron  HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    bright reed   takes both (puzzled)    takes both (under)      takes both (heels)      
+    bright star   takes both (drift)      takes both (drift)      takes both (drift)      
+    bright bell   HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+    bright leaf   takes both (drift)      takes both (drift)      takes both (drift)      
+    bright bird   takes him (above)       takes him (above)       takes him (above)       
+    bright door   takes him (through)     HOME EMPTY (shut)       HOME EMPTY (swing)      
+    many kite     HOME EMPTY (flock)      HOME EMPTY (flock)      HOME EMPTY (flock)        <- changed
+    many frog     HOME EMPTY (heap)       takes both (surf)       HOME EMPTY (chain)        <- changed
+    many lily     takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    many boat     HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    many heron    HOME EMPTY (flock)      HOME EMPTY (flock)      HOME EMPTY (flock)        <- changed
+    many reed     takes both (puzzled)    takes both (under)      takes both (heels)      
+    many star     takes both (drift)      takes both (drift)      takes both (drift)      
+    many bell     HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+    many leaf     takes both (drift)      takes both (drift)      takes both (drift)      
+    many bird     HOME EMPTY (flock)      HOME EMPTY (flock)      HOME EMPTY (flock)        <- changed
+    many door     takes him (through)     HOME EMPTY (shut)       HOME EMPTY (swing)      
+    tiny kite     takes him (above)       takes him (above)       takes him (above)         <- changed
+    tiny frog     takes both (onhead)     takes both (surf)       takes both (heels)      
+    tiny lily     takes him (drink)       takes him (full)        takes both (heels)        <- changed
+    tiny boat     takes both (drift)      takes both (drift)      takes both (aground)      <- changed
+    tiny heron    takes him (above)       takes him (above)       takes him (above)         <- changed
+    tiny reed     takes both (puzzled)    takes both (under)      takes both (heels)      
+    tiny star     takes both (drift)      takes both (drift)      takes both (drift)      
+    tiny bell     takes both (swept)      takes both (under)      takes both (slide)        <- changed
+    tiny leaf     takes both (drift)      takes both (drift)      takes both (drift)      
+    tiny bird     takes him (above)       takes him (above)       takes him (above)       
+    tiny door     takes both (swept)      takes both (under)      takes both (slide)        <- changed
+
+=== 5. TWO THINGS IN A ROW ON THE WHEEL, from the floor (the first lends the last what it is) ===
+    kite + frog     takes him (above)       takes him (above)       takes him (above)       
+    kite + lily     takes him (above)       takes him (above)       takes him (above)       
+    kite + boat     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    kite + heron    HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    kite + reed     takes him (above)       takes him (above)       takes him (above)       
+    frog + kite     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    frog + lily     takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    frog + boat     HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    frog + heron    HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    frog + reed     takes both (onhead)     takes both (surf)       takes both (heels)      
+    lily + kite     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    lily + frog     takes him (drink)       takes him (full)        takes both (heels)      
+    lily + boat     HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    lily + heron    HOME EMPTY (wade)       takes him (above)       takes him (above)       
+    lily + reed     takes him (drink)       takes him (full)        takes both (heels)      
+    boat + kite     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    boat + frog     takes both (onhead)     takes both (surf)       takes both (heels)      
+    boat + lily     takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    boat + heron    HOME EMPTY (wade)       takes both (lift)       HOME EMPTY (lift)       
+    boat + reed     takes both (puzzled)    takes both (under)      takes both (heels)      
+    heron + kite    HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    heron + frog    takes him (above)       takes him (above)       takes him (above)       
+    heron + lily    takes him (above)       takes him (above)       takes him (above)       
+    heron + boat    HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    heron + reed    takes him (above)       takes him (above)       takes him (above)       
+    reed + kite     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    reed + frog     takes both (onhead)     takes both (surf)       takes both (heels)      
+    reed + lily     takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    reed + boat     HOME EMPTY (ride)       HOME EMPTY (ride)       takes both (aground)    
+    reed + heron    HOME EMPTY (wade)       takes him (above)       takes him (above)       
+
+    pictures alone:
+    bell            HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+    kite            HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)       
+    tree            HOME EMPTY (climb)      HOME EMPTY (climb)      HOME EMPTY (climb)      
+    flower          takes him (drink)       HOME EMPTY (tower)      HOME EMPTY (root)       
+    bird            takes him (above)       takes him (above)       takes him (above)       
+    fountain        HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)      
+
+=== 6. JN1'S TEN, for later (the first round is judged with single things) ===
+    (asked as JN1 has every place ask: with what its deed leaves it, and what its pieces have between them)
+    kite + star     HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)         star on a string
+    star + dark     takes him (above)       takes him (above)       takes him (above)         hole where a star was
+    bird + bird     HOME EMPTY (flock)      HOME EMPTY (flock)      HOME EMPTY (flock)        egg
+    bell + bell     takes both (swept)      takes both (under)      takes both (slide)        telephone
+    bell + cloud    HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)         sheep
+    cloud + bell    HOME EMPTY (lift)       takes both (lift)       HOME EMPTY (lift)         thunder
+    bell + bird     takes him (above)       takes him (above)       takes him (above)         rooster
+    kite + bird     takes him (above)       takes him (above)       takes him (above)         paper crane
+    tree + bell     HOME EMPTY (climb)      HOME EMPTY (climb)      HOME EMPTY (stand)        acorn
+    star + fountain HOME EMPTY (stand)      takes him (under)       HOME EMPTY (stand)        wishing well
+
+=== 7. A FALLEN WORD ===
+    on, on it       low: takes both. The water takes the letters one at a time, from the front, and him last. Face: "The tide
+                    takes O N. And you."
+    on, on it       high: takes both. The wave takes the word, and then him. Face: "The tide takes O N. And you."
+    on, on it       pull: takes both. The letters slide to the seal and spell themselves on its face. Face: "The tide takes O
+                    N. And you."
+    on, beside      low: takes both. The water takes the letters one at a time, from the front, and him last. Face: "The tide
+                    takes O N. And you."
+    on, beside      high: takes both. The wave takes the word, and then him. Face: "The tide takes O N. And you."
+    on, beside      pull: takes both. The letters slide to the seal and spell themselves on its face. Face: "The tide takes O
+                    N. And you."
+    bridge, on it   low: HOME EMPTY. He is up on the word, on one leg. The water goes between the letters and round them, and
+                    finds no one. Face: "The tide takes…"
+    bridge, on it   high: takes both. The wave takes the word out from under him, first letter first. Face: "The tide takes B R
+                    I D G E. And you."
+    bridge, on it   pull: takes both. The letters slide away under him like a rug, and spell themselves on the face of the
+                    seal. Face: "The tide takes B R I D G E. And you."
+    bridge, beside  low: takes both. The water takes the letters one at a time, from the front, and him last. Face: "The tide
+                    takes B R I D G E. And you."
+    bridge, beside  high: takes both. The wave takes the word, and then him. Face: "The tide takes B R I D G E. And you."
+    bridge, beside  pull: takes both. The letters slide to the seal and spell themselves on its face. Face: "The tide takes B R
+                    I D G E. And you."
+
+=== 8. THREE PLAYERS ===
+
+  only the kite and the pool: kite first
+    low       makes kite. HOME EMPTY. It pulls him off his feet. He draws his knees up and the water goes by under them. Face:
+              "The tide takes…"
+    high 2.5  makes kite. takes both. He is up, but not up enough. The crest has him by the shoes, and the line, and the rest.
+              Face: "The tide takes the kite. And you."
+    high 2.5  makes boat. HOME EMPTY. Up the face of it, nose to the sky; a long moment on the top; down the back with his arms
+              in the air. Face: "The tide takes…"
+    -> the last round begins
+
+  only the kite and the pool: boat first
+    low       makes boat. HOME EMPTY. It lifts off the stone and turns its nose to the seal. Out goes the tide with him aboard,
+              and it knocks on the seal: bonk. Face: "The tide takes…"
+    pull      makes boat. takes both. There is no water. It scrapes over the stone to the seal with him pushing against its
+              nose. Face: "The tide takes the boat. And you."
+    pull      makes lily. HOME EMPTY. It bends toward the seal as far as it goes, with him on the end of it, and springs back.
+              Face: "The tide takes…"
+    -> the last round begins
+
+  everything found
+    low       makes bell. HOME EMPTY. The water comes to it, stops, thinks, and goes round both sides. He stands in the dry
+              place behind it. Face: "The tide takes…"
+    high 1.6  makes many bird. HOME EMPTY. They see it coming and all pull the same way for once. Over the top. Face: "The tide
+              takes…"
+    -> the last round begins
+
+  the wrong thing twice
+    low       makes reed. takes both. It puts out a hand to stop the water. The water rolls it up like a rug, and him after it.
+              Face: "The tide takes the reed. And you."
+    low       makes frog. takes both. It looks at the water, looks at him, and jumps on his head. They go together. Face: "The
+              tide takes the frog. And you."
+    low       makes lily. takes him. It drinks. He is swept off past it, and it stands where it stood, twice the size and very
+              pleased. Face: "The tide takes you."
+    low       makes kite. HOME EMPTY. It pulls him off his feet. He draws his knees up and the water goes by under them. Face:
+              "The tide takes…"
+    high 2.5  makes lily. HOME EMPTY. It drinks the wave. The more there is of the wave the more there is of it, and he goes up
+              on the top leaf until there is no wave left. Face: "The tide takes…"
+    -> the last round begins
+
+  a word he has not got, standing on it
+    low       makes letters: bridge. HOME EMPTY. He is up on the word, on one leg. The water goes between the letters and round
+              them, and finds no one. Face: "The tide takes…"
+    high 1.6  makes boat. HOME EMPTY. Up the face of it, nose to the sky; a long moment on the top; down the back with his arms
+              in the air. Face: "The tide takes…"
+    -> the last round begins
+
+  a star, and another star
+    low       makes star. takes both. Off it goes on the top of the water, beautifully, without him. He runs after it, then he
+              is in the water too. Face: "The tide takes the star. And you."
+    low       makes star. HOME EMPTY (saved by the rats). They all have the one idea. They climb on each other to get out of
+              the wet, and he is on the top of the heap. Face: "The tide takes…"
+    high 1.8  makes boat. HOME EMPTY. Up the face of it, nose to the sky; a long moment on the top; down the back with his arms
+              in the air. Face: "The tide takes…"
+    -> the last round begins
+
+=== 9. ALL THE WAYS THROUGH, single words, by how many things he makes ===
+    the kite alone        none
+    the kite and the boat 2 things: 2 of 4 (kite, boat; boat, kite). 3 things: 2 of 8 (kite, kite, boat; boat, boat, kite)
+    the floor             2 things: 7 of 36 (kite, lily; kite, boat; boat, kite; boat, lily; heron, kite; heron, lily; heron,
+                          boat). 3 things: 59 of 216
+    everything            2 things: 15 of 121
+    same thing twice wins nothing
+    low                   sent home empty by kite, boat, heron, bell; not by frog, lily, reed, star, leaf, bird, door
+                          of the floor: kite, boat, heron
+    high                  sent home empty by lily, boat, door; not by kite, frog, heron, reed, star, bell, leaf, bird
+                          of the floor: lily, boat
+    pull                  sent home empty by kite, lily, bell, door; not by frog, boat, heron, reed, star, leaf, bird
+                          of the floor: kite, lily
+
+No faults: every tide has at least two answers from the floor and at least one thing that fails, and each player above comes through.

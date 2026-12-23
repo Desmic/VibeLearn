@@ -21,11 +21,14 @@ def on_wing(t):
     """a place along the leading edge from shoulder to tip"""
     P = [V((.022, .012, .046)), V((.086, .017, .072)), V((.150, .0165, .066)), V((.215, .015, .032)), V((.280, .012, -.030)), V((.338, .009, -.112))]; k = t * 5; i = min(int(k), 4); return cat(P, i, k - i)
 def ww(x): return b(Body=1 - smooth(.012, .036, x), ArmL=smooth(.012, .036, x)) if x < .05 else wmix(b(ArmL=1), b(HandL=1), smooth(.066, .106, x)) if x < .15 else wmix(b(HandL=1), b(TipL=1), smooth(.170, .235, x))
+def tuck(t, d, half, reach):
+    """how far back a feather starts, so that its widest place (`reach` along it) stays behind the front edge (AS3-D1)"""
+    e = (on_wing(min(1, t + .03)) - on_wing(max(0, t - .03))).normalized(); n = V((e.z, 0, -e.x)); return n * max(.002, half * .95 - d.normalized().dot(n) * reach)
 for i in range(9):                                                                                        # the long quills: one curved blade after another makes the sickle
     t = .40 + i * .070; p = on_wing(min(1, t)); q = on_wing(min(1, t + .06)) - on_wing(max(0, t - .02)); d = q.normalized().lerp(V((.05, 0, -1)), .52 - i * .055)
-    M.blade(p - V((0, .0006 * i, 0)), d, (0, 1, 0), .118 + .012 * math.sin(i / 8 * math.pi) - i * .002, .046 - i * .0022, ww(p.x), mix(INK, BLUE, .5), INK, ridge=.06, split=.72, at=.3, w2=ww(p.x + .02), bend=.03)
+    M.blade(p - V((0, .0006 * i, 0)) + tuck(t, d, .023 - i * .0011, .034), d, (0, 1, 0), .118 - i * .0010 + .012 * math.sin(i / 8 * math.pi) - i * .002, .046 - i * .0022, ww(p.x), mix(INK, BLUE, .5), INK, ridge=.06, split=.72, at=.3, w2=ww(p.x + .02), bend=.03, rootw=.10)   # (their roots lie behind the front edge: AS3-D1)
 for i in range(6): p = on_wing(.02 + i * .07); M.blade(p - V((0, .001, .004)), (.16 + i * .06, 0, -1), (0, 1, 0), .080 + i * .003, .040, ww(p.x), BLUE, INK, ridge=.06, split=.74, at=.4)
-for i in range(9): p = on_wing(.02 + i * .085); M.blade(p + V((0, .0022, -.003)), (.42 + i * .10, -.03, -1), (0, 1, 0), .056 - i * .002, .036 - i * .001, ww(p.x), mix(BLUE, TEAL, .55), BLUE, ridge=.045, split=.86, at=.45)   # coverts with the sea on them
+for i in range(9): p = on_wing(.02 + i * .085); M.blade(p + V((0, .0022, -.003)) + tuck(.02 + i * .085, V((.42 + i * .10, 0, -1)), .018 - i * .0005, .022), (.42 + i * .10, -.03, -1), (0, 1, 0), .056 - i * .002, .036 - i * .001, ww(p.x), mix(BLUE, TEAL, .55), BLUE, ridge=.045, split=.86, at=.45)   # coverts with the sea on them
 # one skin under the feathers, from the leading edge to just short of their tips: the tips then make one curve instead of a saw, no light comes
 # through the folded wrist, and its underside is the pale lining of the wing
 QD = [(.02 + i * .07, V((.16 + i * .06, 0, -1)).normalized(), .080 + i * .003) for i in range(6)]
@@ -35,7 +38,7 @@ def quill(t):
     for a, c in zip(QS, QS[1:]):
         if t <= c[0]: k = max(0, (t - a[0]) / (c[0] - a[0])); return a[1].lerp(c[1], k), a[2] + (c[2] - a[2]) * k
     return QS[-1][1:]
-for y, k, c0, c1 in ((-.0014, .93, mix(BLUE, INK, .4), mix(INK, BLUE, .22)), (-.0066, .88, mix(SHADE, BELLY, .55), mix(SHADE, BLUE, .25))):
+for y, k, c0, c1 in ((-.0014, .97, mix(BLUE, INK, .4), mix(INK, BLUE, .22)), (-.0066, .965, mix(SHADE, BELLY, .55), mix(SHADE, BLUE, .25))):
     pv = None
     for i in range(23):
         t = i / 22 * .97; p = on_wing(t); d, l = quill(t); m = p + d * l * k * .55; e = p + d * l * k; lo = V((0, y, 0))
@@ -47,6 +50,7 @@ for i in range(12):                                                             
     a, c = on_wing(i / 12), on_wing((i + 1) / 12); th = .0052 * (1 - i / 13); A = [M.vert(a + V((0, th * s, 0)), ww(a.x)) for s in (1, -1)] + [M.vert(a + V((0, 0, th * 1.5)), ww(a.x))]; C = [M.vert(c + V((0, th * s, 0)), ww(c.x)) for s in (1, -1)] + [M.vert(c + V((0, 0, th * 1.5)), ww(c.x))]
     for x, y, col in ((0, 2, BLUE), (2, 1, SHADE)): M.tri(A[x], A[y], C[y], col); M.tri(A[x], C[y], C[x], col)
 for i, (x, l) in enumerate(((.012, .165), (.007, .118), (.002, .080))): M.blade((x, .001 - i * .001, -.088), (.20 - i * .07, 0, -1), (0, 1, 0), l * .82, .020, b(Tail=1), BLUE, INK, ridge=.08, split=.75, at=.3)   # the fork
+for i in range(3): M.blade((.015 + i * .003, .0235 - i * .006, .046 - i * .012), (.22 + i * .05, -.06 - i * .05, -1), (.45 + i * .3, 1, 0), .088 + i * .006, .036, b(Body=.8, ArmL=.2), mix(BLUE, TEAL, .4), INK, ridge=.08, split=.84, at=.45, w2=b(Body=.6, ArmL=.4))   # shoulder feathers: they close the gap between back and folded wing
 ft = b(Feet=1)
 for k in (-1, 0, 1): M.blade((.013, -.022, -.012), (.10 * k, -.35, -1), (0, -1, .3), .022, .0042, ft, lin('#7a4a52'), INK, ridge=.4, at=.2)
 M.mirror(m0)

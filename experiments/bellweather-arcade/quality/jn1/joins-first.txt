@@ -1,0 +1,317 @@
+THE TABLE OF JOINS (task JN1). Printed from the built data; nothing here has been seen in the game or heard.
+build: E:/Projects/VibeLearn/_scratch_review/jn1/game-a/out   2026-12-23T15:32   words he knows: 4610
+
+What she can hold: words in the morning: kite, bell, bird, many, big, long, cloud, star. After the loss: long, star, dark, bell, leaf, bright, bird, many, tiny, kite.
+Pictures (kept through the loss): bell, kite, tree, flower, bird, fountain. Moments (kept too): running, raised, clapping, ringing.
+Words that only change a thing (never half of a pair; they act on whatever the pair makes): many, big, long, bright, tiny.
+[can do] the play does it already. [written: x] a deed of its own, written, in the build copy. [not yet: x] the thing is made and answers, but that part of what it does is not written.
+
+=== 1. PAIRS THAT MAKE A THING OF THEIR OWN, from pieces she can hold (10) ===
+
+ 1. KITE + STAR  =  star on a string
+    sees    A star tied to the end of a kite string, the other end in his hand, humming as it swings.
+    does    He whirls it once round his head and lets go. It goes through what is in front of it and leaves a
+            hole the shape of a star. Over a gap it holds on the far side and the string is the way across.
+    how     [can do] light [written: throw]
+    Zip     “…Oh no.”
+    differs from star alone: its look; now flies, spans; no longer floats; and it can throw
+    answers dark (light), door (star), gap (span)
+    page    in the morning it catches Mira’s page (fetch)
+    body    stands; once its deed is done: flies, spans
+    turned  star + kite: A kite gone clear as paper, with a star burning inside it.
+    held    morning and after the loss
+    look    stand-in of 14 simple parts; made from what exists
+
+ 2. STAR + DARK  =  hole where a star was
+    sees    A round hole in the air with fire blown round its edge, and three long arms of sparks going in.
+    does    It takes in whatever is loose: letters, small things, the latch of a door, the dark itself. The dark
+            goes round it twice, like water, and is gone.
+    how     [can do] light [written: swallow]
+    Zip     “Don’t lean on it.”
+    differs from dark alone: its look; now floats, lights; no longer alive; and it can swallow
+    answers dark (swallowed), door (swallowed)
+    body    hangs in the air; once its deed is done: flies
+    turned  dark + star: Not a star: the shape of one, cut out of the dark, with a thin light along its edge.
+    held    after the loss
+    look    stand-in of 134 simple parts; made from what exists
+
+ 3. BIRD + BIRD  =  egg
+    sees    One large speckled egg in a nest, with a crack in it.
+    does    It rocks if anyone comes near. Leave it be and three birds come out, already arguing.
+    how     [can do] many [written: hatch]
+    Zip     “Who’s going to sit on it?”
+    differs from bird alone: its look; now 3 of them; no longer floats; and it can hatch
+    answers shell (flock), dark (guide), door (latch), gap (flock)
+    page    in the morning it catches Mira’s page (fetch)
+    body    stands; once its deed is done: flies, alive, 3 of them
+    turned  bird + bird = egg
+    held    morning and after the loss
+    look    stand-in of 31 simple parts; made from what exists
+
+ 4. BELL + BELL  =  telephone
+    sees    A red telephone with a dial, its receiver jumping.
+    does    It rings and it does not stop until he picks it up. He listens. He holds it out to you.
+    how     [can do] ring [written: answer]
+    Zip     “It’s for you.”
+    differs from bell alone: its look; and it can answer
+    answers shell (sound), dark (echo), door (sing)
+    page    in the morning it catches Mira’s page (sing)
+    body    stands
+    turned  bell + bell = telephone
+    held    morning and after the loss
+    look    stand-in of 35 simple parts; wants the model made/old-telephone (1.05 m)
+
+ 5. BELL + CLOUD  =  sheep
+    sees    A cloud with a bell round its neck, four thin legs and a face. It is a sheep.
+    does    It follows him, clanking. It will eat a page if there is one.
+    how     [can do] follow, ring
+    Zip     “It thinks it’s somebody.”
+    differs from cloud alone: its look; now rings, alive; no longer flies, floats, carries
+    answers nothing after the loss: the cloud is one of the words that are taken, until the seal gives them back
+    page    in the morning it catches Mira’s page (fetch)
+    body    follows him
+    turned  cloud + bell = thunder
+    held    morning
+    look    stand-in of 25 simple parts; wants the model made/bell-sheep (1.25 m)
+
+ 6. CLOUD + BELL  =  thunder
+    sees    A slate-dark cloud with a bell’s mouth under it, and lightning for a clapper.
+    does    It strikes once. Everything he has made leaves the ground a little.
+    how     [can do] ring, float [written: rumble]
+    Zip     “Sorry! Sorry. That was the small one.”
+    differs from bell alone: its look; now floats, lights; and it can rumble
+    answers nothing after the loss: the cloud is one of the words that are taken, until the seal gives them back
+    page    in the morning it catches Mira’s page (fetch)
+    body    hangs in the air
+    turned  bell + cloud = sheep
+    held    morning
+    look    stand-in of 26 simple parts; made from what exists
+
+ 7. BELL + BIRD  =  rooster
+    sees    A rooster whose chest is a brass bell.
+    does    He finds the highest thing you have made, stands on it and announces the morning, whatever the hour.
+            Everything near it jumps.
+    how     [can do] follow, ring [written: crow]
+    Zip     “Nobody asked him.”
+    differs from bird alone: its look; now lights, rings; no longer flies, floats; and it can crow
+    answers shell (sound), dark (light), door (sing)
+    page    in the morning it catches Mira’s page (fetch)
+    body    follows him
+    turned  bird + bell: A bell on strings, held up in the air by three birds.
+    held    morning and after the loss
+    look    stand-in of 22 simple parts; wants the model made/bell-rooster (1.7 m)
+
+ 8. KITE + BIRD  =  paper crane
+    sees    A bird folded out of a kite, all sharp creases.
+    does    The wind has it at once. Shown a shut door it folds itself flat, goes under, and unfolds on the other
+            side.
+    how     [can do] float, slip [written: fold]
+    differs from bird alone: its look; now carries, tiny; no longer flies, alive; and it can fold
+    answers door (slip), gap (carry)
+    page    in the morning it catches Mira’s page (fetch)
+    body    hangs in the air
+    turned  bird + kite: A kite in the air, carrying a bird under it on a string.
+    held    morning and after the loss
+    look    stand-in of 9 simple parts; wants the model made/paper-crane (1.6 m)
+
+ 9. TREE + BELL  =  acorn
+    sees    An acorn the size of a bell, with a green crack in it that is getting longer.
+    does    A moment of nothing. Then an entire oak, all at once, with nowhere to put itself: it leans, and lies
+            down across whatever was in front of it.
+    how     [can do] span [written: grow]
+    Zip     “Any minute now.”
+    differs from bell alone: its look; now spans, grows, tall, long, big; and it can grow
+    answers shell (sound), dark (echo), door (sing), gap (span)
+    page    in the morning it catches Mira’s page (snag)
+    body    stands; once its deed is done: spans, tall, long, big
+    turned  bell + tree: A tree hung all round with little bells.
+    held    morning and after the loss
+    look    stand-in of 15 simple parts; made from what exists
+
+10. STAR + FOUNTAIN  =  wishing well
+    sees    A little stone well with a roof and a bucket, and light where the water should be.
+    does    The last thing he made goes in. It comes back up as something the same and not the same: enormous, or
+            tiny, or twelve.
+    how     [can do] stand, light [written: change]
+    Zip     “That’s not what I put in.”
+    differs from fountain alone: its look; now lights, holds; no longer tall; and it can change
+    answers dark (light)
+    page    in the morning it catches Mira’s page (snag)
+    body    stands
+    turned  fountain + star: A star built entirely of fountains.
+    held    morning and after the loss
+    look    stand-in of 63 simple parts; wants the model made/wishing-well (2.3 m)
+
+=== 2. PAIRS FOR LATER: pieces he cannot hold yet, and where each would be met (0) ===
+
+    today   what these words are if she says them now: 
+
+=== 3. EVERY OTHER PAIR: the way it joins, by what the two are ===
+The later piece is always the body; what the earlier one is, is done to it. It also lends its numbers, as today.
+    nested  A (B) you can see into, with a (A) inside it, and a smaller one inside that. What one does the others
+            do after it, fainter each time. [the same thing twice]
+    shadow  Not a (B): the shape of one, cut out of the dark, with a thin light along its edge. It does what a
+            (B) does, and nobody sees it do it. [A is dark]
+    kept    A small round night with one (A) somewhere in it. It drifts about the place, and now and then the (A)
+            looks out. [B is dark]
+    hung    A (B) hung all round with little (A)s. It sounds whenever it moves. [A: rings 0.5+]
+    lamp    A (B) gone clear as paper, with a (A) burning inside it. It lights the ground in the colour of the
+            (B). [A: lights 0.5+]
+    fruit   A (B) with small (A)s growing all over it. They ripen. Rung or bumped, it lets a few drop, and each
+            is a real (A), small. [B: grows 0.7+]
+    trailing A (B) in the air with a long tail of (A)s streaming behind it. Where it has flown, there are (A)s on
+            the ground. [A: grows 0.5+; B: flies 0.5+]
+    slung   A (B) in the air, carrying a (A) under it on a string. It goes where a (B) goes, slower, and the (A)
+            swings. [B: flies 0.5+]
+    towed   A (B) on strings, held up in the air by three (A)s. It hangs over the ground and goes where they
+            agree to go. They do not always agree. [A: flies 0.5+]
+    lifted  A (B) off the ground, with a (A) under it holding it up. Whatever leans on it, drifts. [A: floats
+            0.6+]
+    driven  A (B) with a (A) sitting on top of it, in charge. The (A) steers. The (B) gets up and goes. [A: alive
+            0.55+]
+    built   A (B) built entirely of (A)s. It is a (B) in every way but one: knocked, it comes apart into (A)s.
+            [anything else]
+
+    then ->      kite         bell         bird         cloud        star         tree         flower       fountain     dark         leaf         
+    kite         nested       towed        CRANE        slung        SLINGSTAR    fruit        fruit        towed        kept         fruit        
+    bell         hung         TELEPHONE    ROOSTER      SHEEP        hung         hung         hung         hung         kept         hung         
+    bird         slung        towed        EGG          slung        towed        fruit        fruit        towed        kept         fruit        
+    cloud        slung        THUNDER      slung        .            towed        fruit        fruit        towed        kept         fruit        
+    star         lamp         lamp         lamp         lamp         .            lamp         lamp         WELL         DARKSTAR     lamp         
+    tree         trailing     ACORN        trailing     trailing     built        .            fruit        built        kept         fruit        
+    flower       trailing     built        trailing     trailing     built        fruit        .            built        kept         fruit        
+    fountain     slung        built        slung        slung        built        fruit        fruit        .            kept         fruit        
+    dark         shadow       shadow       shadow       shadow       shadow       shadow       shadow       shadow       .            shadow       
+    leaf         trailing     lifted       trailing     trailing     lifted       fruit        fruit        lifted       kept         .            
+    CAPITALS: a thing of its own (10). The rest (83): nested 1, towed 7, slung 8, fruit 18, kept 8, hung 6, lamp 7, trailing 9, built 7, shadow 9, lifted 3. A dot: she has only one of it.
+
+    A few of them, said out:
+            bird + tree: A tree with small birds growing all over it. They ripen. Rung or bumped, it lets a few
+            drop, and each is a real bird, small. Answers: door (latch).
+            tree + bird: A bird in the air with a long tail of trees streaming behind it. Where it has flown,
+            there are trees on the ground. Answers: shell (lift), door (latch).
+            kite + fountain: A fountain on strings, held up in the air by three kites. It hangs over the ground
+            and goes where they agree to go. They do not always agree. Answers: shell (lift), door (latch), gap
+            (carry).
+            fountain + kite: A kite in the air, carrying a fountain under it on a string. It goes where a kite
+            goes, slower, and the fountain swings. Answers: door (latch), gap (carry).
+            bell + tree: A tree hung all round with little bells. It sounds whenever it moves. Answers: shell
+            (sound), dark (echo), door (sing).
+            flower + fountain: A fountain built entirely of flowers. It is a fountain in every way but one:
+            knocked, it comes apart into flowers. Answers: none.
+            leaf + star: A star off the ground, with a leaf under it holding it up. Whatever leans on it, drifts.
+            Answers: dark (light), gap (carry).
+            dark + bell: Not a bell: the shape of one, cut out of the dark, with a thin light along its edge. It
+            does what a bell does, and nobody sees it do it. Answers: shell (sound), dark (echo), door (sing).
+            tree + fountain: A fountain built entirely of trees. It is a fountain in every way but one: knocked,
+            it comes apart into trees. Answers: none.
+
+    A sign or a sketch, when they come, is read by its word like the rest. A word and a picture of the same thing read alike; holding both is how she sets a thing beside itself.
+
+=== 4. THE THIRD PIECE ===
+    changes many, big, long, bright, tiny: steps out of the row wherever it stands and acts on what the other two
+            make.
+    moment  before the thing, the thing does it; after it, everyone else does. What it adds goes to the thing
+            either way.
+            running first: It runs the way he faces. running last: It sets off, and he is on the end of it: it
+            takes him along. [written: tow]
+            raised first: It goes up and stands in the air. raised last: It goes up, and takes him with it.
+            [written: hoist]
+            clapping first: It claps, for itself. clapping last: It begins, and everything he has made joins in.
+            [written: chorus]
+            ringing first: It rings. ringing last: It rings, and everything he has made rings back, each its own
+            note. [written: chorus]
+    thing   the listed pair is made first (the front one if both are), and the third is joined to it by a general
+            way, in its order.
+    listed  a few threes are things of their own: .
+
+            many + star + flower: star flower; A flower gone clear as paper, with a star burning inside it.; then
+            many Answers: dark (light).
+            star + many + dark: hole where a star was; then many Answers: shell (flock), dark (swallowed), door
+            (swallowed), gap (flock).
+            tiny + kite + star: star on a string; then tiny Answers: dark (light), door (star), gap (span).
+            running + bell + cloud: sheep; It runs the way he faces. Answers: shell (sound), dark (echo), door
+            (sing), gap (carry).
+            bell + cloud + running: sheep; It sets off, and he is on the end of it: it takes him along. Answers:
+            shell (sound), dark (echo), door (sing), gap (carry).
+            clapping + star + tree: star tree; A tree gone clear as paper, with a star burning inside it.; It
+            claps, for itself. Answers: shell (sound), dark (light), door (sing).
+            tree + bell + bird: acorn; A bird hung all round with little acorns. Answers: shell (sound), dark
+            (echo), door (sing).
+            bell + bird + tree: rooster; A tree hung all round with little roosters. Answers: shell (sound), dark
+            (echo), door (sing).
+            bird + kite + star: star on a string; A star on a string on strings, held up in the air by three
+            birds. Answers: dark (light), door (star), gap (span).
+            long + running + fountain: fountain; then long; It runs the way he faces. Answers: shell (run).
+            bird + bird + bird: egg; A bird in the air, carrying an egg under it on a string. Answers: door
+            (latch).
+
+=== 5. THE FOUR PLACES: what lies near each, and what that would tempt ===
+
+  SHELL  at 4.6, -1.8. Words close by: long, star, dark, bell, bright, bird. A thing to look at: bell. In hand by here: long, star, dark, bell, bright, bird; pictures and moments.
+    one word answers alone: bell
+    tempts  both pieces close by: bird + bird (egg); bell + bell (telephone); bell + bird (rooster)
+            one close by: tree + bell (acorn)
+
+  DARK  at 1.7, -4.8. Words close by: bright, bird. A thing to look at: bell, kite. In hand by here: long, star, dark, bell, leaf, bright, bird, kite; pictures and moments.
+    one word answers alone: star, bell
+    tempts  both pieces close by: bird + bird (egg); bell + bell (telephone); bell + bird (rooster)
+            one close by: kite + star (star on a string); tree + bell (acorn)
+            and 2 more from what she carries
+    CHOSEN  star + dark (hole where a star was): the dark is in front of him, the word for it has just been said,
+            and there is a star in his row.
+
+  DOOR  at 2.5, -11.2. Words close by: many, tiny. A thing to look at: none. In hand by here: long, star, dark, bell, leaf, bright, bird, many, tiny, kite; pictures and moments.
+    one word answers alone: dark, bell, bird, kite
+    tempts  both pieces close by: none
+            one close by: none
+            and 7 more from what she carries
+    CHOSEN  kite + star (star on a string): the door has a star-shaped dent in it already.
+
+  GAP  at 2.5, -12.8. Words close by: many, tiny. A thing to look at: none. In hand by here: long, star, dark, bell, leaf, bright, bird, many, tiny, kite; pictures and moments.
+    one word answers alone: leaf, kite
+    tempts  both pieces close by: none
+            one close by: none
+            and 4 more from what she carries
+
+=== 6. THE DEEDS: what the listed things do that a plain thing does not ===
+    throw   [written] he whirls it and lets go: it flies straight along his facing, and what it meets first is
+            broken through (a made thing into its letters; the door: a hole its own shape, which the town closes
+            behind him; over a gap it holds on the far side and its string is the way across). For: star on a
+            string
+    swallow [written] draws what is near and loose into itself, smaller as it goes: loose letters, small made
+            things, the dark itself; then shuts, and one light is left. For: hole where a star was
+    hatch   [written] waits, rocks when anyone comes near, then opens into several of another thing. For: egg
+    answer  [written] rings until he touches it; the receiver lifts and turns toward the player. For: telephone
+    crow    [written] a call: every made thing jumps, passers-by look up, lamps near it come on. For: rooster
+    rumble  [written] a low roll and one flash: every made thing hops, the lens shakes a little, a gust goes out
+            from it. For: thunder
+    grow    [written] bursts, and a whole tree is there; its top comes down as near his facing as it can without
+            a person under it, and lies there; over the gap it lies across. For: acorn
+    change  [written] takes in the last thing he made and gives it back changed: huge, tiny, twelve of it, or
+            running. For: wishing well
+    fold    [written] at a shut door it folds its wings flat, goes under, and opens them on the other side. For:
+            paper crane
+    tow     [written] running, set after a thing: it sets off with him on the end of it. For: a thing + running
+    hoist   [written] raised, set after a thing: it goes up with him, stands in the air a moment, and brings him
+            down. For: a thing + raised
+    chorus  [written] clapping or ringing, set after a thing: it begins, and one after another everything he has
+            made joins in. For: a thing + clapping, a thing + ringing
+
+    Whole now (all that the table says it does is written): 10 of 10: star on a string, hole where a star was, egg, telephone, sheep, thunder, rooster, paper crane, acorn, wishing well.
+
+=== 7. ZIP’S LINES (9) ===
+            “…Oh no.” (Very small, the instant after he has let go of it. Not frightened: delighted, and already
+            guilty.)
+            “Don’t lean on it.” (Quick and practical, over his shoulder, as you would warn a friend about wet
+            paint.)
+            “Who’s going to sit on it?” (Looks at the egg, then at the player. A real question.)
+            “It’s for you.” (Plain and a little puzzled, straight to the player, holding it out.)
+            “It thinks it’s somebody.” (Fond, under his breath, walking, the bell clanking after him.)
+            “Sorry! Sorry. That was the small one.” (Calling it out to the whole court, ducking; the second
+            sentence to himself.)
+            “Nobody asked him.” (Dry, impressed in spite of himself.)
+            “Any minute now.” (Patient, arms folded, just before it goes off beside him.)
+            “That’s not what I put in.” (Slow, peering at it, already working out what to put in next.)
+
+No faults: every listed pair has a look and a named deed, none reads as its last piece alone, and every row that answers a place (or Mira’s page) today still does: all pairs, and all 4830 rows of three she can hold.

@@ -2,6 +2,7 @@
 blender -b --factory-startup --python build_ground-animal.py -- <out.glb>"""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from life_lib import *
+from mathutils.bvhtree import BVHTree
 OUT = sys.argv[sys.argv.index('--') + 1]
 GOLD, SUN, RUST, EMBER, CREAM, DARK, INK = lin('#f2a02e'), lin('#ffd277'), lin('#c2521f'), lin('#e8502f'), lin('#ffeecb'), lin('#6a2338'), lin('#1a1030')
 clear(); M = Model(jitter=.07, tile=.22); b = lambda **k: k
@@ -27,6 +28,7 @@ Hp, Ch, Nk, Hd = b(Hips=1), b(Chest=1), b(Neck=1), b(Head=1)
 BODY = M.loft([((0, .258, -.198), .014, .014, Hp), ((0, .255, -.160), .045, .047, Hp), ((0, .258, -.105), .056, (.054, .058), Hp), ((0, .276, -.034), .045, (.046, .047), b(Hips=.5, Chest=.5)),
         ((0, .262, .045), .052, (.046, .062), Ch), ((0, .262, .105), .051, (.043, .060), Ch), ((0, .304, .150), .035, .038, Nk), ((0, .345, .178), .038, (.036, .036), Hd), ((0, .353, .208), .042, (.036, .035), Hd),
         ((0, .344, .240), .030, (.026, .024), Hd), ((0, .333, .272), .0155, (.013, .012), Hd), ((0, .328, .292), .006, .006, Hd)], sides=9, sub=2, paint=fur, wob=.0015)
+SKN = M.mark()
 M.ball((0, .3305, .2925), (.0085, .0068, .0065), Hd, INK, n=6, m=3, jitter=0)
 
 
@@ -52,11 +54,16 @@ for r, (z, y, rad, ln, wd) in enumerate(((.168, .333, .036, .082, .040), (.140, 
 for i, (ln, dx) in enumerate(((.12, .42), (.105, .62), (.085, .25))):   # ears: long tufts, blown back
     M.blade((.028, .378 - i * .004, .186 - i * .006), (dx, .78 - i * .12, -.62), (.25, .35, 1), ln, .034 - i * .006, b(EarL=1), RUST if i == 0 else GOLD, SUN, ridge=-.16, split=.72, bend=.12, at=.4)
 E = V((.0350, .3585, .2225)); nE = V((.86, .16, .48)).normalized(); uE = (V((0, 1, 0)) - nE * nE.y).normalized(); sE = uE.cross(nE)
-for r, o, c in ((.0165, .001, INK), (.0118, .0024, lin('#58230f')), (.0075, .0036, lin('#060410'))):
-    M.flake([E + nE * (o + .0015)] + [E + nE * o + (uE * math.sin(i / 8 * math.tau) * .92 + sE * math.cos(i / 8 * math.tau) * 1.12) * r for i in range(9)], Hd, c, jitter=0)
-for x, y, r in ((.0035, .0055, .0036), (-.004, -.004, .0018)):
-    c = E + nE * .0056 + uE * y + sE * x; M.flake([c + uE * r, c + sE * r, c - uE * r, c - sE * r], Hd, lin('#ffffff'), jitter=0)
-q0, q1 = BODY.on(.80, math.radians(46)), BODY.on(.655, math.radians(40)); M.blade(q0[0] + q0[1] * .0012, q1[0] - q0[0], q0[1] + q1[1], (q1[0] - q0[0]).length, .011, Hd, CREAM, SUN, ridge=.22, n=4)   # the brow lies on the skull
+SK = BVHTree.FromPolygons(M.v[:SKN[0]], [f[0] for f in M.f[:SKN[1]]])
+def eye(x, y, up=0):   # one low lens laid on the skull itself, so no ring floats off it or sinks into it (AS3-R25)
+    p = E + sE * x + uE * y; q, *_ = SK.ray_cast(p + nE * .05, -nE); q = q or p; return q + nE * (.0027 + .0030 * max(0, 1 - (x * x + y * y) / .0165 ** 2) + up)
+
+
+RG = [[eye(math.cos(i / 14 * math.tau) * 1.10 * r, math.sin(i / 14 * math.tau) * .94 * r) for i in range(14)] for r in (.0075, .0118, .0160)]; RG = [[M.vert(p, Hd) for p in x] for x in RG]; c0 = M.vert(eye(0, 0), Hd)
+for i in range(14):
+    k = (i + 1) % 14; M.tri(c0, RG[0][i], RG[0][k], lin('#060410'), jitter=0)
+    for x, y, c in ((RG[0], RG[1], lin('#58230f')), (RG[1], RG[2], INK)): M.tri(x[i], y[i], y[k], c, jitter=0); M.tri(x[i], y[k], x[k], c, jitter=0)
+for x, y, r in ((.0035, .0055, .0036), (-.004, -.004, .0018)): M.flake([eye(x, y + r, .0012), eye(x + r, y, .0012), eye(x, y - r, .0012), eye(x - r, y, .0012)], Hd, lin('#ffffff'), jitter=0)
 for i in range(3): M.blade((.013, .3305 - i * .003, .272), (.9, .12 - i * .16, -.42), (0, 1, .1), .050, .0022, Hd, CREAM, CREAM, ridge=.5, at=.2)
 
 

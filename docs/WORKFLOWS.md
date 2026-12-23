@@ -151,6 +151,28 @@ section stands in for steps 7 and 8 of section 3.
 5. Push the reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Publishing (the hosted demo,
    the artifact) still waits for his word.
 
+**A batch of many tasks (since 24 December 2026; batch B8 was 22 tasks in one commit).** On a full machine every `git`
+command takes minutes, so many small commits cost more than they give, and a review that starts programs stops the machine.
+
+1. Take ONE `git status` and ONE `git diff` of the checkout and split the diff into a file per path (helpers on the PC, not
+   in git: `_scratch_review/sup/b9-prep.sh`, `b9-split.py`). The reviewers read those files and start no program.
+2. One read-only workflow: per task a reviewer, then a second reader asked to refute it, then a clerk who drafts the ledger
+   rows; at the end one planner who says for every file whether it lands whole, by task mark, or is held.
+3. Stage exactly what was reviewed: new files whole by path; changed files from the SAVED diff with
+   `experiments/bellweather-arcade/tools/landing/stage-multi.py dry|go <plan> --diff <saved diff> --base <commit>`.
+   Lines written into a CHANGED known file after the review stay out and are that worker's next round. A NEW source file
+   that nothing in the committed game calls lands as it stands; where it changed after the reviewers' list, the commit and
+   the STATE entry name it and it is read again before its wire lands (batch B9a: three files). A model the game loads
+   must be the one the reviewers saw. Keep a copy of the new source files with the saved diff, so that the reviewed text
+   of a new file exists (B9a kept only their sizes). Evidence lands by citation: the sheets and tables that a review, a
+   ledger row or the plan names, never a whole `quality/<task>/` folder (B9a: 77 MB by citation against 146 MB).
+4. Check the staged tree by itself: `tools/landing/idx-tsc.sh` (types), then `tools/landing/idx-start.sh` (it builds the
+   staged tree and opens it once on the Intel chip: frames drawn, no page error). A clean type check does not prove that
+   the game starts (ledger JB1-D1).
+5. Before the commit, search the added lines of the staged diff for keys and addresses, and the staged names for files that
+   must never land (`.env`, sound masters, `.blend` files, others' unfinished work). Then one commit, one push to `main` and
+   `dev`, and a check that both remote branches are at the new commit.
+
 - Keep each file's line endings (most are CRLF). In Python open text with `newline=''` or every line of the file changes.
 - What Desmic plays: he double-clicks `play-local.cmd`, which rebuilds, serves on `127.0.0.1:8062` and opens Chrome on the
   RTX in its own clean profile.

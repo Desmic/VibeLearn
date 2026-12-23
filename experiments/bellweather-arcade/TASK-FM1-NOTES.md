@@ -1,0 +1,86 @@
+# TASK FM1: the town says itself (film), FIRST PART
+
+Model: claude-opus-5-6. Only the first part; stop and report after it. Report: `_scratch_review/fm1/report-1.txt`.
+
+## Written (all new files; no shared file is changed; the edits to the held files are made by `tools/probes/fm1-wire.py` in my build copy only)
+- `src/kit/hold-to-pass.ts` (`holdToPass`), `src/worlds/first-words-saying.ts` (data, words, `VOICE_LINES`, `roomForSaying`),
+  `src/film/town-saying.ts` (`buildTownSaying`), `src/film/saying-sound.ts` (bells and wordless crowd)
+- probes `tools/probes/fm1-{build.sh,wire.py,stage.mjs,line.mjs,hold.mjs,sound.mjs,film.mjs,pass.mjs,sheet.py}`; candidate words `_scratch_review/fm1/words.txt`
+
+## The type error others met (23 Dec, evening)
+`src/film/town-saying.ts` line 167: "Property 'who' does not exist on type 'Townsperson'" (the probe helper `state()`; my own build 4 found it at 20:34).
+My mistake: I left the file in the checkout before it had been type-checked, and every worker's copy carried it. Mended right after build 4.
+Before that, from about 19:20, the file also gave errors where it is wired into `cast.ts`, but only in my copy. From now on: check in my copy before the
+checkout's file is left. `fm1-build.sh mine` checks my files alone.
+
+## Seen so far
+- The line (FS1-R11) and the yellow-to-blue jump (FZ1-D4), sea and sky alone in software GL: with the old lens the top of the sky goes from yellow to blue between
+  12.75 and 13.0 s, where the lens leaves the cloud sea (y -60), and a straight edge of 17 to 23 (of 255) stands at 80 to 85 % down; with the new lens no jump, and 7
+  (the sky's own gradient). The first reading of this probe tone-mapped the sea and not the sky and showed an edge of 31 above the sea with BOTH lenses; that was the probe's doing.
+- The saying's blocking and faces on the software stage: good after one change (the lens nearer, she stands beside him).
+- The town awake on the stage: everything is there, but people are specks before 18 s. Cloths, flock and load made larger (build 6), not seen since.
+- NOT seen: any of it in the game. NOT heard: anything.
+
+## State at the hand-back (23 Dec, late evening)
+Build 6 compiles clean. `fm1-hold.mjs`: 23 of 23. Stage sheets in `quality/fm1/`. Report written. 
+- **FM1-D1, mended on the stage, not seen in the game** (`quality/fm1/stage-saying-mended.jpg`, 43.60): a turn of the head by + lifts the chin on these people; mine were all the wrong way round.
+  The same sign was changed for the man, everyone who speaks, the two ringers and the people shaking cloths; the ringers' and cloth people's new heads in the town awake have not been looked at.
+- **FM1-D2, OPEN, better** (same sheet, 45.40): her hand is laid by `layHand` now and is upright and open, but it stops in the air before his chest and does not touch his arm. It reads as a hand
+  held out to him. Cause not found.
+  **What it needs, and from whom:** only FM1 (me), all in `src/film/town-saying.ts`; no other task, no new model or clip. First print, at 45.40 on the stage, which of his arms was chosen and the
+  distance from her palm to the spot on it. Then either the other arm, or her place nearer than .65 m (`back.at` in `src/worlds/first-words-saying.ts`). One type check and one stage run.
+- Both are in the checkout's `town-saying.ts` (type check clean before it was left) and in `game-a/out`, where only that one compiled file was replaced (`_scratch_review/fm1/mend.mjs`).
+
+## After the split of the checkout (24 Dec, midnight)
+- None of my lines were in the four old play files. My edits are for `first-words-film.ts`, `film/cast.ts` and `opening-film.ts`, which were not split. `fm1-wire.py <game folder> --check` (writes
+  nothing) tells whether they still find their places: run on the checkout after the split, 17 of 17 do (places only; not compiled against it).
+- My queued runs use a build made before Zip's body v5 became the default: every still of Zip from them shows v4.
+
+## Next, in order
+1. `_scratch_review/fm1/chain3.log` says "chain3 done": read `pass1.log`, `look-1920.log`, `look-844.log`; the commands are in the report under STILL QUEUED
+2. sheets of 9 to 19 s and 34 to 47 s, today's picture of the first city beside mine; judge the line, the gate in the bells shot, the rim, the flock's size
+3. FM1-D2. The second part only when the supervisor says so
+
+## New facts (story text made in this task; for the sheet Desmic reads when he plays)
+- **What the town says every morning, together: "We are here because we say so."** Chosen by the supervisor, 23 Dec, from four candidates. The child says the same words, a hair
+  ahead and too loud; the man of the glass flowers comes in on "because"; the woman who comes back to him says the same words and none of her own.
+- Why: it is true of this world, proud and a little cheeky, a whole town can say it at one pace in two seconds, and the Warden's "Every morning you say yourselves again so that you
+  will not hear that" then answers something the player has heard and liked.
+- The other three. To change it, put one of these words in `CHOSEN` (`src/worlds/first-words-saying.ts`); mouths, chorus and `VOICE_LINES` follow:
+  `you-me` "I say you. You say me. Here we are." · `still-here` "Morning. Still here. Still us." · `again` "Say it again, and it stays."
+
+## For the listener (nobody has heard any of this)
+`quality/fm1/sound/together.wav` (the bells and the chorus as the film mixes them, made louder for the file); `bells.wav` and `crowd.wav` are each alone; `levels.txt` has the numbers. Please judge:
+1. Is the crowd people, or an organ, or a synthesiser? This is the one I doubt most.
+2. Does it sound like words you only just do not catch, at the pace of "We are here because we say so"?
+3. Is it warm and a little overwhelming, or frightening? Is the child in it, early and bright, or only a squeak?
+4. Do the bells sound like bronze in open air? Is the first one, alone over his face, a gift or a shock?
+5. Do bells and crowd belong to one key? The crowd's strongest notes measured A4, B4, G#2, G#4, A2, not cleanly the E, G and A of the bells and the film's thread.
+6. Is the crowd loud enough over the bells, and does the last bell ring long enough into the quiet by the pool?
+In the film itself, later: whether it sits right beside the music, the laughter and HA1's strike.
+
+## For HA1, FS1, BP1 (a tap no longer passes the film; for the day this lands)
+- **HA1**, `tools/probes/ha1-skip.mjs` line 10, in place of `await g.page.mouse.click(b[0] / 2, b[1] / 2);`:
+  `await g.page.mouse.move(b[0] / 2, b[1] / 2); await g.page.mouse.down(); await g.page.waitForFunction(() => window.__vlFilm.t > 60 || !window.__vlFilm.playing, null, { timeout: 30000 }); await g.page.mouse.up();`
+  The film runs on for the 1.4 s of the hold, so he is passed about 1.4 s after the moment asked for: ask that much earlier.
+- **FS1**, `tools/probes/fs1-start.mjs` line 96 (scene `skip`), in place of `await page.keyboard.press('a');`:
+  `await page.keyboard.down('a'); await sleep(2500); await page.keyboard.up('a');`   His eyes must still be shut 1.4 s later for the case it tests.
+- **BP1**, `tools/playserver.mjs`: no change to the code. I found no place where it passes the film by itself (it lets it play and watches), and a tester already has the move that is needed:
+  `{type:'hold', x, y, seconds: 2}` or `{type:'hold', key:'a', seconds: 2}`. A `tap` or a `key` no longer passes the film. Do not tell the tester what holding does: the picture has to teach it.
+
+## For TN1 (the town's architect)
+- **The bells shot** (film 42.3 to 43.45 s; lens (-.6, 1.42, -6.1) to (-.35, 1.46, -5.85), looking at (1.05, 2.0, -2.2), 42 to 40 degrees) looks at the five bells from the north THROUGH
+  the gate's opening (the old one stands at z -5.3 to -3.5). My stage has only the bell frame, so nobody has seen the gate in this shot. The new gate would frame it, which could
+  be the better picture: its legs should leave that view of the bells free, or tell me and I move the lens.
+- Two people stand under the bells at (0, -3.55) and (2.05, -3.35), inside the way through: keep it open there.
+- The bells must keep their places and their own nodes `Bell0` to `Bell4` under an object named `bell-frame`: I turn those five nodes from the strikes. Under another name or parent they would
+  hang still while they are heard. Same for the three `oa-bell` in the great tree.
+- From 17 to 19 s the lens comes over the south-west rim and the court is seen whole: the gate and bells are in the middle of the town's first sight.
+- The hoist I put on the west rim (`town-saying.ts`, `boom`) is a plain bent tube, made before your page: by it, it should be a leaning folded limb with one point. It is mine to
+  change once `limb` exists as a model or a TypeScript shape.
+
+## For LT1 (the light plan)
+- The rise (9 to 19 s) and the saying (41.7 to 45.6 s) stand in the film's forced `afternoon` (`src/worlds/first-words-film.ts`), low warm sun; I set no light of my own. Changing `afternoon` changes both.
+- With the saying in, the day falls 1.6 s later: at 45.2 s, on the end of the words. The moment counts on the light still being warm on the faces until then.
+- The cloud sea's own horizon colour (`citySeaHorizon`) and the sky's must stay alike in `afternoon`: where they differ, a straight line comes back across the first sight of the city.
+- Faces in the voice shot are seen from the south-west (lens about (-1.4, 1.3, -6.05) to (.08, 1.57, -6.95), looking north): they want light from the lens's side.

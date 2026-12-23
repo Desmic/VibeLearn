@@ -3,7 +3,7 @@ each shape key moves anything (a key that moves nothing is a fault).
 usage: blender -b -t 4 --factory-startup --python check_way.py"""
 import bpy, os, numpy as np
 D = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "props", "way"))
-NEED = {"gate-face.glb": ["GateFace", "GateEyeL", "GateEyeR"], "way-door.glb": ["Frame", "LeafL", "LeafR", "Latch", "Seam", "Charms"], "seal-lodge.glb": ["Lodge", "LeafL", "LeafR", "Glow", "Speak"], "gate-arch-grown.glb": ["Stone", "Glow", "Ivy"], "gate-arch-face.glb": ["Stone", "Brass", "Glow", "Ivy", "Flowers"]}
+NEED = {"gate-face.glb": ["GateFace", "GateEyeL", "GateEyeR"], "gate-face-r5.glb": ["GateFace", "GateEyeL", "GateEyeR"], "way-door.glb": ["Frame", "LeafL", "LeafR", "Latch", "Seam", "Charms"], "seal-lodge.glb": ["Lodge", "LeafL", "LeafR", "Glow", "Speak"], "gate-arch-grown.glb": ["Stone", "Glow", "Ivy"], "gate-arch-face.glb": ["Stone", "Brass", "Glow", "Ivy", "Flowers"]}
 KEYS = "blink open smile browUp browSad eyeX eyeY wide round closed teeth browL browR smirk narrow pages".split()
 for f in sorted(NEED):
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(D, f)); obs = {o.name: o for o in bpy.data.objects}; tot = 0
@@ -16,7 +16,7 @@ for f in sorted(NEED):
         if o.data.shape_keys:
             kb = o.data.shape_keys.key_blocks; b = np.array([v.co[:] for v in kb[0].data])
             for k in kb[1:]: d = np.linalg.norm(np.array([v.co[:] for v in k.data]) - b, axis=1); print(f"NOTE       key {k.name}: moves {int((d > 1e-4).sum())} points, at most {d.max():.3f} m" + ("" if d.max() > .004 else "  FAULT"))
-            if f == "gate-face.glb": print("NOTE       keys missing:", [k for k in KEYS if k not in kb])
+            if f.startswith("gate-face"): print("NOTE       keys missing:", [k for k in KEYS if k not in kb])
     for m in bpy.data.materials:
         n = next((q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"), None) if m.node_tree else None
         if n: print("NOTE    material", m.name, "metal", round(n.inputs["Metallic"].default_value, 2), "emission x", round(n.inputs["Emission Strength"].default_value, 2))

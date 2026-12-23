@@ -63,9 +63,9 @@ export function compileWrap(m: T.Material, u: CompileUniforms): T.Material {
 const wrappable = (m: T.Material) => !(m as T.ShaderMaterial).isShaderMaterial && !(m as T.SpriteMaterial).isSpriteMaterial && !(m as T.PointsMaterial).isPointsMaterial && !(m as T.LineBasicMaterial).isLineBasicMaterial;
 
 const LATTICE_VERT = /* glsl */`
-  uniform float uK, uScale, uSize, uMinPx; uniform vec2 uY; varying float vA, vHead;
+  uniform float uK, uScale, uSize, uMinPx; uniform vec2 uY; uniform vec3 uDir; varying float vA, vHead;   // (task MW1) uDir
   void main() {
-    float yN = clamp((position.y - uY.x) / max(1e-3, uY.y - uY.x), 0., 1.), front = smoothstep(0., .45, uK) * 1.1 - .05;
+    float yN = clamp((dot(position, uDir) - uY.x) / max(1e-3, uY.y - uY.x), 0., 1.), front = smoothstep(0., .45, uK) * 1.1 - .05;
     vHead = 1. - smoothstep(0., .14, front - yN);
     vA = step(yN, front) * (1. - smoothstep(.55, .92, uK));
     vec4 mv = modelViewMatrix * vec4(position, 1.);
@@ -106,7 +106,8 @@ interface Part { mesh: T.Mesh; slots: Int32Array; local: Float32Array; adj: numb
 export const COMPILE_STAGES = [{ name: 'lattice', k: 0 }, { name: 'fill', k: .22 }, { name: 'glyphs', k: .42 }, { name: 'resolve', k: .62 }];
 /** compile `obj` into being (it should already be where it stands): returns its live controller; tick it each frame.
  *  `onStage`: each of COMPILE_STAGES as it begins (in order, each once, even when the compile is finished at once) */
-export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: string; onDone?: () => void; onStage?: (i: number, name: string) => void } = {}) {
+export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: string; onDone?: () => void; onStage?: (i: number, name: string) => void;
+  /** (task MW1) false: the lattice and the word's glyphs alone, the thing's own paint does the rest (kit/made-look.ts); the lattice sweeps this way (a unit axis of `obj`, up when left out); seconds, in place of the look's */ paint?: boolean; along?: T.Vector3; secs?: number } = {}) {
   const u = compileUniforms(look.color, look.hard, look.front);
   obj.updateMatrixWorld(true);
   // the materials, wrapped; meshes with their own shaders wait hidden
@@ -116,6 +117,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
     const m = x as T.Mesh; if (!m.isMesh || !m.visible) return; meshes.push(m);
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     if (!mats.every(wrappable)) { m.visible = false; hidden.push(m); return; }
+    if (o.paint === false) return;   // (task MW1)
     const mine = mats.map(mt => compileWrap(mt, u)); swaps.push({ mesh: m, orig: m.material, mine: Array.isArray(m.material) ? mine : mine[0] }); m.material = Array.isArray(m.material) ? mine : mine[0];
   });
   // the lattice: each mesh's unique vertices and edges (its own triangles' edges), thinned to the budget
@@ -141,7 +143,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
     r.g.dispose();
   }
   const pos = new T.BufferAttribute(new Float32Array(Math.max(1, nv) * 3), 3); pos.setUsage(T.DynamicDrawUsage);
-  const LU = { uK: u.uCmpK, uY: u.uCmpY, uCol: u.uCmpCol, uScale: { value: 400 }, uSize: { value: .022 }, uLine: { value: 1 }, uGain: { value: 1.5 }, uMinPx: { value: 3 } };
+  const LU = { uK: u.uCmpK, uY: u.uCmpY, uCol: u.uCmpCol, uScale: { value: 400 }, uSize: { value: .022 }, uLine: { value: 1 }, uGain: { value: 1.5 }, uMinPx: { value: 3 }, uDir: { value: o.along ?? new T.Vector3(0, 1, 0) } /* (task MW1) */ };
   const lineGeo = new T.BufferGeometry(); lineGeo.setAttribute('position', pos); lineGeo.setIndex(lineIdx);
   const lineMat = new T.ShaderMaterial({ uniforms: LU, vertexShader: LATTICE_VERT, fragmentShader: LATTICE_FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
   const lines = new T.LineSegments(lineGeo, lineMat); lines.frustumCulled = false; lines.renderOrder = 20; lines.name = 'compile-lattice';
@@ -179,7 +181,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
     let i = 0, y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9;
     for (const p of parts) {
       mm.multiplyMatrices(inv, p.mesh.matrixWorld);
-      for (let j = 0; j < p.slots.length; j++, i++) { v.fromArray(p.local, j * 3).applyMatrix4(mm); v.toArray(arr, i * 3); if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; }
+      for (let j = 0; j < p.slots.length; j++, i++) { v.fromArray(p.local, j * 3).applyMatrix4(mm); v.toArray(arr, i * 3); const h = o.along ? v.dot(o.along) : v.y; /* (task MW1) */ if (h < y0) y0 = h; if (h > y1) y1 = h; if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; }
     }
     if (i) { u.uCmpY.value.set(y0, y1); span = Math.max(.05, y1 - y0, x1 - x0); }
     pos.needsUpdate = true;
@@ -233,7 +235,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
       for (const s of swaps) { const o2 = Array.isArray(s.orig) ? s.orig : [s.orig], m2 = Array.isArray(s.mine) ? s.mine : [s.mine]; for (let i = 0; i < o2.length; i++) { const a = o2[i] as T.MeshLambertMaterial, b = m2[i] as T.MeshLambertMaterial; b.opacity = a.opacity; if (a.color) b.color.copy(a.color); if (a.emissive) { b.emissive.copy(a.emissive); b.emissiveIntensity = a.emissiveIntensity; } } }
       place(); stepRunners(dt);
       GU.uA.value = T.MathUtils.smoothstep(k, .06, .16) * (1 - T.MathUtils.smoothstep(k, .55, .72));
-      this.set(k + dt / Math.max(.05, look.secs));
+      this.set(k + dt / Math.max(.05, o.secs ?? look.secs));   // (task MW1) secs
       return !done;
     },
     /** stop now, as compiled */

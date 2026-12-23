@@ -42,6 +42,7 @@ class Piece:
         self.tone = tone if isinstance(tone, list) else [tone] * len(self.f)
         self.smooth, self.local, self.keys, self.rough = smooth, local, dict(keys or {}), rough
         self.posed = None                        # another pose to unwrap and paint it in (a shut mouth hides its own throat)
+        self.canvas = None                       # how much of its colour each face takes from the painted canvas (one number a face)
         self.away = 0                            # moving parts are painted standing apart, so none leaves its shadow on another
 
     def key(self, name, fn):
@@ -183,7 +184,7 @@ def surface(pieces):
     return BVHTree.FromPolygons(v, f)
 
 
-def spray(path, count, size, greens, seed, spreadr=.09, stem=.014, fwd=1., on=None):
+def spray(path, count, size, greens, seed, spreadr=.09, stem=.014, fwd=1., on=None, taper=False):
     """a creeper: its stem lies on the stone (`on`), short twigs leave the stem, every leaf leaves a twig (AS2-R18)"""
     r = random.Random(seed); pts, nor = [], []; q = [Vector(p) for p in path]; q = [a.lerp(b, k / 3) for a, b in zip(q, q[1:]) for k in range(3)] + [q[-1]]
     for p in q:
@@ -192,7 +193,7 @@ def spray(path, count, size, greens, seed, spreadr=.09, stem=.014, fwd=1., on=No
             co, nn, _, dist = on.find_nearest(p)
             if co is not None and dist < .7: p = co + nn * .018; n = nn + Vector((0, .25, 0))
         pts.append(p); nor.append(n.normalized())
-    N = [tube(pts, [stem] * (len(pts) - 1) + [stem * .3], srgb("#5f3a3a"), seg=5)]; nt = max(3, round(count / 7))
+    N = [tube(pts, [stem * (.3 if taper else 1)] + [stem] * (len(pts) - 2) + [stem * .3], srgb("#5f3a3a"), seg=5)]; nt = max(3, round(count / 7))
     for i in range(nt):
         t = min((i + r.random()) / nt, .999) * (len(pts) - 1) if i < nt - 1 else len(pts) - 1.001; k = int(t); p = pts[k].lerp(pts[k + 1], t - k); n = nor[k]
         d = (n * .75 + Vector((r.gauss(0, .7), r.gauss(.05, .6), r.gauss(0, .5)))).normalized(); w = spreadr * r.uniform(.9, 2.0); m = p + d * w * .55; e = p + d * w - Vector((0, w * .25, 0))
@@ -214,15 +215,18 @@ def to_b(v):
 
 def build(name, pieces, pivot=(0, 0, 0), keys=(), smooth_angle=None):
     """one object from pieces; its origin at `pivot` (game axes)"""
-    off = np.array(pivot, float); V, F, T, S, L, AW = [], [], [], [], [], []; K = {k: [] for k in keys}; n = 0
+    off = np.array(pivot, float); V, F, T, S, L, AW = [], [], [], [], [], []; CV, FP = [], []; K = {k: [] for k in keys}; n = 0
     for p in pieces:
-        V.append(p.v - off); F += [tuple(i + n for i in q) for q in p.f]; T += p.tone; S += [p.smooth] * len(p.f); L += [p.local] * len(p.f)
+        V.append(p.v - off); F += [tuple(i + n for i in q) for q in p.f]; T += p.tone; S += [p.smooth] * len(p.f); L += [p.local] * len(p.f); CV += list(p.canvas) if p.canvas is not None else [0.] * len(p.f); FP.append(getattr(p, "front", p.v))
         for k in keys: K[k].append(p.keys.get(k, p.v) - off)
         AW.append(np.tile([0, 0, 6. * p.away], (len(p.v), 1)) + (p.posed - p.v if p.posed is not None else 0)); n += len(p.v)
     V = to_b(np.concatenate(V)); me = bpy.data.meshes.new(name); me.from_pydata([tuple(x) for x in V], [], F); me.update()
     me.polygons.foreach_set("use_smooth", S)
     a = me.attributes.new("Tone", "FLOAT_COLOR", "FACE"); a.data.foreach_set("color", [c for t in T for c in (*t, 1)])
     b = me.attributes.new("Own", "FLOAT", "FACE"); b.data.foreach_set("value", [float(x) for x in L])
+    if any(CV):                                  # where each point lies on the canvas, and how much of it shows
+        a = me.attributes.new("Canv", "FLOAT", "FACE"); a.data.foreach_set("value", [float(x) for x in CV])
+        a = me.attributes.new("Front", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", np.concatenate(FP).ravel())
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.location = to_b(off)[0]
     rest = V.copy(); K = {k: to_b(np.concatenate(K[k])) for k in keys}; aw = np.concatenate(AW)
     if aw.any(): me.vertices.foreach_set("co", (V + to_b(aw)).ravel()); me.update()
@@ -254,7 +258,7 @@ def uv_all(objs, margin=.004):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2c2350", ao=.35, ao_k=.75, patch="#d98a6a", patch_k=.3, dab=.16, fleck=.5, cool_k=.2, strokes=(), cracks=None, hot=None):
+def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2c2350", ao=.35, ao_k=.75, patch="#d98a6a", patch_k=.3, dab=.16, fleck=.5, cool_k=.2, strokes=(), cracks=None, hot=None, canvas=None):
     """the painter: emits the finished colour, for baking"""
     m = bpy.data.materials.new("paint"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N, Lk = nt.nodes.new, nt.links.new
     def val(x): n = N("ShaderNodeValue"); n.outputs[0].default_value = x; return n.outputs[0]
@@ -308,20 +312,28 @@ def paint_mat(scale=1.0, edge=.02, edge_tint="#ffe6b8", cool="#5b4a8e", dark="#2
     if cracks:                                   # thin drawn lines between the planes of colour: (size, width, strength, colour)
         ve = N("ShaderNodeTexVoronoi"); ve.feature = "DISTANCE_TO_EDGE"; ve.inputs["Scale"].default_value = cracks[0] * scale; Lk(st.outputs[0], ve.inputs["Vector"])
         cm = math_("MULTIPLY", math_("SUBTRACT", 1.0, ramp(ve.outputs["Distance"], cracks[1] * .5, cracks[1])), ramp(fv, .44, .56)); cm = math_("MULTIPLY", cm, math_("LESS_THAN", own.outputs["Fac"], .95)); c = mix(math_("MULTIPLY", cm, cracks[2]), c, mix(1.0, srgb(cracks[3]), lum.outputs[0], "MULTIPLY"))
+    # a painted canvas (picture, x0, x1, y0, y1), laid on by the face's own front view; the brush above only breathes on it
+    cw = None
+    if canvas:
+        ca = N("ShaderNodeAttribute"); ca.attribute_name = "Canv"; cw = ca.outputs["Fac"]; fr = N("ShaderNodeAttribute"); fr.attribute_name = "Front"
+        mp = N("ShaderNodeMapping"); Lk(fr.outputs["Vector"], mp.inputs["Vector"]); im, x0, x1, y0, y1 = canvas
+        mp.inputs["Scale"].default_value = (1 / (x1 - x0), 1 / (y1 - y0), 0); mp.inputs["Location"].default_value = (-x0 / (x1 - x0), -y0 / (y1 - y0), 0)
+        ti = N("ShaderNodeTexImage"); ti.image = im; ti.extension = "EXTEND"; Lk(mp.outputs[0], ti.inputs["Vector"]); c = mix(cw, c, ti.outputs[0])
+    nolid = math_("LESS_THAN", own.outputs["Fac"], 2.5)      # a lid (local=3) is painted as it looks when shut, so it takes no sky and no shade here
     # planes that look up are warmer and lighter, planes that look down cooler
     nz = N("ShaderNodeSeparateXYZ"); Lk(geo.outputs["Normal"], nz.inputs[0]); z = nz.outputs[2]
-    c = mix(math_("MULTIPLY", ramp(z, .15, .95), .22), c, srgb("#fff0cf"))
+    c = mix(math_("MULTIPLY", math_("MULTIPLY", ramp(z, .15, .95), .22), nolid), c, srgb("#fff0cf"))
     under = math_("MULTIPLY", ramp(math_("MULTIPLY", z, -1), .05, .9), .42)
-    cu = mix(1.0, c, srgb("#8f7fc0"), "MULTIPLY"); c = mix(under, c, cu)
+    cu = mix(1.0, c, srgb("#8f7fc0"), "MULTIPLY"); c = mix(math_("MULTIPLY", under, nolid), c, cu)
     # worn edges, broken by the brush
     if edge:
         bv = N("ShaderNodeBevel"); bv.samples = 8; bv.inputs["Radius"].default_value = edge
         dt = N("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; Lk(bv.outputs[0], dt.inputs[0]); Lk(geo.outputs["Normal"], dt.inputs[1])
-        em = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .008, .07), ramp(sep.outputs[2], .25, .45))
+        em = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .008, .07), ramp(sep.outputs[2], .25, .45)); clean = math_("LESS_THAN", own.outputs["Fac"], 1.5); em = math_("MULTIPLY", em, clean); em = math_("MULTIPLY", em, math_("SUBTRACT", 1.0, math_("MULTIPLY", cw, .45))) if canvas else em      # (a piece with local=2, paper or a lid, has no worn edge)
         aoi = N("ShaderNodeAmbientOcclusion"); aoi.inside = True; aoi.samples = 8; aoi.only_local = True; aoi.inputs["Distance"].default_value = edge * 2.5
         c = mix(math_("MULTIPLY", math_("MULTIPLY", em, .75), ramp(aoi.outputs["AO"], .3, .75)), c, srgb(edge_tint))
         if hot:                                  # where the edge tint breaks off, a hot line of the painter's under-colour
-            hm = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .02, .10), math_("SUBTRACT", 1.0, ramp(sep.outputs[2], .25, .45))); c = mix(math_("MULTIPLY", hm, .8), c, srgb(hot))
+            hm = math_("MULTIPLY", ramp(math_("SUBTRACT", 1.0, dt.outputs["Value"]), .02, .10), math_("SUBTRACT", 1.0, ramp(sep.outputs[2], .25, .45))); hm = math_("MULTIPLY", hm, clean); hm = math_("MULTIPLY", hm, math_("SUBTRACT", 1.0, math_("MULTIPLY", cw, .75))) if canvas else hm; c = mix(math_("MULTIPLY", hm, .8), c, srgb(hot))
     # flecks
     if fleck:
         vf = N("ShaderNodeTexVoronoi"); vf.inputs["Scale"].default_value = 26 * scale; Lk(st.outputs[0], vf.inputs["Vector"]); sf = N("ShaderNodeSeparateColor"); Lk(vf.outputs["Color"], sf.inputs[0])
@@ -342,15 +354,15 @@ def bake(groups, img_name, size, margin=6, samples=24):
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 6 if QUICK else samples; sc.cycles.use_denoising = False
     sc.render.threads_mode = "FIXED"; sc.render.threads = 4
     if QUICK: size = size // 2
-    img = bpy.data.images.new(img_name, size, size, alpha=False); img.colorspace_settings.name = "sRGB"
+    img = bpy.data.images.new(img_name, size, size, alpha=False); img.generated_color = (.62, .36, .14, 1); img.pixels.foreach_set(np.tile(np.array([.62, .36, .14, 1], np.float32), size * size));      # (a sliver too thin for the bake keeps this, not black)
+    img.colorspace_settings.name = "sRGB"
     for objs, mat in groups:
         nt = mat.node_tree; n = nt.nodes.new("ShaderNodeTexImage"); n.image = img; nt.nodes.active = n
         for o in objs: o.data.materials.clear(); o.data.materials.append(mat)
-    first = True
     for objs, mat in groups:
         for o in objs:
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
-            bpy.ops.object.bake(type="EMIT", margin=margin, use_clear=first); first = False
+            bpy.ops.object.bake(type="EMIT", margin=margin, use_clear=False)
     os.makedirs(SCRATCH, exist_ok=True)
     img.filepath_raw = os.path.join(SCRATCH, img_name + ".png"); img.file_format = "PNG"; img.save()
     return img
@@ -372,7 +384,7 @@ def flat_mat(name, img=None, color=(1, 1, 1), emit=None, strength=1.0, double=Fa
 def dress(objs, mat):
     for o in objs:
         o.data.materials.clear(); o.data.materials.append(mat)
-        for a in ("Tone", "Own"):
+        for a in ("Tone", "Own", "Canv", "Front"):
             if a in o.data.attributes: o.data.attributes.remove(o.data.attributes[a])
 
 

@@ -34,11 +34,21 @@ for w in only:
             c = [im(w, 'dist', f'{d}-{rh}', k) for k in KINDS]
             if not c[0]: continue
             num.setdefault(w, {})[f'{d}m@{rh}'] = {k: gap(c[0], x) for k, x in zip(KINDS[1:], c[1:]) if x}; z = max(1, round((300 if w != 'warden' else 420) / c[0].height)); rows.append([x for x in c] + [x.resize((x.width * z, x.height * z), Image.NEAREST) if x and z > 1 else None for x in c]); lab.append(f'{d} m {rh}p')
-    if rows: grid(rows, f'{w}-distances.jpg', lab, None, q=92)
+    if rows: grid(rows, f'{w}-distances.jpg', lab, ['full', 'low', 'far', 'full x', 'low x', 'far x'], q=92)
     P = ['reach', 'gather', 'bow', 'aside', 'back'] if w == 'warden' else ['armsup', 'elbow', 'sit', 'stride', 'turned', 'back']
     if im(w, 'pose', P[0], 'full'): grid([[im(w, 'pose', p, k) for p in P] for k in KINDS], f'{w}-poses.jpg', list(KINDS), P, q=86)
-    P = ['mask', 'maskside', 'jaw', 'handL', 'handR'] if w == 'warden' else ['rest', 'blink', 'smile', 'open', 'hand']
+    P = ['mask', 'maskside', 'jaw', 'handL', 'handR'] if w == 'warden' else ['rest', 'blink', 'smile', 'open', 'press', 'browUp', 'browSad', 'hand']
     if im(w, 'face', P[0], 'full'): grid([[im(w, 'face', p, k) for p in P] for k in (KINDS if w == 'warden' else KINDS[:2])], f'{w}-close.jpg', list(KINDS), P, q=86)
+    P = ['nearrest', 'nearblink', 'nearopen']
+    if im(w, 'face', P[0], 'full'): grid([[im(w, 'face', p, k) for p in P] for k in KINDS[:2]], f'{w}-eyes-mouth.jpg', list(KINDS), P, q=88)
+    rows, lab = [], []
+    for sd, d in (('front', 12), ('front', 18), ('front', 24), ('front', 30), ('back', 12), ('back', 24), ('back', 30), ('side', 12), ('side', 24), ('side', 30)):
+        for rh in (390, 1080):
+            c = [im(w, 'far', f'{d}{sd}-{rh}', k) for k in KINDS]
+            if c[0] and all(c): num.setdefault(w, {})[f'{d}m {sd} @{rh}'] = {k: gap(c[0], x) for k, x in zip(KINDS[1:], c[1:])}; z = max(1, round(230 / c[0].height)); rows.append((c, [x.resize((x.width * z, x.height * z), Image.NEAREST) for x in c])); lab.append(f'{d}{sd[0]} {rh}p')
+    if rows: h = (len(rows) + 1) // 2; grid([sum(([*c, *x] for c, x in rows[q::h]), []) for q in range(h)], f'{w}-farther.jpg', ['left:\n%s\nright:\n%s' % (*lab[q::h], '-')[:2] for q in range(h)], ['full', 'low', 'far', 'full x', 'low x', 'far x'] * 2, q=92)
+    P = ['back', 'backR', 'side', 'up', 'upback', 'upunder'] + (['foot', 'footback'] if w == 'warden' else ['coat'])
+    if im(w, 'one', 'back', 'full'): grid([[im(w, 'one', p, k) for p in P] for k in KINDS], f'{w}-onesided.jpg', list(KINDS), P, q=88)
 for w, v in num.items():
     print(w); [print('   ', k, '(mean, 99th, outline share)', x) for k, x in v.items()]
 json.dump(num, open(os.path.join(IN, 'gaps.json'), 'w'), indent=1)

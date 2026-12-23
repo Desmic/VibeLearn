@@ -392,9 +392,6 @@ export function buildShore(wall: LakeWall, parts: { house: T.Mesh; hall: T.Mesh;
     src.updateWorldMatrix(true, false);
     const g = src.geometry.clone().applyMatrix4(src.matrixWorld), mat = wall.farPatch((src.material as T.Material).clone() as T.MeshStandardMaterial);
     // seen from below and far, lit by itself a little so whites stay white (the painting's sunlit town)
-    // (task WL1, LW1-D1) the small tree's back and foot are bare grey, and lying on the land they are what one sees from the wall: what has no colour takes the leaves'
-    if (name === 'oa-shore-trees') { const was = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey(); mat.customProgramCacheKey = () => key + '|oa-shore-leaf'; mat.onBeforeCompile = (sh, rr) => { was(sh, rr);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { vec3 a = diffuseColor.rgb; float hi = max(a.r, max(a.g, a.b)), sat = (hi - min(a.r, min(a.g, a.b))) / max(hi, .01); diffuseColor.rgb = mix(vec3(.62, .13, .15) * (.6 + .9 * hi), a, smoothstep(.62, .85, sat)); }'); }; }
     mat.emissive = new T.Color('#fff0e0'); mat.emissiveMap = null; mat.emissiveIntensity = glow;
     // (the clone drops the gallery glow's shader hook: the far town's windows are lit by the house colour's warm texels anyway)
     const im = new T.InstancedMesh(g, mat, ms.length); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;

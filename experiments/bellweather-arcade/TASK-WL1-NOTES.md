@@ -66,3 +66,8 @@ Sheets: `quality/wl1/follow-water.jpg`, `follow-context-lost.jpg`, `follow-thing
 - LW1-D1: the first mend looked for grey by saturation in linear light, where the grey-mauve counts as coloured; threshold raised to .62 to .85. Not seen.
 - After those stills, not seen: behind Zip 7 (was 4), behind a person 6 or 7, first standing thing on a phone may stand 4.4 m off, grave words never made smaller (`isGrave`), LT1's `wallLight`.
 - Queued on b-5f43067e78cb: `_scratch_review/wl1/k1-1920x1080.log`, `k1-844x390.log` (end: `lock given back`), `k1-sealed.log` (end: `logic slot given back`).
+## 24 Dec, 02:15: the queued runs looked at (b-5f43067e78cb); full text `_scratch_review/wl1/report-round5.txt`
+- Closed: TS4's line in `touch` (turns 3, 3 before and after), AS1-R22, AS1-R40, LW1-D2, HA1-D4 (stills). Sheets `quality/wl1/third-last-stand.jpg`, `third-last-gate-shore.jpg`.
+- Open: HA1-R25 (dashes; the slab-side guess was wrong, taken out), LW1-D1 (undersides of the shore trees; recolouring did nothing, taken out; for FR1), AS1-D4, WL1-R4, WL1-D5 at 844x390 (behind the gate's left pier; for TN1), LW1-D6.
+- QM1-D2 open: new line in `play-making.ts`, not seen: with no fair place (6 or more) a thing grows 1.35 times where it stands.
+- Shots for the joined run: both sizes, `title=0&film=0`, 4.5 s after each word: gravestone, bigger / house, bigger / castle first / dragon, blue star, house.

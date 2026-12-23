@@ -1,6 +1,6 @@
 {
- "tuner": [12, 18], "kiter": [12, 18], "twists": [12, 18], "weaver": [12, 18],
- "braid": [12, 24], "child": [12, 24], "elder": [12, 24], "baker": [18, 24], "tails": [18, 24],
+ "tuner": [12, 18], "kiter": [12, 18], "twists": [12, 18], "weaver": [12, 24],
+ "braid": [12, 24], "child": [12, 24], "elder": [12, 24], "baker": [24, 24], "tails": [18, 24],
  "cloud": [18, 30], "seagreen": [18, 30], "topknot": [24, 30], "gardener": [24, 30],
  "warden": [30, 60]
 }

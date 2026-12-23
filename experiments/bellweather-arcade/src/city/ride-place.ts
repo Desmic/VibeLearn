@@ -1,0 +1,254 @@
+import * as T from 'three';
+import { mountRide, gridRoom, lensBack, type HeightGrid, type MountRide, type MountSize, type Room } from '../kit/mount-ride';
+import { bender, climber, layDeck, thingBody, thingShape, type Deck, type Shape, type ThingBody } from '../kit/thing-body';
+import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, type MountKind } from '../worlds/first-words-rides';
+import { SKY_ROOM } from '../worlds/first-words-sky-room';
+
+// (task RD1, the whole file) Ride it, climb it, cross it: what Zip can do with his own body on the things he makes.
+//   Riding: a mount comes to him, he leaps on, and it is the player's (kit/mount-ride.ts). Held back low, it sets him down.
+//   Climbing: what stands is solid; pushed at, he takes hold and goes up it, and the top can be walked on (kit/thing-body.ts).
+//   Crossing: his bridge lies down over the gap and waits; he walks it, and it carries him or folds, by what it is made of.
+// One entry, buildRidePlace; the play calls `tickRide` while he rides, `walk` while he is on foot and `lens` after its camera.
+
+type Props = Record<string, number | undefined>;
+export interface RideMember { holder: T.Group; inner: T.Group; creature: unknown; grow: unknown; place: T.Vector3 | null; slide: unknown; body: { mode: string; radius: number; height: number; home: T.Vector3; vel: T.Vector3; landed: boolean; frozen: boolean; squashed: number; speed: number; hoverH: number; phase: number } }
+export interface RideThing { id: number; word: string; kind: string; props: Props; facts: Record<string, number>; members: RideMember[]; t: number; gone: boolean; weak?: boolean; material?: string | null }
+
+export interface RideHost {
+  camera: T.Camera; root: T.Object3D;
+  zip: () => T.Vector3; zipYaw: () => number; ground: () => number; walkable: (x: number, z: number) => boolean;
+  /** the one stick: x right, y forward (-1 … 1) */
+  input: () => { x: number; y: number };
+  /** he is held at a place (null: on his own feet again), with a turn and a lean */
+  ride: (p: T.Vector3 | null, yaw?: number, lean?: number) => void;
+  /** his feet at this height */
+  lift: (y: number) => void;
+  solid?: { add: (x0: number, x1: number, z0: number, z1: number) => unknown; remove: (h: unknown) => void };
+  /** a floor that is whatever this says at the moment */
+  floor: (test: ((x: number, z: number) => boolean) | undefined) => void;
+  things: () => RideThing[];
+  /** nobody else holds it (the page's catcher, a chase) */
+  free: (t: RideThing) => boolean;
+  /** may he get on by walking to it now */
+  open: () => boolean;
+  /** the play's own way to put him on a thing */
+  mount: (t: RideThing) => void;
+  seatOf: (o: T.Object3D, out: T.Vector3) => boolean;
+  stir: (t: RideThing, m: RideMember, time: number, effort: number) => void;
+  act: (name: string | null, o?: Record<string, unknown>) => void;
+  sound: (name: 'off' | 'swoop' | 'bump' | 'down' | 'step' | 'creak' | 'fold' | 'hold' | 'top') => void;
+  dust: (at: T.Vector3, n: number) => void;
+  bark: (s: string, secs: number) => void;
+  still: () => boolean;
+}
+
+const clamp = T.MathUtils.clamp, sm = (k: number) => k * k * (3 - 2 * k), ease = (k: number) => sm(clamp(k, 0, 1)), wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+const Y = new T.Vector3(0, 1, 0), NOSE = new T.Quaternion().setFromAxisAngle(Y, Math.PI / 2), LIES = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2);
+
+/** what kind of mount a thing is */
+export function mountKind(word: string, p: Props, kind: string): MountKind {
+  if (MOUNT_OF[word]) return MOUNT_OF[word]; const w = p.weight ?? .5;
+  if ((p.flies ?? 0) >= .5) return w >= .55 ? 'beast' : 'quick'; if ((p.floats ?? 0) >= .5) return w >= .55 ? 'heavy' : 'slow';
+  return kind === 'follows' || (p.alive ?? 0) >= .5 ? 'runner' : 'trundle';
+}
+/** the place's height map (worlds/first-words-sky-room.ts, made by tools/probes/rd1-room.mjs) */
+export function skyRoom(ground: number, data = SKY_ROOM.data): Room {
+  const S = { ...SKY_ROOM, data }, n = S.nx * S.nz, raw = S.data ? Uint8Array.from(atob(S.data), c => c.charCodeAt(0)) : new Uint8Array(0), layer = (k: number, none: number) => Float32Array.from({ length: n }, (_, i) => { const v = raw[k * n + i]; return v === undefined || v === 255 ? none : S.from + v * S.step; });
+  const g: HeightGrid = { x0: S.x0, z0: S.z0, cell: S.cell, nx: S.nx, nz: S.nz, low: layer(0, -1e9), under: layer(1, 1e9), top: layer(2, -1e9) };
+  return gridRoom(g, ground);
+}
+
+export function buildRidePlace(o: RideHost) {
+  // (the host's ground is the height his feet are at: it moves with every `lift`. The place is level: its own height is what it was before any)
+  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => inRoom.at(x, z, y, r, out) }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
+  const log: { t: number; what: string }[] = []; let clock = 0; const note = (what: string) => { log.push({ t: +clock.toFixed(2), what }); if (log.length > 80) log.shift(); };
+
+  // ── riding ──
+  type Ride = { t: RideThing; m: RideMember; kind: MountKind; step: 'come' | 'on' | 'fly' | 'off'; k: number; dur: number; from: T.Vector3; q: T.Quaternion; s0: number; s1: number; to: T.Vector3; yaw: number; lies: boolean; size: MountSize; foot: number; seat: T.Vector3; ride: MountRide | null; beat: number; goal: T.Vector3 | null; offTo: T.Vector3; offFrom: T.Vector3; sent: boolean };
+  let R: Ride | null = null, posed = false, goalNext: T.Vector3 | null = null, setDownAt = -99, setDownBy: RideMember | null = null;
+  const pose = (on: boolean) => { if (on === posed) return; posed = on; o.act(on ? 'CrouchIdle' : null, on ? { loop: true, blend: .3, speed: .7 } : { blend: .35 }); };
+  const landable = (x: number, z: number) => { const L = MOUNT_LAND; if (x < L[0] || x > L[1] || z < L[2] || z > L[3]) return false; for (const [a, b] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) if (!o.walkable(x + a, z + b)) return false; return true; };
+
+  /** the seat in the thing's own box: its model's own, else the highest place in its middle a man can sit on (or, for what is sat in, the lowest) */
+  function findSeat(t: RideThing, m: RideMember, S: Shape, out: T.Vector3) {
+    if (o.seatOf(m.inner, out)) { m.holder.worldToLocal(out); return; }
+    const inside = MOUNT_INSIDE.includes(t.word), k = m.holder.scale.x || 1; let y = inside ? 1e3 : -1e3, at = 0; const j = Math.floor(S.m / 2);
+    for (let i = 0; i < S.n; i++) { const u = (i + .5) / S.n * 2 - 1; if (Math.abs(u) > (inside ? .7 : .35)) continue; const v = Math.max(S.top[j * S.n + i], S.top[Math.max(0, j - 1) * S.n + i]); if (v < -900) continue; if (inside ? v < y : v > y) { y = v; at = u * S.hx; } }
+    if (Math.abs(y) > 900) y = S.h; out.set((S.cx + (inside ? at : 0)) / k, y / k, S.cz / k);
+  }
+  function begin(t: RideThing, m: RideMember) {
+    const kind = mountKind(t.word, t.props, t.kind), lies = MOUNT_LIES.includes(t.word), h = m.holder, yaw0 = h.rotation.y;
+    m.grow = null; m.slide = null; m.inner.rotation.z = 0; h.rotation.set(0, yaw0, 0); const S = thingShape(h) ?? { hx: .5, hz: .5, h: 1, cx: 0, cz: 0, n: 1, m: 1, top: new Float32Array([1]), at: h.position, yaw: yaw0 };
+    const s0 = h.scale.x, long = Math.max(S.hx, S.hz, lies ? S.h / 2 : 0) * 2, k = clamp(long, MOUNT_SIZE[0], MOUNT_SIZE[1]) / long, seat = new T.Vector3(); findSeat(t, m, S, seat);
+    const size: MountSize = lies ? { long: S.h * k, wide: S.hx * 2 * k, tall: Math.max(.12, S.hz * 2 * k), rider: 1.25 } : { long: S.hx * 2 * k, wide: S.hz * 2 * k, tall: Math.min(S.h * k, seat.y * s0 * k + .35), rider: 1.25 };
+    if (lies) seat.set(S.cx / s0, S.h * .46 / s0, S.hz / s0);
+    // it comes to stand beside him, its nose the way he looks
+    const z = o.zip(), y = o.zipYaw(), side = size.wide * .28 + MOUNT_STEPS.beside; let best = new T.Vector3(z.x, g(), z.z), bad = 1e9;
+    for (const [f, s] of [[.5, 1], [.5, -1], [1.1, .5], [1.1, -.5], [0, 1], [0, -1], [1.4, 0], [-.6, 0], [0, 0]] as const) { const x = z.x - Math.sin(y) * f * side + Math.cos(y) * s * side, q = z.z - Math.cos(y) * f * side - Math.sin(y) * s * side, c = Math.hypot(x - h.position.x, q - h.position.z) * .25 + (o.walkable(x, q) ? 0 : 6); if (c < bad) { bad = c; best = new T.Vector3(x, g(), q); } }
+    if (Math.hypot(h.position.x - z.x, h.position.z - z.z) < side + .5 && o.walkable(h.position.x, h.position.z)) best.set(h.position.x, g(), h.position.z);
+    const d = h.position.distanceTo(best);
+    R = { t, m, kind, step: 'come', k: 0, dur: clamp(d / MOUNT_STEPS.come, ...MOUNT_STEPS.comeSecs), from: h.position.clone(), q: h.quaternion.clone(), s0, s1: s0 * k, to: best, yaw: y, lies, size, foot: 0, seat, ride: null, beat: t.t, goal: goalNext, offTo: new T.Vector3(), offFrom: new T.Vector3(), sent: false };
+    goalNext = null; m.body.mode = 'owned'; kneeling = kneeling?.m === m ? null : kneeling; foot.reset(); dropSolids(m); lensK.want = 1; if (lensK.k <= 0) L0.fresh = true; note(`get on ${t.word} (${kind})`); }
+  /** the thing stood where the mount is, its nose along it */
+  const putNose = (h: T.Object3D, q: T.Quaternion, lies: boolean, p: T.Vector3, size: MountSize) => { if (lies) { h.quaternion.copy(q).multiply(LIES); tmp.set(0, 0, 1).applyQuaternion(q).multiplyScalar(size.long * .5); h.position.copy(p).add(tmp); } else { h.quaternion.copy(q).multiply(NOSE); h.position.copy(p); } };
+  const seatNow = (out: T.Vector3) => { R!.m.holder.updateWorldMatrix(true, false); return R!.m.holder.localToWorld(out.copy(R!.seat)); };
+
+  /** one tick of a ride; false: he is on his feet again and it is over */
+  function tickRide(dt: number): boolean {
+    if (!R) return false; const r = R, h = r.m.holder; r.k = Math.min(1, r.k + dt / r.dur);
+    if (r.t.gone && r.step !== 'off') { r.step = 'off'; r.k = 1; }
+    r.beat += dt * (.3 + 1.05 * (r.ride?.effort ?? .8)); o.stir(r.t, r.m, r.beat, r.ride?.effort ?? .6);
+    if (r.step === 'come') {
+      const e = ease(r.k); q0.setFromAxisAngle(Y, r.yaw); tmp2.copy(r.to); putNose(h, q0, r.lies, tmp2, r.size); const p = h.position.clone(), q = h.quaternion.clone();
+      h.position.lerpVectors(r.from, p, e); h.position.y += Math.sin(e * Math.PI) * Math.min(.5, r.dur * .4); h.quaternion.copy(r.q).slerp(q, e); h.scale.setScalar(r.s0 + (r.s1 - r.s0) * e);
+      if (r.k >= 1) { r.step = 'on'; r.k = 0; r.dur = MOUNT_STEPS.on; r.offFrom.copy(o.zip()); o.act('JumpStart', { blend: .1 }); } return true;
+    }
+    if (r.step === 'on') {
+      const s = seatNow(tmp2), e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, s, u); tmp.y = r.offFrom.y + (s.y - r.offFrom.y) * u + Math.sin(e * Math.PI) * MOUNT_STEPS.onHigh; if (e > .82) h.position.y = g() - Math.sin((e - .82) / .18 * Math.PI) * .05;
+      o.ride(tmp, r.yaw, 0);
+      if (r.k >= 1) { pose(true); const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
+        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
+        if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
+    }
+    if (r.step === 'fly') {
+      const M = r.ride!; M.tick(dt, o.input()); putNose(h, M.quat, r.lies, M.pos, r.size); h.scale.setScalar(r.s1); r.m.body.speed = M.state.speed;
+      o.ride(seatNow(tmp2), M.yaw, -M.lean * .8);
+      for (const e of M.events) { note(e); if (e === 'off') { o.sound('off'); o.dust(tmp.set(M.pos.x, g(), M.pos.z), 10); } else if (e === 'swoop') o.sound('swoop'); else if (e === 'bump' || e === 'turned back') o.sound('bump'); else if (e === 'down') { o.sound('down'); o.dust(tmp.set(M.pos.x, g(), M.pos.z), 8); } }
+      if (M.phase === 'done') { r.step = 'off'; r.k = 0; r.dur = MOUNT_STEPS.off; pose(false); o.act('JumpLand', { blend: .15 }); r.offFrom.copy(tmp2); const y = M.yaw, d = r.size.wide * .22 + .75; let bad = 1e9;
+        for (const [f, s] of [[0, 1], [0, -1], [.8, .8], [.8, -.8], [1.3, 0], [-1.2, 0], [0, 0]] as const) { const x = M.pos.x - Math.sin(y) * f * d + Math.cos(y) * s * d, z = M.pos.z - Math.cos(y) * f * d - Math.sin(y) * s * d, c = o.camera.position, b = (o.walkable(x, z) ? 0 : 9) + Math.hypot(x - c.x, z - c.z) * .1; if (b < bad) { bad = b; r.offTo.set(x, g(), z); } }
+        r.yaw = y; lensK.want = 0; } return true;
+    }
+    // off: down beside it, and it waits a moment before it goes up again
+    const e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, r.offTo, u); tmp.y = r.offFrom.y + (r.offTo.y - r.offFrom.y) * u * u + Math.sin(e * Math.PI) * MOUNT_STEPS.offHigh; o.ride(tmp, r.yaw, 0);
+    if (r.k < 1) return true;
+    if (r.t.gone) lensK.want = 0; pose(false); o.ride(null, r.yaw); const z = o.zip(); z.x = r.offTo.x; z.z = r.offTo.z; o.lift(g()); q0.setFromAxisAngle(Y, r.yaw); if (r.lies) h.position.set(h.position.x, g(), h.position.z); h.quaternion.copy(q0).multiply(NOSE);
+    const air = !!MOUNT_FEELS[r.kind].fly, away = air ? 1.5 : .3; r.m.body.home.set(h.position.x + (h.position.x - z.x) * away, h.position.y, h.position.z + (h.position.z - z.z) * away); r.m.body.vel.set(0, 0, 0); r.m.body.landed = false; if (r.m.place) r.m.place.copy(r.m.body.home); setDownAt = clock; setDownBy = r.m;
+    note('off'); lastYaw = r.yaw; R = null; return false;
+  }
+  let lastYaw = 0;
+
+  // ── the lens: the ride's own, laid over the game's and eased in and out of it ──
+  const lensK = { k: 0, want: 0 }, L0 = { pos: new T.Vector3(), q: new T.Quaternion(), fov: 50, fresh: true, base: 0, set: 0 }, aimCam = new T.PerspectiveCamera();
+  function lens(cam: T.PerspectiveCamera): boolean {
+    if (L0.set && Math.abs(cam.fov - L0.set) > 1e-4) L0.base = cam.fov; else if (!L0.set) L0.base = cam.fov;
+    if (lensK.k <= 0) { if (L0.set) { cam.fov = L0.base; cam.updateProjectionMatrix(); L0.set = 0; } return false; }
+    const M = R?.ride;
+    if (M) { const L = M.lens; aimCam.position.copy(L.pos); aimCam.up.set(0, 1, 0); aimCam.lookAt(L.look); aimCam.rotateZ(-L.roll); L0.pos.copy(L.pos); L0.q.copy(aimCam.quaternion); L0.fov = L.fov; L0.fresh = false; }
+    else if (L0.fresh && R) { // he is getting on: back and round to where the ride will hold it
+      const r = R, D = lensBack(MOUNT_LENS, r.size, cam.aspect); tmp.set(r.to.x, r.to.y + r.size.tall * .8 + r.size.rider * .35, r.to.z); const a = Math.atan(MOUNT_LENS.high); aimCam.position.set(tmp.x + Math.sin(r.yaw) * Math.cos(a) * D, tmp.y + Math.sin(a) * D, tmp.z + Math.cos(r.yaw) * Math.cos(a) * D); aimCam.up.set(0, 1, 0); aimCam.lookAt(tmp); L0.pos.copy(aimCam.position); L0.q.copy(aimCam.quaternion); L0.fov = MOUNT_LENS.fov; }
+    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov = L0.base + (L0.fov - L0.base) * e; L0.set = cam.fov; cam.updateProjectionMatrix(); return true;
+  }
+
+  // ── what stands: solid, climbed, stood on ──
+  type Stand = { t: RideThing; m: RideMember; body: ThingBody | null; key: string; keyAt: number; solids: unknown[]; shove: boolean };
+  const stands = new Map<RideMember, Stand>(), foot = climber(CLIMB_LOOK); let feetY: number | null = null, holding = false, saidTop = false;
+  function dropSolids(m: RideMember) { const S = stands.get(m); if (S) { for (const s of S.solids) o.solid?.remove(s); S.solids = []; } }
+  const isDeck = (m: RideMember) => bridge?.m === m;
+  function tickStands() {
+    const z = o.zip();
+    for (const [m, S] of stands) if (S.t.gone || !S.t.members.includes(m)) { dropSolids(m); stands.delete(m); }
+    for (const t of o.things()) { if (t.gone || t.t < 1 || t.kind === 'follows' || (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5) continue;
+      for (const m of t.members) { if (m.body.mode !== 'ground' || !m.body.landed && t.kind !== 'bridges' || m.grow || m.slide || isDeck(m)) { if (stands.has(m) && (m.grow || m.slide || m.body.mode !== 'ground')) { dropSolids(m); stands.get(m)!.body = null; } continue; }
+        const h = m.holder, key = `${h.position.x.toFixed(2)},${h.position.y.toFixed(2)},${h.position.z.toFixed(2)},${h.rotation.y.toFixed(2)},${h.scale.x.toFixed(2)},${m.body.squashed}`; let S = stands.get(m); if (!S) stands.set(m, S = { t, m, body: null, key: '', keyAt: clock, solids: [], shove: false });
+        if (S.key !== key) { S.key = key; S.keyAt = clock; S.body = null; dropSolids(m); continue; }
+        if (!S.body && !S.shove && clock - S.keyAt > .2) { const shape = thingShape(h); if (!shape) { S.shove = true; continue; }
+          const w = t.props.weight ?? .5, small = shape.h < BODY_LEAST.high || Math.max(shape.hx, shape.hz) < BODY_LEAST.wide; S.shove = small || w < BODY_LEAST.weight; if (small && t.kind !== 'bridges' && t.kind !== 'climbs') continue; if (S.shove && t.kind !== 'climbs') continue; S.shove = false;
+          if (m.creature) { let high = -1e3; for (const v of shape.top) high = Math.max(high, v); for (let i = 0; i < shape.top.length; i++) if (shape.top[i] < high * .55) shape.top[i] = high * .92; }   // (letters stand with gaps between them: he does not fall in)
+          const steps = CLIMB_STEPS.includes(t.word); S.body = thingBody(shape, { climb: true, steps, solid: !steps && t.kind !== 'bridges', hold: t.kind === 'climbs' ? CLIMB_HOLD.climbs : t.kind === 'blocks' ? CLIMB_HOLD.wall : CLIMB_HOLD.else }); }
+        const B = S.body; if (B?.trust.solid && o.solid) { const his = foot.on === B && (foot.standing || foot.state !== 'foot') || foot.state === 'fall', off = B.off(z.x, z.z);
+          if (S.solids.length && his) dropSolids(m); else if (!S.solids.length && !his && off > .345) S.solids = B.strips().map(q => o.solid!.add(...q));
+          else if (!S.solids.length && !his && off <= .345 && foot.state === 'foot' && !foot.standing) { const f = B.face(z.x, z.z), x = z.x + f.nx * .05, q = z.z + f.nz * .05; if (o.walkable(x, q)) { z.x = x; z.z = q; } } } } }
+  }
+  const pushWay = () => { const s = o.input(), c = o.camera as T.PerspectiveCamera; c.getWorldDirection(tmp); const l = Math.hypot(tmp.x, tmp.z) || 1, fx = tmp.x / l, fz = tmp.z / l, k = Math.min(1, Math.hypot(s.x, s.y)), n = Math.hypot(s.x, s.y) || 1; return { x: (fx * s.y - fz * s.x) / n * k, z: (fz * s.y + fx * s.x) / n * k }; };
+
+  // ── a mount that hangs in the air comes down to one who walks to it ──
+  let kneeling: { t: RideThing; m: RideMember; k: number; from: T.Vector3; mode: string; to: T.Vector3 } | null = null;
+  function tickKneel(dt: number, push: { x: number; z: number }) {
+    const z = o.zip(), P = Math.hypot(push.x, push.z);
+    if (kneeling) { const K = kneeling, h = K.m.holder, d = Math.hypot(h.position.x - z.x, h.position.z - z.z), S = MOUNT_STEPS;
+      if (K.t.gone || !o.open() || d > S.leaves + K.m.body.radius * .5) { if (!K.t.gone && K.m.body.mode === 'owned') { K.m.body.mode = K.mode; K.m.body.home.x = h.position.x; K.m.body.home.z = h.position.z; } kneeling = null; return; }
+      K.k = Math.min(1, K.k + dt / S.kneel); h.position.lerpVectors(K.from, K.to, ease(K.k)); o.stir(K.t, K.m, K.t.t, .25);
+      if (K.k > .7 && P > .3 && d < Math.max(.95, K.m.body.radius * .6 + .45) && (push.x * (h.position.x - z.x) + push.z * (h.position.z - z.z)) / d > .3) { const t = K.t; kneeling = null; K.m.body.mode = K.mode; o.mount(t); } return; }
+    if (!o.open() || P < .3 || R) return;
+    for (const t of o.things()) { if (t.gone || t.t < 1.6 || (t.props.carries ?? 0) < .5 || !o.free(t)) continue; const m = t.members[0], h = m.holder; if (!['hover', 'float'].includes(m.body.mode) || m.body.frozen || m.grow) continue;
+      const dx = h.position.x - z.x, dz = h.position.z - z.z, d = Math.hypot(dx, dz) || 1; if (d > MOUNT_STEPS.calls + m.body.radius * .4 || (m === setDownBy && clock - setDownAt < 2.5) || (push.x * dx + push.z * dz) / d / P < .75) continue;
+      kneeling = { t, m, k: 0, from: h.position.clone(), mode: m.body.mode, to: new T.Vector3(h.position.x, g() + .06, h.position.z) }; m.body.mode = 'owned'; note('comes down to him: ' + t.word); return; }
+  }
+
+  // ── his own bridge ──
+  type Bridge = { t: RideThing; m: RideMember; k: number; state: 'lies' | 'open' | 'gave' | 'limp'; from: T.Vector3; q: T.Quaternion; s: T.Vector3; to: T.Vector3; tq: T.Quaternion; ts: T.Vector3; deck: Deck | null; bend: ReturnType<typeof bender> | null; crossed: () => void; mid: (() => void) | null; done: boolean; back: T.Vector3; gaveU: number; weak: boolean; limp: number };
+  let bridge: Bridge | null = null;
+  const deckKey = (t: RideThing) => (t.weak ? 'weak' : DECK_OF[t.material ?? ''] ?? DECK_OF[t.word] ?? 'wood') as keyof typeof DECKS;
+  /** the span lies down over the gap and waits for his feet. `crossed`: once, when he steps off its far end; `mid`: once, halfway */
+  function layBridge(t: RideThing, crossed: () => void, mid: (() => void) | null = null) {
+    const m = t.members[0], h = m.holder; if (bridge) { if (bridge.t === t) return; o.floor(undefined); bridge = null; } m.grow = null; m.slide = null; m.place = null; m.body.mode = 'owned'; dropSolids(m); stands.delete(m);
+    const S = thingShape(h), N = DECK_LAY.near, F = DECK_LAY.far, len = Math.hypot(F[0] - N[0], F[1] - N[1]), yaw = Math.atan2(-(F[0] - N[0]), -(F[1] - N[1])) + Math.PI / 2, own = S ? S.hx * 2 : 1, k = len / own, wide = S ? clamp(1.15 / S.hz * .5, 1, 2.4) : 1;
+    const s = h.scale.clone(), ts = new T.Vector3(s.x * k, s.y * clamp(k, .8, 1.35), s.z * wide), tq = new T.Quaternion().setFromAxisAngle(Y, yaw), cx = (S?.cx ?? 0) * k, cz = (S?.cz ?? 0) * wide;
+    const to = new T.Vector3((N[0] + F[0]) / 2, g() - .04, (N[1] + F[1]) / 2).sub(tmp.set(cx, 0, cz).applyQuaternion(tq));
+    bridge = { t, m, k: 0, state: 'lies', from: h.position.clone(), q: h.quaternion.clone(), s, to, tq, ts, deck: null, bend: null, crossed, mid, done: false, back: new T.Vector3(DECK_LAY.back[0], g(), DECK_LAY.back[1]), gaveU: 0, weak: deckKey(t) === 'weak', limp: 0 }; note('lies down: ' + t.word + ' ' + deckKey(t));
+  }
+  function tickBridge(dt: number, onFoot: boolean): boolean {
+    const B = bridge; if (!B) return false; const h = B.m.holder, z = o.zip();
+    if (B.t.gone) { o.floor(undefined); bridge = null; return false; }
+    if (B.state === 'lies') { B.k = Math.min(1, B.k + dt / DECK_LAY.secs); const e = ease(B.k); h.position.lerpVectors(B.from, B.to, e); h.position.y += Math.sin(Math.min(1, B.k * 1.05) * Math.PI) * 1.3; h.quaternion.copy(B.q).slerp(B.tq, e); h.scale.lerpVectors(B.s, B.ts, e);
+      if (B.k >= 1) { h.position.copy(B.to); const S = thingShape(h, .2), N = DECK_LAY.near, F = DECK_LAY.far, half = clamp((S?.hz ?? .6) - .12, ...DECK_LAY.half);
+        // the deck's own shape along its middle (what he walks on, not its rails)
+        const mids = S ? Array.from({ length: S.n }, (_, i) => { const v = S.top[Math.floor(S.m / 2) * S.n + i]; return v < -900 || v > .9 ? null : v; }) : [], rise = (u: number) => { if (!mids.length) return 0; const x = clamp(u, 0, 1) * (mids.length - 1), i = Math.floor(x), a = mids[i], b = mids[Math.min(mids.length - 1, i + 1)]; return a === null && b === null ? 0 : (a ?? b!) + ((b ?? a!) - (a ?? b!)) * (x - i); };
+        const ends = (u: number) => clamp(Math.min(u, 1 - u) * 9, 0, 1);   // (its two ends meet the ground)
+        B.deck = layDeck({ from: new T.Vector3(N[0], g(), N[1]), to: new T.Vector3(F[0], g(), F[1]), half, rise: u => Math.max(0, rise(u) - .04) * ends(u), feel: DECKS[deckKey(B.t)] });
+        B.bend = bender(h, new T.Vector3(N[0], 0, N[1]), B.deck.dir, B.deck.length); o.floor((x, q) => bridge === B && !!B.deck && B.deck.floor(x, q)); B.state = 'open'; o.sound('down'); o.dust(tmp.set(N[0], g(), N[1]), 10); o.dust(tmp.set(F[0], g(), F[1]), 10); note('open'); }
+      return false; }
+    const D = B.deck!;
+    if (B.state === 'open') {
+      const e = D.tick(dt, onFoot ? z : null), [u, w] = D.where(z.x, z.z); if (e === 'step') o.sound(B.weak ? 'creak' : 'step');
+      B.bend!.bend(x => D.dip * D.curve(x, clamp(D.u, .06, .94)));
+      if (e === 'gave') { B.state = 'gave'; B.k = 0; B.gaveU = D.u; B.from.copy(z); B.from.y = D.height(D.u); o.sound('fold'); note('gave way'); o.act('JumpLoop', { blend: .1 }); return true; }
+      if (B.mid && u > .42 && u < 1 && Math.abs(w) < 1) { B.mid(); B.mid = null; }
+      if (!B.done && u > .97 && Math.abs(w) < 2.4 && onFoot) { B.done = true; note('across'); B.crossed(); }
+      if (onFoot && u > -.02 && u < 1.02 && Math.abs(w) < 1.1) { const y = D.height(u); feetY = y; o.lift(y); return true; } return false;
+    }
+    if (B.state === 'gave') {   // it folds, he drops with it, and it throws him back where he began
+      B.k += dt; const d = DECK_LAY.drop, f = DECK_LAY.fling, down = Math.min(1, B.k / d), low = 1.0 * down * down, u = clamp((B.k - d) / f, 0, 1);
+      const deep = D.dip + low * 1.3 * (1 - ease(u * 1.6)); B.limp = ease(u * 1.2); B.bend!.bend(x => deep * D.curve(x, B.gaveU) * (1 - B.limp) + B.limp * x * x * 3.1);
+      tmp.copy(B.from); if (u <= 0) tmp.y -= low; else { tmp.lerpVectors(B.from, B.back, u); tmp.y = B.from.y - 1 + (B.back.y - B.from.y + 1) * ease(u * 1.3) + Math.sin(u * Math.PI) * 1.5; } o.ride(tmp, 0, 0);
+      if (u >= 1) { B.state = 'limp'; o.ride(null, 0); z.x = B.back.x; z.z = B.back.z; feetY = null; o.lift(g()); o.act('JumpLand', { blend: .08 }); o.sound('down'); o.dust(B.back, 8); o.bark(RIDE_LINES.gave, RIDE_LINES.bark); note('back on the bank'); } return true;
+    }
+    B.bend!.bend(x => x * x * 3.1 + Math.sin(clock * 1.3 + x * 3) * .05 * x); return false;   // (it hangs from the near bank)
+  }
+
+  /** on foot: his bridge, what he stands on or holds, what comes down to him. True: this file has his feet (or all of him) */
+  function walk(dt: number): boolean {
+    if ((window as { __vlLeap?: { up?: boolean } }).__vlLeap?.up) { tickBridge(dt, false); foot.reset(); feetY = null; if (holding) { holding = false; o.ride(null); } return false; }   // (task JG1) he is in the air by his own leap: no floor of mine lifts him
+    if (tickBridge(dt, true)) { if (holding) { holding = false; } foot.reset(); return true; }
+    tickStands(); const push = pushWay(), z = o.zip(), near: ThingBody[] = []; for (const S of stands.values()) if (S.body && S.body.off(z.x, z.z) < 1.4) near.push(S.body); else if (S.shove && Math.hypot(push.x, push.z) > .3) { const p = S.m.holder.position, dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz) || 1; if (d < .42 + S.m.body.radius * .6 && (dx * push.x + dz * push.z) / d > .2) { const v = S.m.body.vel; v.x = dx / d * BODY_LEAST.shove; v.z = dz / d * BODY_LEAST.shove; v.y = Math.max(v.y, .8); } }
+    if (foot.on && !near.includes(foot.on)) near.push(foot.on); const live = near.filter(b => [...stands.values()].some(S => S.body === b));
+    const r = foot.tick(dt, z, push, live, g());
+    for (const e of foot.events) { note('climb: ' + e); if (e === 'hold') { o.sound('hold'); o.act('CrouchIdle', { loop: true, blend: .2, speed: 1.2 }); } else if (e === 'top') { o.act(null, { blend: .3 }); o.sound('top'); const high = foot.on ? foot.on.shape.h : 0; if (high > 2.2 && !saidTop) { saidTop = true; o.bark(RIDE_LINES.top, RIDE_LINES.bark); } } else if (e === 'land') { o.act(null, { blend: .2 }); o.sound('down'); o.dust(tmp.copy(z).setY(g()), 5); } else if (e === 'drop') o.act('JumpLoop', { blend: .15 }); }
+    if (r.held) { holding = true; o.ride(r.held, r.yaw, 0); if (r.stand !== undefined) { holding = false; o.ride(null, r.yaw); z.x = r.held.x; z.z = r.held.z; feetY = r.stand; o.lift(r.stand); } return true; }
+    if (holding) { holding = false; o.ride(null); }
+    if (r.stand !== undefined) { feetY = r.stand; o.lift(r.stand); if (foot.state === 'foot' && !foot.standing) feetY = null; return true; }
+    if (feetY !== null) { feetY = null; o.lift(g()); }
+    tickKneel(dt, push); return false;
+  }
+
+  return {
+    log, get riding() { return !!R; }, get ride() { return R?.ride ?? null; }, get step() { return R?.step ?? null; }, get bridge() { return bridge; }, foot, stands, room, get feetY() { return feetY; }, get kneeling() { return kneeling?.t.word ?? null; }, get size() { return R?.size ?? null; }, get yaw() { return lastYaw; },
+    /** this thing's parts are moved here now */
+    drives: (m: unknown) => R?.m === m || kneeling?.m === m,
+    begin, tickRide, layBridge, walk, lens,
+    /** the next ride is a way across: it may set him down only there, and goes there by itself when nobody steers */
+    across(to: T.Vector3) { goalNext = to.clone(); },
+    /** the story wants him: down where he got on, by the shortest way */
+    end() { if (!R) return false; R.sent = true; if (R.ride) R.ride.send(R.goal?.x ?? R.offFrom.x, R.goal?.z ?? R.offFrom.z); return true; },
+    /** cut short (the loss, a scene): he is let go where he is, on the ground */
+    abort() { if (!R) return; const r = R; R = null; lensK.want = 0; pose(false); if (r.m.body.mode === 'owned') r.m.body.mode = MOUNT_FEELS[r.kind].fly ? 'hover' : 'ground'; o.ride(null); o.lift(g()); const z = o.zip(); if (!o.walkable(z.x, z.z)) { z.x = r.offFrom.x || r.to.x; z.z = r.offFrom.z || r.to.z; } note('cut short'); },
+    /** (for its probe) another height map */
+    remap(data: string) { inRoom = skyRoom(g(), data); },
+    /** a bridge that will not carry him */
+    weak: (t: RideThing) => deckKey(t) === 'weak',
+    get limp() { return bridge?.state === 'limp' ? bridge.t : null; },
+    /** every frame, whatever he does: the clock, the lens's ease */
+    tick(dt: number) { clock += dt; if (R) { if (bridge) tickBridge(dt, false); tickStands(); } const S = MOUNT_STEPS; lensK.k = clamp(lensK.k + (lensK.want > lensK.k ? dt / S.lensIn : lensK.want < lensK.k ? -dt / S.lensOut : 0), 0, 1); },
+  };
+}
+export type RidePlace = ReturnType<typeof buildRidePlace>;

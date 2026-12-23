@@ -1,0 +1,20 @@
+// (task FM1) The bells and the wordless crowd written to files and measured, without a page (src/film/saying-sound.ts, its pure part):
+//   node tools/probes/fm1-sound.mjs <build>/out <out folder>   -> bells.wav, crowd.wav, together.wav (as the film mixes them, from the first strike), levels.txt
+import { mkdirSync, writeFileSync } from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const [root, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const S = await import(pathToFileURL(path.resolve(root, 'src/film/saying-sound.js')).href), D = await import(pathToFileURL(path.resolve(root, 'src/worlds/first-words-saying.js')).href), R = S.RATE, lines = [], log = x => { lines.push(x); console.log(x); };
+const run = g => { let n = 0, worst = 0, all = performance.now(); for (;;) { const a = performance.now(), r = g.next(); worst = Math.max(worst, performance.now() - a); n++; if (r.done) return { x: r.value, n, worst, ms: performance.now() - all }; } };
+const wav = (name, [L, Q], k = 1) => { const n = L.length, b = Buffer.alloc(44 + n * 4); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(R, 24); b.writeUInt32LE(R * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40); for (let i = 0; i < n; i++) { b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i] * k)) * 32767), 44 + i * 4); b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, Q[i] * k)) * 32767), 46 + i * 4); } writeFileSync(path.join(out, name), b); };
+const db = v => (20 * Math.log10(Math.max(1e-6, v))).toFixed(1), rms = (L, Q, a, b) => { let e = 0, n = 0; for (let i = Math.max(0, a); i < Math.min(L.length, b); i++) { e += (L[i] ** 2 + Q[i] ** 2) / 2; n++; } return Math.sqrt(e / Math.max(1, n)); }, peak = (L, Q) => { let m = 0; for (const x of [L, Q]) for (const v of x) m = Math.max(m, Math.abs(v)); return m; };
+const bells = run(S.bakeBells()), crowd = run(S.bakeCrowd());
+for (const [n, c] of [['bells', bells], ['crowd', crowd]]) log(`${n}: ${(c.x[0].length / R).toFixed(2)} s, worked out in ${c.ms.toFixed(0)} ms over ${c.n} pieces, the longest ${c.worst.toFixed(0)} ms (this PC, busy)`);
+const t0 = D.TOWN_SAYING.strikes[0][0], at = Math.round((D.TOWN_SAYING.words - .12 - t0) * R), n = Math.max(bells.x[0].length, at + crowd.x[0].length), mix = [new Float32Array(n), new Float32Array(n)];
+for (const c of [0, 1]) { for (let i = 0; i < bells.x[c].length; i++) mix[c][i] += bells.x[c][i] * S.LEVEL.bells; for (let i = 0; i < crowd.x[c].length; i++) mix[c][at + i] += crowd.x[c][i] * S.LEVEL.crowd; }
+wav('bells.wav', bells.x, .8); wav('crowd.wav', crowd.x, .8); wav('together.wav', mix, .8 / peak(...mix));
+log(`words: "${D.SAID.text}" ${S.beats().secs.toFixed(2)} s, film ${D.TOWN_SAYING.words} to ${(D.TOWN_SAYING.words + S.beats().secs).toFixed(2)}`);
+log(`on the film's bus, before the game's master (.5): peak ${db(peak(...mix))} dBFS`);
+for (let s = 0; s < n / R; s += .5) { const a = Math.round(s * R), b = a + R / 2, B = bells.x.map(x => x.map ? x : x), be = rms(B[0], B[1], a, b) * S.LEVEL.bells, cr = rms(crowd.x[0], crowd.x[1], a - at, b - at) * S.LEVEL.crowd; log(`film ${(t0 + s).toFixed(1)}  bells ${db(be)}  crowd ${b - at > 0 ? db(cr) : '-'}  both ${db(rms(mix[0], mix[1], a, b))}`); }
+// what the crowd's voice is made of: the strongest pitches between 70 and 480 Hz over the words
+const X = crowd.x[0], N = Math.round(D.SAID.syl.length ? S.beats().secs * R : R), P = []; for (let m = 38; m <= 71; m++) { const f = 440 * 2 ** ((m - 69) / 12); let re = 0, im = 0; for (let i = 0; i < N; i++) { const w = 2 * Math.PI * f * i / R; re += X[i + 2880] * Math.cos(w); im += X[i + 2880] * Math.sin(w); } P.push([Math.hypot(re, im) / N, m]); }
+P.sort((a, b) => b[0] - a[0]); const names = 'C C# D D# E F F# G G# A A# B'.split(' '); log('strongest notes in the crowd: ' + P.slice(0, 7).map(([v, m]) => names[m % 12] + (Math.floor(m / 12) - 1) + ' ' + db(v)).join(', '));
+writeFileSync(path.join(out, 'levels.txt'), lines.join('\n') + '\n');

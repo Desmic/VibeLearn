@@ -23,13 +23,13 @@ Everything: metres, +y up, front +z, origin on the ground. **L is on the left as
 ## The Gate's face
 
 The idea: the Gate reads. Its face is one sheet of brass folded into planes, with openings cut for two eyes and a mouth, and what is
-alive sits behind the openings. At its temples stand thin cream leaves with lines of writing, a book held open. Its brows are two
+alive sits behind the openings. At each temple a book stands open, its spine out from the cheek. Its brows are two
 dark strokes that run off the face and sweep up as the town's roofs do. It hangs under an eave of the arch's own stone; a nest sits on
 the eave, and red leaves come down one side. The leaning sheet (9 degrees) faces whoever stands under it.
 
-**Which arch:** use `gate-arch-face.glb`, not the original. The plate, its frame, the finial and the five middle stones are
-gone, and the gold rim and the line of light stop where the stone eave covers their ends. Its scene is named `Prop_gate_arch`; its parts keep their names
-(Stone, Brass, Glow, Ivy, Flowers). The lit orb on the finial went with it.
+**Which arch:** use `gate-arch-grown.glb`: folded legs of the face's own stone, one line of light, crimson planting. `gate-arch-face.glb` is the
+fallback: the old arch without its plate, frame, finial and five middle stones; its cogwheels, straps and square ivy clash with the painted face, so take off at least the
+wheels and the ivy if it is used. Either way the scene is named `Prop_gate_arch`. Neither has been tried in the game.
 
 | Node | What | Moves |
 |---|---|---|
@@ -40,7 +40,7 @@ gone, and the gold rim and the line of light stop where the stone eave covers th
 | `GateGrown` | nest, red leaves, `GateGrown` | still |
 
 Shape keys, in this order: `blink open smile browUp browSad eyeX eyeY wide round closed teeth browL browR smirk narrow pages`.
-`browL` / `browR` one brow alone; `smirk` the right corner of the mouth; `narrow` both lids half in, for reading; `pages` the leaves fan out.
+`browL` / `browR` one brow alone; `smirk` the right corner of the mouth; `narrow` both lids half in, for reading; `pages` turns two leaves of each book over the gutter and lifts a third.
 Looked at from -.9 to 1 (`smile`), -.4 to 1 (`blink`), -.7 to 1 (`browSad`), 0 to 1 (the rest). `eyeX`, `eyeY` (-1 to 1) move only the lids: set them beside the eyes' rotation, as `eyeX` = y / 32, `eyeY` = -x / 25.
 
 Weights for each expression (nothing named is 0):
@@ -50,23 +50,22 @@ Weights for each expression (nothing named is 0):
 | rest | none (the mouth is shut) | courteous, waiting |
 | asking | browR .85, browUp .15, narrow .05 | "What are you after?": one brow up, mouth level; the mouth's shapes go on top |
 | listening | browUp .3, browSad .25, narrow .1 | while he thinks |
-| reading | narrow .7, browSad -.25, closed .3; eyes down 14 at most | looking him over |
+| reading | narrow .7, browSad -.25, closed .3 | looking him over: the look comes from movement, not from the pose. Move the eyes from about 4 to 14 degrees down and a little side to side, with `eyeY` and `eyeX` driven. Past 14 the lids cut the pupil |
 | puzzled | browR 1, browSad .45, smile -.35, blink -.2 | the moment "I'll let you know." lands |
-| let through | smile 1, browUp .85, browSad .45, pages 1, narrow .05 | the answer of its own: both brows up, a wide shut smile, the pages thrown open |
+| let through | smile 1, browUp .85, browSad .45, pages 1, narrow .05 | the answer of its own: both brows up, a wide shut smile, the leaves turned |
 | no entry | browSad -.7, narrow .3, smile -.45, browL .5 | to anyone else |
 | asleep | blink 1, browSad .15, browUp -.3 | before he comes |
 
 **Always drive the lids with the eyes:** whenever the eyes turn about x by `a` degrees (+ is down), set `eyeY` = -a / 25. Without it the lower lid
 cuts the pupil in every expression, not only in "let through" (that was half of AS2-R7).
 
-For the answer without a line, my suggestion: hold `asking` through his line; `puzzled` for about .8 s, eyes still on him; the eyes flick aside
-and down as if looking it up, `pages` 0 to 1 to .3 like a riffle; one slow blink; `let through`, and the eyes go past him to the way on.
+**A blink sets `blink` to 1, whatever it was** (puzzled holds it at -.2: replace that, do not add to it). Then both eyes shut over every expression above, with the eyes up to 25 degrees down.
+
+For the answer without a line, my suggestion: hold `asking` through his line; `puzzled` for about .8 s, eyes still on him; the eyes go aside
+and down to the book, `pages` 0 to 1 to .3 like a riffle; one slow blink; `let through`, and the eyes go past him to the way on.
 
 The mouth on Rhubarb's shapes: the lip-sync's five weights go straight onto `open wide round closed teeth` one to one.
 `createFace` alone (only `open` and `smile`) works too.
-
-**For the owner of the last picture (GT2):** in the brief's 40 degree picture the top of the frame cuts the face at the eyes (`quality/as2/face-6-true-size-1920.jpg`).
-Raising `look` by about .5 m keeps the eyes and brows in.
 
 ## The door of the way
 
@@ -76,7 +75,7 @@ the sill: a hole for something tiny. It opens by curling back on itself.
 
 | Node | Pivot | Shut to open |
 |---|---|---|
-| `Frame` | origin | still. Blocks x -1.56 to 1.56 at the ground, about 2.75 high; the opening is 1.48 wide at most, 1.0 at the sill, 2.4 high |
+| `Frame` | origin | still. The stone spans x -1.56 to 1.56 at the ground, about 2.75 high; **the model blocks nothing by itself**. The ring's opening is 1.48 wide at most, 1.0 at the sill, 2.4 high; clear between the open leaves 1.12 m, 1.05 m at the hook; keep the walkable gap to about 1.0 m |
 | `LeafL` | (-.74, 0, 0) | rotation y 0 to +60 degrees (72 before the second round), and shape key `furl` 0 to 1 together with it (away from the player) |
 | `LeafR` | (.74, 0, 0) | rotation y 0 to -60 degrees, `furl` 0 to 1 |
 | `Latch` | (-.66, 1.74, .275), on the frame | rotation z 0 to +62 degrees, first, before the leaves move; -3 to 3 for a shake |
@@ -102,22 +101,22 @@ that side would have crossed the seal's rings. Swifts' holes with nests are in t
 
 | File | Bytes, first round | Bytes now | Triangles now | Draco |
 |---|---|---|---|---|
-| `gate-face.glb` | 5,466,032 | 2,033,308 | 21,694 | yes |
+| `gate-face.glb` | 5,466,032 | 1,780,868 | 22,314 | yes |
 | `gate-arch-face.glb` | 71,824 | 71,824 | 7,056 | yes |
 | `gate-arch-grown.glb` | new | 468,212 | 7,092 | yes |
-| `way-door.glb` | 2,856,792 | 2,909,424 | 24,500 | no |
-| `seal-lodge.glb` | 1,582,800 | 1,612,468 | 26,022 | yes |
+| `way-door.glb` | 2,856,792 | 3,088,016 | 26,426 | no |
+| `seal-lodge.glb` | 1,582,800 | 1,667,636 | 27,854 | yes |
 
-`check_way.py` found every named node and all 16 keys. The face was also decoded with the game's own `public/draco/draco_decoder.js`: 14,863 points, and every key moves the
+`check_way.py` found every named node and all 16 keys. The face was also decoded with the game's own `public/draco/draco_decoder.js`: 15,760 points, and every key moves the
 part it should. It has not been loaded by three.js itself. **Load a Draco file with `loaderFor()` in `src/kit/kit.ts`;** the loader in `src/city/city.ts` (`genLoader`, about line 307) has no Draco decoder and cannot read one.
 Load the face while the level plays, not in the first wait. No page touches the stone at `pages` 0, .25, .5, .75 or 1 (the pages' hidden roots are left out of that count).
 
 ## Where they fall short, honestly
 
 - Blender stills only. Not seen in the game, not in motion, not with the voice.
-- The face's brushwork is procedural patches and streaks. Beside Painting 34 and sheet 58 it is closer than the first round, but softer, less directed and without their fine drawn lines; close up it can read as marbled stone.
-- The mouth's surround is plain brass on purpose: strokes there read as teeth at 844 wide. It looks a little pasted on in the close stills.
-- The pages' rows of writing are regular dashes. `pages` changes the fan modestly: at 844 wide the smile and brows carry "let through", not the pages.
+- The face is one painted canvas since the fourth round (`face_canvas.py`): strokes along the folds, laid by rule and not by a hand. It is calmer than Painting 34 and sheet 58, and plainer on the jaw than on the forehead. At 844x390 the strokes mostly melt together, so there it sits closer to plain brass than the face Desmic was shown.
+- A thin line still shows close up where the mouth's skin meets the cheeks, at the two outer corners.
+- The books read as open books at 844 wide. The turning leaves are clear close up and small at 844: the smile and brows carry "let through" there, not the pages.
 - From beyond the open door, the leaf on the left of the picture still stands outside the stone. From the player's side it does not.
 - The lodge's leaves leave a slit about a hand wide or less between them at 128 degrees.
 - The door and lodge did not get the new broken strokes.
@@ -133,10 +132,33 @@ Then a model from that picture, untextured first, eyes and mouth as open holes, 
 Paint only (likely the better buy): keep these meshes and names and ask a texture generator for "hand-painted gouache on folded shell and brass, broken strokes of coral, violet and cream, deep blue in the folds, no baked light" on each. UVs exist.
 Planting: one dense crimson-leaf cluster (about 600 triangles) to repeat on all three.
 
-## For the owner of `src/city/court-place.ts` (GT2)
+## Who places what, and what each needs to know
 
-Lines 165-173 hide any mesh within 1.6 m of the old face unless it is inside the arch's `Prop_gate_arch`. The new face will be hidden by
-that unless it is added under that group or the rule is changed. I did not edit the file.
+### GT2: the face and the arch
+
+- **Load** the face with `loadProp('way/gate-face')` while the level plays, not in the first wait.
+- **Place** it on `gate-arch-grown.glb`, under the group named `Prop_gate_arch`: `src/city/court-place.ts` lines 165-173 hide any mesh within 1.6 m of the old face unless it is inside that group.
+- **Lids** follow the eyes always: `eyeY` = -a / 25 when the eyes turn `a` degrees down. A blink sets `blink` to 1. The deeper blink has landed, so `browR` and `eyeY` need no fading.
+- **The last picture** (`gate.last` in `src/worlds/first-words-run.ts`) opens below the eyes today. Raise the look point by about 1 m at the start, easing to about .5 m at the end, or pull back; check it with the game's name on (AS2-R2).
+- **The game's name** comes up at the top centre, over the eyes and mouth: keep it off the face (AS2-R13). In the stills with a stand-in typeface, raising the look puts the name straight across the eyes, so raising it does not settle this: the name needs another place or another moment (`f3-last-picture-*`).
+- **The Gate's words** hang at y 3.6 (`src/island.ts:94`), which is the new face's forehead. They need a place above the eave, about 4.9 m, or beside it. The arch's fade box ends at 3.5 m, below the top of the new face (4.87 m): raise that too (AS2-R3).
+- **Play** the answer and the riffle in the nearer 48 degree picture, before the wide one.
+- The painted face is the Gate's (Desmic, 23 December: "Gate: painted"). No node, material or shape key changed its name in the fourth round, and the eyes stand where they stood.
+
+### WL2: the door of the way
+
+- The game blocks 2.6 m today and the stone is 3.12 m wide. When the door opens, put two side solids in place of the block, about x -1.56 to -.74 and .74 to 1.56 from the door's centre (AS2-R11). Keep the walkable gap to about 1.0 m (AS2-R24).
+- Turn `Charms` by minus the latch's angle, so they hang straight.
+- The gold catch shows in the open doorway: turn the right leaf a few degrees further than the left if its head stays behind the stone, otherwise leave it (AS2-R28).
+- From beyond, the upper half of an open leaf stands outside the stone. First see whether the lens ever looks back at it (AS2-R20).
+- If the door looks bare once it is placed, say so (AS2-R30).
+
+### IN1: the lodge by the seal (it stands in `src/city/inward-place.ts`)
+
+- Its leaves rest open at 0; `LeafL` y +128 and `LeafR` y -128 shut them (AS2-R1).
+- Shut, a narrow slit stays between them: a task that shuts the door needs a thin meeting strip on one leaf (AS2-R29).
+- The room's side walls are there when one looks in (AS2-R6).
+- If the lodge looks bare once it is placed, say so (AS2-R30).
 
 ## How the run went
 
@@ -145,6 +167,8 @@ script alive. Both used the same final scripts. `check_way.py` ran on the finish
 Rebuild: `python authoring/props/way/sheets.py <stills folder>` lays out the sheets; the stills' job files are in `_scratch_review/as2/`.
 
 ## Second round, 23 December: from the review of the landing
+
+R2, R3 and R13 are for GT2 and R11 is for WL2; they are under those headings above. States as I gave them then; the third round follows.
 
 | Row | State | Sheet (`quality/as2/`) |
 |---|---|---|
@@ -160,18 +184,61 @@ Rebuild: `python authoring/props/way/sheets.py <stills folder>` lays out the she
 | R14 lids fill the openings | done | f2-face-blink |
 | R15 riffling pages visible | partly: visible close, small at 844 | f2-face-pages-riffle |
 | R16 page through the eave, sliver at the jaw | done | f2-face-views |
-| R17 what goes under the face | done: written below, and a second arch | f2-arch |
+| R17 what goes under the face | done: a second arch, named first under "Which arch" | f2-arch |
 | R18 loose vine leaves | done | f2-door-views |
 | R19 charms | done: `Charms` must be turned against the latch | f2-door-opening |
 | R20 open leaf past the stone | partly: gone from the player's side, still there from beyond | f2-door-opening |
-
-### What the face needs under it (AS2-R17, for GT2)
-
-Stone of the eave's own colour and folds, one line of light, crimson planting, and nothing that turns, straps or shines. `gate-arch-grown.glb`
-(`build_gate_arch_grown.py`) is that: two folded legs on the old arch's footprint, nodes `Stone`, `Glow`, `Ivy`, scene `Prop_gate_arch`, one 1024 picture. It has not been
-tried in the game. If it is used, `gate-arch-face.glb` is not needed. If the old arch stays, take off at least the two cogwheels and the square ivy.
 
 ### New in the scripts
 
 `paint_mat` has broken strokes (`strokes`), drawn lines (`cracks`) and hot edges (`hot`), used on the face and the arch only. `spray` lays its stem on the stone and grows every leaf from a twig.
 `look_way.py` with `"restnormals": true` shades a moved shape with the rest shape's normals, as three.js does when a key carries none. `sheets2.py` makes the `f2-` sheets.
+
+## Third round, 23 December: AS2-R21 to R30
+
+The mouth and the face's paint were left as they were. `sheets3.py` makes the `f3-` sheets.
+
+| Row | State | Sheet (`quality/as2/`) |
+|---|---|---|
+| R21 blink stays open over a raised brow | done: upper lid -28, lower -8; shut over rest, asking and puzzled with the eyes 14, 20 and 25 down | f3-blink-close, f3-blink-844x390, f3-blink-1920x1080 |
+| R22 the last picture, three warnings | done in these notes, under GT2 and WL2; stills with the look raised | f3-last-picture-* |
+| R23 which arch | done: the grown one first | f3-grown-arch-* |
+| R24 clear width | done in the door's table | |
+| R15 pages | done: open books, square corners, a gutter, uneven lines; two leaves turn over | f3-books-views, f3-books-riffle |
+| R27 reading | done in the expression table; the movement itself has not been seen | |
+| R14 lids | strokes, fold line, seam curved down; the colour was finished in the fourth round | f3-blink-close |
+| R18 vines | done: the lodge's starts under the eave, the door's far corner has a clump | f3-lodge-vine-*, f3-door-far-corner-* |
+| R25 which face, R26 the mouth's surround | the fourth round, below | |
+| R20, R28 | waiting for WL2 to place the door | |
+| R29, R30 | nothing done; told to WL2 and IN1 above | |
+
+Also asked for: eyes left, right and up (`f3-eyes`), each key alone and the negatives at their limits (`f3-each-key`), the answer as a strip (`f3-answer-*`).
+At the limits nothing breaks.
+
+## Fourth round, 23 December: the painted face (AS2-R25, AS2-R26, the lids)
+
+Desmic chose the painted face. `sheets4.py` makes the `f4-` sheets: round three on the left, round four on the right.
+
+| Row | What was done | Sheet (`quality/as2/`) |
+|---|---|---|
+| R25 the paint | The scattered patches are gone. `face_canvas.py` paints one picture of the face from the front: light gold on the forehead, brass on the cheeks, amber on the jaw, violet only on the sides that turn away; broad strokes along the folds, and nothing on the nose's ridge or beside the mouth | f4-844x390-in-shade, f4-844x390-in-light, f4-1920x1080-* |
+| R26 the mouth | Its skin was an oval set back behind a hole in the sheet. It now joins the sheet along the hole's edge, moves with it, and takes its colour from the same canvas. The lips have no dark rim; the shut mouth is one dark line that thins to its corners | f4-close-in-shade, f4-close-in-light, f4-other-shapes |
+| R14 the lids | They took the sky's cream in the bake because they lie open there. They are now painted as they look when shut, in the face's brass | f4-close-*, blink |
+
+All 16 shape keys keep their names; `open`, `wide`, `round` and `teeth` keep the shapes they had, `closed`, `smile` and `smirk` now thin to their corners.
+The cowl, the books, the brows and the eyes keep their design and colours; they were baked again in the same picture.
+
+## Fifth round, 23 December: stronger paint, in a file of its own
+
+`public/props/way/gate-face-r5.glb` (1,778,452 bytes, 22,314 triangles). `gate-face.glb` stays round four, byte for byte.
+Same names, 16 keys in the same order, eyes, blink and books. Build: `build_gate_face.py -- full r5`; `sheets5.py` makes the `f5-` sheets.
+
+- Paint (`planes()` in `face_canvas.py`): ten planes on each half, each a solid shape of light, orange or deep colour that stops at the folds, with a few broad drags inside it. Light: forehead middle, nose ridge, upper cheeks. Deep: violet-brown above the eyes; red-orange, crimson and a little violet on the jaw's sides and under the chin. Round the mouth it stays plain orange.
+- The nose is lit from one side; its shaded side is amber.
+- The thin line at the mouth's lower corners came from its skin standing out past the sheet there; its edge now overlaps the sheet by 0.4 to 0.8 % where it was 2 to 3 %.
+- Not seen: the game, motion, voice. The round lids are left for later.
+- **Accepted as the Gate's face** by the supervisor, 23 December 23:52, with two mends, baked into the same file: no red spot beside the nostril, and violet-brown in place of the crimson above the eyes. Not rendered again by me; GT2's run of the Gate's scene shows it.
+
+### For GT2
+
+Load `public/props/way/gate-face-r5.glb`, with the switch `gateface=r5` on the address. Names, the 16 keys and their order, the eyes' places, the blink and the books are those of `gate-face.glb`. Look at two things: that the brows stand clear of the violet-brown under them, and that nothing red is left beside the nose.

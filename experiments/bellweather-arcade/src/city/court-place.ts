@@ -81,7 +81,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
     if (st?.mid && st.horizon) haze.copy(st.mid).lerp(st.horizon, OA_WALL_HAZE.horizon);
-    const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun : undefined;
+    const light = st?.sunIntensity !== undefined ? st.sunIntensity / OA_WALL_HAZE.sun * ((st as { wallLight?: number }).wallLight ?? 1) : undefined;   // (task LT1) the wall can be quieter than the sun
     wall.tick(time, { sunColor: st?.sunColor, haze: st?.mid ? haze : undefined, light });
     lake.tick(time, light); lakeLife?.tick(time); body.tick(time); gateBody.tick(time); courtLights?.tick(time); OA_PAVE_T.value = time; courtPath?.tick(time);
     if ((veilLook++ % 30) === 0) {

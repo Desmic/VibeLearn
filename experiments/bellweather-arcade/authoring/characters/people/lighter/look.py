@@ -48,6 +48,17 @@ def rest(arm, me):
     bpy.context.view_layer.update()
 
 
+def shut(o):
+    """the shut lids as real points, lit by their own shape"""
+    import numpy as np
+    d = o.data; n = len(d.vertices); g = lambda c, f, m, k: (lambda z: (c.foreach_get(f, z), z.reshape(-1, k))[1])(np.empty(m * k, 'f')); b = g(d.shape_keys.key_blocks['blink'].data, 'co', n, 3); r0 = g(d.shape_keys.key_blocks[0].data, 'co', n, 3); cn = g(d.corner_normals, 'vector', len(d.loops), 3).copy(); vi = np.empty(len(d.loops), 'i'); d.loops.foreach_get('vertex_index', vi)
+    lid = np.linalg.norm(b - r0, axis=1) > 1e-6; o.shape_key_clear(); d.vertices.foreach_set('co', b.ravel()); d.update(); an = np.zeros((n, 3))
+    key = np.round(b, 5)
+    for p in d.polygons:
+        for v in p.vertices: an[v] += np.array(p.normal) * p.area
+    _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); s = np.zeros((inv.max() + 1, 3)); np.add.at(s, inv, an * lid[:, None]); an = s[inv]; an /= np.maximum(np.linalg.norm(an, axis=1, keepdims=True), 1e-12); cn = np.where(lid[vi][:, None], an[vi], cn); d.normals_split_custom_set([tuple(v) for v in cn])
+
+
 def turn(arm, bone, axis, deg):
     b = arm.pose.bones.get(bone)
     if not b: return
@@ -112,14 +123,36 @@ for who in WHO:
                     h = arm.matrix_world @ arm.pose.bones['Fingers' + X_].head; shoot(f'{who}-face-hand{X_}-{kd}', h + Vector((0, -20, 6)), h, (640, 640), .26 * k)
             elif kd != 'far':
                 e = inf['eyes']; c = Vector(((e['L'][0] + e['R'][0]) / 2, 0, (e['L'][1] + e['R'][1]) / 2 - .02)); S = .26
-                for nm in ('rest', 'blink', 'smile', 'open'):
+                for nm in ('rest', 'smile', 'open', 'press', 'browUp', 'browSad', 'blink'):
                     rest(arm, me)
                     for o in me:
-                        if o.data.shape_keys and nm in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks[nm].value = 1
+                        if o.data.shape_keys and nm in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks[nm].value = .55 if nm == 'open' else 1   # (the game opens a mouth to .55 at most)
                     if nm == 'blink' and 'lidClose' in inf:
                         for b in ('LidL', 'LidR'): turn(arm, b, X, inf['lidClose'])
+                    if nm == 'blink' and 'lidClose' not in inf:   # (MF2-D2: the importer keeps a lid's normals against its folded rest shape and streaks the shut one; three.js lights it by the file's own, which are the shut lid's)
+                        for o in me: shut(o)
                     shoot(f'{who}-face-{nm}-{kd}', c + Vector((.12, -1, .03)).normalized() * 6, c, (560, 560), S)
+                    if nm in ('rest', 'blink', 'open') and 'lidClose' not in inf: q_ = c + Vector((0, 0, .02 if nm != 'open' else -.045)); shoot(f'{who}-face-near{nm}-{kd}', q_ + Vector((.12, -1, .03)).normalized() * 6, q_, (840, 420), .1)
                 rest(arm, me); h = arm.matrix_world @ arm.pose.bones['FingersL'].head; shoot(f'{who}-face-hand-{kd}', h + Vector((.6, -1, .1)).normalized() * 6, h, (560, 560), .24)
+        if 'far' in SETS and not W:   # (AS4-D8) farther off, and from behind and the side
+            for d in (12, 18, 24, 30):
+                for side, v in (('front', (0, -1)), ('back', (0, 1)), ('side', (1, 0))):
+                    if d == 18 and side != 'front': continue
+                    for rw, rh in ((844, 390), (1920, 1080)):
+                        hh = H / (2 * d * math.tan(math.radians(28))) * .58; shoot(f'{who}-far-{d}{side}-{rh}-{kd}', (v[0] * d, v[1] * d, H * .5), (0, 0, H * .5), (rw, rh), crop=(.5 - hh * rh / rw * .84, .5 + hh * rh / rw * .84, .5 - hh, .5 + hh))
+        if 'one' in SETS and who in ('elder', 'warden'):   # (AS4-R3) only the outer side drawn, as the game draws these two
+            for o in me:
+                for m in o.data.materials: m.use_backface_culling = True
+            up = [('UpperArmL', Y, -110), ('UpperArmR', Y, 110)] if W else POSES['armsup']
+            for nm, v, ts in (('back', (-.4, 1, .1), []), ('backR', (.6, 1, .1), []), ('side', (1, -.1, .1), []), ('up', (.5, -1, .1), up), ('upback', (.4, 1, .1), up), ('upunder', (.3, -1, -.5), up)):
+                rest(arm, me)
+                for t in ts: turn(arm, *t)
+                c = Vector((0, 0, H * (.58 if ts else .5))); shoot(f'{who}-one-{nm}-{kd}', c + Vector(v).normalized() * 60, c, (640, 860), H * (1.45 if ts else 1.08))
+            rest(arm, me)
+            if W: shoot(f'{who}-one-foot-{kd}', (0, -60, 4), (0, 0, H * .12), (640, 860), H * .32); shoot(f'{who}-one-footback-{kd}', (0, 60, 4), (0, 0, H * .12), (640, 860), H * .32)
+            else: shoot(f'{who}-one-coat-{kd}', (-20, 40, 4), (0, 0, H * .38), (640, 860), H * .5)
+            for o in me:
+                for m in o.data.materials: m.use_backface_culling = False
     for arm, me in got.values():
         for o in [arm] + me: bpy.data.objects.remove(o)
     bpy.ops.outliner.orphans_purge(do_recursive=True); print('[look]', who, 'done', flush=True)

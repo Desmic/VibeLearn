@@ -1,0 +1,17 @@
+// Task RD1: how each mount answers the stick, without a window: node tools/probes/rd1-sim.mjs --root <build>/out
+import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const i = process.argv.indexOf('--root'), root = path.resolve(process.argv[i + 1]), at = f => import(pathToFileURL(`${root}/src/${f}.js`).href);
+const { mountRide } = await at('kit/mount-ride'), R = await at('worlds/first-words-rides'), { skyRoom } = await at('city/ride-place'), room = skyRoom(.13), DT = 1 / 60;
+const sizes = { beast: [3.1, 3.6, 1.6], quick: [1.7, 1.4, .2], slow: [2.4, 1.6, 1.2], heavy: [3.2, 1.3, 1.1], runner: [1.7, .7, 1.2], trundle: [1.7, 1.2, 1] };
+for (const [kind, feel] of Object.entries(R.MOUNT_FEELS)) {
+  const [long, wide, tall] = sizes[kind], air = !!feel.fly, make = () => mountRide({ feel, lens: R.MOUNT_LENS, size: { long, wide, tall, rider: 1.25 }, room, ground: .13, ends: air ? R.MOUNT_SKY.ends : R.MOUNT_LAND, soft: air ? 9 : 1.6, land: (x, z) => { const L = R.MOUNT_LAND; return x >= L[0] && x <= L[1] && z >= L[2] && z <= L[3]; }, start: { x: 0, y: .13, z: 3, yaw: 0 }, home: { x: 0, z: 0 }, alone: 13, aspect: () => 2.16 });
+  const run = (M, secs, stick, each) => { for (let t = 0; t < secs && M.phase !== 'done'; t += DT) { M.tick(DT, stick(t)); each?.(M, t); } return M; }, f = v => v.toFixed(2);
+  let M = make(), off = 0, go = 0; run(M, 4, () => ({ x: 0, y: 1 }), (m, t) => { if (!off && m.phase === 'ride') off = t; if (!go && m.state.speed > feel.cruise * .7) go = t; });
+  const h4 = M.pos.y, v4 = M.state.speed; let lean = 0, yaw0 = M.yaw, quarter = 0; run(M, 3, () => ({ x: 1, y: 0 }), (m, t) => { lean = Math.max(lean, Math.abs(m.lean)); if (!quarter && Math.abs(Math.atan2(Math.sin(m.yaw - yaw0), Math.cos(m.yaw - yaw0))) > 1.57) quarter = t; });
+  const v = M.state.speed; let fast = 0, down = 0; run(M, 14, () => ({ x: 0, y: -1 }), (m, t) => { fast = Math.max(fast, m.state.speed); down = t; }); const how = M.phase;
+  M = make(); let alone = 0; run(M, 60, () => ({ x: 0, y: 0 }), (m, t) => { alone = t; });
+  console.log(kind.padEnd(8), `off at ${f(off)} s; 70 % of its cruise at ${f(go)} s; after 4 s ${f(v4)} m/s, ${f(h4)} m up | full right: leans ${(lean * 57.3).toFixed(0)}°, a quarter turn in ${f(quarter)} s at ${f(v)} m/s | held back from there: fastest ${f(fast)} m/s, ${how} after ${f(down)} s | nobody steers: ${M.phase} after ${f(alone)} s, ${f(Math.hypot(M.pos.x, M.pos.z))} m from home`);
+  // the end of its sky, straight on and into its corners, the stick held forward all the time: how long it is nearly still, how near the end it goes; then held back far from the court
+  if (air) for (const [name, turn] of [['north', 0], ['a corner', .35], ['the other corner', -.35]]) { M = make(); let stuck = 0, edge = 99; const E = R.MOUNT_SKY.ends; run(M, 26, t => ({ x: t > 1 && t < 2.2 ? turn : 0, y: 1 }), (m, t) => { if (t > 3 && m.state.speed < 1.5) stuck += DT; edge = Math.min(edge, m.pos.x - E[0], E[1] - m.pos.x, m.pos.z - E[2], E[3] - m.pos.z); });
+    M.events.length = 0; let told = 0, secs = 0; const a = M.pos.clone(); run(M, 40, () => ({ x: 0, y: -1 }), (m, t) => { secs = t; if (m.events.includes('turned back')) told++; }); console.log('         ', `forward to ${name}: nearly still ${f(stuck)} s, ${f(edge)} m from the end; held back from (${f(a.x)}, ${f(a.z)}): ${M.phase} after ${f(secs)} s at (${f(M.pos.x)}, ${f(M.pos.z)}), told ${told}`); }
+}

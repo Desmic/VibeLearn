@@ -1,0 +1,127 @@
+# RD1: ride it, climb it, cross it
+
+Model: Claude Opus 5.6 (claude-opus-5-6). Started 23 December 2026, 18:50.
+Order since 20:00 (the supervisor, from the lock-in board): 1 the wall ride's wiring, 2 one steered dragon, 3 his own bridge, 4 the rest.
+
+## Midnight, 23 to 24 December (the supervisor's pass-ons; newest)
+- **Script on today's src:** `python tools/probes/rd1-split-wire.py <src> [wall] [rides] --check` looks for every place and writes nothing; it may be pointed at the checkout. `wall` and then `rides` works as two calls (before tonight the second call did nothing and said "wired already").
+- **Rail:** my three lines are out; PB1 and TN1 own it. JB1: the `rd1` entry in `jb1-glue.py` names those lines and would stop now; `rd1-split` without the glue is right.
+- **C1, the weak span:** PB1's `pb1-wire-split.py` adds `$.way.fresh(...)` to my line itself. My text there is unchanged, so RD1 first, then PB1.
+- **D3:** with SY1 first, SY1's line stays whole and my `Object.assign` goes on the next line. With mine first the text is as before, so JB1's glue still fits.
+- **PB1's `also`:** the two texts in `src/city/ride-place.ts` that it hangs on are unchanged.
+- **Floors:** `src/facade.ts` gets `addExtraFloor(test)`, which gives back its own remover. `setExtraFloor` stays for the one who calls it now (`src/main.ts`). My bridge uses the new one.
+
+### For JG1
+`window.__vlExtraFloor(x, z)` is set by my wire while a bridge of his lies there: its height in world metres (its sag included), null beside it and once the paper one has given way; undefined when there is no bridge. Not run yet.
+The one line stands in `walk()` of `src/city/ride-place.ts`: while `window.__vlLeap.up` is true my file lifts him nowhere, lets go of a climb, and does not count him as standing on the bridge. When he comes down on the bridge its floor takes him again on the next step. Not run yet. If your leap lands him on a body of mine (a tower's top), I need `up` to turn false before my next `walk`.
+
+### For HP1
+- The floor: `addExtraFloor((x, z) => high.ground.top(x, z, y) !== null)`; keep what it gives back.
+- The second landing spot is NOT built. It needs more than a rectangle: a mount knows one ground height, from where it lands to where he gets on again. I build it when your stone is in the joined copy and I can try it: `MOUNT_DECKS` in `src/worlds/first-words-rides.ts`, x 10.75 to 12.75, z -2.7 to -.7, y 5.95. Until then a dragon held back over the stone carries him on to the court. The stone is not in my height map either: until the map is made again a mount can fly through it.
+
+### AS1's third boat
+Nothing to change in my files: the seat is read from the model's `Seat`, and I name no moving part. `Stand` is LW1's. The moving names are AS1's `MADE_MOVES`. To look at: with wings the boat is wider, so the lens stands farther off.
+
+### Shots for the joined run (both sizes; `rd1-look.mjs` and `rd1-wall.mjs` do all of it with `--root <joined build>/out`)
+My own two filmed looks (844x390, 1920x1080) were stopped at midnight: one ticket a lane, and it goes to the wall.
+1. `film=0&zip=v5`, `rd1-look.mjs --only dragon`: made, on its back, a turn low, climbing, a turn high, let go, the swoop, skimming, off it.
+2. The same with `--only kite,boat`, then `tower,wall`: a turn on each; up the tower, on top, off the edge; stopped by the wall.
+3. `film=0&zip=v5&pf3=gap`, `--only gap`: the paper bridge lies, sags, folds, hangs; the bridge lies, halfway over, across.
+4. `film=0&zip=v5&run=wall`, `rd1-wall.mjs --word "red kite" --steer 1`: the thing waiting over the edge, it comes under him, high on the wall, the rest, set down, the Gate.
+
+## One step when the split is in the checkout
+`python tools/probes/rd1-split-wire.py <copy>/src [wall] [rides]` holds every line, for the split files. All its places were found in SP1's
+`day-27a6779/committed-new` (23 Dec, 20:25). It refuses to write outside `_scratch_review`; if one place is missing it writes nothing and names it.
+`rd1-build.sh` notices the split by itself; before the landing: `SPLIT=<folder with the split src> bash tools/probes/rd1-build.sh`.
+`rd1-wire.py` is the same for the unsplit files (rides only) and is dead after the landing.
+
+## 1. The wall of water in the story
+New: `src/run/wall-way.ts` (until the split is in the checkout it is kept as `tools/probes/rd1-files/wall-way.ts`; the script puts it in the copy; at the landing move it to `src/run/`), `src/worlds/first-words-wall-way.ts` (all numbers). LW1's files are untouched. Probe: `tools/probes/rd1-wall.mjs`; test address `film=0&run=wall`.
+- The seal gives, the ride's things are built behind the wide shot. What he says after his voice is back goes out over the edge by itself, 6.2 s after it was
+  made, and waits there with the wall behind it (one wide shot, left at his first steps). He walks to it; it comes under him; LW1's ride begins.
+- Nothing said for 20 s: the last thing he ever made goes out. Nobody walks to it for 15 s: his own feet take him. He never made a thing: the Gate as before.
+- He says something newer while it waits: that goes instead, the first comes back.
+- The Gate waits while any of this goes on (`wallHolds`), and comes 1.1 s after he is down.
+- LW1-R1: no `holdPlayer()`; `move()` returns before the keys are cleared. R4: his own ride sets him down first. R5, R10, R11, R13 done. R6: through `story.interrupt()`, which the menu already calls before it places him, so main.ts needs one line, not two.
+- LW1-D3: the cause is not proven; read from the code, several places could have written its place (the growing block, the lens's clearing, the float's lifting, the gusts). `takeThing` takes the thing out of the play's
+  lists altogether, so nothing writes it; `giveBack` puts it back with its own movement and its home where it stands.
+- LW1-D8, measured with the seal shut and open (Intel, 23 Dec): shut, the stone ends between z -53.5 and -54.5. Open, there is a floor to stand on all the way at x 2.5 from z -50 to -60 (a dip of 0.14 m at -54). He lands at z -53.2 on stone at .12 either way. At x 3.4 the walk stops being walkable at z -54: the ride may start there, nobody can stay there.
+- None of this has run in the game yet: it type-checks on SP1's split and is built. The first run is queued (`_scratch_review/rd1/w1.log`).
+
+## The dragon, first time in the game (Intel, unsplit build, `_scratch_review/rd1/l1.log`)
+- Said, "ride", he is on it, and the stick has it: off at once, 10 m up in 2.5 s, 8 to 9 m/s, leaning 50 to 60 degrees in full turns, dropping at 14 m/s when held back.
+- RD1-D1 (mended in `src/kit/mount-ride.ts`, waits for the next run): held forward into a corner of its sky it stood there pushing at nothing. Now the nearer the end is and the straighter it heads for it, the more it comes round by itself.
+- RD1-D2 (mended, waits for the next run): held back over the drop it hung in the air at 0.2 m/s and never set him down. Now it carries him low to where he can stand, and goes down there.
+- RD1-D3 (mended before this run was built, checked in the sim): a mount that came down never finished coming down.
+- The height map of the court and its trees is made from that run and is in `src/worlds/first-words-sky-room.ts` (AS1-D3: the crown is in it, so mount and lens keep out of it).
+- RD1-D4 (mended in `src/city/ride-place.ts`, waits for a run): after the paper bridge he stood 1.2 m under the stone. `groundY()` in `src/main.ts` is not the ground but his feet's height, it moves with every `lift`; my file now keeps the height from before any lift.
+- RD1-D5 (QM1's core, not looked at in the game): `src/city/play.ts` does `o.lift(g())` when he steps off a block, with the same `g()`, so it may leave him at the block's height. A question, not a proven fault.
+- The paper bridge: lay down, he walked on to it, it sank .8 m at a third and 1.4 m at half, gave way there and brought him back to his bank. "bridge" after it counted as the answer, but that run ended before it lay open (the game's clock hardly moved for 7 s, cause unknown), so walking over is not tested.
+- The tower, the steps and the wall are not tested: he never got off, because of RD1-D2.
+
+## Lines for the core (exact text: the swap of the same name in `rd1-split-wire.py`)
+| file | whose | what |
+|---|---|---|
+| `src/main.ts`, `move()` | **FT1** | first statement: `if(story?.wallRiding){walkTarget=null;walkMark.visible=false;guideTargetT=null;contact.visible=false;moveAmount=0;return}` (before the `ridePos` line, so before the keys are cleared) |
+| `src/main.ts`, 1083 and 1109 | **FT1** | the stick named once: `const rideInput=()=>({x:...,y:...});` before `const story=`; the story's `input:rideInput`; the play's `ride:(p,y,l=0)=>{...},input:rideInput` (the lean, and his seat in the same frame) |
+| `src/story.ts` | SV1 | into `buildFirstRun({...})`: `input: o.input, reduced: o.reduced, warm: o.warm`; `get wallRiding()`; first in `interrupt()`: `run?.leaveWall();` |
+| `src/first-run.ts` (the core) | whoever holds it | import, `expose<RunWall>`, `frozen`, `wallRiding`, `leaveWall`, `shot`, the seal's opening, the Gate's wait, the tick, the shortcut `run=wall` |
+| `src/run/run-ctx.ts` | no owner | the type, three options |
+| `src/city/play.ts` (the core) | QM1 | `newestThing`, `takeThing` in the api; the types of `ride` and `input`; its parts, its time, his feet, the lens; `rides` in the api |
+| `src/dream/dream.ts` | QM2 | `ride` with a lean, `input` handed on |
+| `src/city/play-making.ts` | SY1 | `weak`, `material` on the made thing |
+| `src/city/play-problems.ts` | PB1 | a weak span still lies down; his line comes halfway over; `crossGap(t, how, line)` |
+| `src/city/play-loss.ts` | its owner | `$.ridePlace.abort()` where a ride is cut short (two places) |
+| the rail (`src/facade.ts`, `src/worlds/first-words-court-kit.ts`) | WL1, then WL2 | the opening x 1.2 to 3.8 |
+
+## For SD1 (which flag says he is riding)
+- The rides of the court: `__vlPlay.riding`. It stays true for the whole of a steered ride too (`rides.riding` is the same ride seen from my side): nothing to change.
+- The wall of water is not the play's ride, so `__vlPlay.riding` is false there. `src/city/living-sounds.ts` line 80, one line: `const carried = !!P?.riding || !!(window as any).__vlRun?.wall?.riding || !!P?.hopping || ...`
+
+## Who waits on this
+JB1: `rd1-split-wire.py <copy>/src` (wall and rides). HP1: standing heights, a `MOUNT_LAND` spot outside the court. FT1: the stick lines, landing with the types in `dream.ts` (QM2).
+
+## For PB1
+- Nothing of mine opens the dark or the door: no ride, climb or crossing counts on "bell" or on a ringing thing.
+- Your replacement for `tools/wholerun.mjs` (walk to the star's bud, back, say "star") is taken as written. It goes in with my own turn at that file, after the split, and only together with your first part.
+- "bridge" at the gap stays, but he is no longer carried: the run must walk from (2.5, -12) to (2.5, -20) after the bridge lies down. I write that line.
+- The rail: we open the same stretch, x 1.2 to 3.8. `rd1-split-wire.py` now leaves it alone where your script has opened it, so run yours first in a joined copy (JB1). Our two scripts have not been run on one copy yet: both change the "refuse" line in `play-problems.ts`.
+- Any five letters at the gap still cross, by the hop that plays itself: mine does not change that.
+
+## For LW1 (nothing here stops the wiring)
+- The lines for the surfing clips (LW1-R19, in ZM1's notes) are not in `wall-ride.ts`; I load `zipRide` with `acting` already.
+- He stands stiffly on the way back to the walk (the board: "stiffly at the end of the wall ride"): `act(null)` from the rest on.
+
+## Done otherwise
+- `src/kit/mount-ride.ts`, `src/kit/thing-body.ts`, `src/worlds/first-words-rides.ts`, `src/worlds/first-words-sky-room.ts` (made by `rd1-logic.mjs --room`), `src/city/ride-place.ts`.
+- `tools/probes/rd1-build.sh`, `rd1-sim.mjs` (no window), `rd1-logic.mjs` (Intel), `rd1-look.mjs` (RTX), `lib/rd1-page.mjs`. Build copy: `_scratch_review/rd1/game-a`. `?rides=0`: the rides as before.
+- 20:14, from the sim: a mount that came down never finished coming down (its last metre began again every step). Mended.
+
+## For ZP1 (the moment, the feeling)
+Getting on: a held breath, then a grin. The first bank: both hands tight, delight. The top of a tower: he goes quiet and looks far. The bridge that sags: looks at his feet, then very still.
+The edge by the seal, as his own word waits out there: he cannot believe it is his. `MountSit` is asked for when it exists; until then `CrouchIdle`.
+
+## A jump and a glide (JG1)
+Off a flying mount: he drops from up to 16 m; a glide makes that a way to land. Off a tower: a fall today (he lands on his feet); a glide would carry him over the rail.
+Over the gap: about 6 m of glide makes his bridge needless. The wall's edge: a leap toward the waiting thing should count as walking to it (`wall-way.ts`, `near`).
+The leap is off while `rides.riding`, `rides.foot.state !== 'foot'` or `wallRiding`.
+
+## The wall of water, looked at (24 Dec 01:48, task RD1)
+Run w1: RTX, 844x390, older split build (split-try), "red kite", steered. ALL OK; stills in _scratch_review/rd1/w1.
+Game seconds: words back 2.9, waits 9.6, comes 15.1, rides 15.8, touch 19.8, carves 21.3 and 25.2, rest 31.6, set down 44.2, Gate 45.3.
+The kite, the water, the lean, the rest and the landing all read in the stills. Motion and sound not judged (stills only).
+Open: at 2.9 s Enter did not open the say line ("a near shot (run: after) has the camera"), so the probe sent the word straight to the game.
+A player's own typing at that moment is NOT shown to work. When the line does open there is not known.
+
+## The logic run l2, read (24 Dec 02:46, task RD1; Intel, Low, build4 b-c3ef42ce8085 = the ride mends, not the midnight changes)
+Worked: dragon flown by stick, let go, held back, "turned back" twice, settled in the court at (0.2, 6.6) on walkable stone after 9 s, and he walked on (RD1-D2, D3 seen in the game).
+Worked: paper bridge lay down, sank, gave way at half; he came back at y 0.13, not under the stone (RD1-D4 seen in the game).
+Worked: the wall held him about 2.5 s of pushing, then he took hold and went over; the tower (4 m) climbed, stood on, dropped from.
+Not shown: walking the ordinary bridge; the steps (he never reached them: a planter was in the way); RD1-D1 in the game.
+RD1-D6 (open, cause unknown): about 1.4 s after "bridge" (game 25.24) and "steps" (57.46) no frame came for a long while: 12.2 s at the steps, from the bridge to the end of the run (30 s and more).
+  The page still answered the probe, no game script ran and no shader was built just before. l1 had it at the bridge too. Not seen at the paper bridge, wall or tower, nor in w1 on the RTX (none of these words were said there).
+RD1-D7 (mended in src/kit/mount-ride.ts, sims only): a mount that set out where its body does not fit could never leave (dragon at (4.2, -1.6): moved 0.2 m in 60 s).
+  Now it may leave. Sims: dragon 0.2 -> 37.6 m, boat 0.1 -> 34.6 m, dog 0.2 -> 14.1 m; ends of the sky unchanged. Before: _scratch_review/rd1/mount-ride-before-caught.ts.
+  Its share of the table's "inside" column: that column was mostly runs begun in a shut place. Read the column again after the next table run.
+Left: moon, one wild run of five, 10 % of a minute with its top in stone overhead (3.3 s at the longest). All flyers clip an edge 0.1-2.7 % of the time.
+Table: _scratch_review/rd1/l2/table.json (18 words: size, seat, picture share).

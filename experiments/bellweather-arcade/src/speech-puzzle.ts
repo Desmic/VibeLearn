@@ -48,9 +48,11 @@ export function buildSkiffPuzzle(scene: T.Scene, opts: Opts) {
   const root = new T.Group(); root.name = 'speech-puzzle'; scene.add(root);
   const std = (color: string, emissive = '#000000', e = 0) => new T.MeshLambertMaterial({ color, emissive, emissiveIntensity: e });
   const glowMat = std('#b8f2e6', '#6fe0c9', .2);
-  const stoneMesh = new T.Mesh(new T.CylinderGeometry(.34, .44, 1.0, 8), std('#8d9bb0')); stoneMesh.position.copy(PILOT_STONE).setY(.63); root.add(stoneMesh);
-  const eye = new T.Mesh(new T.SphereGeometry(.16, 16, 12), glowMat); eye.position.copy(PILOT_STONE).setY(1.24); root.add(eye);
-  opts.solid(PILOT_STONE.x, PILOT_STONE.z, .5);
+  // (task PB1) the old game's pilot stone is not in the first level: it stood in the way of the door to the gap (story.ts starts the first level by the same words of the address)
+  const Q = new URLSearchParams(location.search), firstLevel = Q.get('level') === 'city' && Q.get('play') !== 'old' && Q.get('run') !== '0' && !Q.get('beat');   // (task PB1)
+  const stoneMesh = new T.Mesh(new T.CylinderGeometry(.34, .44, 1.0, 8), std('#8d9bb0')); stoneMesh.position.copy(PILOT_STONE).setY(.63); if (!firstLevel) root.add(stoneMesh);   // (task PB1)
+  const eye = new T.Mesh(new T.SphereGeometry(.16, 16, 12), glowMat); eye.position.copy(PILOT_STONE).setY(1.24); if (!firstLevel) root.add(eye);   // (task PB1)
+  if (!firstLevel) opts.solid(PILOT_STONE.x, PILOT_STONE.z, .5);   // (task PB1)
   // the rail and the core appear only while in use, so the outlook stays clear
   const railG = new T.Group(); railG.visible = false; root.add(railG);
   const bar = new T.Mesh(new T.BoxGeometry(5 * SLOT + .1, .05, .05), std('#1c4972')); bar.position.set(PILOT_STONE.x, RAIL_Y - .13, RAIL_Z - .03); railG.add(bar);

@@ -1,0 +1,29 @@
+// (task FM1, FS1-R11 and FZ1-D4) The straight line across the first sight of the city, on its own: the city's cloud sea and sky alone, in software GL, from
+// the film's lens as it was (inside the sea until 12.8 s) and as it is now. No game, no card.   node tools/probes/fm1-line.mjs <build>/out <out folder> [step]
+// For each picture: the height of the strongest edge that runs straight across the whole width, and how strong it is (0 … 255).
+import { chromium } from 'playwright'; import { existsSync, mkdirSync, writeFileSync } from 'node:fs'; import path from 'node:path';
+const [root, out] = process.argv.slice(2), pub = path.resolve('public'); mkdirSync(out, { recursive: true });
+const OLD = [[9, [-30, -76, 150], [-6, -50, 60], 62], [12.6, [-29, -62, 124], [4, -24, 30], 58], [15.8, [-36, -22, 82], [0, 8, 0], 56]];
+const b = await chromium.launch({ timeout: 600000, headless: true, channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
+try { const p = await b.newPage({ viewport: { width: 640, height: 296 } }); p.on('console', m => { const t = m.text(); if (!/GL Driver/.test(t)) console.log(t.slice(0, 500)); }); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: '<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><body style="margin:0"></body>' });
+    for (const d of [root, pub]) { const f = path.join(d, decodeURIComponent(u.pathname)); if (existsSync(f)) return r.fulfill({ path: f }); } return r.abort(); });
+  await p.goto('http://k.test/?city=1'); await p.addScriptTag({ type: 'module', content: `
+    import * as T from 'three'; import { buildCloudSea } from '/src/kit/cloud-sea.js'; import { buildSkyMood } from '/src/kit/sky-mood.js'; import { CITY_SEA, CITY_MOODS } from '/src/worlds/first-words-city.js'; import { FILM } from '/src/worlds/first-words-film.js';
+    const mods = await Promise.all(['/src/worlds/first-words.js', '/src/worlds/first-words-moods.js', '/src/worlds/first-words-look.js', '/src/worlds/first-words-sky.js'].map(f => import(f).catch(() => ({})))); const X = Object.assign({}, ...mods);
+    const moods = X.FIRST_WORDS_MOODS; if (!moods) console.log('no moods found');
+    const M = Object.fromEntries(Object.entries(moods).map(([k, m]) => [k, { ...m, ...(CITY_MOODS[k] ?? {}) }]));
+    const R = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(640, 296); document.body.append(R.domElement); R.toneMapping = T.NoToneMapping /* the sky's shader writes its colour as it is, the sea's is tone-mapped by the renderer: with a curve here the two differ by the probe's own doing */; const s = new T.Scene(), sun = new T.DirectionalLight(), hemi = new T.HemisphereLight(); s.add(sun, sun.target, hemi);
+    const sky = buildSkyMood({ moods: M, anchors: [{ mood: 'morning', at: [0, 0] }], sun, hemi, renderer: R, scene: s, sunDistance: 60 }), sea = buildCloudSea(s, { steps: 48, res: .5, ...CITY_SEA }), cam = new T.PerspectiveCamera(60, 640 / 296, .1, 3000);
+    const U = sea.uniforms, at = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], q = K[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (q[0] - a[0]))), m = (x, y) => x.map((v, j) => v + (y[j] - v) * u); return [m(a[1], q[1]), m(a[2], q[2]), a[3] + (q[3] - a[3]) * u]; };
+    window.shot = (which, t) => { const K = which === 'old' ? ${JSON.stringify(OLD)} : FILM.shots[0].keys.map(k => [k.t, k.p, k.l, k.fov]), [p, l, fov] = at(K, t); cam.position.set(...p); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...l); cam.updateMatrixWorld();
+      const k = Math.min(1, Math.max(0, (t - 13) / 7)); sky.force('afternoon', 1 - k * k * (3 - 2 * k)); sky.tick(t, cam.position, cam); sea.tick(t, sky.state, R.toneMappingExposure); const S = sky.state; if (S.citySeaSun) U.uSun.value.copy(S.citySeaSun).multiplyScalar(Math.min(1.6, S.sunIntensity * .45)); if (S.citySeaHorizon) U.uHorizon.value.copy(S.citySeaHorizon); if (S.citySeaMid) U.uMid.value.copy(S.citySeaMid);
+      R.render(s, cam); const c = document.createElement('canvas'); c.width = 640; c.height = 296; const g = c.getContext('2d'); g.drawImage(R.domElement, 0, 0); const d = g.getImageData(0, 0, 640, 296).data;
+      // a straight line: the same step of light or colour at the same height in every column (the least of the sixteen columns' own means)
+      let best = [0, 0]; const row = y => Array.from({ length: 16 }, (_, q) => { const o = [0, 0, 0]; for (let x = q * 40; x < q * 40 + 40; x++) for (let n = 0; n < 3; n++) o[n] += d[(y * 640 + x) * 4 + n] / 40; return o; });
+      for (let y = 3; y < 292; y++) { const A = row(y - 2), B = row(y + 2), e = A.map((a, q) => Math.max(...a.map((v, n) => Math.abs(v - B[q][n])))).sort((x, y) => x - y)[3]; if (e > best[1]) best = [y / 296, e]; } const px = (x, y) => [...d.slice((y * 640 + x) * 4, (y * 640 + x) * 4 + 3)];
+      return { y: +p[1].toFixed(1), edgeAt: +(best[0] * 100).toFixed(0), edge: +best[1].toFixed(1), sky: px(320, 12) }; }; window.ready = 1;` });
+  await p.waitForFunction(() => window.ready, null, { timeout: 120000 }); const lines = [];
+  for (const which of ['old', 'new']) for (const t of [9.6, 10.2, 10.8, 11.4, 12, 12.6, 12.75, 13, 13.4, 14.4]) { const r = await p.evaluate(([w, t]) => window.shot(w, t), [which, t]); const l = `${which} ${t.toFixed(2)}  lens y ${r.y}  strongest straight edge ${r.edge} at ${r.edgeAt}% down  sky at the top rgb ${r.sky}`; console.log(l); lines.push(l); await p.screenshot({ path: `${out}/${which}-${t.toFixed(2)}.jpg`, type: 'jpeg', quality: 86 }); }
+  writeFileSync(out + '/line.txt', lines.join('\n') + '\n');
+} catch (e) { console.log(e.message); process.exitCode = 1; } finally { await b.close(); }

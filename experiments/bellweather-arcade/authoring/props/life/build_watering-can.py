@@ -26,9 +26,9 @@ for y, r, t in ((-.291, .056, .006), (-.099, .055, .0065), (-.143, .0945, .0035)
     M.loft([(V((math.cos(a) * r, y, math.sin(a) * r - .012)), t, t, W) for a in [i / 16 * math.tau for i in range(18)]], sides=5, sub=1, side=(0, 1, 0), caps=False, paint=gold)
 M.flake([(0, -.0955, -.012)] + [(math.cos(i / 12 * math.tau) * .052, -.0950, math.sin(i / 12 * math.tau) * .052 - .012) for i in range(13)], W, INK)   # the dark of the water inside
 hd = [V(p) for p in ((0, -.150, -.098), (0, -.070, -.128), (0, -.008, -.085), (0, 0, -.030), (0, 0, .030), (0, -.014, .078), (0, -.062, .070), (0, -.104, .040))]   # the hoop over the top: the hand closes round its middle
-M.loft([(p, r, r, W) for p, r in zip(hd, (.0065, .0085, .0100, .0105, .0105, .0095, .0080, .0060))], sides=7, sub=3, paint=gold)
+M.loft([(p, r, r, W) for p, r in zip(hd, (.0065, .0085, .0096, .0098, .0098, .0092, .0080, .0060))], sides=7, sub=3, paint=gold)
 for i in range(9):
-    z = -.042 + i * .0105; M.loft([((0, 0, z - .005), .0122, .0122, W), ((0, 0, z), .0142, .0142, W), ((0, 0, z + .005), .0122, .0122, W)], sides=7, sub=1, caps=False, turn=.25, paint=lambda p, n, u, a, i=i: mix(CORAL, lin('#a92c3c'), .5 * (i % 2) - n.y * .2))
+    z = -.042 + i * .0105; M.loft([((0, 0, z - .005), .0106, .0106, W), ((0, 0, z), .0122, .0122, W), ((0, 0, z + .005), .0106, .0106, W)], sides=7, sub=1, caps=False, turn=.25, paint=lambda p, n, u, a, i=i: mix(CORAL, lin('#a92c3c'), .5 * (i % 2) - n.y * .2))
 sp = [V(p) for p in ((0, -.245, .070), (0, -.235, .130), (0, -.185, .185), (0, -.110, .222), (0, -.052, .262), (0, -.028, .312))]
 M.loft([(p, r, r, W) for p, r in zip(sp, (.026, .021, .0145, .0115, .0100, .0110))], sides=7, sub=3, paint=lambda p, n, u, a: mix(mix(SEA, TEAL, .5 + n.y * .5), GOLD, smooth(.72, .98, u)))
 M.loft([((0, -.120, .062), .0045, .0045, W), ((0, -.105, .130), .0040, .0040, W), ((0, -.112, .214), .0045, .0045, W)], sides=5, sub=3, paint=gold)   # a stay between the neck and the pod
