@@ -1,0 +1,47 @@
+  55.7 phone 844x390 open http://phone.test:59349/
+  83.2 phone 844x390 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+  83.5 phone 844x390 still phone-844x390-1-title.jpg
+  83.5 phone 844x390 page {"address":"http://phone.test:59349/?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","settings":"?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","secure":false,"microphone":false,"touch":true,"pills":false}
+  83.8 phone 844x390 first button: Start training run
+  93.2 phone 844x390 still phone-844x390-2-lab.jpg
+  93.4 phone 844x390 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+  99.3 phone 844x390 still phone-844x390-2-lab-b.jpg
+  99.4 phone 844x390 card ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+  99.4 phone 844x390 state {"phase":"off","step":null,"playT":0,"play":"all","frames":215,"t":7,"zip":[-1.2,0.1,5.6]}
+ 157.6 phone 844x390 state {"phase":"play","step":null,"playT":0.6,"play":"all","frames":2970,"t":63,"zip":[-1.2,0.1,5.6]}
+ 158.6 phone 844x390 in play {"phase":"play","step":null,"playT":1.5,"play":"all","frames":3008,"t":64,"zip":[-1.2,0.1,5.6]}
+ 161.4 phone 844x390 still phone-844x390-3-play.jpg
+ 165.1 phone 844x390 still phone-844x390-4-walk.jpg
+ 165.2 phone 844x390 walked by thumb 9.4 m in 119 frames
+ 180.1 phone 844x390 files not found: 0
+ 180.1 phone 844x390 page errors: 0
+  60.0 hosted 844x390 open http://127.0.0.2:64772/some/folder/
+  76.1 hosted 844x390 still hosted-844x390-1-title.jpg
+  76.1 hosted 844x390 page {"address":"http://127.0.0.2:64772/some/folder/","settings":"?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","secure":true,"microphone":true,"touch":true,"pills":false}
+  76.1 hosted 844x390 first button: Start training run
+  88.3 hosted 844x390 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+  89.0 hosted 844x390 still hosted-844x390-2-lab.jpg
+  98.0 hosted 844x390 still hosted-844x390-2-lab-b.jpg
+  98.2 hosted 844x390 card ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+  98.2 hosted 844x390 state {"phase":"off","step":null,"playT":0,"play":"all","frames":10,"t":0,"zip":[-1.2,0.1,5.6]}
+ 156.7 hosted 844x390 state {"phase":"play","step":null,"playT":0.1,"play":"all","frames":2727,"t":58,"zip":[-1.2,0.1,5.6]}
+ 157.7 hosted 844x390 in play {"phase":"play","step":null,"playT":1.1,"play":"all","frames":2765,"t":59,"zip":[-1.2,0.1,5.6]}
+ 160.4 hosted 844x390 still hosted-844x390-3-play.jpg
+ 164.1 hosted 844x390 still hosted-844x390-4-walk.jpg
+ 164.3 hosted 844x390 walked by thumb 9.4 m in 123 frames
+ 249.0 hosted 844x390 files not found: 0
+ 249.0 hosted 844x390 page errors: 0
+  59.0 hosted 1920x1080 open http://127.0.0.2:64772/some/folder/
+  75.5 hosted 1920x1080 still hosted-1920x1080-1-title.jpg
+  75.5 hosted 1920x1080 page {"address":"http://127.0.0.2:64772/some/folder/","settings":"?quality=medium&study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city","secure":true,"microphone":true,"touch":false,"pills":false}
+  75.7 hosted 1920x1080 first button: Start training run
+  91.1 hosted 1920x1080 error: The AudioContext encountered an error from the audio device or the WebAudio renderer.
+  92.0 hosted 1920x1080 still hosted-1920x1080-2-lab.jpg
+  98.8 hosted 1920x1080 still hosted-1920x1080-2-lab-b.jpg
+ 101.2 hosted 1920x1080 card ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)
+ 101.3 hosted 1920x1080 state {"phase":"off","step":null,"playT":0,"play":"all","frames":4,"t":0,"zip":[1,0.1,7]}
+ 163.2 hosted 1920x1080 state {"phase":"play","step":null,"playT":0.4,"play":"all","frames":2529,"t":59,"zip":[-1.2,0.1,5.6]}
+ 165.6 hosted 1920x1080 in play {"phase":"play","step":null,"playT":1.1,"play":"all","frames":2545,"t":60,"zip":[-1.2,0.1,5.6]}
+ 168.4 hosted 1920x1080 still hosted-1920x1080-3-play.jpg
+ 391.6 hosted 1920x1080 files not found: 0
+ 391.6 hosted 1920x1080 page errors: 0

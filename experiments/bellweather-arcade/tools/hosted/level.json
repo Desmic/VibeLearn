@@ -1,0 +1,5 @@
+{
+  "what": "(task PH1) The first level's fixed settings for an address that names none: play-local.cmd's, without the graphics quality. Read by tools/serve-phone.mjs and tools/build-hosted.py --level city.",
+  "settings": "study=facade&portal=1&architecture=atelier&finish=daylight&palette=ceramic&form=swept-clean&character=courier&look=sunlit&setting=city&districts=terraces&surface=illustrated&render=painted&city=1&hud=world&dream=1&level=city",
+  "quality": "medium"
+}
