@@ -79,25 +79,39 @@ export const FILM = {
       round: [[0, 2.55, -8.55, -1, -.2], [1, 3.25, -8.35, -1, -.3], [2, 1.75, -8.95, -1, -.1], [3, 3.5, -8.0, -1, -.45], [4, -.35, -9.7, -1, -.05], [5, 1.0, -10.05, -1, 0], [6, 2.75, -9.55, -1, -.1], [7, -1.1, -9.15, -1, .05]] as [number, number, number, number, number][],
       /** where they have gone when he watches them go (world x, y, z) */
       gone: [-3.6, 1.5, -10.4] as V3 },
-    // board 5: the court pool, the town's light gathering into him; a child ties the scarf; the lens comes down behind him
-    birth: { at: [-1.2, 5.6] as [number, number], gather: 2.45, start: 44.6, pour: 5.4, build: 6.4, done: 11.6, n: 9000,
+    // (task HA1, 23 Dec) board 5: the arrival. The town waits by the pool. The day goes out of the place and its stars come out; the stars
+    // come loose. They fall as rivers, out of the sky and off the wall of water, and the light of the court's own water, trees, walls and
+    // breath goes up to meet them; one turning column comes down on the paving. Silence. The ground answers in a ring, plate by
+    // plate; the town leans back from it. Where it struck somebody is kneeling, and is still being made. The day comes back as he stands.
+    birth: { at: [-1.2, 5.6] as [number, number], start: 44.0,
+      /** the column strikes; the last of it is down; he is whole (his own motes are home: `__vlZipV3.gather` runs from land to made) */
+      land: 50.4, last: 51.9, made: 54.0, from: 7,
+      /** the light: the day leaned to `mood` by `k` over `falls` s (film time), held, and given back over `back`; `low`: the lens stopped down too */
+      light: { mood: 'dusk', k: .9, falls: [43.6, 46.4] as [number, number], back: [53.4, 56.4] as [number, number], low: .6 },
+      /** the rivers: where their motes wait (world), what they bend past, how loose they hang there, colour, share */
+      rivers: [
+        { from: [150, 84, -24] as V3, by: [[74, 66, -58], [10, 30, -22]] as [V3, V3], loose: 26, color: '#ffd9a0', share: .4 },
+        { from: [120, 16, 40] as V3, by: [[80, 44, -10], [26, 10, 14]] as [V3, V3], loose: 18, color: '#7fe6e0', share: .34 },
+        { from: [-20, 64, -120] as V3, by: [[34, 58, -74], [-4, 22, -20]] as [V3, V3], loose: 22, color: '#ffc0b0', share: .14 },
+      ],
+      motes: { high: 46000, medium: 24000, low: 11000, size: .05, join: 11, wide: [2.6, .5] as [number, number], shown: 44.3, leave: 45.5, rise: .12, riseColor: '#ffeccb' },
+      /** the ripple in the paving: how far (m), its plates' size and how high they stand */
+      ripple: { radius: 9.5, cell: .19, height: .17, stone: '#d9c3a4', light: '#ffe2a8' },
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
       ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 1.85, 2.9], [9, 2.25, 3.3], [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],
-      /** where the light lifts from (world): the water (the channel and the pond), the trees, the buildings; the people's breath is their heads */
+      /** where the court's own light lifts from (world): the water (the channel and the pond), the trees, the buildings; the people's breath is their heads */
       water: [[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-5.4, 3.2], [4.4, 7.4], [5.2, 7.9], [4.8, 6.8]] as [number, number][],
       trees: [[4.3, 3.8, 2.2, 2.2], [-3.2, 4.2, -10, 1.8], [4.2, 4.2, -10, 1.8]] as [number, number, number, number][],
       walls: { x: [-6, 6], y: [1.2, 7], z: -1.2 },
-      lifts: { water: 0, trees: .9, walls: 1.8, breath: 2.6 },
       // (FL2) the tie a beat later, after his eyes have opened: she crosses while the lens is on his face, ties it, laughs, steps
       // back; he stands still and looks down at her, smiles at her laugh, then looks up and out at the place
-      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [57.9, 59.6] as [number, number], tie: [59.8, 61.2] as [number, number], back: 61.6 },
-      /** (FL2) his eyes: shut while he is made (the lids held closed), opening from `open` over `opening` s; the look of wonder
-       *  as they open (`feel`); the long breath and the look round (`breath`); at the tie he looks down at her, smiles at her laugh
-       *  (`smile`), and looks up and out at the place (`out`) */
-      eyes: { open: 57.0, opening: .9, lidClose: .79 }, turn: { from: 55.6, to: 59.6, yaw: 1.4 }, feel: 57.15, breath: 57.7, smile: 61.35, out: 62.0,
+      child: { seed: 207, scale: .64, path: [[-3.6, 4.1], [-2.4, 4.6], [-1.2, 5.05]] as [number, number][], walk: [56.5, 58.2] as [number, number], tie: [58.4, 59.8] as [number, number], back: 60.2 },
+      /** (FL2) his eyes: shut while he is made, opening from `open` over `opening` s; the long breath and the look round (`breath`);
+       *  at the tie he looks down at her, smiles at her laugh (`smile`), and looks up and out at the place (`out`) */
+      eyes: { open: 56.3, opening: .9 }, turn: { land: 2.35, from: 55.0, to: 58.2, yaw: 1.4 }, breath: 57.0, smile: 59.6, out: 60.6,
     },
     /** the hand-over: the lens comes down behind his shoulder into the game's own (s), then the run is the player's */
-    handover: { at: 62.6, secs: 2.4 },
+    handover: { at: 61.2, secs: 2.2 },   // (task HA1: was 62.6 and 2.4)
   },
 
   /** the camera, shot by shot (a cut between shots; within a shot it moves through its keys) */
@@ -142,40 +156,42 @@ export const FILM = {
       { t: 39.85, p: [.95, 1.66, -6.55], l: { at: 'man', off: [0, -.05, 0] }, fov: 36 },
       { t: 44.0, p: [.7, 1.64, -7.2], l: { at: 'man', off: [0, -.04, 0] }, fov: 28 },
     ] as FilmKey[] },
-    // board 5: the court gathered and quiet; their faces turned up as the light lifts off everything; up at it; he is built
-    { id: 'court', from: 44.0, keys: [
-      { t: 44.0, p: [3.3, 3.5, -.6], l: [-1.2, 1.3, 5.6], fov: 52 },
-      { t: 46.55, p: [3.0, 3.2, -.2], l: [-1.2, 1.6, 5.6], fov: 50 },
+    // (task HA1) board 5. Among them, at their height: the light goes, they look up
+    { id: 'wait', from: 44.0, keys: [
+      { t: 44.0, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
+      { t: 45.2, p: [-1.35, 1.3, 7.3], l: [-1.2, 1.95, 2.6], fov: 44 },
+      { t: 47.0, p: [-1.3, 1.05, 7.1], l: [.6, 5.6, 2.6], fov: 58 },
     ] as FilmKey[] },
-    { id: 'faces', from: 46.55, keys: [
-      { t: 46.55, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
-      { t: 49.35, p: [-1.3, 1.25, 7.0], l: [-1.3, 1.9, 2.6], fov: 42 },
+    // from far out and high: the whole isle small under it; the lens sinks as it falls
+    { id: 'fall', from: 47.0, keys: [
+      { t: 47.0, p: [-15.5, 10.5, 15.5], l: [1, 10, 3], fov: 64 },
+      { t: 48.6, p: [-14.5, 8.6, 14.8], l: [0, 6.5, 3.5], fov: 62 },
+      { t: 49.9, p: [-13.2, 7, 14], l: [-.8, 2.6, 4.8], fov: 56 },
     ] as FilmKey[] },
-    { id: 'up', from: 49.35, keys: [
-      { t: 49.35, p: [-2.55, .72, 9.35], l: { at: 'gather', off: [0, -.48, 0] }, fov: 56 },
-      { t: 51.05, p: [-2.35, .72, 9.2], l: { at: 'gather', off: [0, -.65, 0] }, fov: 54 },
-    ] as FilmKey[] },
-    { id: 'build', from: 51.05, keys: [
-      { t: 51.05, p: [.45, .9, 2.85], l: [-1.2, .45, 5.6], fov: 42 },
-      { t: 55.6, p: [.3, 1.05, 3.1], l: [-1.2, .98, 5.6], fov: 40 },
+    // on the paving: it strikes, the ring comes at the lens and goes under it; somebody is kneeling there; the lens goes to him
+    { id: 'land', from: 49.9, keys: [
+      { t: 49.9, p: [-2.75, .42, 9.6], l: [-1.0, 1.75, 5.2], fov: 54 },
+      { t: 50.9, p: [-2.72, .42, 9.5], l: [-1.1, 1.0, 5.4], fov: 52 },
+      { t: 52.4, p: [-2.25, .55, 8.35], l: [-1.2, .74, 5.6], fov: 42 },
+      { t: 55.0, p: [-2.0, .85, 7.55], l: [-1.2, 1.08, 5.6], fov: 42 },
     ] as FilmKey[] },
     // (FL2) his face, close, from in front: shut, a breath, the lids open, wonder (the lens anchored to his eyes)
-    { id: 'eyes', from: 55.6, keys: [
+    { id: 'eyes', from: 55.0, keys: [
       // (FL2 second pass) he stands turned west for this shot (birth.turn), the lens west of him: the wall of water behind his head
-      { t: 55.6, p: { at: 'zipEyes', off: [-1.18, .03, -.24] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
-      { t: 59.6, p: { at: 'zipEyes', off: [-.77, 0, -.16] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
+      { t: 55.0, p: { at: 'zipEyes', off: [-1.18, .03, -.24] }, l: { at: 'zipEyes', off: [0, -.02, 0] }, fov: 30 },
+      { t: 58.2, p: { at: 'zipEyes', off: [-.77, 0, -.16] }, l: { at: 'zipEyes', off: [0, -.03, 0] }, fov: 26 },
     ] as FilmKey[] },
     // (FL2) the tie, side on from his right: her hands up at his neck, him still, looking down at her; the hand-over then takes
     // the lens round behind his shoulder
-    { id: 'tie', from: 59.6, keys: [
+    { id: 'tie', from: 58.2, keys: [
       // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
       // (FL2 third pass: panned a little left and closer, the old isle at the right edge out of frame)
-      { t: 59.6, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
-      { t: 62.6, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
+      { t: 58.2, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
+      { t: 61.2, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
     ] as FilmKey[] },
-    { id: 'shore', from: 62.6, keys: [
-      { t: 62.6, p: [-2.15, 1.56, 3.12], l: [-.42, 1.64, 6.5], fov: 48 },
-      { t: 65, p: [-2.04, 1.52, 3.37], l: [-.35, 1.68, 6.5], fov: 48 },
+    { id: 'shore', from: 61.2, keys: [
+      { t: 61.2, p: [-2.15, 1.56, 3.12], l: [-.42, 1.64, 6.5], fov: 48 },
+      { t: 63.4, p: [-2.04, 1.52, 3.37], l: [-.35, 1.68, 6.5], fov: 48 },
     ] as FilmKey[] },
   ],
 };

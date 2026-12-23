@@ -1,3 +1,4 @@
+// (task HA1, 23 Dec) No longer used: the arrival is kit/mote-river.ts, kit/ground-ripple.ts and his own `gather` (film/cast.ts, board 5).
 import * as T from 'three';
 
 // (task FL1, board 5) The town's light gathering into a new mind: light lifts off the water, out of the trees and the

@@ -1,0 +1,66 @@
+import * as T from 'three';
+
+// (task HA1) A ripple across paving, as a stone drops into water: a ring runs out from a place and the ground answers it plate by plate.
+// Six-sided plates of the paving stand up as the ring reaches them, tilt with its slope, catch the light on their edges, and lie
+// down again; where the ring is not, there is nothing (no plate is drawn at rest). Under them a soft ring of light runs on the ground
+// itself. One instanced draw and one quad; all motion in the vertex shader from one clock. Lit by the scene like anything
+// else. Game-agnostic: the caller says where the ground is paved.
+
+/** how far out (m) the front is, `t` s after it began */
+export const rippleFront = (t: number) => t <= 0 ? 0 : 5.4 * Math.pow(t, .82);
+/** when (s after it began) the front is `d` m out */
+export const rippleAt = (d: number) => Math.pow(Math.max(0, d) / 5.4, 1 / .82);
+
+export interface GroundRippleOpts { at: T.Vector3; radius: number; cell?: number; height?: number; paved: (x: number, z: number) => boolean; stone?: T.ColorRepresentation; light?: T.ColorRepresentation; seed?: number }
+
+export function buildGroundRipple(scene: T.Object3D, o: GroundRippleOpts) {
+  const cell = o.cell ?? .2, R = o.radius, spots: [number, number][] = [], w = cell * Math.sqrt(3), h = cell * 1.5; let s = o.seed ?? 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let j = -Math.ceil(R / h); j <= R / h; j++) for (let i = -Math.ceil(R / w) - 1; i <= R / w; i++) { const x = (i + (j & 1) * .5) * w, z = j * h; if (Math.hypot(x, z) < R && o.paved(o.at.x + x, o.at.z + z)) spots.push([x, z]); }
+  const geo = new T.CylinderGeometry(cell * .97, cell * .97, .05, 6, 1).translate(0, -.026, 0), U = { rT: { value: -1 }, rK: { value: 1 }, rH: { value: o.height ?? .15 }, rR: { value: R }, rLight: { value: new T.Color(o.light ?? '#ffe6b0') } };
+  const mat = new T.MeshLambertMaterial({ color: o.stone ?? '#dcc6a6', flatShading: true });
+  const WAVE = /* glsl */`
+    uniform float rT, rK, rH, rR;
+    float rFront(float t) { return t <= 0. ? -9. : 5.4 * pow(t, .82); }
+    float rRing(float d, float t, float w) { float x = (d - rFront(t)) / w; return exp(-x * x); }
+    float rWave(float d) { return (rRing(d, rT, .5) + .5 * rRing(d, rT - .3, .36) + .26 * rRing(d, rT - .62, .3)) * smoothstep(rR, rR * .45, d) * rK; }`;
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 rSeed; varying float vRise; varying vec3 vPlate;${WAVE}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec2 c = instanceMatrix[3].xz; float d = length(c), a = rWave(d), up = smoothstep(.06, .3, a), sl = (rWave(d + .12) - rWave(d - .12)) / .24; vec2 out1 = c / max(d, .001);
+          vec3 p = position; vPlate = vec3(p.xz / ${cell.toFixed(4)}, p.y); float tilt = clamp(-sl * rH * 1.5, -.55, .55) + (rSeed.x - .5) * .35 * a, tl = dot(p.xz, out1);
+          p.xz *= mix(.6, 1., up); p.y += tl * tilt * up + a * rH * (.55 + .9 * rSeed.y) - .012 * (1. - up); transformed = up > .001 ? p : vec3(0., -.3, 0.); vRise = a; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRise; varying vec3 vPlate; uniform vec3 rLight;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec2 q = abs(vPlate.xy); float e = max(q.y, dot(q, vec2(.866, .5))) , side = smoothstep(.004, .012, -vPlate.z); totalEmissiveRadiance += rLight * (smoothstep(.74, .9, e) * .55 + side * 1.3) * min(1., vRise) * vRise + diffuseColor.rgb * .12; }`); };
+  mat.customProgramCacheKey = () => 'ground-ripple' + cell.toFixed(3);
+  const mesh = new T.InstancedMesh(geo, mat, Math.max(1, spots.length)), m = new T.Matrix4(), seed = new Float32Array(spots.length * 3 + 3);
+  spots.forEach(([x, z], i) => { mesh.setMatrixAt(i, m.makeTranslation(x, 0, z)); seed.set([rnd(), rnd(), rnd()], i * 3); });
+  geo.setAttribute('rSeed', new T.InstancedBufferAttribute(seed, 3)); mesh.name = 'ground-ripple'; mesh.position.copy(o.at); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; mesh.visible = false; mesh.raycast = () => {}; scene.add(mesh);
+  // the light on the ground under it: the ring, and the pool where it began
+  const glow = new T.Mesh(new T.PlaneGeometry(R * 2, R * 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: { ...U, rPool: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vP; uniform vec3 rLight; uniform float rPool;${WAVE}\nvoid main() { float d = length(vP), f = rFront(rT), k = rWave(d) * .24 + (d < f ? exp(-(f - d) * .9) * .1 * rK * smoothstep(rR, rR * .4, d) : 0.) + rPool * exp(-d * d * 1.1) * .6; gl_FragColor = vec4(rLight * k, 1.); }` }));
+  glow.name = 'ground-ripple-light'; glow.position.copy(o.at).y += .012; glow.frustumCulled = false; glow.renderOrder = 4; glow.visible = false; glow.raycast = () => {}; scene.add(glow);
+  return {
+    mesh, glow, plates: spots.length,
+    /** its clock, for what else feels it pass */
+    clock: U.rT,
+    /** `t` s since it began (under 0: not yet), its strength, and how bright the place itself is */
+    set(t: number, k = 1, pool = 0) { U.rT.value = t; U.rK.value = k; (glow.material as T.ShaderMaterial).uniforms.rPool.value = pool; const on = t > 0 && rippleFront(t - .8) < R; mesh.visible = on && spots.length > 0; glow.visible = on || pool > .003; },
+    dispose() { for (const x of [mesh, glow]) x.removeFromParent(); geo.dispose(); mat.dispose(); glow.geometry.dispose(); (glow.material as T.Material).dispose(); },
+  };
+}
+export type GroundRipple = ReturnType<typeof buildGroundRipple>;
+
+/** clothes in the air the ring pushes before it: a material whose geometry has a `clothMask` is blown outward as the front passes,
+ *  and settles (after skinning, so whatever the body is doing; at rest it changes nothing) */
+export function gustCloth(m: T.Material, r: { mesh: T.Object3D; clock: { value: number } }, reach = .13) {
+  const prev = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m), at = { value: r.mesh.position };
+  m.onBeforeCompile = (sh, R) => { prev(sh, R); Object.assign(sh.uniforms, { gT: r.clock, gAt: at });
+    if (!/attribute float clothMask/.test(sh.vertexShader)) sh.vertexShader = 'attribute float clothMask;\n' + sh.vertexShader;
+    sh.vertexShader = 'uniform float gT; uniform vec3 gAt;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gT > 0.) { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz, o = vec3(w.x - gAt.x, 0., w.z - gAt.z); float d = length(o), q = gT - pow(d / 5.4, 1.2195), low = 1. - smoothstep(.2, 1.35, w.y - gAt.y);
+        float k = smoothstep(-.12, .12, q) * exp(-max(q, 0.) * 1.5) * clothMask * (.35 + .9 * low), fl = sin(q * 17. - w.y * 9. + w.x * 7.) * .35;
+        mvPosition += viewMatrix * vec4((o / max(d, .01) * (1. + fl) + vec3(0., .35 + fl, 0.)) * k * ${reach.toFixed(3)}, 0.); gl_Position = projectionMatrix * mvPosition; }`); };
+  m.customProgramCacheKey = () => key() + '-gust'; m.needsUpdate = true;
+}

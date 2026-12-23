@@ -165,7 +165,7 @@ function runSound(s: Soundscape, dt: number) {
   // birds and music used to play under the black page until the film's own clock began.)
   if (!film?.playing && (app?.classList.contains('vl-film') || document.querySelector('.title-screen:not(.over-world)'))) { s.bed(0, .3); s.room(1, RUN_SOUND.roomIn); s.folk(null); wasPhase = 'film'; return; }
   if (film?.playing) {
-    s.bed(Math.min(1, Math.max(0, (film.t - 60.4) / 3.4)), .09);
+    s.bed(Math.min(1, Math.max(0, (film.t - (FILM.cast.handover.at - 2.2)) / 3.4) /* (task HA1) */), .09);
     s.room(film.t < FILM.lab.clear ? 1 : 0, RUN_SOUND.roomCut);
     wasPhase = 'film';
     return;

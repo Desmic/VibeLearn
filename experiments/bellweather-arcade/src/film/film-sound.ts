@@ -132,6 +132,25 @@ export function filmSound() {
     },
     held(secs: number) { voice(midi(52), .031, secs, 0, 'oh', 1.2, 1.5); },
     bells() { phrase(0, .65, .042); },
+    /** (task HA1) the arrival. Their voices rise one on another as the day goes and the stars come down; the breath before it strikes is
+     *  empty; the strike is low and soft, more felt than heard; the ring goes out over the stone in small dull notes, quicker then
+     *  slower, to both sides; then only a fine dry whisper, plates finding their places, closing up to one low note as he is whole */
+    arrival(down: number, making: number) {
+      bed(.05, down, 420, .3, 2.6, .16); bed(.05, 2.9, 2300, .5, 2.6, .14, down - 3);
+      [45, 52, 57, 60, 64, 67, 69].forEach((n, i) => { const at = .2 + i * .78; voice(midi(n), .036, down - at - .12, at, i % 2 ? 'oh' : 'ah', 1.3, .22); });
+      const o = out(.3, down); if (o && A) { const c = A.ctx;
+        const s = c.createOscillator(), g = c.createGain(); s.frequency.setValueAtTime(92, o.t0); s.frequency.exponentialRampToValueAtTime(38, o.t0 + .5); g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(1, o.t0 + .012); g.gain.exponentialRampToValueAtTime(.001, o.t0 + 1.7); s.connect(g).connect(o.g); s.start(o.t0);
+        o.g.gain.setValueAtTime(.3, o.t0); keep(o.g, [s], o.t0 + 1.8); }
+      bed(.16, .9, 260, 0, .012, .85, down); bed(.05, 1.6, 900, .5, .12, 1.3, down + .05); bed(.02, making - .5, 5200, .4, .8, 1.2, down + .5);
+      // the stones, as the ring passes them
+      for (let i = 0; i < 22; i++) { const q = Math.pow(i / 21, 1.25) * 1.9 + .06, at = down + q, side = i % 2 ? 1 : -1, n = out(.03, at); if (!n || !A) continue; const c = A.ctx, s = c.createOscillator(), p = c.createStereoPanner(), g = c.createGain();
+        s.type = 'triangle'; s.frequency.value = midi([57, 60, 64, 67, 69, 72][(i * 5) % 6]); p.pan.value = side * Math.min(.85, q * .5); g.gain.setValueAtTime(0, n.t0); g.gain.linearRampToValueAtTime(1, n.t0 + .004); g.gain.exponentialRampToValueAtTime(.001, n.t0 + .16); s.connect(g).connect(p).connect(n.g); s.start(n.t0);
+        n.g.gain.setValueAtTime(.055 * (1 - .6 * i / 21), n.t0); keep(n.g, [s], n.t0 + .2); }
+      // the plates coming home, thick at first and then one by one
+      for (let i = 0; i < 60; i++) { const u = Math.pow((i + Math.random()) / 60, 1.5); click(.06 * (1 - .5 * u), 2600 + Math.random() * 3200, down + .7 + u * (making - .8)); }
+      voice(midi(45), .034, 3, down + making - .1, 'oh', .5, 2.2); voice(midi(60), .026, 3.4, down + making + .3, 'oh', .8, 2.4);
+      follow = requestAnimationFrame(firstBreath);
+    },
     gather(secs: number) {
       bed(.048, secs, 520, .3, 3, 1);
       [45, 52, 55, 57, 60, 64, 67].forEach((n, i) => {

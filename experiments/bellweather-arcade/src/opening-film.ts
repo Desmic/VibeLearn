@@ -14,7 +14,7 @@ import { lab, layer, black, iris, mist, mount } from './film/lab-first';
 //   board 2  a point of light opens into sky; up through the cloud sea at dawn; the city, and the lake bent up behind it
 //   board 3  one flight through the city where saying makes (src/film/cast.ts acts it)
 //   board 4  the man and his tower of glass flowers; the cheer moves on, he stays
-//   board 5  the court pool: the town's light gathers into Zip; a child ties the scarf; the lens comes down behind him
+//   board 5  the court pool: the arrival (task HA1: film/cast.ts); a child ties the scarf; the lens comes down behind him
 // The film is its own director: it moves the lens itself (nothing else may while it runs), holds the player's input, and a tap
 // after FILM.skipAfter s skips to the hand-over. Data: worlds/first-words-film.ts. Starts with `?film=1` (for now) or from
 // `window.__vlFilm.play()`; `__vlFilm.onDone` is called once it has handed over.
@@ -106,7 +106,8 @@ function frame(elapsed: number) {
   once('sky', o0, () => sound?.sky(14));
   once('air', 19, () => sound?.air(15));
   // dawn: the morning leaned warm, back by the end of the flight
-  const D = FILM.sky.dawn; if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1 + 4, D.until, t)));
+  const D = FILM.sky.dawn, A = t >= 40 ? cast?.light(t) : null;   // (task HA1: the day goes out of the place for the arrival, and comes back)
+  if (g.mood && A) g.mood.force(A.k > 0 ? A.mood : null, A.k); else if (g.mood) g.mood.force(t < D.until ? D.mood : null, D.k * (1 - smooth(o1 + 4, D.until, t)));
   // the lake wall in the sky's light
   if (wall && ownWall) { const st = g.mood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color } | undefined; if (st?.mid && st.horizon) wallHaze.copy(st.mid).lerp(st.horizon, .35); wall.tick(elapsed, { sunColor: st?.sunColor, haze: st?.mid ? wallHaze : undefined }); }
   // the cast (boards 3 to 5)
@@ -153,7 +154,8 @@ function hook(mood: Game['mood']) {
   if (m && !m.__fl1) { const orig = m.tick.bind(m); m.tick = (e, at, c) => {
     if (playing) frame(e);
     else if (W.__vlPlay?.frameMaking?.()) c.updateMatrixWorld();
-    return orig(e, at, c);
+    const turned = orig(e, at, c); if (playing && game && t >= 40) game.renderer.toneMappingExposure *= cast?.light(t).stop ?? 1;   // (task HA1: the sky sets the lens's stop each frame, so the film's own goes on after it)
+    return turned;
   }; m.__fl1 = true; return true; }
   return !!m;
 }
