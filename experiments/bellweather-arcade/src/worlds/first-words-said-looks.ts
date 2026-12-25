@@ -97,6 +97,6 @@ export const SAID_KINDS: [string, string, string][] = [
 
 /** words whose things keep somebody company (kit/company.ts) */
 export const SAID_WAYS: Record<string, Way> = {
-  lantern: { way: 'tag', lift: .42, after: .9, side: .85, more: .27, pool: { color: '#ff9a3e', r: 1.25, k: .5 } },
+  lantern: { way: 'tag', lift: .42, after: .9, side: .85, more: .44, pool: { color: '#ff9a3e', r: 1.25, k: .5 } },
   umbrella: { way: 'shelter', lift: .78, after: .5, reach: 2.3, lean: .2, beside: .42, opens: 'Top', opensAt: .75 },
 };

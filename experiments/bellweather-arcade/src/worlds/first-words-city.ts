@@ -655,7 +655,7 @@ export const OA_PALETTE = {
   foliage: { green: '#3f6f3a', green2: '#8fb35e', bloom: '#e8604e', bloom2: '#ffd9c8' },
   // (fifth pass) old toy-style things in view of the court: `hide` by name (prefix) in the new court; `banner` restyled with the
   // banners' palette; `foliage` groups restyled as planting (names of the groups, or a material colour in the court's own group)
-  hide: ['city:south:city_glass', 'city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy', 'city-district:west', 'skiff'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
+  hide: ['kit:canopy_post' /* (task ST1, asked by ST2) two posts that hold nothing, in the way out's picture */, 'city:south:city_glass', 'city-life:city-craft', 'city-kite-lines', 'garden-envelopes', 'First loaf · festival canopy', 'city-district:west', 'skiff'], hideLinesIn: ['half-garden'], birds: { names: ['garden-birds'], color: '#fff3e4' }, hideAt: [[-4.2, 1.8, 5.6]] as [number, number, number][],
   // (sixth pass) the way on: the city's free isles under the path (and their kin) in the hanging isles' warm rock, the court's old
   // navy edge box (seen from the way, looking back) in warm stone
   // (sixth pass) the old court group's far sky pieces (the ring of dark strokes over the lake: an unnamed group of five meshes about
@@ -828,11 +828,12 @@ export const OA_BED_PAINT = {
  *  tree coming through on the west side, water spilling off the east rim where the canal runs out, planting hanging off the lip.
  *  `rx`/`rz` the rim's half-widths about `centre` (x, z), `top` just under the floor's edge, `depth` to the point */
 export const OA_COURT_BODY = {
+  /** (task ST2) the rock stands back here, under the way out (x, half as wide, and no further north than z) */ notch: { x: 2.5, half: 4.2, z: -11.7 } as { x: number; half: number; z: number } | undefined,
   centre: [0, -1] as [number, number], rx: 11.6, rz: 13.4, top: -.42, depth: 40, rings: 16, seg: 64,
   lit: '#f6dcc0', mid: '#dca592', shade: '#8a6584', deep: '#6a4f72', glow: .18, sun: [-16, 9, 7] as [number, number, number],
   roots: { n: 6, from: [-10.2, -2.6] as [number, number], spread: 7, len: [7, 13] as [number, number], r: [.18, .42] as [number, number], color: '#8e5a52' },
   falls: [{ x: 9.6, z: 5.8, w: 1.6, drop: 26 }, { x: 9.9, z: 2.6, w: .9, drop: 18 }],
-  lip: { n: 150, leaf: ['#4f7a3e', '#7fa457', '#3e6a3a'], bloom: ['#ef6a50', '#ffd9c8', '#e8604e', '#f6b0a0'], hang: [.6, 2.2] as [number, number] },
+  lip: { n: 150, leaf: ['#4f7a3e', '#7fa457', '#3e6a3a'], bloom: ['#ef6a50', '#ffd9c8', '#e8604e', '#f6b0a0'], hang: [.6, 2.2] as [number, number], clear: [-1.2, 6.2, -9] as [number, number, number] /* (task ST2) x0, x1, and north of z: the drop at the way out */ },
 };
 /** (seventh pass) the play's dark (the way's veil until a bell is made, src/city/play.ts darkVeil) drawn as a covered passage in deep
  *  shade: a vine-hung stone arcade, dark within, the far end just visible; its fading when the dark is solved is the play's own */
@@ -890,7 +891,7 @@ export const OA_LIGHT_PATH = { w: 1.0, color: '#ffcf7a', lo: .25, hi: 1.0, stone
   redLayer: ['d6c1a1'] };
 /** (ninth pass) the Gate isle's own body, in the court's (buildCourtBody): rock falling away under the rim, lip planting; the isle's
  *  own fall stays the isle's */
-export const OA_GATE_BODY = { ...OA_COURT_BODY, centre: [0, 48] as [number, number], rx: 10.9, rz: 10.9, top: -.2, depth: 26, rings: 14,
+export const OA_GATE_BODY = { ...OA_COURT_BODY, notch: undefined /* (task ST2) */, centre: [0, 48] as [number, number], rx: 10.9, rz: 10.9, top: -.2, depth: 26, rings: 14,
   roots: { ...OA_COURT_BODY.roots, n: 0 }, falls: [] as { x: number; z: number; w: number; drop: number }[], lip: { ...OA_COURT_BODY.lip, n: 90 } };
 /** (ninth pass) the six winged halls each their own (way-dress.ts varyHall, in OA_PLACE's order): blade tint (x the painted red),
  *  glazing tint (x the warm glass), stretch across and up. Not six copies of one red-bladed hall all the way to the seal. */

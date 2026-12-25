@@ -33,6 +33,8 @@ export interface Performance {
   keys: ActKey[];
   /** how much each time round differs (0 … .5): speed and size */
   vary?: number;
+  /** (task ST1) where in it the first round is found (s), held there for the longest `gap`; else anywhere */
+  from?: number;
   /** seconds held at the end before it starts again [min, max] */
   gap?: [number, number];
 }
@@ -58,7 +60,7 @@ const ease = (u: number) => u * u * u * (u * (u * 6 - 15) + 10);
 export function createActing(perf: Performance, seed = Math.random()) {
   const keys = resolve(perf), vary = perf.vary ?? .15, gap = perf.gap ?? [0, 0];
   let s = Math.floor(seed * 1e6) + 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  let t = rnd() * perf.secs, speed = 1, size = 1, hold = 0, loop = 0;
+  let t = rnd() * perf.secs, speed = 1, size = 1, hold = 0, loop = 0; if (perf.from !== undefined) { t = perf.from; hold = gap[1]; }
   const frame: ActFrame = { pose: {}, hips: [0, 0, 0], look: null, feel: null, cue: null, sound: 0, idle: 1, t: 0, loop: 0 };
   const names = [...new Set(keys.flatMap(k => Object.keys(k.pose)))];
   for (const n of names) frame.pose[n] = [0, 0, 0];

@@ -352,7 +352,7 @@ export async function buildWorld(scene:T.Scene){
   // A slender suspended roof shades the passage; open sides retain sightlines.
   box(1.08,6.1,-6.80,4.55,.20,3.5,blue,false,.10);
   for(let i=0;i<8;i++)box(-.98+i*.59,6.27,-6.8,.14,.09,3.65,brass);
-  for(const x of [-1.03,3.20])box(x,3.13,-8.14,.16,6.0,.16,navyPost,true,.045);
+  if(!festivalStreet)/* (task ST1) in the first level the roof they held is gone, so they and their collision are too */for(const x of [-1.03,3.20])box(x,3.13,-8.14,.16,6.0,.16,navyPost,true,.045);
   box(1.1,5.94,-8.05,4.55,.035,.11,glow);
 
   // Broad curved canopy over the left entrance. Both fascia and underside are

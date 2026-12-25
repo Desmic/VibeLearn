@@ -791,7 +791,7 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
     const t = i / R, y = B.top - B.depth * Math.pow(t, 1.25), k = i === 0 ? .985 : (1 - Math.pow(t, 1.5) * .94) * (1 + (r() - .5) * .05);
     for (let j = 0; j < S; j++) {
       const a = j / S * Math.PI * 2, w = i === 0 ? 1 : 1 + .1 * Math.sin(a * 3 + i * .9) + .07 * Math.sin(a * 7 + i * 1.7) + (r() - .5) * .08;
-      const x = B.centre[0] + Math.cos(a) * B.rx * k * w, z = B.centre[1] + Math.sin(a) * B.rz * k * w;
+      const x = B.centre[0] + Math.cos(a) * B.rx * k * w, N = B.notch, z = Math.max(B.centre[1] + Math.sin(a) * B.rz * k * w, N ? N.z - 9 * Math.max(0, Math.abs(x - N.x) - N.half) : -1e9);   // (task ST2) cut back under the way out, so the ground really ends there
       pos.push(x, y, z);
       const face = Math.max(0, Math.cos(a) * sun.x + Math.sin(a) * sun.y), band = .5 + .5 * Math.sin(y * 1.9 + Math.sin(a * 5) * .8);
       const lit = (1 - t) * (.45 + .55 * face) * (.85 + .15 * band);
@@ -838,8 +838,9 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
   for (let i = 0; i < n; i++) {
     const a = (i + r() * .6) / n * Math.PI * 2, k = 1.0 + r() * .03, x = B.centre[0] + Math.cos(a) * B.rx * k, z = B.centre[1] + Math.sin(a) * B.rz * k, hang = L.hang[0] + r() * (L.hang[1] - L.hang[0]);
     p.set(x, -.5 - hang * .45, z); s.set(.45 + r() * .3, hang * .55, .45 + r() * .3); q.setFromEuler(e.set((r() - .5) * .3, r() * 6, (r() - .5) * .3));
+    if (L.clear && x > L.clear[0] && x < L.clear[1] && z < L.clear[2]) s.setScalar(0); /* (task ST2) nothing hangs before the drop at the way out */ const bare = s.x === 0;
     leaves.setMatrixAt(i, m4.compose(p, q, s)); leaves.setColorAt(i, new T.Color(L.leaf[i % L.leaf.length]).multiplyScalar(.85 + r() * .3));
-    for (let k2 = 0; k2 < 4; k2++) { const yy = -.4 - r() * hang; p.set(x + Math.cos(a) * (.4 + r() * .3), yy, z + Math.sin(a) * (.4 + r() * .3)); s.setScalar(.7 + r() * .8);
+    for (let k2 = 0; k2 < 4; k2++) { const yy = -.4 - r() * hang; p.set(x + Math.cos(a) * (.4 + r() * .3), yy, z + Math.sin(a) * (.4 + r() * .3)); s.setScalar(bare ? 0 : .7 + r() * .8);
       blooms.setMatrixAt(i * 4 + k2, m4.compose(p, q, s)); blooms.setColorAt(i * 4 + k2, new T.Color(L.bloom[(i + k2) % L.bloom.length])); }
   }
   g.add(leaves, blooms);

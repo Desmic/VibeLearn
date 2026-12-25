@@ -257,6 +257,7 @@ export function buildPlay(o: PlayOpts) {
     const z = o.zip(); let A: PlaceAsk | null = null, keep: Box[] = [];
     for (const t of things) { if (t.gone || t.t < .9 || !airy(t.props)) continue;
       for (const m of t.members) { const b = m.body; if (b.frozen || (b.mode !== 'hover' && b.mode !== 'float') || m === $.catcher?.m || clock - (movedAt.get(m) ?? -9) < 1.4 || !inTheWay(cam, z, m.holder.position, sizeAt(m))) continue;
+        if ($.ridePlace.rests(m)) continue;   // (task RD1) a mount at rest stays where its ride left it, clear of the people
         tickView(); if (!viewed) return;
         A = placeAsk(t); for (const q of t.members) if (q !== m) takeUp(A, q, q.place ?? q.holder.position);
         // what he reads and what he has come to stay in the open
@@ -806,7 +807,7 @@ export function buildPlay(o: PlayOpts) {
       if (!$.riding && !$.hop && !hisFeet) { const top = blocks.standAt(z.x, z.z, $.standY ?? g()); if (top !== null && top > g() + .05) { if ($.standY !== top) { if ($.standY === null) blocks.press(z.x, z.z); $.standY = top; o.lift(top); } } else if ($.standY !== null) { $.standY = null; o.lift(g()); } }
       $.tickPage(dt); $.dressPage(dt);   // (dressPage: task PL1)
       // a carrying or flying thing he walks onto takes him for a ride (the ride act, without a word)
-      if (!$.riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (m === $.setDown) { if (d > 1.6 + m.body.radius) $.setDown = null; continue; } /* (task PL1) */ if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { $.startRide(t); break; } }
+      if (!$.ridesOn /* (task RD1) with rides on, only his own touch gets him on: city/ride-place.ts tickOffer */ && !$.riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (m === $.setDown) { if (d > 1.6 + m.body.radius) $.setDown = null; continue; } /* (task PL1) */ if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { $.startRide(t); break; } }
       // loose letters: his feet kick them
       const vx = (z.x - lastZ.x) / Math.max(dt, 1e-4), vz = (z.z - lastZ.z) / Math.max(dt, 1e-4); lastZ.copy(z);
       loose.tick(dt, { at: z, vx, vz });

@@ -26,6 +26,16 @@ Offline (`_scratch_review/rd1/land/sim.mjs`, older height map, 60 flights over t
 
 Stills: `_scratch_review/rd1/land-844x390/`, `land-1920x1080/`, `land-1920x1080-b/`. The files before the mend: `_scratch_review/rd1/land/orig/`.
 
+## 25 December, 17:35: getting on is his own act (task RD1)
+
+**Cause of the unasked ride.** `tickKneel` in `ride-place.ts` (mine) brought a hanging mount down in front of him as he walked toward it, and walking on got him on; `play.ts` did the same for whatever hung low. His say line was refused by `dream.ts` line 117 and by the `free` test in `main.ts` line 1166.
+
+**Mend.** `tickOffer`: the nearest mount at rest, within about 3 m, shows the pool's touch ring (E, or a finger's tap); only that, or his word, gets him on. What hangs low goes up as he comes near. In a court ride his line opens and the mount glides while he writes. A large mount rests past the court's edge, and `tickSight` leaves it alone (`rests`).
+
+Seen at 1920x1080 (build `b-c99983599541`, RTX, look run): 14.2 game seconds of walking into the kite, 0.13 m at the nearest, no ride; E gets him on; the line opens on its back; the dragon rests 4.3 to 4.7 m up, off the court, 2 to 14 s after.
+
+Open: a thing said from its back can land off the court. V2-21 (the kite before the lens as he meets the old man) is probably the same cause; not seen. Probe: `tools/probes/rd1-walkin.mjs`. Stills: `_scratch_review/rd1/walkafter-<size>/`, `walkbefore-<size>/`.
+
 ## 25 December, 15:35: held back, it goes down (task RD1)
 
 **Cause.** Holding back aimed at no ground. The mount flew on at full pace; low over a place nobody can stand on it turned for one fixed point (where he got on), whatever stood between, crossed good ground too fast to stop, and did it again from the other side.

@@ -19,7 +19,7 @@ export interface Way {
 export interface Kept { obj: T.Object3D; way: Way; /** seconds since it was made */ t: number; /** the colour a word gave it */ color?: string | null }
 
 interface Mind { vel: T.Vector3; at: number; home: T.Vector3; phase: number; under: number; lean: T.Vector2; turn: number; k: number }
-const DEPTH = [.25, .55, .95, -.1, .7, 1.35], RISE = [0, .26, .1, .38, .2, .31];
+const DEPTH = [.25, .55, .95, -.1, .7, 1.35], RISE = [0, .2, .42, .75, .15, 1.0];   // (the nearest pair low; further out they climb, so many are a loose flock and no two bunches)
 
 export function company(root: T.Object3D, o: { ground: () => number; onOpen?: (at: T.Vector3) => void }) {
   const minds = new WeakMap<T.Object3D, Mind>(), away = new T.Vector3(0, 0, -1), want = new T.Vector3(), v = new T.Vector3(), M = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), C = new T.Color(); let clock = 0, fresh = true, ids = 0;
@@ -34,7 +34,7 @@ export function company(root: T.Object3D, o: { ground: () => number; onOpen?: (a
     /** is it moved here now (else its owner's own rules hold)? */
     keeps: (k: Kept) => k.t >= k.way.after,
     tick(dt: number, all: Kept[], walker: T.Vector3, eye: T.Vector3, people: T.Vector3[], face = 1.75) {
-      clock += dt; dt = Math.min(dt, .05); let n = 0, slot = 0;
+      clock += dt; dt = Math.min(dt, .05); let n = 0, slot = 0; const dry = new Set<T.Vector3>();
       v.set(walker.x - eye.x, 0, walker.z - eye.z); if (v.lengthSq() > .04) { v.normalize(); if (fresh) { away.copy(v); fresh = false; } else away.lerp(v, 1 - Math.exp(-dt * 1.3)).normalize(); }
       const rx = -away.z, rz = away.x, g = o.ground();
       for (const k of all) {
@@ -52,11 +52,13 @@ export function company(root: T.Object3D, o: { ground: () => number; onOpen?: (a
             const yaw = Math.atan2(-m.vel.z, m.vel.x); if (Math.hypot(m.vel.x, m.vel.z) > .4) { const d = yaw - k.obj.rotation.y; k.obj.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4); }
             k.obj.rotation.z += (-Math.min(.42, Math.hypot(m.vel.x, m.vel.z) * .11) + Math.sin(clock * 1.7 + m.phase) * .05 - k.obj.rotation.z) * Math.min(1, dt * 5);
           } else {
-            let best: T.Vector3 | null = null, bd = w.reach ?? 2; for (const a of people) { const d = Math.hypot(a.x - m.home.x, a.z - m.home.z); if (d < bd) { bd = d; best = a; } }
+            let best: T.Vector3 | null = null, bd = w.reach ?? 2; for (const a of people) { if (dry.has(a)) continue; const d = Math.hypot(a.x - m.home.x, a.z - m.home.z); if (d < bd) { bd = d; best = a; } } if (best) dry.add(best);   // (one is enough for anybody)
             m.under += ((best ? 1 : 0) - m.under) * Math.min(1, dt * 2.2);
             if (best) { v.set(m.home.x - best.x, 0, m.home.z - best.z); if (v.lengthSq() < .01) v.set(rx, 0, rz); v.normalize().multiplyScalar(w.beside ?? .4); want.set(best.x + v.x, 0, best.z + v.z); v.normalize(); m.lean.lerp(new T.Vector2(-v.x, -v.z).multiplyScalar(w.lean ?? .2), Math.min(1, dt * 2.5)); }
             else { want.copy(m.home); m.lean.multiplyScalar(Math.exp(-dt * 2)); }
             want.y = g + w.lift + Math.sin(clock * 1.2 + m.phase) * .05;
+            // (never between the eye and the walker: it hangs to the side of that line)
+            { const ex = walker.x - eye.x, ez = walker.z - eye.z, L2 = ex * ex + ez * ez || 1, u = ((want.x - eye.x) * ex + (want.z - eye.z) * ez) / L2; if (u > 0 && u < .85) { const ox = want.x - eye.x - ex * u, oz = want.z - eye.z - ez * u, d = Math.hypot(ox, oz), L = Math.sqrt(L2), sx = d > .05 ? ox / d : -ez / L, sz = d > .05 ? oz / d : ex / L; if (d < 1.7) { want.x += sx * (1.7 - d); want.z += sz * (1.7 - d); } } }
             const e = Math.min(1, dt * 2.4) * m.k; p.x += (want.x - p.x) * e; p.z += (want.z - p.z) * e; p.y += (want.y - p.y) * e;
             // (the lean is in the world's own axes, whatever way it has turned)
             m.turn += dt * .06; const l = m.lean.length(); if (l > 1e-3) v.set(m.lean.y / l, 0, -m.lean.x / l); else v.set(1, 0, 0);

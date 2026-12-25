@@ -17,7 +17,7 @@ function petal(len: number, wide: number) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 
-export function buildCourtBed(scene: T.Scene, box: (x0: number, x1: number, z0: number, z1: number) => void) {
+export function buildCourtBed(scene: T.Scene, round: (x: number, z: number, r: number) => void) {
   const root = new T.Group(); root.name = 'court-bed'; scene.add(root); const D = COURT_BED, detail = PF_DETAIL[quality().tier], bed = new T.Group(); bed.position.set(...D.at); root.add(bed);
   const lam = (c: string, x: object = {}) => new T.MeshLambertMaterial({ color: c, ...x });
   // ── its stone: one low round turned on a wheel, thick at the lip, worn in at the foot ──
@@ -37,7 +37,8 @@ export function buildCourtBed(scene: T.Scene, box: (x0: number, x1: number, z0: 
     O.scale.setScalar(s * (.4 + .6 * e)); O.updateMatrixWorld(true); hearts.setMatrixAt(f, O.matrixWorld);
   };
   // ── the long seat's leaves ──
-  root.add(buildPaintedMasses(COURT_SEAT.masses, COURT_SEAT.leaves, PF_WIND, { detail, name: 'court-seat-leaves', seed: 21 }), buildPaintedMasses(COURT_SEAT.blooms, COURT_SEAT.bloom, PF_WIND, { detail, name: 'court-seat-blooms', seed: 22 }));
+  const seat = new T.Group(), lens = new T.Vector3(0, 99, 0); let low = 1; root.add(seat);   // (they bow down before a lens that comes right up behind them, so that he is seen)
+  seat.add(buildPaintedMasses(COURT_SEAT.masses, COURT_SEAT.leaves, PF_WIND, { detail, name: 'court-seat-leaves', seed: 21 }), buildPaintedMasses(COURT_SEAT.blooms, COURT_SEAT.bloom, PF_WIND, { detail, name: 'court-seat-blooms', seed: 22 }));
   // ── two folded kites, nobody holding them ──
   const kites = COURT_LOOSE_KITES.map((K, n) => {
     const p: number[] = [], c: number[] = [], v = (x: number, y: number, z: number) => new T.Vector3(x, y, z), nose = v(0, .22, .09), keel = v(0, -.34, .21);
@@ -47,10 +48,10 @@ export function buildCourtBed(scene: T.Scene, box: (x0: number, x1: number, z0: 
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const k = new T.Group(), skin = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); skin.castShadow = true; k.add(skin); k.scale.setScalar(K.span); k.name = 'court-loose-kite'; root.add(k);
     const L = 9, tg = new T.BufferGeometry(), ta = new T.Float32BufferAttribute(new Float32Array((L + 1) * 6), 3), ti: number[] = []; for (let i = 0; i < L; i++) ti.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setAttribute('position', ta); tg.setIndex(ti);
-    const tail = new T.Mesh(tg, new T.MeshBasicMaterial({ color: new T.Color(K.tail).multiplyScalar(.82), side: T.DoubleSide })); tail.frustumCulled = false; k.add(tail);
+    const tail = new T.Mesh(tg, new T.MeshBasicMaterial({ color: new T.Color(K.tail).multiplyScalar(.82), side: T.DoubleSide })); tail.frustumCulled = false; k.add(tail); if (!n) tail.onBeforeRender = (_r, s, c) => { if (s === scene && (c as T.PerspectiveCamera).isPerspectiveCamera) lens.setFromMatrixPosition(c.matrixWorld); };
     return { K, k, ta, L, ph: n * 2.3 };
   });
-  { const [x, , z] = D.at; box(x - D.r, x + D.r, z - D.r * D.deep * .7, z + D.r * D.deep * .7); box(x - D.r * .68, x + D.r * .68, z - D.r * D.deep, z + D.r * D.deep); }
+  { const [x, , z] = D.at; const r = D.r * D.deep, off = D.r - r; for (const k of [-1, 0, 1]) round(x + k * off, z, r); }   // (round to his feet too: it was two boxes, and a push straight at their flat side stopped him dead (JB1); round a small round thing he walks on)
   // ── a number somebody set in the floor at the rim, long ago, and feet have nearly taken away ──
   { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; x.translate(64, 64); x.rotate(-.06); x.fillStyle = '#fff'; x.font = '700 92px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('14', 0, 4);
     x.globalCompositeOperation = 'destination-out'; let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { x.globalAlpha = .25 + r() * .5; x.beginPath(); x.ellipse((r() - .5) * 128, (r() - .5) * 110, 2 + r() * 9, 1 + r() * 2.4, .3, 0, 7); x.fill(); }
@@ -63,6 +64,7 @@ export function buildCourtBed(scene: T.Scene, box: (x0: number, x1: number, z0: 
     opened(n = 1) { for (let i = 0; i < n * 2 && next < N; i++, next++) { want[next] = 1; at[next] = clock + .5 + i * .35; } },
     tick(dt: number) {
       clock += dt; let any = false;
+      { const B = COURT_SEAT.reach, d = Math.hypot(Math.max(B[0] - lens.x, 0, lens.x - B[1]), Math.max(1.1 - lens.y, 0, lens.y - 2.1), Math.max(B[2] - lens.z, 0, lens.z - B[3])); low += ((d < 1.7 ? .1 : 1) - low) * Math.min(1, dt * 7); seat.scale.y = low; seat.position.y = 1.14 * (1 - low); }
       if ((look -= dt) < 0) { look = .5; const old = scene.getObjectByName('bare-bed'); if (old && old.visible) old.visible = false; const n = ((window as unknown as { __vlPlay?: { things?: unknown[] } }).__vlPlay?.things?.length) ?? 0; if (seen >= 0 && n > seen) api.opened(n - seen); seen = n; }
       for (let f = 0; f < N; f++) { if (want[f] > open[f] && clock > at[f]) open[f] = Math.min(1, open[f] + dt * .75); lay(f); any = true; }
       if (any) petals.instanceMatrix.needsUpdate = hearts.instanceMatrix.needsUpdate = true;

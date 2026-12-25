@@ -6,7 +6,7 @@ import { PF_BLADES, PF_FLOWERS, PF_GREEN } from './first-words-foliage';
 
 /** the bed: where the old turned soil lay (x, floor, z), half its width and its depth against it */
 export const COURT_BED = {
-  at: [-.35, .13, 1.2] as [number, number, number], r: .92, deep: .72,
+  /** (JB1's walks, 25 Dec: at (-.35, 1.2) it stood in the way from the middle to the thin place, and in the Warden's lens) west of the walk, by the pair under the tree */ at: [-3.25, .13, 1.35] as [number, number, number], r: .92, deep: .72,
   stone: '#f2dfc8', lip: '#ffeed6', moss: '#3d6f4c',
   leaves: PF_BLADES as LeafLook, low: PF_GREEN as LeafLook,
   masses: [
@@ -20,6 +20,7 @@ export const COURT_BED = {
 
 /** the long seat's planted top (facade.ts box(-6.45, .65, 4.82)): what grows out of it, over its edge toward the light */
 export const COURT_SEAT = {
+  /** x from, to, z from, to: a lens this side of 1.7 m from it makes the leaves bow */ reach: [-8.6, -4.3, 4.3, 5.3],
   leaves: PF_BLADES as LeafLook, bloom: PF_FLOWERS as LeafLook,
   masses: [[-8.3, 4.72, .5], [-7.55, 4.95, .62], [-6.85, 4.68, .48], [-6.1, 4.92, .6], [-5.35, 4.7, .46], [-4.7, 4.9, .38]].map(([x, z, h], i) => ({ at: [x, 1.18, z], r: [.46, h * .8, .36], way: 'rise', n: 34, size: [h * .8, h * 1.35], tone: i % 2 ? .02 : .12 })) as MassSpec[],
   blooms: [[-7.95, 4.9, .4], [-6.5, 4.75, .42], [-5.05, 4.85, .3]].map(([x, z, h]) => ({ at: [x, 1.22, z], r: [.4, h, .3], way: 'rise', n: 16, size: [.1, .16], tone: .1 })) as MassSpec[],
@@ -27,8 +28,8 @@ export const COURT_SEAT = {
 
 /** the two folded kites: where each hangs, its span, its skins, its turn */
 export const COURT_LOOSE_KITES = [
-  { at: [-6.55, 2.75, 5.35], span: .86, ink: '#fff0be', fold: '#e8503a', tail: '#e8503a', turn: .5 },
-  { at: [-7.6, 2.2, 5.6], span: .62, ink: '#58c9cb', fold: '#2f79a8', tail: '#ffcf6a', turn: -.35 },
+  { at: [-9.7, 4.3, 6.6], span: 1.05, ink: '#fff0be', fold: '#e8503a', tail: '#e8503a', turn: .5 },
+  { at: [-10.7, 3.6, 7.3], span: .8, ink: '#58c9cb', fold: '#2f79a8', tail: '#ffcf6a', turn: -.35 },
 ] as { at: [number, number, number]; span: number; ink: string; fold: string; tail: string; turn: number }[];
 
 /** a 14, set in the floor at the rim where the one before him was to arrive; no one explains it */

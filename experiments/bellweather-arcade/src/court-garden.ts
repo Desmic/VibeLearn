@@ -3,7 +3,7 @@ import * as T from 'three';
 import { buildHalfGarden, type HalfGarden } from './kit/half-garden';
 import { COURT_GARDEN } from './worlds/first-words-court-garden';
 import { clearSight } from './canopy';
-import { cameraSolids } from './facade';
+import { addSolidCircle, cameraSolids } from './facade';   // (task ST1: addSolidCircle)
 import { quality } from './quality';
 import { lakeWallAddOns, buildWallSpray } from './kit/wall-spray';
 import { WALL_SPRAY } from './worlds/first-words-water';
@@ -26,7 +26,7 @@ export function buildCourtGarden(scene: T.Scene, o: { low: boolean; box: (minX: 
   for (const s of g.cameraSolids) cameraSolids.push(s);
   for (const [a, b, c, d] of g.footprints) o.box(a, b, c, d);
   scene.add(g.group);
-  const bed = buildCourtBed(scene, o.box); (window as any).__vlBed = bed; const steps = COURT_GARDEN.stream ? buildWaterSteps(scene, { ...COURT_WATER_STEPS, line: COURT_GARDEN.stream.path }) : null; (window as any).__vlSteps = steps; { const was = g.tick.bind(g); g.tick = (dt, screen) => { was(dt, screen); if (dt > 0) { bed.tick(dt); steps?.tick(dt); } }; }   // (task ST1)
+  const bed = buildCourtBed(scene, addSolidCircle); (window as any).__vlBed = bed; const steps = COURT_GARDEN.stream ? buildWaterSteps(scene, { ...COURT_WATER_STEPS, line: COURT_GARDEN.stream.path }) : null; (window as any).__vlSteps = steps; { const was = g.tick.bind(g); g.tick = (dt, screen) => { was(dt, screen); if (dt > 0) { bed.tick(dt); steps?.tick(dt); } }; }   // (task ST1)
   if (!g.waters.length) return g;
   const feelers = waterFeelers(scene), p = new T.Vector3(), tick = g.tick.bind(g);
   g.tick = (dt, screen) => { tick(dt, screen); if (dt > 0) for (const f of feelers(dt)) { f.getWorldPosition(p); for (const w of g.waters) w.feel(f, p, dt); } };

@@ -138,7 +138,8 @@ export const COURT_ACTORS: CourtActor[] = [
     // (task AN3) and on the other turns a recorded old man's tending, bent over the bed from the hips (CMU 80_09, 7.6 s over 10.9 s)
     // (task ST1) he kneels to them every time, his back long (minus bends forward here: the captured kneel folds him, these lift him again) and his head up: a person who loves this work, never one bent by it
     clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .56 } }], clipPose: .4,
-    perf: { secs: 11, vary: .12, gap: [0, 1.2], keys: [
+    // (task ST1) he is found on his feet, tall, with the next flower in his hand, and stands a good while between two
+    perf: { secs: 17, vary: .12, gap: [0, 1.2], from: 8.8, keys: [   // (was 11 s, down again as soon as he was up)
       { at: 0, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.16, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
       { at: 1.7, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.1, 0, 0] }) /* (task ST1) */, look: 'flowers', sound: 1 },
       // set down; the hand does not come back
@@ -146,7 +147,8 @@ export const COURT_ACTORS: CourtActor[] = [
       { at: 6.2, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.98, 0, -.18], LowerArmR: [.32, 0, 0], Head: [.12, .6, 0] }) /* (task ST1) */, feel: 'far' },
       // the hand comes back to him, slowly; he straightens and looks at what he made
       { at: 8.4, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.25, 0, 0], Head: [-.28, .1, 0] }), look: 'flowers', cue: 'calm', idle: 1, sound: .5 },
-      { at: 11, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.16, 0, 0] }), feel: null },
+      { at: 11, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.05, .2, 0] }), look: 'lake', feel: 'eased' },   // (task ST1) up, the next one in his hand, and the water to look at
+      { at: 17, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.16, 0, 0] }), feel: null },
     ] } },
 
   // Two friends by the bench. One draws breath to say something and holds it, and does not say it; the other, looking at
