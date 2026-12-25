@@ -49,6 +49,11 @@ export const MOUNT_STEPS = {
 };
 /** where a flying mount may go (x from, x to, z from, z to) and how far inside it begins to turn back; while it is his way over the gap */
 export const MOUNT_SKY = { ends: [-21, 30, -30, 21] as [number, number, number, number], soft: 9, gap: [-9, 15, -27, -4] as [number, number, number, number], gapSoft: 4 };
+/** (task RD1, D8) here a ride may come close: the high bell, which he rings by going into it. Within `reach` (m) of `at` (x, z) only the rider's own width (`body`, m, half of it) has to clear
+ *  what stands there, not his mount's (its wings may brush it), and nothing turns him off by itself; from `draw` (m) on, between the heights `y` (world), one who heads for it is drawn to its middle */
+export const MOUNT_NEAR = [{ at: [12.8, -1.3] as [number, number], y: [4.6, 8.6] as [number, number], reach: 2.2, body: .3, draw: 8 }];
+/** how a ride meets the high stone: what is less than `step` (m) over its feet it lifts over, what is less than `head` over them is a wall */
+export const MOUNT_STONE = { step: .7, head: 1.45 };
 /** where it may set him down (the court) */
 export const MOUNT_LAND: [number, number, number, number] = [-8.4, 8.4, -11, 9.4];
 

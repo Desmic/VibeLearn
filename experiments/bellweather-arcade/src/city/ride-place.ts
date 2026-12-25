@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { mountRide, gridRoom, lensBack, type HeightGrid, type MountRide, type MountSize, type Room } from '../kit/mount-ride';
 import { bender, climber, layDeck, thingBody, thingShape, type Deck, type Shape, type ThingBody } from '../kit/thing-body';
-import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, type MountKind } from '../worlds/first-words-rides';
+import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_NEAR, MOUNT_STONE, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, type MountKind } from '../worlds/first-words-rides';
 import { touchMark, viewAt } from '../kit/inward-ring'; import { inputMode } from '../kit/input-mode';   // (task RD1, 25 Dec, 16:10)
 import { HAND_SIGNS } from '../worlds/first-words-hand-signs';   // (task RD1, C-01)
 import { SKY_ROOM } from '../worlds/first-words-sky-room';
+import { HIGH_FORM } from '../worlds/first-words-high-place';   // (task RD1, D8)
 
 // (task RD1, the whole file) Ride it, climb it, cross it: what Zip can do with his own body on the things he makes.
 //   Riding: a mount comes to him, he leaps on, and it is the player's (kit/mount-ride.ts). Held back low, it sets him down.
@@ -68,6 +69,21 @@ export function skyRoom(ground: number, data = SKY_ROOM.data): Room {
   return gridRoom(g, ground);
 }
 
+/** (task RD1, D8) the high stone as a ride meets it, from its own form and not from the height map (whose cells are .75 m, and which can hold one roof over a place and not a bell between a floor and a curl): what of it is under him is floor, what is over him is ceiling */
+export function stoneRoom(F = HIGH_FORM, step = .25) {
+  type Bit = { x0: number; x1: number; z0: number; z1: number; lo: number; hi: number }; const bits: Bit[] = [];
+  for (const s of [...F.lips, F.floor]) bits.push({ x0: s.at[0] - s.half[0], x1: s.at[0] + s.half[0], z0: s.at[2] - s.half[1], z1: s.at[2] + s.half[1], lo: s.at[1] - s.thick, hi: s.at[1] });
+  for (let i = 1; i < F.spine.length; i++) { const a = F.spine[i - 1], b = F.spine[i], dx = b.at[0] - a.at[0], dy = b.at[1] - a.at[1], L = Math.hypot(dx, dy), n = Math.ceil(L / step), at = (u: number, k: number) => a.at[k] + (b.at[k] - a.at[k]) * u;
+    for (let j = 0; j < n; j++) { const u = j / n, v = (j + 1) / n, d = a.deep + (b.deep - a.deep) * v, w = a.w + (b.w - a.w) * v, xs = [at(u, 0), at(v, 0), at(u, 0) + dy / L * d, at(v, 0) + dy / L * d], ys = [at(u, 1), at(v, 1), at(u, 1) - dx / L * d, at(v, 1) - dx / L * d]; bits.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: at(v, 2) - w, z1: at(v, 2) + w, lo: Math.min(...ys), hi: Math.max(...ys) }); } }
+  const box = bits.reduce((B, b) => ({ x0: Math.min(B.x0, b.x0), x1: Math.max(B.x1, b.x1), z0: Math.min(B.z0, b.z0), z1: Math.max(B.z1, b.z1) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
+  return (x: number, z: number, y: number, r: number, out: { floor: number; ceil: number }) => {
+    if (x < box.x0 - r || x > box.x1 + r || z < box.z0 - r || z > box.z1 + r) return;
+    for (const N of MOUNT_NEAR) { const d = Math.hypot(x - N.at[0], z - N.at[1]); if (d < N.reach) r = Math.min(r, N.body + Math.max(0, d - N.reach * .6) * 1.2); }   // (it opens from its rim inward)
+    for (const b of bits) if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) { if (b.hi < y + MOUNT_STONE.step) out.floor = Math.max(out.floor, b.hi); else out.ceil = Math.min(out.ceil, b.lo > y + MOUNT_STONE.head ? b.lo : -1e9); }
+  };
+}
+/** (task RD1, D8) the thing worth flying to that he is near, if any (Room.near) */
+export function nearSpot(x: number, z: number, y: number) { for (const N of MOUNT_NEAR) if (y > N.y[0] && y < N.y[1] && Math.hypot(x - N.at[0], z - N.at[1]) < N.draw) return { x: N.at[0], z: N.at[1], reach: N.reach }; return null; }
 /** (task RD1, C-01) the mark by a thing his hand can touch, for the hand that is playing (kit/input-mode.ts, as the hand's signs ask it): a key's letter, the pad's own button for the same thing (HAND_SIGNS.take), or the spreading ring of a finger */
 export function handTouchMark() {
   const root = new T.Group(), key = touchMark('E'), pad = touchMark((HAND_SIGNS.take.pad as { key: string }).key); root.add(key.root, pad.root);
@@ -76,7 +92,7 @@ export function handTouchMark() {
 
 export function buildRidePlace(o: RideHost) {
   // (the host's ground is the height his feet are at: it moves with every `lift`. The place is level: its own height is what it was before any)
-  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => { inRoom.at(x, z, y, r, out); o.also?.(x, z, y, r, out); } /* (task PB1) */ }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
+  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const stone = stoneRoom(); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => { inRoom.at(x, z, y, r, out); stone(x, z, y, r, out); /* (task RD1, D8) */ o.also?.(x, z, y, r, out); } /* (task PB1) */, near: nearSpot }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
   const log: { t: number; what: string }[] = []; let clock = 0; const note = (what: string) => { log.push({ t: +clock.toFixed(2), what }); if (log.length > 80) log.shift(); };
 
   // ── riding ──

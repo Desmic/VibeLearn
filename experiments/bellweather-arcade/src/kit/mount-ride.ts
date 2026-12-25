@@ -12,7 +12,9 @@ import { steeredSeat, type SeatFeel, type SeatLens } from './steered-seat';
 
 /** what stands in the way at a point: the floor a body has under it and the ceiling over it (m, world y), for a body whose foot
  *  is at `y`. `radius`: how far round the point to look. A floor over its ceiling: nothing fits there */
-export interface Room { at(x: number, z: number, y: number, radius: number, out: { floor: number; ceil: number }): void }
+export interface Room { at(x: number, z: number, y: number, radius: number, out: { floor: number; ceil: number }): void;
+  /** (task RD1, D8) a small thing worth flying to, near (x, z): one who heads for it is drawn the last of the way to its middle, and within `reach` of it nothing turns him off but the things themselves */
+  near?(x: number, z: number, y: number): { x: number; z: number; reach: number } | null }
 
 /** a height map in three layers over a grid: the highest thing under head height, the lowest thing over it, and the highest of all */
 export interface HeightGrid { x0: number; z0: number; cell: number; nx: number; nz: number; low: Float32Array; under: Float32Array; top: Float32Array }
@@ -151,7 +153,7 @@ export function mountRide(o: MountOpts) {
     const sp = Math.max(s.speed, 1.5), ahead = air ? 1.15 : .7, y = pos.y; let best = x, bad = 1e9;
     for (const d of [0, .3, -.3, .6, -.6, .95, -.95, 1.3, -1.3, 1.8, -1.8]) {
       const w = clamp(x + d, -1.35, 1.35); let px = s.a, pz = -s.b, h = s.nose, cost = Math.abs(w - x) * .9; if (d && Math.abs(w - x) < .1) continue;
-      for (let k = 1; k <= 7; k++) { const dt = ahead / 7; h -= F.turn * w * dt * .9; px += Math.cos(h) * sp * dt; pz -= Math.sin(h) * sp * dt;
+      for (let k = 1; k <= 7; k++) { const dt = ahead / 7; h -= F.turn * w * dt * .9; px += Math.cos(h) * sp * dt; pz -= Math.sin(h) * sp * dt; const N = o.room.near?.(px, pz, y); if (N && Math.hypot(px - N.x, pz - N.z) < N.reach) break;   // (task RD1, D8)
         const n = blocked(px, pz, y, climb * .55 * k * dt); if (n > .05) { cost += (8 - k) * (n > 50 ? 1.6 : Math.min(1.4, .3 + n)); if (n > 50) break; } }
       if (cost < bad - .01) { bad = cost; best = w; } if (!d && cost < .01) break;
     }
@@ -234,6 +236,7 @@ export function mountRide(o: MountOpts) {
       if (!goal) { const vx = Math.cos(s.nose), vz = -Math.sin(s.nose), k = Math.max(vx * near(x1 - pos.x), -vx * near(pos.x - x0), vz * near(z1 - pos.z), -vz * near(pos.z - z0)); if (k > .12) x += (seat.toward(Math.atan2(-(o.home.z - pos.z), o.home.x - pos.x), 1) - x) * Math.min(1, k * 1.7); }
       // asked down where nobody can stand: it takes him to where one can, low and unhurried, and goes down there
       let carry = false; if (air && !goal && y < -.45 && pos.y - Math.max(r.floor, o.ground) < clear + 1.1 && !o.land(pos.x, pos.z)) { carry = true; x = seat.toward(Math.atan2(-(o.home.z - pos.z), o.home.x - pos.x), 1); if (bumpT <= 0 && !carried) { bumpT = 3; events.push('turned back'); } } carried = carry;
+      if (air && hand && !goal && !carry) { const N = o.room.near?.(pos.x, pos.z, pos.y); if (N) { const dx = N.x - pos.x, dz = N.z - pos.z, to = Math.atan2(-dz, dx), off = Math.abs(wrap(to - s.way)), k = clamp((.6 - off) / .3, 0, 1) * (x * seat.toward(to, 1) < -.25 ? 0 : 1); if (Math.hypot(dx, dz) > .5) x += (clamp(wrap(s.way - to) * 6, -1.3, 1.3) - x) * k; } }   // (task RD1, D8) (not when he steers away from it)
       if (!landing) x = wayRound(x);
 
       o.room.at(pos.x, pos.z, pos.y, half, r); const over = pos.y - Math.max(r.floor, o.ground);
