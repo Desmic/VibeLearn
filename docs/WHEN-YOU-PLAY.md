@@ -76,7 +76,8 @@ This is the first copy that goes the whole way: the film, the morning, the Warde
 
 ## Decided for you tonight, yours to overrule
 
-- **Words and signs (the row of words he may say in one even row, lines by their speakers, his chest brightening where the ring was, hand signs at most twice)** are built and not in this copy: a review found five faults in them before landing, and they are being mended.
+- **Words and signs (the row of words he may say in one even row, lines by their speakers, his own skin warming to gold where the ring was, hand signs at most twice)** landed after this copy (`7460b84`): a review found five faults in them first, and all five were mended and seen at both sizes.
+- **A first-time viewer's review of this copy's first three minutes** (Gemini on your Plus plan, watching the recording): it would keep playing for the islands, the wave, the scarf, the lamps and the geese; it could not tell what the player does to make words become things, found words cut off at the picture's edge, a line far from its speaker, the lens cutting hard twice, and the ring on his back reading as a leftover. Whole, with what was checked: `experiments/bellweather-arcade/quality/gemini-watch-20261225/watch-test-2.md`. Measured on the way: the film plays about 20 dB quieter than the morning.
 - **A contest of made things at the seal** is built beside the level and is not in this copy: the seal says the tide takes everything, and he answers with a kite over the low tide and a boat over the high wave before the last exchange. I said it stays, once its wave reads as this level's water and nothing on screen gives the answer away.
 - **Zip's face is take 1**, with take 2's wonder at the first thing he makes. The sheet of four moments is on your phone.
 
