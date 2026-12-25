@@ -25,7 +25,7 @@ export function buildGroundAnimal(o: AnimalOpts) {
   let obj: T.Object3D | null = null, mix: T.AnimationMixer | null = null, acts: Record<string, T.AnimationAction> = {}, now = 'Idle';
   type Mode = 'sit' | 'go' | 'startle' | 'hidden';
   let mode: Mode = 'sit', t = 0, stay = 8, here = A.start, path: P[] = [], leap: { from: T.Vector3; to: T.Vector3; k: number; secs: number; up: number; then: () => void } | null = null, arrive: (() => void) | null = null, speed: number = A.hop;
-  const pos = new T.Vector3(), lastZ = o.zip().clone(); let yaw = 0, run = 0, still = 0, startledAt = -99, clock = 0, hopT = 0, called: P | null = null, by = false, trustAt = -99, was = false, high = 0;
+  const pos = new T.Vector3(), lastZ = o.zip().clone(); let yaw = 0, run = 0, still = 0, startledAt = -99, clock = 0, hopT = 0, called: P | null = null, asked = -99 /* (task WL2) when it last set out to be there */, by = false, trustAt = -99, was = false, high = 0;
 
   const spotAt = (s: AnimalSpot) => new T.Vector3(s.at[0], o.ground() + (s.on ?? 0), s.at[1]);
   { const s = A.spots[A.start]; pos.copy(spotAt(s)); high = s.on ?? 0; yaw = s.face ?? 0; }
@@ -83,7 +83,8 @@ export function buildGroundAnimal(o: AnimalOpts) {
         if (t > 14) sit(3); }
     } else if (mode === 'sit') {
       if (!high && (d < 5 || by)) yawTo(Math.atan2(dx, dz), dt, 2.2);
-      if (called) { if (t > 1 && Math.hypot(called.x - pos.x, called.z - pos.z) > .9) { const c = called; go(c, A.hop, () => sit(1e9)); } }
+      // (task WL2) sent home while still on its way, it only pauses there and gets up again; and a place it cannot come to is asked for again after `retry` s, not every second
+      if (called) { if (t > 1 && clock - asked > A.retry && Math.hypot(called.x - pos.x, called.z - pos.z) > .9) { asked = clock; go(called, A.hop, () => sit(called ? 1e9 : rnd(1, 3))); } }
       else if (by) { if (d > 3.4 || (still > 0 ? t > 16 : t > 5)) { by = false; toSpot(other(false), A.hop); } }
       else if (still > A.trust.secs && d < A.trust.near && d > A.trust.sits && clock - trustAt > A.trust.rest && t > 1.2) {   // he is quite still: it comes to him
         trustAt = clock; const c = { x: z.x - dx / d * A.trust.sits, z: z.z - dz / d * A.trust.sits }; go(c, A.hop, () => { sit(12); by = true; }); }
@@ -96,7 +97,7 @@ export function buildGroundAnimal(o: AnimalOpts) {
   const yawTo = (to: number, dt: number, rate: number) => { yaw += turn(to - yaw) * Math.min(1, dt * rate); };
   return { root, tick,
     /** called to a place (someone feeds it, he stands like furniture): it goes there and stays until `home` */
-    visit: (at: { x: number; z: number }) => { called = { x: at.x, z: at.z }; if (mode === 'sit') t = Math.max(t, 1.1); },
+    visit: (at: { x: number; z: number }) => { called = { x: at.x, z: at.z }; asked = -99; if (mode === 'sit') t = Math.max(t, 1.1); },
     home: () => { if (!called) return; called = null; if (mode === 'sit') { by = false; stay = t + rnd(1, 3); } },
     /** where it is now, and whether it has sat down (a turn that called it can wait for that) */ at: () => pos, get sitting() { return mode === 'sit' && !leap; },
     get state() { return { ready: !!obj, mode, here, by, called: !!called, high, clip: now, at: pos.toArray().map(q => +q.toFixed(2)), shown: root.visible }; },

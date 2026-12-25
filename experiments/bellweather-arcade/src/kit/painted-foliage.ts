@@ -48,11 +48,13 @@ export interface TreeSpec {
   boughs: BoughSpec[];
   pads?: PadSpec[];
   /** sprays per square metre of pad; a spray's length (m), from and to; a pad's thickness as a share of its radius */
-  pad: { density: number; spray: [number, number]; flat: number; side: number; under: number };
+  pad: { density: number; spray: [number, number]; flat: number; side: number; under: number; even?: number; /** the solid lumps' size against the leaves over them (1 if left out) */ core?: number };
   leaf: LeafLook;
   wood: { dark: string; warm: string; lit: string };
   wind: WindLook;
   falling: { n: number; every: number; size: number };
+  /** holes in the shade it casts, so that light falls through in patches: metres from one to the next, the share of the shade that is open */
+  dapple?: [number, number];
 }
 
 const rng = (seed: number) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -123,12 +125,12 @@ ${WIND_GLSL(W)}`)
     ${core ? 'vPfAt = (instanceMatrix * vec4(position, 1.)).xyz;' : ''}
     transformed.z += ${core ? '0. *' : ''} (aLeaf.z * .10 * sin(pfT * 6.3 + aLeaf.x * 9. + aSpray.y * 5. + foot.x * 2.) + position.y * position.y * .12 * sin(pfT * 2.1 + aSpray.y + foot.z)) * (.18 + g) * ${W.flutter.toFixed(3)};
     mat3 im = mat3(instanceMatrix); transformed += transpose(im) * pfSway(foot, aMass.w, aSpray.y) / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]));
-    vPfTone = aSpray.x - .26 * pfUnder + .16 * vPfTop + aLeaf.x * .11 + aLeaf.y * ${L.split.toFixed(3)} + g * .05; vPfThin = aSpray.z; }`)
+    vPfTone = aSpray.x ${core ? '+ mix(-.21, .19, smoothstep(-.12, .42, pfUp))' : ''} - .26 * pfUnder + .16 * vPfTop + aLeaf.x * .11 + aLeaf.y * ${L.split.toFixed(3)} + g * .05; vPfThin = aSpray.z; }`)
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
   // lit by the round of its mass, cut by the leaf's own two planes; no flicker from which side one sees
   // of a leaf that lies on top, does one see the underside (pfUnder) or its upper side
-  float pfUnder = 0.; vPfTop = 0.;
-  { ${core ? 'mat3 nm = mat3(instanceMatrix); vec3 ln = normalize(nm[0] * objectNormal.x / dot(nm[0], nm[0]) + nm[1] * objectNormal.y / dot(nm[1], nm[1]) + nm[2] * objectNormal.z / dot(nm[2], nm[2])), mn = ln;'
+  float pfUnder = 0.; vPfTop = 0.; ${core ? 'float pfUp = 0.; // (which way this plane of the lump faces: its top is light and its underside dark, from wherever one looks)' : ''}
+  { ${core ? 'mat3 nm = mat3(instanceMatrix); vec3 ln = normalize(nm[0] * objectNormal.x / dot(nm[0], nm[0]) + nm[1] * objectNormal.y / dot(nm[1], nm[1]) + nm[2] * objectNormal.z / dot(nm[2], nm[2])), mn = ln; pfUp = ln.y;'
     : 'vec3 ln = normalize(mat3(instanceMatrix) * objectNormal), mn = aMass.xyz; if (dot(ln, mn) < 0.) ln = -ln;'}
     if (mn.y > ${core ? '.15' : '0.'}) { float seen = dot(normalize(cameraPosition - (modelMatrix * instanceMatrix[3]).xyz), normalize(mat3(modelMatrix) * ln)); pfUnder = 1. - smoothstep(-.55, -.12, seen); vPfTop = smoothstep(-.08, .3, seen); }
     transformedNormal = normalize(normalMatrix * mix(mn, ln, ${L.cut.toFixed(3)})); }`);
@@ -140,7 +142,7 @@ vec3 pfR(vec3 p){ return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p,
 float pfDab(vec3 p){ vec3 i = floor(p), f = p - i, o = vec3(0.); float d = 9.; for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) { vec3 g = vec3(float(x), float(y), float(z)) + step(.5, f) - 1., r = pfR(i + g), q = abs(g + r - f); float e = q.x + q.y + q.z; if (e < d) { d = e; o = r; } } return o.x; }` : ''}`)
       .replace('#include <map_fragment>', `
   // four flat paints with a narrow join, not a ramp
-  { float pt = vPfTone${core ? ' + (pfDab(vPfAt * vec3(4.2, 6., 4.2)) - .5) * .34' : ''};
+  { float pt = vPfTone${core ? ' + (pfDab(vPfAt * vec3(4.2, 6., 4.2)) - .5) * .42' : ''};
     #if NUM_DIR_LIGHTS > 0
     pt += .26 * smoothstep(.2, .75, dot(normalize(vNormal), directionalLights[0].direction)); // (the planes turned to the sun take its colour)
     #endif
@@ -154,6 +156,24 @@ float pfDab(vec3 p){ vec3 i = floor(p), f = p - i, o = vec3(0.); float d = 9.; f
   #endif`);
   };
   m.customProgramCacheKey = () => `pf-leaf${core ? '-core' : ''}|${L.glow},${L.through},${L.cut},${L.split}|${W.dir},${W.speed},${W.every},${W.push},${W.flutter}`;
+  return m;
+}
+
+/** the shade of a crown with holes in it. They are laid out across the light's own way, so one hole goes through everything that hangs behind it, and by the
+ *  world's places, so they stay where they are when the light's frame moves along with the player */
+function dappleShade([size, open]: [number, number]) {
+  const m = new T.MeshDepthMaterial({ side: T.DoubleSide }), f = (x: number) => x.toFixed(4); m.name = 'pf-dapple';
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPfL;').replace('#include <project_vertex>', `#include <project_vertex>
+  { vec4 w = vec4(transformed, 1.);
+    #ifdef USE_INSTANCING
+    w = instanceMatrix * w;
+    #endif
+    vPfL = (mat3(viewMatrix) * (modelMatrix * w).xyz).xy / ${f(size)}; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPfL;').replace('#include <map_fragment>', `#include <map_fragment>
+  { vec2 i = floor(vPfL), p = vPfL - i; for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec2 g = vec2(float(x), float(y)) + step(.5, p) - 1., c = i + g, h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453), q = abs(g + h - p); if (q.x + q.y < ${f(Math.sqrt(open / 2))} * (.5 + h.x)) discard; } }`);
+  };
+  m.customProgramCacheKey = () => `pf-dapple|${size},${open}`;
   return m;
 }
 
@@ -229,7 +249,8 @@ class Lumps {
     this.m.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.boundingSphere!.radius += W.push * 1.5; return im;
   }
 }
-/** keep `share` of the sprays, evenly, and the size that covers what the others did */
+/** keep `share` of the sprays, evenly, each larger to cover for the others. Under a share of .48 it does not cover all (at Low's .24 about half of the leaf): larger ones
+ *  would read as single stars, and the solid lumps under them keep a pad whole */
 const thinned = (n: number, share: number) => ({ n: Math.max(3, Math.round(n * share)), k: Math.min(1.45, 1 / Math.sqrt(share)) });
 
 // ---- wood -------------------------------------------------------------------------------------------------------------------
@@ -255,10 +276,12 @@ function limb(out: WoodRaw, c: T.Curve<T.Vector3>, rings: number, seg: number, r
 const V = (p: V3) => new T.Vector3(...p);
 const curve = (pts: T.Vector3[]) => new T.CatmullRomCurve3(pts, false, 'centripetal');
 
+/** where a leaf that let go comes to rest: `y`, the ground's height from the tree's foot; inside `bed` (middle x, z, half sizes, from the foot) it rests at the foot's own height */
+export interface Lands { y: number; bed?: [number, number, number, number] }
 /** a tree from its data. `patch` may add to a material before it is used (a lens that must see past the leaves) */
-export function buildPaintedTree(S: TreeSpec, o: { detail: Detail; name: string; patch?: { leaf?: Patch; wood?: Patch }; /** boughs and leaves in a group of their own under this name, turning about `at`: a crown somebody else moves */ crown?: { name: string; at: V3 } }) {
+export function buildPaintedTree(S: TreeSpec, o: { detail: Detail; name: string; patch?: { leaf?: Patch; wood?: Patch }; /** boughs and leaves in a group of their own under this name, turning about `at`: a crown somebody else moves */ crown?: { name: string; at: V3 }; lands?: Lands }) {
   const D = o.detail, r = rng(S.seed), root = new T.Group(); root.name = o.name; root.position.set(...S.at); root.rotation.y = S.yaw;
-  const wood: WoodRaw = { pos: [], nor: [], wood: [], idx: [] }, /* (a crown by itself: its wood is apart from the trunk's) */ trunk: WoodRaw = o.crown ? { pos: [], nor: [], wood: [], idx: [] } : wood, masses: Mass[] = [], pads: { c: T.Vector3; R: number; along: T.Vector3; bough: number; flex: number; tip: T.Vector3; set?: PadSpec }[] = [];
+  const wood: WoodRaw = { pos: [], nor: [], wood: [], idx: [] }, /* (a crown by itself: its wood is apart from the trunk's) */ trunk: WoodRaw = o.crown ? { pos: [], nor: [], wood: [], idx: [] } : wood, masses: Mass[] = [], pads: { c: T.Vector3; R: number; along: T.Vector3; ph: number; bough: number; flex: number; tip: T.Vector3; set?: PadSpec }[] = [];
   const seg = Math.max(4, Math.round(8 * D.ring));
   // the trunk; its foot runs out into a few broad roots, one surface with it
   const tc = curve(S.trunk.path.map(V)), [r0, r1] = S.trunk.r;
@@ -271,32 +294,38 @@ export function buildPaintedTree(S: TreeSpec, o: { detail: Detail; name: string;
   S.boughs.forEach((B, bi) => {
     const c = curve(B.path.map(V)), phase = bi * 1.7 + .4, radius = (t: number) => { if (!B.rs) return .05 + (B.r - .05) * Math.pow(1 - t, 1.15); const x = t * (B.rs.length - 1), i = Math.min(B.rs.length - 2, Math.floor(x)); return B.rs[i] + (B.rs[i + 1] - B.rs[i]) * (x - i); }, flex = (t: number) => .05 + .95 * t * t;
     limb(wood, c, Math.round(16 * D.ring), seg, radius, flex, phase, .12, S.seed + 40 + bi);
-    const end = c.getPointAt(1), dir = c.getTangentAt(1); if (B.pad > 0) pads.push({ c: end, R: B.pad, along: dir.clone().setY(0).normalize(), bough: bi, flex: 1, tip: end });
+    const end = c.getPointAt(1), dir = c.getTangentAt(1); if (B.pad > 0) pads.push({ c: end, R: B.pad, along: dir.clone().setY(0).normalize(), ph: phase, bough: bi, flex: 1, tip: end });
     B.sides.forEach(([t, len], si) => {
       const p = c.getPointAt(t), tan = c.getTangentAt(t), flat = tan.clone().setY(0).normalize(), right = new T.Vector3().crossVectors(flat, UP), sgn = Math.sign(len), L = Math.abs(len);
       const d = flat.multiplyScalar(.62).addScaledVector(right, sgn * .8).normalize(), kink = right.clone().multiplyScalar((r() - .5) * .3 * L);
       const pts = [p, p.clone().addScaledVector(d, L * .3).add(kink).setY(p.y + L * .2), p.clone().addScaledVector(d, L * .68).addScaledVector(kink, -.6).setY(p.y + L * (.2 + r() * .16)), p.clone().addScaledVector(d, L).setY(p.y + L * (.24 + r() * .14))];
       const f0 = flex(t), bc = curve(pts); limb(wood, bc, Math.round(8 * D.ring), Math.max(4, seg - 3), u => .03 + radius(t) * .62 * (1 - u * .85), u => f0 + (.95 - f0) * u * u, phase, .1, S.seed + 80 + bi * 9 + si);
-      pads.push({ c: pts[3], R: S.pad.side * (.82 + r() * .36) * Math.min(1.25, .72 + L * .16), along: d, bough: bi, flex: .95, tip: pts[3] });
+      pads.push({ c: pts[3], R: S.pad.side * (.82 + r() * .36) * Math.min(1.25, .72 + L * .16), along: d, ph: phase, bough: bi, flex: .95, tip: pts[3] });
     });
   });
-  for (const P of S.pads ?? []) { const c = V(P.at); pads.push({ c, R: P.r[0], along: new T.Vector3(1, 0, 0), bough: 0, flex: Math.min(1, Math.hypot(P.at[0], P.at[2]) / 8), tip: c, set: P }); }
+  // (OR1-R1) a pad set by hand hangs on the wood nearest to it, a bough or the trunk itself, and moves as that wood does there
+  const ways = S.pads?.length ? [{ c: tc, bough: 0, ph: 0, flex: (t: number) => t * .05 }, ...S.boughs.map((B, i) => ({ c: curve(B.path.map(V)), bough: i, ph: i * 1.7 + .4, flex: (t: number) => .05 + .95 * t * t }))].map(w => ({ ...w, pts: w.c.getSpacedPoints(120) })) : [];
+  for (const P of S.pads ?? []) { const c = V(P.at); let far = Infinity, hold = { bough: 0, ph: 0, flex: 0 };
+    for (const w of ways) w.pts.forEach((p, j) => { const d = p.distanceToSquared(c); if (d < far) { far = d; hold = { bough: w.bough, ph: w.ph, flex: w.flex(j / 120) }; } });
+    pads.push({ c, R: P.r[0], along: new T.Vector3(1, 0, 0), ...hold, tip: c, set: P }); }
   // a few twigs hold each pad: under the leaves one sees what they hang on
-  if (D.ring > .6) pads.forEach((P, i) => { for (let k = 0; k < 3; k++) { const a = Math.atan2(P.along.z, P.along.x) + (k - 1) * 1.05 + (r() - .5) * .4, L = P.R * (.62 + r() * .25), d = new T.Vector3(Math.cos(a), 0, Math.sin(a));
-    limb(wood, curve([P.tip, P.tip.clone().addScaledVector(d, L * .5).setY(P.tip.y + L * .1), P.tip.clone().addScaledVector(d, L).setY(P.tip.y + L * .02)]), 3, 4, t => .034 * (1 - t * .7), () => P.flex, P.bough * 1.7 + .4, 0, i * 7 + k); } });
+  if (D.ring > .6) pads.forEach((P, i) => { const r = rng(S.seed * 97 + i * 13 + 1); for (let k = 0; k < 3; k++) { const a = Math.atan2(P.along.z, P.along.x) + (k - 1) * 1.05 + (r() - .5) * .4, L = P.R * (.62 + r() * .25), d = new T.Vector3(Math.cos(a), 0, Math.sin(a));
+    limb(wood, curve([P.tip, P.tip.clone().addScaledVector(d, L * .5).setY(P.tip.y + L * .1), P.tip.clone().addScaledVector(d, L).setY(P.tip.y + L * .02)]), 3, 4, t => .034 * (1 - t * .7), () => P.flex, P.ph, 0, i * 7 + k); } });
 
   // the leaves: each pad a flat, layered rosette, its sprays pointing out from the middle and dropping at the rim
   const sp = new Sprays(), lumps = new Lumps(), foot = new T.Vector3(), dir = new T.Vector3(), up = new T.Vector3(), out = new T.Vector3(), side = new T.Vector3();
   const ys = pads.map(p => p.c.y), lo = Math.min(...ys), hi = Math.max(...ys);
-  for (const P of pads) {
-    const area = Math.PI * P.R * P.R, { n, k } = thinned(P.set ? P.set.n : area * S.pad.density, D.share), h = P.set ? P.set.r[1] * .7 : P.R * S.pad.flat, wide = P.set ? P.set.r[2] / P.set.r[0] : .92, long = P.set ? 1.1 : 1.22, ph = P.bough * 1.7 + .4, l1 = r() * 6, l2 = r() * 6, high = (P.c.y - lo) / Math.max(.1, hi - lo);
+  // (each pad draws its chances from a stream of its own, so every tier builds the same pads)
+  for (const [pi, P] of pads.entries()) {
+    const r = rng(S.seed * 131 + pi * 17 + 7);
+    const area = Math.PI * P.R * P.R, { n, k } = thinned(P.set ? P.set.n : area * S.pad.density, D.share), h = P.set ? P.set.r[1] * .7 : P.R * S.pad.flat, wide = P.set ? P.set.r[2] / P.set.r[0] : .92, long = P.set ? 1.1 : 1.22, ph = P.ph, l1 = r() * 6, l2 = r() * 6, high = (P.c.y - lo) / Math.max(.1, hi - lo);
     side.crossVectors(P.along, UP); masses.push({ c: new T.Vector3(P.c.x, P.c.y + h * .35, P.c.z), r: new T.Vector3(P.R * 1.2, h * 1.3 + .2, P.R * 1.2), bough: P.bough });
     // one lump in the middle and smaller ones against it, so a pad is a cluster and no disc
-    { const yaw = Math.atan2(-P.along.z, P.along.x), R = P.R * .74; lumps.put(foot.copy(P.c).setY(P.c.y + h * .12), [R * long * .86, h * 1.15, R * wide], yaw, .42 + .05 * high, P.flex, ph);
-      for (let k = 0, a0 = r() * 6; k < (D.ring > .6 ? 4 : 3); k++) { const a = a0 + k * 1.75 + r() * .5, q = R * (.42 + r() * .16); foot.copy(P.c).addScaledVector(P.along, Math.cos(a) * R * long * .66).addScaledVector(side, Math.sin(a) * R * wide * .66); foot.y += h * (.05 + r() * .5); lumps.put(foot, [q * 1.15, h * (.7 + r() * .35), q], r() * 6, .40 + r() * .12, P.flex, ph); } }
+    { const yaw = Math.atan2(-P.along.z, P.along.x), K = S.pad.core ?? 1, R = P.R * .74 * K; lumps.put(foot.copy(P.c).setY(P.c.y + h * .12), [R * long * .86, h * 1.15 * K, R * wide], yaw, .42 + .05 * high, P.flex, ph);
+      for (let k = 0, a0 = r() * 6; k < 4; k++) { const a = a0 + k * 1.75 + r() * .5, q = R * (.42 + r() * .16); foot.copy(P.c).addScaledVector(P.along, Math.cos(a) * R * long * .66).addScaledVector(side, Math.sin(a) * R * wide * .66); foot.y += h * (.05 + r() * .5) * K; const tall = h * (.7 + r() * .35) * K, turn = r() * 6, tone = .40 + r() * .12; if (k < 3 || D.ring > .9) lumps.put(foot, [q * 1.15, tall, q], turn, tone, P.flex, ph); } }
     for (let i = 0; i < n; i++) {
       // golden-angle places, so the cover is even and the gaps are between pads, not in them
-      const low = (i * .754878) % 1 < S.pad.under, u = (i + .5) / n, a = i * 2.39996 + (r() - .5) * .5, rho = Math.pow(low ? .45 + .55 * r() : u, .42) /* (more of them toward the edge: the middle is solid) */, ca = Math.cos(a), sa = Math.sin(a), rim = 1 + .2 * Math.sin(3 * a + l1) + .13 * Math.sin(5 * a + l2);
+      const low = (i * .754878) % 1 < S.pad.under, u = (i + .5) / n, a = i * 2.39996 + (r() - .5) * .5, rho = Math.pow(low ? .45 + .55 * r() : u, S.pad.even ?? .42) /* (more of them toward the edge: the middle is solid; .5 lays them evenly) */, ca = Math.cos(a), sa = Math.sin(a), rim = 1 + .2 * Math.sin(3 * a + l1) + .13 * Math.sin(5 * a + l2);
       out.set(0, 0, 0).addScaledVector(P.along, ca * long).addScaledVector(side, sa * wide);
       foot.copy(P.c).addScaledVector(out, rho * P.R * .74 * rim); foot.y += low ? h * (-.1 - r() * .2) : h * (1.12 * (1 - rho * rho) + .16) + (r() - .5) * h * .2;
       out.normalize();
@@ -314,33 +343,39 @@ export function buildPaintedTree(S: TreeSpec, o: { detail: Detail; name: string;
   const timber = (W: WoodRaw, name: string, to: T.Object3D) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(W.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(W.nor, 3)); g.setAttribute('aWood', new T.Float32BufferAttribute(W.wood, 4)); g.setIndex(W.idx); const m = new T.Mesh(g, wm); m.name = name; m.castShadow = m.receiveShadow = true; hang(m, to); };
   timber(trunk, o.name + '-wood', root); if (trunk !== wood) timber(wood, o.name + '-boughs', crown);
   const leaves = sp.build(S.leaf, S.wind, D, o.name + '-leaves', o.patch?.leaf), solid = lumps.build(S.leaf, S.wind, D, o.name + '-pads', o.patch?.leaf); hang(solid, crown); hang(leaves, crown);
+  if (S.dapple) { const shade = dappleShade(S.dapple); leaves.customDepthMaterial = solid.customDepthMaterial = shade; }
 
   // leaves that let go: a few at a time, turning as they fall, down the wind; one lies still a moment before it is gone
   const F = S.falling, nf = Math.round(F.n * D.falling), fall = nf ? new T.InstancedMesh(leafGeometry(D.plain ? S.leaf.plain : S.leaf.shape), new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: new T.Color(S.leaf.paint[1]), emissiveIntensity: .3 }), nf) : null;
   const fl = Array.from({ length: nf }, () => ({ p: new T.Vector3(), a: r() * 6, s: F.size * (.8 + r() * .5), wait: r() * F.every, lie: 0, turn: .7 + r() * 1.2 }));
   const from = (f: typeof fl[0]) => { const M = masses[Math.floor(r() * masses.length)]; f.p.set(M.c.x + (r() - .5) * M.r.x, M.c.y - M.r.y * .5, M.c.z + (r() - .5) * M.r.z); f.lie = 0; };
   if (fall) { fall.name = o.name + '-falling'; (fall.material as T.Material).name = fall.name; fall.frustumCulled = false; fl.forEach((f, i) => { from(f); fall.setColorAt(i, new T.Color(S.leaf.paint[1 + i % 3])); }); root.add(fall); }
+  // (one that drifts right past the lens is not drawn: that near it is a flat red disc and no leaf)
+  if (fall) { const fm = fall.material as T.Material; fm.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'transformed *= smoothstep(1.6, 3., length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz));\n#include <project_vertex>'); }; fm.customProgramCacheKey = () => 'pf-falling'; }
+  const rest = (p: T.Vector3) => { const b = o.lands?.bed; return b && Math.abs(p.x - b[0]) < b[2] && Math.abs(p.z - b[1]) < b[3] ? .04 : (o.lands?.y ?? 0) + .04; };
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s3 = new T.Vector3();
   const tick = (dt: number) => {
     if (!fall) return;
     fl.forEach((f, i) => {
       if (f.wait > 0) { f.wait -= dt; m4.makeScale(0, 0, 0); fall.setMatrixAt(i, m4); return; }
-      if (f.p.y > .06) { f.a += dt * f.turn * 2; const g = Math.sin(f.a); f.p.y -= dt * (.55 + .35 * g * g); f.p.x += dt * (S.wind.dir[0] * .5 + g * .5); f.p.z += dt * (S.wind.dir[1] * .5 + Math.cos(f.a * .8) * .4); e.set(-Math.PI / 2 + g * .9, f.a * .6, Math.cos(f.a) * .5); }
+      if (!f.lie && f.p.y > rest(f.p)) { f.a += dt * f.turn * 2; const g = Math.sin(f.a); f.p.y -= dt * (.55 + .35 * g * g); f.p.x += dt * (S.wind.dir[0] * .5 + g * .5); f.p.z += dt * (S.wind.dir[1] * .5 + Math.cos(f.a * .8) * .4); e.set(-Math.PI / 2 + g * .9, f.a * .6, Math.cos(f.a) * .5); }
       else { f.lie += dt; e.set(-Math.PI / 2, 0, f.a); if (f.lie > 4) { from(f); f.wait = r() * F.every; } }
       q.setFromEuler(e); m4.compose(f.p, q, s3.setScalar(f.s * Math.min(1, Math.max(.001, (4 - f.lie) * 2)))); fall.setMatrixAt(i, m4);
     });
     fall.instanceMatrix.needsUpdate = true;
   };
   tick(0); root.updateMatrixWorld(true);
-  return { root, masses, tick, counts: { sprays: sp.count, leaves: sp.count * (D.plain ? S.leaf.plainSpray : S.leaf.spray).length, pads: pads.length, woodTris: (wood.idx.length + (trunk !== wood ? trunk.idx.length : 0)) / 3, leafTris: sp.count * leaves.geometry.attributes.position.count / 3, padTris: lumps.count * solid.geometry.attributes.position.count / 3 } };
+  root.userData.pfCounts = { sprays: sp.count, pads: pads.length };   // (for a probe that finds the tree by its name)
+  return { root, masses, tick, holds: pads.map(P => ({ at: P.tip, flex: P.flex, ph: P.ph })), counts: { sprays: sp.count, leaves: sp.count * (D.plain ? S.leaf.plainSpray : S.leaf.spray).length, pads: pads.length, woodTris: (wood.idx.length + (trunk !== wood ? trunk.idx.length : 0)) / 3, leafTris: sp.count * leaves.geometry.attributes.position.count / 3, padTris: lumps.count * solid.geometry.attributes.position.count / 3 } };
 }
 
-/** the masses as one unseen InstancedMesh under `name`, for whoever asks where a crown is (reads matrices and bounding sphere) */
+/** the masses as one unseen InstancedMesh under `name`, for whoever asks where a crown is (reads matrices and bounding sphere). A pad is flat and whoever asks takes each
+ *  mark for a ball, so a pad is marked by seven small ones, one in the middle and six round it, and the air above and below it stays open */
 export function massMarks(root: T.Object3D, masses: Mass[], name: string) {
   root.updateMatrixWorld(true);
-  const im = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial(), masses.length); im.name = name; im.visible = false;
+  const im = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial(), masses.length * 7); im.name = name; im.visible = false;
   im.material.name = name; im.geometry.computeBoundingSphere(); const m = new T.Matrix4();
-  masses.forEach((M, i) => im.setMatrixAt(i, m.makeScale(M.r.x, M.r.y, M.r.z).setPosition(M.c).premultiply(root.matrixWorld))); im.computeBoundingSphere(); return im;
+  masses.forEach((M, i) => { for (let k = 0; k < 7; k++) { const a = k * Math.PI / 3, d = k ? .56 : 0; im.setMatrixAt(i * 7 + k, m.makeScale(M.r.x * .56, Math.min(M.r.y, M.r.x * .56), M.r.z * .56).setPosition(M.c.x + Math.cos(a) * d * M.r.x, M.c.y, M.c.z + Math.sin(a) * d * M.r.z).premultiply(root.matrixWorld)); } }); im.computeBoundingSphere(); return im;
 }
 
 /** `drape`: sprays point out and down over a lip or a wall. `rise`: they stand up from the ground and arch over */

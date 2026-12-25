@@ -38,6 +38,8 @@ export const MIRA_TIMES = {   // (task MI1) seconds, metres
   quiet: 8.5,   // (task MI1)
   /** he drags to look about: her lens lets go, and comes back after so long without a drag */
   looks: 5,   // (task MI1)
+  /** while her last line hangs her lens is on when he stands still within this; she does not follow him */
+  far: 16,   // (task MI1)
   /** her name turns her head within this */
   hears: 14,   // (task MI1)
 };   // (task MI1)

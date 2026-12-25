@@ -29,8 +29,6 @@ function card(head, mods = []) {
   if (m.glow || (r?.glow ?? 0) > 0) props.lights = Math.max(props.lights ?? 0, .6); if (t && m.tiny) props.weight = Math.min(props.weight, .2);
   return { word: name, kind, painted: !!t, props, facts: { count: Math.max(1, r?.count ?? 1, m.count), long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: Math.max(r?.scale ?? 1, m.scale) > 2 ? 1 : 0 } };
 }
-/** what the tide brings back */
-const back = B => { const c = card(B.word); c.facts.count = B.count; return c; };
 /** a row of the wheel as the play reads it today: the last thing is the body, the earlier ones lend what they are (at least .5, at .85, never weight) */
 function row(ws) { const mods = ws.filter(w => isMod(w) && !isThing(w)), ths = ws.filter(w => !mods.includes(w)), c = card(ths.at(-1), mods);
   for (const w of ths.slice(0, -1)) for (const [k, x] of Object.entries(kinds.propsOf(w, kinds.kindOf(w).kind))) if (x >= .5 && k !== 'weight') c.props[k] = Math.max(c.props[k] ?? 0, x * .85);
@@ -42,11 +40,11 @@ const tell = c => KEYS.filter(k => (c.props[k] ?? 0) >= .3).map(k => `${k} ${c.p
 const POOL = IN.INWARD.sources.filter(s => s.word).map(s => s.word), FOUND = [...new Set(PL.PLAY_SOURCES.filter(s => s.kind !== 'voice').flatMap(s => s.words))], DOOR = IN.SEAL.sources.filter(s => s.word).map(s => s.word), KITE = PL.PLAY_PAGE.pageWord, PICS = PC.PIECE_PICTURES.map(p => p.word), VOICE = [...new Set(PL.PLAY_SOURCES.filter(s => s.kind === 'voice').flatMap(s => s.words))];
 const floor = [KITE, ...POOL], all = [...new Set([...floor, ...FOUND, ...DOOR])];
 const high = 2.1 + S.TIDE.over, TIDES = [['low', S.TIDE.low], ['high', high], ['pull', 0]];   // (the high one as it comes after a plain kite)
-const mark = v => v.won ? 'HOME EMPTY' : v.rule.him ? 'takes it' : v.rule.it ? 'takes him' : 'takes both';
+const mark = v => v.won ? 'HOME EMPTY' : v.rule.it === 'stays' ? 'takes him' : 'carries both';   // (task DU1)
 
 say('THE SEAL\'S MADE ROUND, ON PAPER (task DU1). Nothing here has been seen in the game.');
 say(`words and cards: ${root.replace(/\\/g, '/')}   rules: src/worlds/first-words-seal-contest.ts   ${new Date().toISOString().slice(0, 16)}Z`);
-say(); wrap('rule', 'The tide comes, and goes home. If it goes home with nothing (he is still there, and so is what he made) a band goes out. Two bands, then the duel\'s last exchange.');
+say(); wrap('rule', 'The tide comes, and goes home. If he is still there when it has gone home, a band goes out. What he made is always still there: it stays, or is carried a little way and set down. Two bands, then the duel\'s last exchange.');   // (task DU1)
 wrap('tides', `low: a sheet ${S.TIDE.low} m deep, always first. high: a wave ${S.TIDE.over} m over whatever beat it last (after a plain kite ${high.toFixed(1)} m). pull: bare stone, everything slides to the seal; comes when he rode the last one.`);
 say(); say('=== 1. WORDS HE CAN HAVE AT THE SEAL ===');
 wrap('always', `${KITE} (Mira's page)`); wrap('the pool', `${POOL.join(', ')} (each if touched; the lock that wants "home" needs the boat's line: "${IN.INWARD.sources.find(s => s.id === 'boat').lines[0]}")`);
@@ -61,7 +59,6 @@ const brief = c => TIDES.map(([t, h]) => { const v = S.judge(t, c, h); return `$
 for (const [w, c] of singles) say('    ' + w.padEnd(12) + brief(c));
 say(); say('  ("many" and "tiny" alone act on the last thing he made; with nothing made, he makes the guess above.)');
 for (const [w, c] of singles) show(w, c);
-say(); say('=== 3. WHAT THE TIDE BRINGS BACK AS ANOTHER WORD ==='); for (const [a, B] of Object.entries(S.TIDE.turns)) { const b = B.word, c = back(B); show(b, c); wrap('was', a, 6); if ([...a].sort().join() !== [...b].sort().join()) faults.push(`${a} does not spell ${b}`); }
 say(); say('=== 4. A CHANGING WORD AND A THING ===');
 const mods = all.filter(w => isMod(w) && !isThing(w)), things = all.filter(w => !mods.includes(w));
 for (const m of mods) for (const t of things) { const c = card(t, [m]), a = card(t); const x = brief(c), y = brief(a); say('    ' + `${m} ${t}`.padEnd(14) + x + (x === y ? '' : '  <- changed')); }
@@ -74,16 +71,16 @@ say(); say('=== 7. A FALLEN WORD ==='); for (const w of ['on', 'bridge']) for (c
 
 // ── the round, played ──
 const cardOf = w => { const ws = w.split(' '), m = ws.filter(x => isMod(x) && !isThing(x)), h = ws.filter(x => !m.includes(x)).at(-1); return card(h ?? null, m); };
-const start = () => ({ home: [], tide: S.TIDE.first, height: S.TIDE.low, bands: 0, stand: [] });
+const start = () => ({ tide: S.TIDE.first, height: S.TIDE.low, bands: 0, stand: [] });   // (task DU1)
 /** one making: what stands on the paving afterwards, and the tide that follows. (`fresh`: judged with what already stands there) */
 function turn(st, w) {
-  const letters = w.startsWith('*'), c = letters ? null : cardOf(w), stand = [...st.home, ...st.stand, ...(c ? [c] : [])];
+  const letters = w.startsWith('*'), c = letters ? null : cardOf(w), stand = [...st.stand, ...(c ? [c] : [])];   // (task DU1)
   const got = letters ? { c: { word: w.slice(1) }, v: S.judgeLetters(st.tide, w.slice(1), true) } : S.judgeAll(st.tide, stand, st.height), v = got.v;
-  let left = stand.filter(x => S.judge(st.tide, x, st.height).rule.it).map(x => S.judge(st.tide, x, st.height).rule.leaves === 'grown' ? { ...x, facts: { ...x.facts, grown: 1 } } : x); if (left.length > 3) left = left.slice(-3);
-  const n = v.won ? S.nextTide(v.rule) : { tide: st.tide, height: st.height }; return { got, st: { ...n, bands: st.bands + (v.won ? 1 : 0), stand: left, home: !v.won && c && !S.judge(st.tide, c, st.height).rule.it && S.TIDE.turns[c.word] ? [back(S.TIDE.turns[c.word])] : [] } };
+  const left = stand.map(x => S.judge(st.tide, x, st.height).rule.leaves === 'grown' ? { ...x, facts: { ...x.facts, grown: 1 } } : x);   // (task DU1)
+  const n = v.won ? S.nextTide(v.rule) : { tide: st.tide, height: st.height }; return { got, st: { ...n, bands: st.bands + (v.won ? 1 : 0), stand: left } };   // (task DU1)
 }
 say(); say('=== 8. THREE PLAYERS ===');
-const PLAYS = [['only the kite and the pool: kite first', ['kite', 'kite', 'boat']], ['only the kite and the pool: boat first', ['boat', 'boat', 'lily']], ['everything found', ['bell', 'many bird']], ['the wrong thing twice', ['reed', 'frog', 'lily', 'kite', 'lily']], ['a word he has not got, standing on it', ['*bridge', 'boat']], ['a star, and another star', ['star', 'star', 'boat']]];
+const PLAYS = [['only the kite and the pool: kite first', ['kite', 'kite', 'boat']], ['only the kite and the pool: boat first', ['boat', 'boat', 'lily']], ['everything found', ['bell', 'many bird']], ['the wrong thing twice', ['reed', 'frog', 'lily', 'kite', 'lily']], ['a word he has not got, standing on it', ['*bridge', 'boat']], ['a star, then what he has', ['star', 'kite', 'boat']]];   // (task DU1)
 for (const [who, ws] of PLAYS) { let st = start(); say(); say(`  ${who}`); for (const w of ws) { if (st.bands >= S.TIDE.bands) break; const before = st, r = turn(st, w); wrap(`${before.tide}${before.tide === 'high' ? ' ' + before.height.toFixed(1) : ''}`, `makes ${w.replace('*', 'letters: ')}. ${mark(r.got.v)}${r.got.c.word !== w.replace('*', '').split(' ').at(-1) ? ` (saved by the ${r.got.c.word})` : ''}. ${r.got.v.rule.seen} Face: "${r.got.v.wrote}"`, 10); st = r.st; } const ok = st.bands >= S.TIDE.bands; say(`    -> ${ok ? 'the last round begins' : 'NOT through: ' + st.bands + ' band(s) out, tide ' + st.tide}`); if (!ok) faults.push(`${who}: not through`); }
 
 // ── every way through ──

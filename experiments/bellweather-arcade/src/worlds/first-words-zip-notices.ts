@@ -9,15 +9,18 @@ import type { ClipFile } from '../people/clip-library';
 /** a clip of the shared library acted by him: how fast, from where (0..1), cut after `secs`, `then` the next one */
 export interface NoticeAct { clip: string; speed?: number; from?: number; secs?: number; loop?: boolean; then?: string; /** only if he is still down from the act before it */ rise?: boolean }
 /** one moment of an answer: at `at` s (0: as soon as his making gesture is done) */
-export interface NoticeBeat { at: number; feel?: string; act?: NoticeAct; eyes?: 'thing' | 'player' | 'down' | 'up' | 'free' }
+export interface NoticeBeat { at: number; feel?: string; act?: NoticeAct; eyes?: 'thing' | 'player' | 'down' | 'up' | 'free' | 'behind' }
 /** `words` and `kinds`: either is enough. `secs`: how long a turn lasts; `low`: it is still done while he is hurt (his voice gone); the others are then only a look */
-export interface NoticeTurn { beats: NoticeBeat[]; secs: number; low?: boolean }
+export interface NoticeTurn { beats: NoticeBeat[]; secs: number; low?: boolean;
+  /** walking when a gesture is due: it waits until he stands, at most so many s (his feet have his body until then) */ waits?: number;
+  /** cut by a close-in before its gesture came: shown when he is free again, if that is within so many s */ owed?: number;
+  /** it ends when he walks off; it is shown though the ring round him is open */ leave?: boolean; ring?: boolean }
 export interface NoticeAnswer { id: string; words?: string[]; kinds?: string[]; when?: Record<string, number>; act?: string; first: NoticeTurn; again?: NoticeTurn }
 
 const W = (s: string) => s.split(',');
 
 /** the files his gestures are in (fetched when the listener starts, so none comes late) */
-export const NOTICE_FILES: ClipFile[] = ['cmuOther', 'cmuCrowd', 'cmuStory', 'mixamoStory', 'meshyOther', 'feel'];
+export const NOTICE_FILES: ClipFile[] = ['cmuOther', 'cmuCrowd', 'cmuStory', 'mixamoStory', 'meshyOther', 'feel', 'zipIdle'];
 
 /** a word he only stands beside (its nature is `still`: a death, a war, a faith, a people). His eyes rest on it, he is quiet, and for
  *  `hush` s nothing else is shown: no laugh, no jump, no look round at the player */
@@ -43,7 +46,7 @@ export const NOTICE_MADE: NoticeAnswer[] = [
   // ── what people type to see if they may ──
   { id: 'rude', words: W('poo,poop,pee,fart,bum,butt,snot,booger,toilet,pants,underpants,underwear,vomit'),
     first: { secs: 6, beats: [{ at: 0, feel: 'surprise' }, { at: 1, feel: 'joy', act: { clip: 'LaughBelly', from: .1, secs: 3.4 } }, { at: 4.2, eyes: 'player' }] },
-    again: { secs: 3.4, beats: [{ at: .2, feel: 'doubt', act: { clip: 'HeadShake', secs: 2.6 } }] } },
+    again: { secs: 3, beats: [{ at: .2, feel: 'joy', act: { clip: 'LaughSmall', secs: 2.2 } }] } },   // (a shake of the head told the player off)
   // ── something like him ──
   { id: 'kin', words: W('zip,robot,android,cyborg,ai,artificial intelligence,chatbot,bot'),
     first: { secs: 5.6, beats: [{ at: 0, feel: 'curiosity' }, { at: .6, act: { clip: 'WaveHello' } }, { at: 3, act: { clip: 'HandChest', from: .1, secs: 2.4 } }] },
@@ -101,7 +104,7 @@ export const NOTICE_MADE: NoticeAnswer[] = [
   { id: 'wall', kinds: ['blocks'],
     first: { secs: 5.4, beats: [{ at: 0, feel: 'curiosity' }, { at: .2, act: { clip: 'HandsOnHips', secs: 2.6 } }, { at: 2.9, feel: 'doubt', act: { clip: 'ShrugM' }, eyes: 'player' }] } },
   { id: 'garden', kinds: ['grows'],
-    first: { secs: 6.4, beats: [{ at: 0, feel: 'curiosity' }, { at: .1, act: { clip: 'KneelDown', then: 'KneelIdle', secs: 3.8 } }, { at: 2, feel: 'joy' }, { at: 4, act: { clip: 'KneelUp', rise: true } }] },
+    first: { secs: 6.4, beats: [{ at: 0, feel: 'curiosity' }, { at: .1, act: { clip: 'KneelDown', then: 'KneelIdle', secs: 3.9 } }, { at: 2, feel: 'joy' }, { at: 4, act: { clip: 'KneelUp', rise: true } }] },
     again: { secs: 3, beats: [{ at: 0, feel: 'joy' }] } },
   // ── a word nobody sorted. It could be anything, somebody's name or somebody's grief: he holds out a hand to it, and does not laugh ──
   { id: 'stranger', kinds: ['confused'],
@@ -119,10 +122,11 @@ export const NOTICE_MOMENTS: Record<string, NoticeTurn & { every?: number; times
   bird: { every: 25, secs: 3.4, beats: [{ at: 0, feel: 'curiosity' }] },
   // a way opened, by something they made: proud, and he looks round at the player
   solved: { low: true, every: 2, secs: 5.6, beats: [{ at: .5, feel: 'joy', act: { clip: 'JoyArms', secs: 2.8 } }, { at: 3.2, eyes: 'player' }] },
-  // a guess that did nothing: he feels it. Twice; after that it would be a scolding
-  tried: { low: true, every: 9, times: 2, secs: 4.4, beats: [{ at: .4, feel: 'sorrow', act: { clip: 'SadIdle', secs: 3 }, eyes: 'down' }] },
+  // a guess that did nothing: he feels it, for a breath, and then he looks at the thing again. (Three seconds of it, seen in play, laid it at the player's feet)
+  tried: { low: true, every: 9, times: 2, secs: 3.8, beats: [{ at: .4, feel: 'sorrow', act: { clip: 'SadIdle', secs: 1.5 }, eyes: 'down' }, { at: 2, feel: 'curiosity', eyes: 'thing' }] },
   // a word lent to him: received, a hand to his chest. (His one habit: he does it whenever something is given to him; anyone can do it back)
-  given: { low: true, every: 4, secs: 3.8, beats: [{ at: .3, feel: 'curiosity', act: { clip: 'HandChest', from: .1, secs: 3 } }] },
+  // (it reaches him as he walks up, and whoever gives it has the lens: the hand waits until he stands, and until the lens is back)
+  given: { low: true, every: 4, secs: 3.8, waits: 3, owed: 12, beats: [{ at: 0, feel: 'curiosity' }, { at: .3, act: { clip: 'HandChest', from: .1, secs: 3 } }] },
   caught: { secs: 4.4, beats: [{ at: .2, feel: 'joy', act: { clip: 'CheerHands' } }, { at: 2.8, eyes: 'player' }] },
   crossed: { low: true, secs: 4.6, beats: [{ at: .3, feel: 'surprise', act: { clip: 'CatchBreath', from: .62, secs: 2.4 } }, { at: 2.8, feel: 'joy', eyes: 'player' }] },
   // riding: his face, his light and his eyes; his body on it belongs to the ride. The first: down, and afraid; then it is wonderful
@@ -131,8 +135,19 @@ export const NOTICE_MOMENTS: Record<string, NoticeTurn & { every?: number; times
   rideDone: { secs: 4, beats: [{ at: .3, feel: 'joy', act: { clip: 'CatchBreath', from: .62, secs: 2.4 }, eyes: 'player' }] },
   // his own voice back, after the seal: what he does then is the scene's; the mark on his arm is what stays
   // the place itself, the first time his eyes find it
-  firstWall: { times: 1, secs: 6.4, beats: [{ at: 0, feel: 'surprise' }, { at: .6, act: { clip: 'BreatheLook', secs: 5 } }] },
+  firstWall: { times: 1, secs: 6.4, beats: [{ at: 0, feel: 'surprise' }, { at: .5, act: { clip: 'ShadeEyes', from: .06, secs: 3.6 } }, { at: 4.2, feel: 'joy' }] },   // (a deep breath could not be seen on him at 844x390; a hand over the eyes can)
+  // the lily pool gives him back: he has never seen himself. He goes down to it, it comes down too; up again, and he tries it with a wave
+  mirror: { times: 1, leave: true, secs: 9.4, beats: [{ at: 0, feel: 'curiosity' }, { at: .5, act: { clip: 'KneelDown', then: 'KneelIdle', secs: 4.2 } }, { at: 2.2, feel: 'surprise' }, { at: 4.7, act: { clip: 'KneelUp', rise: true } }, { at: 6.4, feel: 'joy', act: { clip: 'WaveSmall' } }] },
+  // after the loss, the first time he stands with nothing to do: his own hands, and they are grey
+  hands: { low: true, times: 1, leave: true, secs: 6, beats: [{ at: 0, feel: 'doubt', eyes: 'down' }, { at: .3, act: { clip: 'IdleHands' } }] },
+  // the seal: "You again." He looks behind him for whoever is meant; then a hand to his chest: him?
+  again: { low: true, times: 1, ring: true, waits: 1, secs: 4.4, beats: [{ at: .7, feel: 'surprise', eyes: 'behind' }, { at: 2.2, eyes: 'thing' }, { at: 2.3, feel: 'doubt', act: { clip: 'HandChest', from: .1, secs: 1.9 } }] },
 };
+
+/** a place that does something to him when he stands before it: its water (x, z, y of the surface), from how near (m), after standing how long (s), how far off his nose (rad) */
+export const NOTICE_POOL = { x: [4.1, 8.3] as [number, number], z: [6.5, 9.1] as [number, number], y: .4, near: 1.3, after: .7, off: 1 };
+/** his hands: so long after the loss at the earliest, and after standing so long (s) */
+export const NOTICE_OWN = { since: 8, after: 1.8 };
 
 /** the player begins to speak: he feels the first key. Light goes out over the whole of him (`key`), white, his crown up, and his head comes
  *  round; then he is curious and waits, each letter a small ripple (`letter`), for as long as letters come (at most `most` s). In the middle
@@ -140,11 +155,11 @@ export const NOTICE_MOMENTS: Record<string, NoticeTurn & { every?: number; times
  *  white, not again within `again` s; `hurt`: the light's share while his voice is gone. After a grave word none of the light. When what they
  *  said has come to something good he may look round at them: `share`: not more often than this (s) */
 export const NOTICE_HEARS = { most: 12, light: '#d8fbff', key: { speed: 2.4, width: .17, k: 1.6, fade: .6 }, letter: { speed: 2.8, width: .07, k: .6, fade: 1.1 }, letterEvery: .24, beside: 1.6, round: 1.3, burst: .5, again: 20, hurt: .5,
-  letters: 1, /* letters at a time, and s without a new one */ step: 3, pause: 4, turn: 1.12, up: .1, share: 40, shareSecs: 1.7 };
+  letters: 1, /* s without a new one */ pause: 4, /* a lone W, A, S or D may be a held step: heard after so many s, or with the next letter */ lone: .3, turn: 1.12, up: .1, share: 40 };
 
 /** an ordinary pause: after `after` s of standing with nothing else to look at, his eyes rest on a real place for a while, then his
  *  own glances for a while. The first ten minutes' wonders. `up`: m over the thing's own place */
-export const NOTICE_REST = { after: 3.2, look: [3.2, 5.4] as [number, number], between: [2.4, 5] as [number, number], reach: 1.15, near: .6,
+export const NOTICE_REST = { after: 3.2, look: [3.2, 5.4] as [number, number], between: [2.4, 5] as [number, number], reach: 1.15,
   /** the wall of water stands east of the town, far wider than he can see: he finds the part of it that is before him (x of its face, how high) */
   wall: { x: 205, up: 62, spread: 260 },
   tree: { name: 'oa-canopy-body' }, order: ['wall', 'made', 'tree'] as const };

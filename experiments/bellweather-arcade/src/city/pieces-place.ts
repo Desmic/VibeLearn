@@ -21,6 +21,7 @@ import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES, P
 export interface RowThing { word: string; label: string; kind: string; props: Record<string, number>; facts: Record<string, number>; gone: boolean;
   members: { holder: T.Object3D; body: { mode: string; hoverH: number; home: T.Vector3; landed: boolean; radius: number; height: number } }[] }
 export interface PiecesOpts {
+  /** (task PL1, R17) something else in the play moves this one now: a ride, the page's chase or catch, a move at the door or the gap */ held?: (m: RowThing['members'][number]) => boolean;
   root: T.Object3D; camera: T.PerspectiveCamera; host: HTMLElement;
   zip: () => T.Vector3; zipYaw: () => number; ground: () => number; walkable: (x: number, z: number) => boolean;
   bark: (s: string, secs?: number) => void;
@@ -108,7 +109,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     for (const [sx, sy] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { b.localToWorld(pv.set(sx * g.width, sy * g.height, 0)); if (pv.distanceTo(cam.position) > 14) return []; pv.project(cam); if (pv.z > 1) return []; const x = (pv.x * .5 + .5) * r.width, y = (-pv.y * .5 + .5) * r.height; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }   // (task TS4)
     return [{ x0, x1, y0, y1 }]; }); };   // (task TS4)
   /** the top piece's name: under it, or over it when a face is under it; with a row set out above and a face below, its picture speaks for it */
-  const named = new Map<string, { up: boolean; since: number }>(); let nameClock = 0;
+  const named = new Map<string, { up: boolean; since: number; /** (task TS4) s a face has been under it */ bad?: number }>(); let nameClock = 0;
   function keepNamesOff(dt: number) {
     nameClock += dt; if (!wheel.isOpen || wheel.openness < .3) { named.clear(); return; }
     // (task TS4, TS4-R12) the side a name has taken is its own until the wheel is turned to another piece or closed: heads sway, and it went over and under
@@ -123,7 +124,8 @@ export function buildPiecesPlace(o: PiecesOpts) {
       // (a face weighs more than a sign; under the piece when both sides are alike)   // (task TS4)
       const cost = (cy: number) => (covers(cy) ? 2 : 0) + (onSign(cy) ? 1 : 0), over = room ? cost(y - .86 * k) < cost(y + .86 * k) : low;   // (task TS4)
       const st = was ?? { up: over, since: nameClock }; if (was && over !== st.up && wheel.openness < .95) { st.up = over; st.since = nameClock; } named.set(id, st);   // (task TS4)
-      if (row) continue; if (st.up && !room) lb.visible = false; else lb.position.y = st.up ? .86 : -.86; }
+      st.bad = covers(y + (st.up ? -.86 : .86) * k) ? (st.bad ?? 0) + dt : 0; if (st.bad > 1.2 && nameClock - st.since > 3 && !covers(y + (st.up ? .86 : -.86) * k) && (st.up || room)) { st.up = !st.up; st.since = nameClock; st.bad = 0; }   // (task TS4) (TS4-R22: somebody has come to stand behind it: it goes over once, not at every sway)
+      if (row) continue; if (st.up && !room && low) lb.visible = false; else lb.position.y = st.up && room ? .86 : -.86; /* (task TS4) (TS4-R20: with a row above, it comes back under the piece) */ }
   }
   const wordPieces = new Map<string, Piece>();
   const list = () => {
@@ -151,9 +153,10 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // ── making: through the play's own making, then the motion a moment gave it ──
   type Mover = { t: RowThing; kind: string; k: number; dir: T.Vector3; dur: number };
   const movers: Mover[] = [];
-  /** (task PL1, PL1-D1) where a run last left its thing. When a ride, a bridge or the page has the thing, it is somewhere else a frame later: the run is over, and what has it keeps it */
-  const ranTo = new WeakMap<RowThing, T.Vector3>();   // (task PL1)
-  const taken = (M: Mover) => { const m = M.t.members[0], at = ranTo.get(M.t); return !!m && M.kind === 'run' && (at ? o.busy() && m.holder.position.distanceTo(at) > .2 : m.body.mode === 'owned'); };   // (task PL1)
+  /** (task PL1, PL1-D1, R16, R17, R20) who of the thing still runs, and where the run last left each. One that a ride, a bridge, the door's move or the page has
+   *  is no longer the run's: what has it moves it and gives it back; the others of a flock run on. Asked before the first step too: a row is answered as it is made */
+  const running = new WeakMap<Mover, Map<RowThing['members'][number], T.Vector3 | null>>();   // (task PL1)
+  const taken = (m: RowThing['members'][number], at: T.Vector3 | null) => { if (!at) return m.body.mode === 'owned'; const off = m.holder.position.distanceTo(at); return !!o.held?.(m) || off > 1 || (o.busy() && off > .2); };   // (task PL1) (over a metre in a frame: it was set down elsewhere)
   let madeOnce = false;
   function makeRow() {
     const row = wheel.row.slice(); if (!row.length) return;
@@ -162,7 +165,9 @@ export function buildPiecesPlace(o: PiecesOpts) {
     if (!r) { o.bark(PIECE_LINES.none, 2.4); sfx.hmm(); return; }
     const t = r.t, motion = row.map(p => p.adds?.motion).filter(Boolean).pop() as string | undefined, name = t.label || t.word;
     const y = o.zipYaw(), dir = new T.Vector3(-Math.sin(y), 0, -Math.cos(y));
-    if (motion) for (const m of t.members) movers.push({ t, kind: motion, k: 0, dir, dur: motion === 'run' ? 3.4 : 1e9 });
+    // (task PL1, R19) one motion a thing, however many it is: with one for each, twelve kites ran twelve times as fast. One that runs already runs on, the new way
+    const same = motion ? movers.find(M => M.t === t && M.kind === motion) : undefined;   // (task PL1)
+    if (same) { same.dir = dir; if (motion === 'run') { same.dur = same.k + 3.4; const on = running.get(same); if (on) for (const m of t.members) if (!on.has(m)) on.set(m, null); } } else if (motion) movers.push({ t, kind: motion, k: 0, dir, dur: motion === 'run' ? 3.4 : 1e9 });   // (task PL1)
     if (motion === 'lift') for (const m of t.members) { m.body.mode = 'hover'; m.body.hoverH = Math.max(m.body.hoverH, 3.2); m.body.landed = false; }
     const line = !madeOnce ? PIECE_LINES.first : motion ? fill(PIECE_LINES[motion] ?? '', { t: name }) : r.lenders.length ? fill(PIECE_LINES.lend, { a: r.lenders[r.lenders.length - 1], t: r.head ?? name }) : '';
     madeOnce = true; if (line && !o.hushLines?.()) setTimeout(() => { if (!o.busy()) o.bark(line, 2.8); }, 900);
@@ -174,24 +179,26 @@ export function buildPiecesPlace(o: PiecesOpts) {
   function tickMovers(dt: number) {
     for (const M of [...movers]) {
       if (M.t.gone) { movers.splice(movers.indexOf(M), 1); continue; }
-      if (taken(M)) { M.t.facts.running = 0; movers.splice(movers.indexOf(M), 1); continue; }   // (task PL1, PL1-D1)
+      const left = M.kind === 'run' ? running.get(M) ?? new Map(M.t.members.map(m => [m, null as T.Vector3 | null])) : null; if (left) { running.set(M, left); for (const [m, at] of [...left]) if (taken(m, at)) left.delete(m); }   // (task PL1, PL1-D1, R16)
+      if (left && !left.size) { M.t.facts.running = 0; movers.splice(movers.indexOf(M), 1); continue; }   // (task PL1, PL1-D1)
       const was = M.k; M.k += dt;
       for (const m of M.t.members) {
         const h = m.holder.position;
         if (M.kind === 'run') {
-          if (was === 0) m.body.mode = 'owned';
+          if (!left!.has(m)) continue;   // (task PL1, R16)
+          if (left!.get(m) === null /* (task PL1) its first step */) m.body.mode = 'owned';
           M.t.facts.running = M.k < M.dur ? 1 : 0;
           const nx = h.x + M.dir.x * dt * 3.4, nz = h.z + M.dir.z * dt * 3.4;
           if (o.walkable(nx, nz) || api.runOK(nx, nz)) { h.x = nx; h.z = nz; }
           const base = M.t.props.flies >= .5 ? o.ground() + 1.2 : o.ground(); h.y = base + Math.abs(Math.sin(M.k * 9)) * .35;
           m.holder.rotation.y = Math.atan2(-M.dir.x, -M.dir.z) + Math.PI / 2;
-          if (Math.floor(M.k * 4.5) !== Math.floor(was * 4.5)) sfx.knock(.22);
+          if (Math.floor(M.k * 4.5) !== Math.floor(was * 4.5) && m === left!.keys().next().value /* (task PL1, R19) one patter for them all */) sfx.knock(.22);
           api.onRun?.(M.t, h);
           if (M.k >= M.dur) { M.t.facts.running = 0; m.body.mode = (M.t.props.flies ?? 0) >= .5 ? 'hover' : (M.t.props.floats ?? 0) >= .5 ? 'float' : 'ground'; m.body.home.copy(h); m.body.landed = false; }
+          left!.set(m, h.clone());   // (task PL1, PL1-D1)
         } else if (M.kind === 'ring' && Math.floor(M.k / 2.2) !== Math.floor(was / 2.2) && m === M.t.members[0] && !o.holdBell?.()) { sfx.bellAt(523.25, .4); pulse(h.clone().setY(h.y + m.body.height * .6)); }
         else if (M.kind === 'clap' && Math.floor(M.k / 1.8) !== Math.floor(was / 1.8) && m === M.t.members[0]) { sfx.knock(.5); setTimeout(() => sfx.knock(.45), 140); pulse(h.clone().setY(h.y + m.body.height * .6), '#ffb3dc'); }
       }
-      if (M.kind === 'run' && M.t.members[0]) ranTo.set(M.t, M.t.members[0].holder.position.clone());   // (task PL1, PL1-D1)
       if (M.kind === 'run' && M.k >= M.dur) movers.splice(movers.indexOf(M), 1);
     }
     for (const r of [...rings]) { r.t += dt; r.m.scale.setScalar(1 + r.t * 4); (r.m.material as T.MeshBasicMaterial).opacity = Math.max(0, .8 - r.t * .8); r.m.quaternion.copy(o.camera.quaternion); if (r.t > 1) { r.m.removeFromParent(); r.m.geometry.dispose(); (r.m.material as T.Material).dispose(); rings.splice(rings.indexOf(r), 1); } }
@@ -210,7 +217,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     const p = gather.capture();
     if (p) { sfx.snap(); flash = 1; return; }
     // (BP1-D3) shut in without a word of his, the ring opened with nothing in it and then took his Enter: nothing opens, his chest flickers and he hums   // (task TS4)
-    if (!list().length) { gate.busy = false; none = 1; sfx.hmm(); return; }   // (task TS4)
+    if (!list().length) { none = 1; sfx.hmm(); return; }   // (task TS4) (TS4-R19: `busy` stays until the finger lifts, else that release opened his line)
     wheel.open(true); findFolk(); turnToNewest(); /* (task TS2) */ sfx.whoosh();
   }
   const onDown = (e: PointerEvent) => {

@@ -1,0 +1,21 @@
+{
+  "task": "TN1, 24 December 2026",
+  "made_by": "Claude Opus 5.6 (claude-opus-5-6) for the Bellweather project, as scripts run in Blender 5.2",
+  "note": "No generator, no downloaded model, picture or texture. The colours are painted by the scripts and baked into each model's own pictures.",
+  "files": {
+    "court-gate.glb": {
+      "script": "authoring/props/town/build_court_gate.py",
+      "shared": "authoring/props/town/town_lib.py, authoring/props/town/build_shapes.py, authoring/props/way/way_lib.py",
+      "tool": "Blender 5.2.2 LTS",
+      "origin": "built from parameters",
+      "licence": "project-owned"
+    },
+    "court-gate-low.glb": {
+      "script": "authoring/props/town/build_court_gate.py",
+      "shared": "authoring/props/town/town_lib.py, authoring/props/town/build_shapes.py, authoring/props/way/way_lib.py",
+      "tool": "Blender 5.2.2 LTS",
+      "origin": "built from the same parameters, cut half as fine, with pictures half the size",
+      "licence": "project-owned"
+    }
+  }
+}

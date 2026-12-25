@@ -17,7 +17,7 @@ class File:
     def save(s): open(s.p, 'w', encoding='utf8', newline='').write(s.t); print('gt2-wire: wired in the copy:', s.f, s.n)
 
 
-C, W, A, D, I, L = File('first-run.ts'), File('run/warden.ts'), File('run/gate.ts'), File('worlds/first-words-run-gate.ts'), File('island.ts'), File('lab-scene.ts')
+C, Y, A, D, I, L = File('first-run.ts'), File('city/play.ts'), File('run/gate.ts'), File('worlds/first-words-run-gate.ts'), File('island.ts'), File('lab-scene.ts')
 
 # ── the run: the Gate's own file ──
 A.swap("import type { LensGlide } from '../kit/lens-glide';", "import type { LensGlide } from '../kit/lens-glide';\nimport { ZIP_FORM } from '../zip-rig'; import { buildGateFace, type GateFace } from '../city/gate-face'; import { GATE_FACE } from '../worlds/first-words-gate-face';   // (task GT2)", 'imports')
@@ -43,10 +43,12 @@ A.swap("font-size:clamp(34px,11vh,104px)", "font-size:clamp(32px,9.4vh,96px)", '
 A.swap("font-size:clamp(15px,4.2vh,40px);letter-spacing:.04em;margin-top:.25em", "font-size:clamp(14px,3.6vh,36px);letter-spacing:.04em;margin-top:.1em", 'the name: the second line')
 A.swap("labBox.style.justifyContent = 'flex-start'; labBox.style.paddingTop = '9vh';", "labBox.style.justifyContent = 'flex-end'; labBox.style.paddingBottom = '10.5vh'; /* (task GT2: under him, off the face) */", 'the name: its place')
 
-# ── the core and the Warden's scene ──
-W.swap("    if (id === 'free') {\n", "    if (id === 'free') {\n      void $.gateFace?.load();   // (task GT2) while the level plays\n", 'loading')
+A.swap("    $.later(C.at + C.white + .1, () => {   // (task GT1)\n", "    let waits = 0; void gateFace?.load(); const there = () => { if (gateFace?.state === 'loading' && waits++ < 50) { $.later(.16, there); return; }   // (task GT2) the white stays (8 s at most) till its face is here\n", 'the white waits for the face')
+A.swap("    });\n  };\n  /** (task GT1, AV4-G03) the lab's shot over", "    }; $.later(C.at + C.white + .1, there);   // (task GT2)\n  };\n  /** (task GT1, AV4-G03) the lab's shot over", 'the white waits for the face, its end')
+# ── the core. The face is asked for the moment the level is past the Warden, whatever way it got there (his scene, the wall, a saved game, ?run=gate), and
+#    the white of the crossing waits for it (run/gate.ts, `there`) ──
 C.swap("$.regainSpeech(); later(1, $.toGate); }", "$.regainSpeech(); void $.gateFace?.load(); const go = () => { if ((new URLSearchParams(location.search).has('gt2hold') && !(window as any).__gt2go) || $.gateFace?.state === 'loading') later(.2, go); else $.toGate(); }; later(1, go); }   // (task GT2: the start ?run=gate waits for the face; gt2hold is the probe's)", 'the shortcut')
-C.swap("      if (phase === 'gate') { $.gateT += dt;", "      if (phase === 'gate' || phase === 'end') $.gateFace?.tick(dt);   // (task GT2)\n      if (phase === 'gate') { $.gateT += dt;", 'its time')
+C.swap("      if (phase === 'gate') { $.gateT += dt;", "      if (phase === 'after') void $.gateFace?.load(); else if (phase === 'gate' || phase === 'end') $.gateFace?.tick(dt);   // (task GT2)\n      if (phase === 'gate') { $.gateT += dt;", 'its time')
 C.swap("answer: +$.answerT.toFixed(2),", "answer: +$.answerT.toFixed(2), reply: +$.replyAt.toFixed(2),", 'probes')
 
 # ── its data ──
@@ -63,7 +65,7 @@ D.swap("look: [.1, 2.15, 46.3] as V3, lens: 48, secs: 5 },", "look: [.1, 2.4, 46
 D.swap("    wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 1.9, 46] as V3, lens: 36, secs: 6 },", """    /** (task GT2) over his shoulder, the Gate alone with an answer it has nothing written for (acted: worlds/first-words-gate-face.ts `answered`) */
     reply: { pos: [1.0, 1.3, 1.85] as V3, end: [0.95, 1.33, 1.7] as V3, look: [-.15, 2.95, 46.5] as V3, lookEnd: [-.15, 3.0, 46.5] as V3, lens: 37, secs: 6.6 },
     wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 2.3, 46] as V3, lens: 36, secs: 6, speed: 1.0 },""", 'the reply and the wide')
-D.swap("pos: [.75, .85, 50.6] as V3, end: [.3, 1.35, 51.4] as V3, look: [0, 1.75, 43] as V3, lookEnd: [0, 1.95, 43] as V3, lens: 40, secs: 14,", "pos: [.85, 1.85, 52.3] as V3, end: [.3, 1.75, 55.6] as V3, look: [0, 2.7, 46] as V3, lookEnd: [0, 2.0, 46] as V3, lens: 40, secs: 14,", 'the last picture')
+D.swap("pos: [.75, .85, 50.6] as V3, end: [.3, 1.35, 51.4] as V3, look: [0, 1.75, 43] as V3, lookEnd: [0, 1.95, 43] as V3, lens: 40, secs: 14,", "pos: [.85, 1.85, 51.7] as V3, end: [.3, 1.75, 55.6] as V3, look: [0, 2.9, 46] as V3, lookEnd: [0, 2.0, 46] as V3, lens: 40, secs: 14,", 'the last picture')
 D.swap("nameAt: 4.2, nameIn: 1.8", "nameAt: 5.4, nameIn: 1.8", 'the name: when')
 
 # ── the isle ──
@@ -71,23 +73,31 @@ I.swap("gateGrp.userData.fade = { halfW: 1.9, y0: 0, y1: 3.5 };", "gateGrp.userD
 I.swap("face.getWorldPosition(faceAt).setY(faceAt.y + .55) : null, { drop: .55, r: .5 });", "gateGrp.getWorldPosition(faceAt).add(GATE_WORDS) : null, { drop: .2, r: .2 }); /* (task GT2: beside its cheek, off the face) */", 'the words')
 I.swap("const LANDING = at('landing')", "const GATE_WORDS = new T.Vector3(2.55, 3.35, .5);   // (task GT2)\nconst LANDING = at('landing')", 'where the words stand')
 
+# ── his next words for the lab's monitor, from his own engine ──
+Y.swap("  (window as any).__vlPlay = api;\n", "  Object.assign(api, { nextFor: (said: string[], n = 6) => engine.suggest(said, n, n) });   // (task GT2) what his engine has next after these words, read only: the lab's monitor\n  (window as any).__vlPlay = api;\n", 'his engine, read')
+
 # ── the lab's monitor (supervisor, 23 Dec: this picture; the Warden's word withheld unless ?wardenword=1, for Desmic to say; ?labring=1 is the ring as it was) ──
 L.swap("  const paint = (t: number) => {\n", """  // (task GT2) the Gate's question as each run's engine has it, in the ghosts the player knows from the water: Zip's next word is
   // many faint ones, none of them bright; the Warden's was one, and certain
+  // Zip's six: what his own engine has read after "after", likeliest first, with its share as the bar; then words he has, which it has never read there: no bar
+  let six: [string, number][] | null = null;
+  const nextSix = () => { if (six) return six; const p = W.__vlPlay as { nextFor?: (said: string[], n: number) => { word: string; count: number }[] } | undefined, got = p?.nextFor?.(['after'], 6) ?? [], sum = got.reduce((a, g) => a + g.count, 0) || 1;
+    six = got.slice(0, 6).map(g => [g.word, g.count / sum] as [string, number]); const w = words(); for (const x of [...w.own, ...w.borrowed]) if (six.length < 6 && !six.some(y => y[0] === x)) six.push([x, 0]); return six; };
   const other = (t: number) => {
     const word = /[?&]wardenword=1\\b/.test(location.search) || (window as any).__gt2word; c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640); c.textBaseline = 'middle'; const mono = 'ui-monospace, Consolas, monospace';
     c.strokeStyle = S.grid; c.lineWidth = 2; c.beginPath(); c.moveTo(512, 70); c.lineTo(512, 570); c.stroke();
-    ([['ZIP', 'run 15', ['home', 'dawn', 'her', 'a kite', 'why', 'more']], ['WARDEN', 'run 14', [word ? 'nothing' : '']]] as [string, string, string[]][]).forEach(([nm, sub, next], i) => { const x = 256 + i * 512;
+    ([['ZIP', 'run 15', nextSix().map(x => x[0])], ['WARDEN', 'run 14', [word ? 'nothing' : '']]] as [string, string, string[]][]).forEach(([nm, sub, next], i) => { const x = 256 + i * 512;
       c.textAlign = 'center'; c.fillStyle = i ? S.sub : S.name; c.font = '600 44px ' + mono; c.fillText(nm, x, 84); c.fillStyle = S.sub; c.font = '26px ' + mono; c.fillText(sub, x, 126);
       ['what', 'are', 'you', 'after'].forEach((w, k) => { const y = 196 + k * 44; c.save(); c.shadowColor = S.own; c.shadowBlur = 14; c.fillStyle = S.own; c.beginPath(); c.arc(x - 74, y, 9, 0, Math.PI * 2); c.fill(); c.restore(); c.textAlign = 'left'; c.fillStyle = S.name; c.font = '32px ' + mono; c.fillText(w, x - 50, y); });
-      next.forEach((w, k) => { const one = next.length === 1, a = one ? 1 : .2 + .2 * Math.max(0, Math.sin(t * .9 + k * 2.1)), gx = one ? x : x + (k % 2 ? 105 : -105), gy = one ? 460 : 418 + Math.floor(k / 2) * 52;
+      next.forEach((w, k) => { const one = i === 1, a = one ? 1 : .2 + .2 * Math.max(0, Math.sin(t * .9 + k * 2.1)), gx = one ? x : x + (k % 2 ? 105 : -105), gy = one ? 460 : 418 + Math.floor(k / 2) * 52;
         c.save(); c.globalAlpha = a; c.shadowColor = one ? '#ffffff' : S.borrowed; c.shadowBlur = one ? 26 : 10; c.textAlign = 'center'; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.font = (one ? '600 50px ' : '36px ') + mono; if (w) c.fillText(w, gx, gy); c.restore();
         // how likely: six short bars, or one full one. A word withheld is a dark block on its line, as in a struck log
-        const bw = one ? 340 : 170; c.save(); c.globalAlpha = .22; c.fillStyle = S.sub; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw, one ? 12 : 5); c.globalAlpha = one ? 1 : .75; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw * (one ? 1 : [.24, .2, .17, .15, .13, .11][k]), one ? 12 : 5); if (!w) { c.globalAlpha = .3; c.fillStyle = S.sub; c.fillRect(gx - 170, gy - 34, 340, 62); c.globalAlpha = 1; c.fillStyle = '#04050a'; c.fillRect(gx - 118, gy - 25, 236, 44); } c.restore(); }); });
+        const bw = one ? 340 : 170; c.save(); c.globalAlpha = .22; c.fillStyle = S.sub; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw, one ? 12 : 5); c.globalAlpha = one ? 1 : .75; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw * (one ? 1 : nextSix()[k][1]), one ? 12 : 5); if (!w) { c.globalAlpha = .3; c.fillStyle = S.sub; c.fillRect(gx - 170, gy - 34, 340, 62); c.globalAlpha = 1; c.fillStyle = '#04050a'; c.fillRect(gx - 118, gy - 25, 236, 44); } c.restore(); }); });
     tex.needsUpdate = true; };
   const paint = (t: number) => {
     if (!/[?&]labring=1\\b/.test(location.search)) return other(t);
 """, 'the monitor, the other way')
+L.swap("refresh() { ws = words(); build(); }", "refresh() { six = null; /* (task GT2) */ ws = words(); build(); }", 'the monitor, again')
 if BAD: sys.exit('gt2-wire: nothing was written. ' + str(len(BAD)) + ' place(s) not found:\n  ' + '\n  '.join(BAD))
-if CHECK: print('gt2-wire: every place is there once:', ', '.join(f'{f.f} {f.n}' for f in (C, W, A, D, I, L)))
-else: [f.save() for f in (C, W, A, D, I, L)]
+if CHECK: print('gt2-wire: every place is there once:', ', '.join(f'{f.f} {f.n}' for f in (C, Y, A, D, I, L)))
+else: [f.save() for f in (C, Y, A, D, I, L)]

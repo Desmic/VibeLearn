@@ -8,6 +8,7 @@ const arg = (k, d = null) => { const i = process.argv.indexOf('--' + k); return 
 const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, apply: () => any, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => any, width: 0, height: 0, style: {} }), addEventListener() {}, hidden: false, querySelector: () => null };
 globalThis.window = globalThis; globalThis.addEventListener ??= () => {}; globalThis.location ??= { search: '' };
+let eyes = null; globalThis.__vlZipLook = w => { eyes = w; };
 const root = resolve(arg('root', 'out')), src = p => import(pathToFileURL(resolve(root, 'src', p)).href);
 const T = await import('three'), { buildJoinPlace } = await src('city/join-place.js'), { rowReader } = await src('city/joins/read-row.js'), JN = await src('worlds/first-words-joins.js'), MP = await src('kit/merged-parts.js');
 const { buildWordKind } = await src('kit/word-kind.js'), { spaceOf } = await src('kit/utter.js'), D = await src('worlds/first-words-dream-words.js'), PL = await src('worlds/first-words-play.js');
@@ -30,20 +31,35 @@ function stage(row, at, till) {
     unmake: t => { t.gone = true; log.unmade++; for (const m of t.members) m.holder.removeFromParent(); }, modeOf, actOn: (t, a) => { log.act = a; }, startRide: (t, path) => { log.rides++; riding = t; const p = path ? path(.5) : zip; if (![p.x, p.y, p.z].every(Number.isFinite)) errors.push(row + ': the ride goes nowhere'); setTimeout(() => {}, 0); ride = 2; }, compile() {}, bark: s => { if (s) log.barks.push(s); }, burst() {},
     world: { blow() {}, remove() {}, bodies: [] }, loose: any, blocks: { blocks: [], lay() {} }, problems: () => problems, open: P => Math.hypot(P.p.at[0] - zip.x, P.p.at[2] - zip.z) < P.p.reach + 1, door: () => door, solve: (P, how, t, line) => { const own = J.at(t, P.p.id, P.p.answers); P.solved = true; log.solved.push(`${P.p.id}:${own?.how ?? how}${own?.line ?? line ? ' “' + (own?.line ?? line) + '”' : ''}`); }, far: () => new T.Vector3(...PL.PLAY_GAP_FAR) };
   let ride = 0; const J = buildJoinPlace(h);
-  return { h, J, log, things, R, lose: () => { phase = 'lost'; for (const t of things) for (const m of t.members) { m.body.frozen = true; m.grow = null; } }, step: dt => { clock += dt; for (const t of things) t.t += dt; if (ride > 0 && (ride -= dt) <= 0) riding = null; J.tick(dt); }, zip };
+  return { h, J, log, things, R, scene: () => { phase = 'lost'; },   // (the wiring says `lost` from the moment the Warden's scene begins)
+    lose: () => { phase = 'lost'; const newest = things.filter(t => !t.gone).at(-1); for (const m of newest?.members ?? []) { m.body.frozen = true; m.grow = null; } },   // (as play-loss.ts does it: only the newest is frozen, the others fall to letters a little later) step: dt => { clock += dt; for (const t of things) t.t += dt; if (ride > 0 && (ride -= dt) <= 0) riding = null; J.tick(dt); }, zip };
 }
 const meshes = o => { let n = 0, copies = 0; o.traverse(x => { if (x.isMesh) { n++; if (x.isInstancedMesh) copies += x.count; } }); return { n, copies }; };
 const bad = o => { let b = false; o.traverse(x => { for (const v of [x.position, x.scale, x.rotation]) if (![v.x, v.y, v.z].every(Number.isFinite)) b = true; }); return b; };
-function play(words, at, { secs = 60, lose = 0, near = false, till = '', gone = false } = {}) {
+const still = m => JSON.stringify([m.holder.position.toArray(), m.holder.scale.x, m.inner.position.toArray(), m.inner.rotation.toArray().slice(0, 3), m.inner.scale.x, m.body.squashed, m.body.mode].map(x => Array.isArray(x) ? x.map(v => +v.toFixed(3)) : x));
+/** right after a deed is cut off: nothing of his shrunk, leaning, hidden or taken apart, and his eyes let go */
+function left(name, S, t) {
+  if (eyes) errors.push(name + ': his eyes are still held'); eyes = null;
+  for (const o of S.things) { if (o.gone) continue; for (const m of o.members) { const w = `${name}: ${o === t ? 'it' : o.word}`;
+    if (Math.abs(m.inner.scale.y - 1) > .02 || Math.abs(m.inner.scale.x - 1) > .02) errors.push(`${w} is left at ${m.inner.scale.x.toFixed(2)} by ${m.inner.scale.y.toFixed(2)} of its size`);
+    if (Math.abs(m.inner.rotation.z) > .02 && t.word !== 'comet') errors.push(`${w} is left leaning ${m.inner.rotation.z.toFixed(2)}`);
+    if (o !== t && m.holder.scale.x < m.base * .9) errors.push(`${w} is left shrunk to ${m.holder.scale.x.toFixed(2)}`); } }
+  if (t.word === 'telephone' && !t.members[0].inner.getObjectByName('receiver')) errors.push(name + ': the receiver is off the telephone');
+}
+function play(words, at, { secs = 60, lose = 0, near = false, till = '', gone = false, older = false, grave = false } = {}) {
   const name = words.join(' + ') + (lose ? ` (the loss at ${lose} s)` : ''), S = stage(name, at, till), row = words.map(piece), r = rows.joinOf(row); if (!r) return null; const out = { name };
   try {
     if (r.how !== 'alone') { const g = S.J.ghost(r, PLAIN, []); out.ghost = meshes(g.obj).n; if (bad(g.obj)) errors.push(name + ': its ghost is not a number'); }
+    // a word that stands apart: the tallest thing there, close by, and light enough to be taken for a small one
+    let apart = null; if (grave) { const g = S.h.addThing('illness', 'still', {}, { tiny: 1 }, false, 'illness'), b = S.h.body('tree'); g.natures = ['still']; S.h.member(g, b.obj, null, S.zip.clone().add(new T.Vector3(.3, 0, -3.2)), b, 1); g.t = 9; g.members[0].s.hi = 5; apart = { g, m: g.members[0], was: '' }; apart.was = still(apart.m); }
     // two plain things of his stand there already
     for (const w of ['tree', 'bird']) { const b = S.h.body(w), t = S.h.addThing(w, b.kind, b.props, {}, true, w); S.h.member(t, b.obj, null, S.zip.clone().add(new T.Vector3(w === 'tree' ? -3 : 3, 0, -3)), b, 1); t.t = 9; }
     let t; if (r.how === 'alone') { const b = S.h.body(r.word); t = S.h.addThing(r.word, b.kind, b.props, {}, true, r.word); S.h.member(t, b.obj, null, S.h.spot(1), b, 1); S.J.others(r, t); } else t = S.J.make(r, PLAIN, []);
+    if (older) { const b = S.h.body('kite'), n = S.h.addThing('kite', b.kind, b.props, {}, true, 'kite'); S.h.member(n, b.obj, null, S.zip.clone().add(new T.Vector3(2, 0, 1)), b, 1); n.t = 9; }
     let asked = -1, at0 = 0; S.J.ask(t, () => { asked = at0; }); out.meshes = meshes(t.members[0].inner); out.motion = S.J.motionOf(r) ?? '';
-    for (let k = 0; k < secs * 30; k++) { at0 = k / 30; if (lose && Math.abs(at0 - lose) < .02) S.lose(); if (near && t.members[0]) S.zip.lerp(t.members[0].holder.position, .02).setY(0); S.step(1 / 30); if (k % 30 === 0 && bad(S.R)) { errors.push(`${name}: not a number at ${at0.toFixed(0)} s`); break; } }
-    if (gone) S.h.unmake(t); if (lose || gone) { for (let k = 0; k < 150; k++) S.step(1 / 30); const own = new Set(S.things.flatMap(x => x.members.map(m => m.holder))), left = S.R.children.filter(c => !own.has(c)).length; if (left) errors.push(`${name}${gone ? ' (unmade)' : ''}: ${left} things of its own are left in the world`); }
+    for (let k = 0; k < secs * 30; k++) { at0 = k / 30; if (lose && Math.abs(at0 - lose) < .02) { if (older) S.scene(); else S.lose(); S.step(1 / 30); left(name, S, t); } if (near && t.members[0]) S.zip.lerp(t.members[0].holder.position, .02).setY(0); S.step(1 / 30); if (k % 30 === 0 && bad(S.R)) { errors.push(`${name}: not a number at ${at0.toFixed(0)} s`); break; } }
+    if (apart) { if (apart.g.gone || still(apart.m) !== apart.was) errors.push(`${name}: the word that stands apart was touched: ${apart.g.gone ? 'gone' : still(apart.m)}`); S.h.unmake(apart.g); }
+    if (gone) { S.h.unmake(t); S.step(1 / 30); left(name + ' (unmade)', S, t); } if (lose || gone) { for (let k = 0; k < 150; k++) S.step(1 / 30); const own = new Set(S.things.flatMap(x => x.members.map(m => m.holder))), left = S.R.children.filter(c => !own.has(c)).length; if (left) errors.push(`${name}${gone ? ' (unmade)' : ''}: ${left} things of its own are left in the world`); }
     if (asked < 0 && !lose && secs > 12 && !S.log.solved.length) errors.push(name + ': its places are never asked'); const s = S.J.state.find(x => x.called === r.called); out.asked = asked.toFixed(1); out.left = s?.deeds.join(','); Object.assign(out, S.log); out.members = t.members.length; out.has = Object.entries(S.J.asks(t) ?? {}).filter(([, v]) => v >= .5).map(([k]) => k).join(' ');
   } catch (e) { errors.push(`${name}: ${e.stack.split('\n').slice(0, 4).join(' | ')}`); }
   return out;
@@ -52,7 +68,10 @@ const show = o => { if (o) console.log(`${o.name.padEnd(30)} meshes ${o.meshes?.
 console.log('── every listed thing, 60 s, he walks up to it'); for (const j of JN.JOIN_TABLE.joins) show(play(j.row, null, { near: true }));
 console.log('── at the places'); for (const [w, id] of [[['star', 'dark'], 'dark'], [['kite', 'star'], 'dark'], [['kite', 'star'], 'door'], [['star', 'dark'], 'door'], [['kite', 'star'], 'gap'], [['tree', 'bell'], 'gap'], [['bird', 'star'], 'door']]) { const p = PL.PLAY_PROBLEMS.find(x => x.id === id); if (!p) { errors.push('no place called ' + id); continue; } const o = play(w, [p.at[0], 0, p.at[2] + 1.6], { till: id }); if (o) { o.name += ' @' + id; show(o); } }
 console.log('── moments after a thing'); for (const m of Object.keys(MOVES)) show(play(['bell', m], null, { secs: 12 }));
-for (const j of JN.JOIN_TABLE.joins) for (const at of [.3, 2.5, 5]) play(j.row, null, { secs: 12, lose: at });
-for (const j of JN.JOIN_TABLE.joins) play(j.row, null, { secs: 14, near: true, gone: true });
+// (R47: Zip near it and away from it; it the newest, so frozen, or an older one, so only stopped; many moments, so that every act is cut in the middle)
+let cuts = 0; for (const j of JN.JOIN_TABLE.joins) for (const near of [false, true]) for (const older of [false, true]) for (let at = .3; at < 12; at += .7) { play(j.row, null, { secs: at + .5, lose: at, near, older }); cuts++; }
+for (const j of JN.JOIN_TABLE.joins) for (const near of [false, true]) for (let secs = .5; secs < 15; secs += .7) { play(j.row, null, { secs, near, gone: true }); cuts++; }
+for (const j of JN.JOIN_TABLE.joins) play(j.row, null, { secs: 45, near: true, grave: true });
+console.log(`── ${cuts} cut in the middle; ${JN.JOIN_TABLE.joins.length} for 45 s beside a word that stands apart`);
 const ws = Object.keys(JN.JOIN_STANDINS); let pairs = 0, most = 0, which = ''; for (const a of ws) for (const b of ws) { const o = play([a, b], null, { secs: 2 }); if (!o) continue; pairs++; if (o.meshes?.n > most) { most = o.meshes.n; which = o.name; } } console.log(`── all ${pairs} pairs of what has a plain shape, 2 s each: at most ${most} meshes (${which})`);
 console.log(errors.length ? `ERRORS (${errors.length})\n` + [...new Set(errors)].slice(0, 40).join('\n') : 'nothing threw, everything stayed a number, and every place was asked'); process.exit(errors.length ? 1 : 0);

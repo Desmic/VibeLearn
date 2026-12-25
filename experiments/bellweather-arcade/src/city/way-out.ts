@@ -19,6 +19,7 @@ export interface WayOutNeeds {
   /** two things joined into a third (city/join-place.ts): always a thought of its own */ pair?: (t: any) => boolean;
   problems: () => WayProblem[]; dark: () => T.ShaderMaterial | null; door: () => T.Group | null;
   modeOf: (t: any) => Body['mode']; unmake: (t: any) => void;
+  /** (task PB1, PB1-R5) a word that only stands there (death, illness, grief, faith, a people, a war): no place plays with it, whole or in its letters */ still?: (t: WayThing | string) => boolean;
   /** Zip's line; somebody's line, from where they stand (none near: from `at`) */
   say: (line: string, secs: number) => void; person: (who: string, at: T.Vector3, line: string, secs: number) => void;
   /** a person's words he may borrow */ hear: (words: string[], line: string, from: T.Vector3) => void;
@@ -71,9 +72,9 @@ export function buildWayOut(n: WayOutNeeds) {
   // beside the gate (JG1): the same smoke over the beds and out over the sky, thinner from front to back and so thicker in itself; one clock, one light, one breath with the middle
   const wings2: T.Mesh<T.BoxGeometry, T.ShaderMaterial>[] = [];
   function spreadDark(m: T.ShaderMaterial) {
-    const S = W.dark.wings, h = S.high, [z0, z1] = S.z;
+    const S = W.dark.wings, h = S.high, [z0, z1] = S.z;   // (mend 25 Dec)
     for (const [x0, x1] of S.x) {
-      const half = new T.Vector3((x1 - x0) / 2, h / 2, (z1 - z0) / 2), frag = m.fragmentShader.replace('smoothstep(.1, 1.3, uH.z', 'smoothstep(.1, 1.1, uH.z').replace('smoothstep(0., .9, min(', 'smoothstep(0., 1.5, min(')
+      const half = new T.Vector3((x1 - x0) / 2, h / 2, (z1 - z0) / 2), frag = m.fragmentShader.replace('smoothstep(.1, 1.3, uH.z', 'smoothstep(.1, 1.1, uH.z').replace('smoothstep(0., .9, min(', 'smoothstep(0., 1.5, min(')   // (mend 25 Dec)
         .replace('smoothstep(.18, .8, s) * 8.', 'smoothstep(.18, .8, s) * 8. * mix(1., smoothstep(0., 1.8, p.y + uMid.y + (s - .5) * 1.6), smoothstep(8.7, 9.3, abs(p.x + uMid.x)))' /* (past the rails it has no floor to stand on: it frays below) */);
       const q = new T.Mesh(new T.BoxGeometry(half.x * 2, h, half.z * 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.FrontSide, vertexShader: m.vertexShader, fragmentShader: frag, uniforms: { ...U, uT: m.uniforms.uT, uClear: m.uniforms.uClear, uH: { value: half }, uMid: { value: new T.Vector3((x0 + x1) / 2, h / 2, (z0 + z1) / 2) } } }));
       q.position.set((x0 + x1) / 2, g() + h / 2, (z0 + z1) / 2); q.renderOrder = 7; q.name = 'dark-over-the-beds'; root.add(q); wings2.push(q);
@@ -88,7 +89,7 @@ export function buildWayOut(n: WayOutNeeds) {
   function buildLamps() { const b = place('dark')!.p.block; for (const [i, z] of [b[3] - .35, (b[2] + b[3]) / 2, b[2] + .35].entries()) for (const x of [b[0] + .55, b[1] - .55]) {
     const ball = new T.Mesh(new T.SphereGeometry(.085, 14, 10), new T.MeshBasicMaterial({ color: '#5a4a44' })), cord = new T.Mesh(new T.CylinderGeometry(.008, .008, .9, 4), new T.MeshBasicMaterial({ color: '#4a3a3c' })); ball.position.set(x, g() + 2.35, z); cord.position.y = .5; ball.add(cord); root.add(ball); const halo = glow('#ffc878', 1.5); halo.position.copy(ball.position); lamps.push({ ball, halo, at: .5 + i * .45 }); } }
 
-  // ── the door: an old dent the shape of a star, light round its edges, and a bird who does not care for doors ──
+  // ── the door: a bird who does not care for doors. (task PB1, PB1-R3: the star's dent and the two strips of light hung on the old leaf, which WL2's door hides; they went. Its seam is the light, and a breath of wind stirs its latch and charms) ──
   let slits: { m: T.Mesh; y: number }[] = [], slitT = 0, dent: T.Mesh | null = null, doorIs: T.Group | null = null;
   function dressDoor(D: T.Group) {
     doorIs = D; const L = D.userData.leaf as T.Object3D | undefined; if (!L) return;
@@ -122,15 +123,19 @@ export function buildWayOut(n: WayOutNeeds) {
   /** a free spot beside him, on the side of the picture with room, a little toward the place: where a thing comes to rest and is seen */
   function beside(id: WayPlaceId, r: number, i = 0) {
     const z = n.zip(), P = place(id)!.p, ax = P.at[0] - z.x, az = P.at[2] - z.z, l = Math.hypot(ax, az) || 1, fx = ax / l, fz = az / l, d = Math.max(1.25, r + .75);
-    for (const [s, f] of [[1, .5], [-1, .5], [1, -.1], [-1, -.1], [1.5, .3], [-1.5, .3], [.6, -1], [-.6, -1]] as const) { const x = z.x - fz * s * (d + i * .5) + fx * f, q = z.z + fx * s * (d + i * .5) + fz * f; if (n.walkable(x, q) && !n.problems().some(Q => !Q.solved && x > Q.p.block[0] - r * .6 && x < Q.p.block[1] + r * .6 && q > Q.p.block[2] - r * .6 && q < Q.p.block[3] + r * .6)) return new T.Vector3(x, g(), q); }
+    for (const [s, f] of [[1, .5], [-1, .5], [1, -.1], [-1, -.1], [1.5, .3], [-1.5, .3], [.6, -1], [-.6, -1]] as const) { const x = z.x - fz * s * (d + (i % 12) * .5) + fx * f, q = z.z + fx * s * (d + (i % 12) * .5) + fz * f; if (n.walkable(x, q) && !n.problems().some(Q => !Q.solved && x > Q.p.block[0] - r * .6 && x < Q.p.block[1] + r * .6 && q > Q.p.block[2] - r * .6 && q < Q.p.block[3] + r * .6)) return new T.Vector3(x, g(), q); }
     return new T.Vector3(z.x - fx * .9, g(), z.z - fz * .9);
   }
+  /** (task PB1, PB1-R6) s between two of many: all of them go, and twenty take no longer than twelve did */
+  const apart = (t: WayThing, s: number) => Math.min(s, 12 * s / Math.max(1, t.members.length));
+  /** the last of them over the edge takes the thing with it, whichever that is */
+  const gone = (t: WayThing, m: WayMember) => { m.holder.visible = false; if (!acts.some(a => a.t === t && a.m !== m)) later(0, () => { if (!t.gone) n.unmake(t); }); };
   const weight = (t: WayThing) => t.props.weight ?? .5, airy = (t: WayThing) => (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || weight(t) < .3;
 
   /** the dark has it, turns it over, does not want it, and rolls it out again to where he can see it */
   function swallow(t: WayThing, line: string) {
     const D = W.dark.swallow, k = key(t), had = hadBefore.has(k), keep = had ? D.known : D.keep, heavy = weight(t) >= .7, up = airy(t); hadBefore.add(k); note('dark', 'takes ' + t.word);
-    t.members.slice(0, 12).forEach((m, i) => { const w = D.wait + i * .1, inside = v(W.dark.inside).add(new T.Vector3((i % 3 - 1) * .5, 0, 0)), from = new T.Vector3(), mouth = v(W.dark.mouth).add(new T.Vector3((i % 3 - 1) * .5, 0, .1)), to = new T.Vector3(), two = heavy ? .55 : 0; let stage = 0;
+    t.members.forEach((m, i) => { const w = D.wait + i * apart(t, .1), inside = v(W.dark.inside).add(new T.Vector3((i % 3 - 1) * .5, 0, 0)), from = new T.Vector3(), mouth = v(W.dark.mouth).add(new T.Vector3((i % 3 - 1) * .5, 0, .1)), to = new T.Vector3(), two = heavy ? .55 : 0; let stage = 0;
       act(t, m, w, k => {
         if (stage === 0) { stage = 1; own(m); from.copy(m.holder.position); if (!i) sfx.whisper(); }
         const a = (k - w) / D.in; if (a < 1) { const e = a * a; m.holder.position.lerpVectors(from, inside, e); m.holder.position.y += Math.sin(e * Math.PI) * .25; m.inner.scale.copy(acts.find(x => x.m === m)!.scale).multiplyScalar(1 - .55 * e); m.holder.rotation.z = e * .5; return false; }
@@ -146,12 +151,12 @@ export function buildWayOut(n: WayOutNeeds) {
   }
   /** it goes up to the door and knocks; the door knocks back, once more than it did */
   function knocks(t: WayThing, line: string, high = false) {
-    const D = W.door.knock, heavy = weight(t) >= .7, light = (t.props.lights ?? 0) >= .5 || (t.props.burns ?? 0) >= .5; note('door', t.word + ' knocks');
-    t.members.slice(0, 12).forEach((m, i) => { const w = D.wait + i * .12, from = new T.Vector3(), front = new T.Vector3(1.75 + (i * .37 + .55) % 1.5, high ? g() + 2.62 : g() + (airy(t) ? .9 : 0), -10.62 + m.body.radius * .8), to = new T.Vector3(); let stage = 0, done = 0; const theirs = D.theirs, hit = .34;
+    const D = W.door.knock, heavy = weight(t) >= .7; note('door', t.word + ' knocks');
+    t.members.forEach((m, i) => { const w = D.wait + i * apart(t, .12), from = new T.Vector3(), front = new T.Vector3(1.75 + (i * .37 + .55) % 1.5, high ? g() + 2.62 : g() + (airy(t) ? .9 : 0), -10.62 + m.body.radius * .8), to = new T.Vector3(); let stage = 0, done = 0; const theirs = D.theirs, hit = .34;
       act(t, m, w, k => {
         if (!stage) { stage = 1; own(m); from.copy(m.holder.position); front.z = Math.min(from.z, front.z); }
         const a = (k - w) / D.up; if (a < 1) { const e = ease(a); m.holder.position.lerpVectors(from, front, e); m.holder.position.y += Math.sin(e * Math.PI) * .3; return false; }
-        const b = k - w - D.up; if (b < theirs * hit) { const f = (b / hit) % 1; m.holder.position.z = front.z + Math.sin(f * Math.PI) * .22; m.holder.rotation.x = -Math.sin(f * Math.PI) * .12; if (!i && Math.floor(b / hit) >= done) { done++; if (heavy) sfx.thud(); else sfx.knock(.55); n.shake(heavy ? .5 : .18); if (light) slitT = W.door.slits.secs; } return false; }
+        const b = k - w - D.up; if (b < theirs * hit) { const f = (b / hit) % 1; m.holder.position.z = front.z + Math.sin(f * Math.PI) * .22; m.holder.rotation.x = -Math.sin(f * Math.PI) * .12; if (!i && Math.floor(b / hit) >= done) { done++; if (heavy) sfx.thud(); else sfx.knock(.55); n.shake(heavy ? .5 : .18); } return false; }
         if (stage === 1) { stage = 2; if (!i) { for (let j = 0; j <= theirs; j++) later(D.pause + j * D.gap, () => { if (!shut('door')) return; sfx.knock(.85); n.shake(.3); }); note('door', 'knocks back'); later(D.pause + (theirs + 1) * D.gap + .5, () => { if (shut('door')) once(line ? [line] : WAY_LINES.door.wrong); }); } to.copy(beside('door', m.body.radius, i)); from.copy(m.holder.position); }
         const c = (b - theirs * hit - D.pause - (theirs + 1) * D.gap) / D.back; if (c < 0) return false; const e = ease(c); m.holder.position.lerpVectors(from, to, e); m.holder.position.y += Math.sin(Math.min(1, c) * Math.PI) * .25; m.holder.rotation.x = 0; if (c < 1) return false; back(t, m, to); return true; }); });
   }
@@ -160,7 +165,7 @@ export function buildWayOut(n: WayOutNeeds) {
     const G = W.gap, O = G.over, lit = (t.props.lights ?? 0) >= .5 || (t.props.burns ?? 0) >= .5, lives = (t.props.alive ?? 0) >= .6 || t.members.some(m => m.body.mode === 'follow'), rings = (t.props.rings ?? 0) >= .5, light = airy(t) || weight(t) < .45;
     if (rings) { note('gap', 'answered from the far side'); t.members[0].creature?.pulse(); sfx.bellAt(440, .5); G.echo.forEach((s, i) => later(O.wait + s, () => sfx.bellAt(440 * (i ? 1.5 : 1), .22 - i * .07))); later(O.wait + G.echo[1] + .9, () => once([WAY_LINES.gap.echo])); return; }
     note('gap', t.word + (lives && !airy(t) ? ' looks over' : lit ? ' sinks' : light ? ' is blown back' : ' falls'));
-    t.members.slice(0, 12).forEach((m, i) => { const w = O.wait + i * .16, from = new T.Vector3(), lipAt = new T.Vector3(2.5 + (i % 3 - 1) * .55, g(), -11.8), out = new T.Vector3(lipAt.x + .1, g() + .75, -13.3 - (i % 2) * .5), to = new T.Vector3(), low = new T.Vector3(); let stage = 0;
+    t.members.forEach((m, i) => { const w = O.wait + i * apart(t, .16), from = new T.Vector3(), lipAt = new T.Vector3(2.5 + (i % 3 - 1) * .55, g(), -11.8), out = new T.Vector3(lipAt.x + .1, g() + .75, -13.3 - (i % 2) * .5), to = new T.Vector3(), low = new T.Vector3(); let stage = 0;
       act(t, m, w, (k, dt) => {
         if (!stage) { stage = 1; own(m); from.copy(m.holder.position); }
         const a = (k - w) / O.up; if (a < 1) { const e = ease(a); m.holder.position.lerpVectors(from, lipAt, e); m.holder.position.y += Math.sin(e * Math.PI) * .3; return false; }
@@ -171,18 +176,18 @@ export function buildWayOut(n: WayOutNeeds) {
         const c = b / O.out; if (c < 1) { m.holder.position.lerpVectors(lipAt, out, c); m.holder.position.y += Math.sin(c * Math.PI * .5) * .35; return false; }
         b -= O.out; if (b < O.hang) { m.holder.position.y = out.y + .35 + Math.sin(b * 14) * .02; return false; } b -= O.hang;
         if (stage === 1) { stage = 2; from.copy(m.holder.position); low.copy(from).setY(from.y - G.lift.fall); if (!i) { sfx.whoosh(); n.stir(1); } }
-        if (lit) { const e = Math.min(1, b / G.sink.secs); m.holder.position.y = from.y - G.sink.to * e * (.4 + .6 * e); m.holder.position.x = from.x + Math.sin(b * 1.6) * .35; m.holder.rotation.y += dt * 1.4; if (e < 1) return false; if (!i) once([WAY_LINES.gap.light]); if (i === t.members.length - 1) later(0, () => n.unmake(t)); m.holder.visible = false; return true; }
+        if (lit) { const e = Math.min(1, b / G.sink.secs); m.holder.position.y = from.y - G.sink.to * e * (.4 + .6 * e); m.holder.position.x = from.x + Math.sin(b * 1.6) * .35; m.holder.rotation.y += dt * 1.4; if (e < 1) return false; if (!i) once([WAY_LINES.gap.light]); gone(t, m); return true; }
         if (light) { const L = G.lift; if (b < L.down) { const e = b / L.down; m.holder.position.lerpVectors(from, low, e * e); m.holder.rotation.z = e * 1.2; return false; } b -= L.down;
           if (b < L.up) { const e = ease(b / L.up); m.holder.position.lerpVectors(low, from, e); m.holder.position.y += e * 1.3; m.holder.position.x += Math.sin(b * 7) * .3; m.holder.rotation.z = 1.2 + b * 7; if (stage === 2) { stage = 3; if (!i) { sfx.air(); wind([new T.Vector3(2.2, g() - 5, -13.4), new T.Vector3(2.5, g() - 1, -13.2), new T.Vector3(2.6, g() + 2.4, -12.4), new T.Vector3(2.2, g() + 2.2, -9)], 14, 2.2, .7); } } return false; }
           b -= L.up; if (stage === 3) { stage = 4; to.copy(beside('gap', m.body.radius, i)); from.copy(m.holder.position); if (!i) once(line ? [line] : WAY_LINES.gap.airy); } const e = ease(b / L.back); m.holder.position.lerpVectors(from, to.clone().setY(g() + (airy(t) ? m.body.hoverH * .8 : 0)), e); m.holder.rotation.z = (1.2 + G.lift.up * 7) * (1 - e); if (b < L.back) return false; back(t, m, to); return true; }
-        m.holder.position.y = from.y - 4.9 * b * b; m.holder.rotation.z = b * .7; m.holder.rotation.x = b * .4; if (stage === 2 && b > 0) { stage = 3; if (!i) { later(G.drop.line, () => once([WAY_LINES.gap.heavy])); later(G.drop.sound, () => { sfx.knock(.12); note('gap', 'a small sound, far down'); }); } } if (b < G.drop.secs) return false; m.holder.visible = false; if (i === t.members.length - 1) later(0, () => n.unmake(t)); return true; }); });
+        m.holder.position.y = from.y - 4.9 * b * b; m.holder.rotation.z = b * .7; m.holder.rotation.x = b * .4; if (stage === 2 && b > 0) { stage = 3; if (!i) { later(G.drop.line, () => once([WAY_LINES.gap.heavy])); later(G.drop.sound, () => { sfx.knock(.12); note('gap', 'a small sound, far down'); }); } } if (b < G.drop.secs) return false; gone(t, m); return true; }); });
   }
   let tug = -1; const tugFrom = new T.Vector3();
   /** what is known already does something, and not the whole of it */
   function partly(id: WayPlaceId, how: string, t: WayThing, nth: number) {
     note(id, `${t.word}: known already (${nth})`);
     if (id === 'dark') { walls(W.dark.walls[Math.min(nth, W.dark.walls.length) - 1]); sfx.ghostHum(196, .8); sfx.bellAt(392, .16, .45); later(1.1, () => { if (shut('dark')) once(WAY_LINES.dark.again); }); }
-    else if (id === 'door') { if (how === 'sing') { for (let i = 0; i < 5; i++) later(.25 + i * .16, () => { sfx.tick(); n.shake(.22); }); later(1.2, () => { sfx.latch(); slitT = 1.6; }); } else knocks(t, '', how === 'latch'); later(how === 'sing' ? 1.8 : 4.2, () => { if (shut('door')) once([WAY_LINES.door.again[how]]); }); }
+    else if (id === 'door') { if (how === 'sing') { for (let i = 0; i < 5; i++) later(.25 + i * .16, () => { sfx.tick(); n.shake(.22); }); later(1.2, () => sfx.latch()); } else knocks(t, '', how === 'latch'); later(how === 'sing' ? 1.8 : 4.2, () => { if (shut('door')) once([WAY_LINES.door.again[how]]); }); }
     else { tug = 0; tugFrom.copy(n.zip()); sfx.whoosh(); n.stir(1); later(W.gap.tug.secs + .2, () => { if (shut('gap')) once([WAY_LINES.gap.again]); }); }
   }
 
@@ -191,7 +196,7 @@ export function buildWayOut(n: WayOutNeeds) {
     note(id, `help ${step}`); const G = g(), near = (x: number, y: number, z: number) => new T.Vector3(x, G + y, z);
     if (step === 3) { const L = WAY_LENDS[id], from = place(id)!.p.at, spot = near(from[0] + 2.2, 0, id === 'dark' ? -1.6 : -8.9); if (n.talking()) { at[id].here -= 3; at[id].step = 2; return; } n.person(L.who, spot, L.line, 5.5); later(.6, () => n.hear(L.words, L.line, spot.clone().setY(G + 1.8))); return; }
     if (id === 'dark') { strayT = 0; stray.points = (step === 1 ? W.dark.strays : W.dark.through).map(p => v(p)); stray.updateArcLengths(); strayFor = step === 1 ? 9 : 7; }
-    else if (id === 'door') { if (step === 1) { wind([near(2.2, 1.6, -7.4), near(2.5, 2.3, -9.8), near(2.5, 2.42, -10.95), near(2.6, 2.6, -13)], 14, 2.8, .45); wind([near(2.9, .5, -8), near(2.6, .1, -10), near(2.5, .07, -10.95), near(2.4, .05, -12)], 9, 2.8, .4); slitT = 3; } else { sendBird(); later(3.1, () => { if (shut('door')) { sfx.tick(); n.shake(.12); } }); } }
+    else if (id === 'door') { if (step === 1) { wind([near(2.2, 1.6, -7.4), near(2.5, 2.3, -9.8), near(2.5, 2.42, -10.95), near(2.6, 2.6, -13)], 14, 2.8, .45); wind([near(2.9, .5, -8), near(2.6, .1, -10), near(2.5, .07, -10.95), near(2.4, .05, -12)], 9, 2.8, .4); later(1.1, () => { if (shut('door')) n.shake(.2); }); } else { sendBird(); later(3.1, () => { if (shut('door')) { sfx.tick(); n.shake(.12); } }); } }
     else if (step === 1) { wind([near(2.4, .9, -8.2), near(2.5, .7, -11.4), near(2.5, -1.2, -13), near(2.5, 1.2, -15.4), near(2.5, .9, -18.6)], 20, 4.2, .6); n.stir(.6); }
     else { flockT = 0; sfx.swell(.6); n.stir(1); }
   }
@@ -202,7 +207,7 @@ export function buildWayOut(n: WayOutNeeds) {
   let gardenT = 0, gardenN = 0, gardenLeft = false, wanderT = 0; const was = new T.Vector3(1e6, 0, 0); let speed = 0, bumpAt = -9, bumps = 0;
 
   const api = {
-    root, log, get dent() { return dent; }, get slits() { return slitT; }, get walls() { return U.uOpen.value; }, get tugging() { return tug >= 0; }, get counts() { return { known: Object.fromEntries(known), here: Object.fromEntries(Object.entries(at).map(([k, a]) => [k, { here: +a.here.toFixed(1), step: a.step }])) }; },
+    root, log, get walls() { return U.uOpen.value; }, get tugging() { return tug >= 0; }, get counts() { return { known: Object.fromEntries(known), here: Object.fromEntries(Object.entries(at).map(([k, a]) => [k, { here: +a.here.toFixed(1), step: a.step }])) }; },
     /** an idea has opened something (the shell counts) */
     used(where: string, t: { word: string; facts: Record<string, number>; members: unknown[] }, how = where) { const k = key(t), idea = n.pair?.(t) ? undefined : W.thought[how]; if (idea && !known.has('~' + idea)) known.set('~' + idea, where); if (!known.has(k)) known.set(k, where); },
     /** (asked before a right answer opens a place) false: this very idea has opened something already, and the place answers it by half */
@@ -215,11 +220,12 @@ export function buildWayOut(n: WayOutNeeds) {
     /** (a bell strikes again by itself) the dark's walls stand there for as long as it rings; nothing is counted */
     ringsAgain(id: WayPlaceId) { if (id === 'dark' && wallsT <= 0) walls(.7); },
     /** nothing this thing has fits: the place answers it. false: not taken here (it is at it already) */
-    wrong(id: WayPlaceId, t: WayThing, line: string | null) { if (busy(t)) return true; touched(id); if (id === 'dark') swallow(t, line ?? ''); else if (id === 'door') knocks(t, line ?? ''); else { if ((t.props.spans ?? 0) >= .3) return false; over(t, line ?? ''); } return true; },
+    wrong(id: WayPlaceId, t: WayThing, line: string | null) { if (busy(t) || n.still?.(t) /* (task PB1, PB1-R5) left in peace, and nothing is said */) return true; touched(id); if (id === 'dark') swallow(t, line ?? ''); else if (id === 'door') knocks(t, line ?? ''); else { if ((t.props.spans ?? 0) >= .3) return false; over(t, line ?? ''); } return true; },
     /** a word he lacks has fallen near a place: the dark has its letters too, one after another, and puts them back as they were */
-    letters(bs: Block[]) {
+    letters(bs: Block[], said = '') {
+      if (said && n.still?.(said)) return;   // (task PB1, PB1-R5)
       const z = n.zip(), id = (['dark', 'door'] as const).find(q => shut(q) && Math.hypot(z.x - place(q)!.p.at[0], z.z - place(q)!.p.at[2]) < W.near[q] + .4); if (!id || !n.free()) return; touched(id); const L = W.dark.letters;
-      if (id === 'door') { later(1.6, () => { if (!shut('door')) return; for (let j = 0; j < Math.min(4, Math.max(2, Math.ceil(bs.length / 3))); j++) later(j * .2, () => { sfx.knock(.8); n.shake(.28); }); note('door', 'knocks back at the letters'); slitT = 2; }); return; }
+      if (id === 'door') { later(1.6, () => { if (!shut('door')) return; for (let j = 0; j < Math.min(4, Math.max(2, Math.ceil(bs.length / 3))); j++) later(j * .2, () => { sfx.knock(.8); n.shake(.28); }); note('door', 'knocks back at the letters'); }); return; }
       const homes = bs.map(b => b.slot ? { ...b.slot } : { x: b.m.position.x, z: b.m.position.z }); note('dark', 'breathes the letters in');
       bs.forEach((b, i) => { later(L.wait + i * L.step, () => { if (!shut('dark')) return; if (!i) sfx.whisper(); b.to = v(W.dark.inside).add(new T.Vector3((i % 4 - 1.5) * .4, .5, 0)); b.rest = false; b.slot = null; });
         later(L.wait + bs.length * L.step + .7 + L.keep + i * L.step, () => { if (!b.to) return; if (!i) { huff(6); sfx.scatter(); breath = 1; note('dark', 'puts the letters back'); } b.to = null; b.v.set((homes[i].x - b.m.position.x) * .6, 2.4, (homes[i].z - b.m.position.z) * .6); b.slot = homes[i]; b.rest = false; b.idle = 0; if (i === bs.length - 1) later(1.3, () => { if (shut('dark')) once(WAY_LINES.dark.wrong); }); }); });
@@ -236,15 +242,16 @@ export function buildWayOut(n: WayOutNeeds) {
     solved(id: WayPlaceId, how: string, t: WayThing | null) {
       if (t) api.used(id, t, how); note(id, 'solved: ' + how); sinceNew = 0; const G = g(), mid = new T.Vector3(...place(id)!.p.at).setY(G);
       if (id === 'dark') { const m = t?.members[0], src = m ? m.holder.position.clone().setY(m.holder.position.y + .6) : n.zip().clone().setY(G + 1.2); local(src, 1, .3); tear = 0; litAt = clock; strayT = -1; huff(14, 1.6); for (let i = 0; i < 8; i++) later(.15 * i, () => puff(v(W.dark.mouth).add(new T.Vector3((Math.random() - .5) * 4, 1 + Math.random() * 1.5, -Math.random() * 2)), new T.Vector3((Math.random() - .5) * 1.5, 2.2, .5), .5, 1.5)); if (!lamps.length) buildLamps(); hat.visible = true; hatT = 0; lamps.forEach((l, i) => { if (i % 2 === 0) later(l.at, () => sfx.bell(i, .22)); }); }
-      else if (id === 'door') { slitT = 1; wind([new T.Vector3(2.4, G - 1, -15), new T.Vector3(2.5, G + 1, -11.4), new T.Vector3(2.4, G + 1.4, -8), new T.Vector3(1.4, G + 1.2, -3)], 26, 3.2, .7); later(.9, () => { sfx.swell(.9); n.stir(1); }); }
+      else if (id === 'door') { wind([new T.Vector3(2.4, G - 1, -15), new T.Vector3(2.5, G + 1, -11.4), new T.Vector3(2.4, G + 1.4, -8), new T.Vector3(1.4, G + 1.2, -3)], 26, 3.2, .7); later(.9, () => { sfx.swell(.9); n.stir(1); }); }
       else { n.stir(1); later(.4, () => { flockT = 0; }); }
       const A = WAY_ANSWERS[id]; later(id === 'gap' ? 3 : 4.6, () => { if (!n.talking()) n.person(A.who, id === 'gap' ? new T.Vector3(3.6, G, -20.4) : mid.clone().add(new T.Vector3(id === 'dark' ? 2.4 : -2.2, 0, 2.6)), A.line, 3.2); });
     },
     tick(dt: number) {
       clock += dt; for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); e.fn(); }
-      const m = n.dark(), z = n.zip(), free = n.free(), G = g(), D = n.door(); if (m && m !== dressed) dressDark(m); if (m) { tickWings(m); if (shut('dark') !== !!held) { if (held) { for (const h of held) n.solid?.remove(h); held = null; } else held = [n.solid?.add(...W.dark.wings.walk, ...W.dark.wings.z), n.solid?.add(...W.dark.wings.sill)]; } } if (D && D !== doorIs) dressDoor(D);
+      const m = n.dark(), z = n.zip(), free = n.free(), G = g(), D = n.door(); if (m && m !== dressed) dressDark(m); if (m) { tickWings(m); if (shut('dark') !== !!held) { if (held) { for (const h of held) n.solid?.remove(h); held = null; } else held = [n.solid?.add(...W.dark.wings.walk, ...W.dark.wings.z), n.solid?.add(...W.dark.wings.sill)]; } }
       if (D && !posts && !shut('door')) { posts = true; for (const [x, q] of W.door.posts) n.solid?.add(x - W.door.post, x + W.door.post, q - W.door.post, q + W.door.post); }   // (PL1-D2) he goes between them, on whatever feet
-      speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; const v0 = lastSpeed; lastSpeed += (speed - lastSpeed) * Math.min(1, dt * 12); was.copy(z);
+      speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; const v0 = lastSpeed, into = dt > 0 ? (was.z - z.z) / dt : 0, into0 = lastInto; lastInto += (into - lastInto) * Math.min(1, dt * 12);   // (task PB1) `into`: how fast he goes toward the way (-z). Pushed at a slant he slides along what is shut and never slows, and it did not answer him (t7)
+      lastSpeed += (speed - lastSpeed) * Math.min(1, dt * 12); was.copy(z);
       for (const A of [...acts]) { A.k += dt; if (A.t.gone || A.m.body.frozen) { acts.splice(acts.indexOf(A), 1); continue; } if (!A.on) { if (A.k < A.w) continue; if (A.m.grow) { A.k = A.w; continue; } A.on = true; A.scale.copy(A.m.inner.scale); } if (A.step(A.k, dt)) { A.m.inner.scale.copy(A.scale); acts.splice(acts.indexOf(A), 1); } }
       // the dark
       breath = Math.max(0, breath - dt * .9); U.uPuff.value = breath; wallsT = Math.max(0, wallsT - dt); U.uOpen.value = wallsT > 0 ? Math.min(1, (wallsFor - wallsT) / .25) * Math.min(1, wallsT / .5) : 0;
@@ -267,7 +274,7 @@ export function buildWayOut(n: WayOutNeeds) {
       // over the beds (a leap brings him there): it breathes at him, where he is
       { const b = place('dark')!.p.block, S = W.dark.wings; if (shut('dark') && lastSpeed > .6 && clock - bumpAt > 2.2 && z.z < S.z[1] + S.near && z.z > S.z[0] && (z.x < b[0] - .3 || z.x > b[1] + .3)) { bumpAt = clock; touched('dark'); huff(9, 1.4, [z.x, Math.max(0, z.y - G), S.z[1]]); breath = 1; sfx.air(); note('dark', 'breathes him back over the beds'); } }
       // he walks into it: the dark breathes back at him, the door gives him one more knock than last time
-      if (v0 > 1.1 && lastSpeed < v0 - .25 && speed < .35 && clock - bumpAt > 2.2) { const b = place('dark')!.p.block; if (shut('dark') && z.z > b[3] - .1 && z.z < b[3] + .75 && z.x > b[0] - .3 && z.x < b[1] + .3) { bumpAt = clock; touched('dark'); huff(6); breath = 1; sfx.air(); note('dark', 'breathes back at him'); } else if (!shut('dark') && shut('door') && z.z < -9.9 && Math.abs(z.x - 2.5) < 1.7) { bumpAt = clock; bumps++; touched('door'); for (let j = 0; j < Math.min(5, 1 + bumps); j++) later(.55 + j * .2, () => { if (shut('door')) { sfx.knock(.8); n.shake(.26); } }); note('door', `knocks back at him (${Math.min(5, 1 + bumps)})`); } }
+      if ((v0 > 1.1 && lastSpeed < v0 - .25 && speed < .35 || into0 > .9 && into < .12) && clock - bumpAt > 2.2) { const b = place('dark')!.p.block; if (shut('dark') && z.z > b[3] - .1 && z.z < b[3] + .75 && z.x > b[0] - .3 && z.x < b[1] + .3) { bumpAt = clock; touched('dark'); huff(6); breath = 1; sfx.air(); note('dark', 'breathes back at him'); } else if (!shut('dark') && shut('door') && z.z < -9.9 && Math.abs(z.x - 2.5) < 1.7) { bumpAt = clock; bumps++; touched('door'); for (let j = 0; j < Math.min(5, 1 + bumps); j++) later(.55 + j * .2, () => { if (shut('door')) { sfx.knock(.8); n.shake(.26); } }); note('door', `knocks back at him (${Math.min(5, 1 + bumps)})`); } }
       // how long he has stood at what is still shut, and what comes for it
       const here = (['dark', 'door', 'gap'] as const).find(id => shut(id) && (id !== 'gap' || !shut('door')) && Math.hypot(z.x - place(id)!.p.at[0], z.z - place(id)!.p.at[2]) < W.near[id]); sinceNew += dt;
       if (here) { const A = at[here]; wanderT = 0; if (!acts.length && !n.talking()) A.here += dt; if (A.step < 3 && A.here > W.stuck.after[A.step]) { A.step++; A.round = 0; help(here, A.step); } else if (A.step >= 3 && (A.round += dt) > W.stuck.round) { A.round = 0; help(here, 1 + (goesRound++ % 2)); } }
@@ -279,7 +286,7 @@ export function buildWayOut(n: WayOutNeeds) {
     dispose() { root.removeFromParent(); page.__vlLeapTurned = undefined; },
   };
   const page = window as unknown as { __vlLeapTurned?: unknown }; page.__vlLeapTurned = (by: 'dark' | 'gap' | 'edge', p: { x: number; y: number; z: number }) => api.turned(by, p);
-  let tear = -1, hatT = 0, lastSpeed = 0, goesRound = 0, blownAt = -9, posts = false, held: unknown[] | null = null; const X2 = new T.Color('#fff0cf');
+  let tear = -1, hatT = 0, lastSpeed = 0, lastInto = 0, goesRound = 0, blownAt = -9, posts = false, held: unknown[] | null = null; const X2 = new T.Color('#fff0cf');
   return api;
 }
 export type WayOut = ReturnType<typeof buildWayOut>;

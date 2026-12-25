@@ -143,21 +143,28 @@ export function buildGateIsle(parent: T.Object3D): GateIsle {
   const detail = PF_DETAIL[quality().tier], A = D.arrangements[GATE_ISLE_CRIMSON];
   grp.add(ground(), path(), walls(), ladder(), springRim(), fallen(D.fallen.n));
   const trees = [...A.planted.map((t, i) => treeOf(t, 5 + i, detail, 'gate-tree' + (i || ''))), treeOf(D.shadeTree, 31, detail, 'gate-rim-tree')];
-  for (const t of trees) { t.root.userData.noCameraBlock = true; grp.add(t.root); }
+  // (OR1-R2, R5) from afar the isle still stands, for the old ground under it is gone: ground, path, walls, and the old tree in its light copy, the
+  // same boughs and pads. Only the small things and the full tree wait for the lens to come near
+  const far = A.planted.map((t, i) => treeOf(t, 5 + i, { ...PF_DETAIL.low, falling: 0 }, 'gate-tree-far' + (i || '')));
+  for (const t of [...trees, ...far]) { t.root.userData.noCameraBlock = true; grp.add(t.root); }
+  for (const t of far) t.root.traverse(o => { o.castShadow = false; });
   const place = (m: { at: P3; r: P3 }): { at: V3; r: V3 } => ({ at: [m.at[0], Y + m.at[1] + m.r[1] * .2, m.at[2]], r: [...m.r] });
   const red: MassSpec[] = A.masses.map(m => ({ ...place(m), way: 'drape', n: m.n, size: [.6, .95], heart: .4 }));
   const dark: MassSpec[] = D.low.map(m => ({ ...place(m), way: 'drape', n: Math.round(m.n * GATE_ISLE_LOW.share), size: GATE_ISLE_LOW.size, tone: GATE_ISLE_LOW.tone, heart: GATE_ISLE_LOW.heart }));
-  const low = [buildPaintedMasses(red, PF_CRIMSON, PF_WIND, { detail, name: 'gate-isle-crimson', seed: 80 }), buildPaintedMasses(dark, GATE_ISLE_BROAD, PF_WIND, { detail, name: 'gate-isle-low', seed: 41 })];
+  const past = (m: T.Material) => { clearSight(m, 'shrink', { near: [1.0, 2.0], side: [.5, 1.1] }); };   // (a lens among them sees past them, as it does past the trees)
+  const low = [buildPaintedMasses(red, PF_CRIMSON, PF_WIND, { detail, name: 'gate-isle-crimson', seed: 80, patch: past }), buildPaintedMasses(dark, GATE_ISLE_BROAD, PF_WIND, { detail, name: 'gate-isle-low', seed: 41, patch: past })];
   for (const m of low) { m.userData.noCameraBlock = true; grp.add(m); }
   const tris = (o: T.Object3D) => { let n = 0; o.traverse(x => { const m = x as T.InstancedMesh; if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); }); return Math.round(n); };
-  const stats = { all: tris(grp), oldTree: tris(trees[0].root), rimTree: tris(trees[trees.length - 1].root), low: tris(low[0]) + tris(low[1]) };
+  const stats = { all: tris(grp) - far.reduce((n, t) => n + tris(t.root), 0), far: far.reduce((n, t) => n + tris(t.root), 0), oldTree: tris(trees[0].root), rimTree: tris(trees[trees.length - 1].root), low: tris(low[0]) + tris(low[1]) };
 
-  let was = -1, look = 0, away = false;
+  const small = grp.children.filter(c => !/^gate-isle-(ground|path|walls)$/.test(c.name) && !far.some(t => t.root === c));
+  const show = (near: boolean) => { for (const c of small) c.visible = near; for (const t of far) t.root.visible = !near; };
+  let was = -1, look = 0, away = false, near = false; show(near);
   return { group: grp, solids: GATE_ISLE_SOLIDS, places: GATE_ISLE_PLACES, stats,
     tick(t, cam) {
-      const v = Math.hypot(cam.x - D.centre[0], cam.z - D.centre[1]) < D.near; if (grp.visible !== v) grp.visible = v; if (!v) { was = t; return; }
+      const v = Math.hypot(cam.x - D.centre[0], cam.z - D.centre[1]) < D.near + (near ? 2 : 0); if (v !== near) show(near = v);   // (2 m of room, so it does not flicker on the line)
       // (the old dressing comes when its files do: looked for now and then until it has been put away)
       if (!away && look-- <= 0) { look = 20; let top: T.Object3D = parent; while (top.parent) top = top.parent; away = putAway(top); }
-      const dt = was < 0 ? 0 : Math.min(.1, Math.max(0, t - was)); was = t; if (dt) for (const q of trees) q.tick(dt);
+      const dt = was < 0 ? 0 : Math.min(.1, Math.max(0, t - was)); was = t; if (dt && near) for (const q of trees) q.tick(dt);
     } };
 }

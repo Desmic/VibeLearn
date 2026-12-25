@@ -1,5 +1,5 @@
 import { FILM } from '../worlds/first-words-film';
-import { audio, canSound, onNewSound /* (task FS1) */ } from '../sfx';
+import { audio, canSound, onNewSound /* (task FS1) */, soundComes /* (task FS1, first sound) */ } from '../sfx';
 import { roomAhead, roomAway } from '../kit/soundscape';   // (task FS1)
 import { FIRST_WORDS_SOUND, RUN_SOUND } from '../worlds/first-words-sound';   // (task FS1)
 import { VOICE_RATE, laugh as laughOf, wonder, whole, type Voice } from '../kit/voices';
@@ -24,7 +24,9 @@ type Node = AudioNode & { stop?: (t?: number) => void };
 /** (task FS1, CR3c-05) not every browser can hold a gain where it is (cancelAndHoldAtTime): without it, from its level now */
 const holdAt = (p: AudioParam, t: number) => { const q = p as AudioParam & { cancelAndHoldAtTime?: (t: number) => void }; if (q.cancelAndHoldAtTime) q.cancelAndHoldAtTime(t); else { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); } };
 /** (task FS1, CR3c-04) the lab's room before the game's loop runs: the soundscape takes this same one over (kit/soundscape.ts) */
-export const labRoom = () => roomAhead(audio(), FIRST_WORDS_SOUND.quiet?.room.level ?? .02, RUN_SOUND.roomIn);
+let roomAsked = false;   // (task FS1, first sound) it was asked for before there was any sound: it begins when there is
+export const labRoom = () => { const A = audio(); roomAsked = !A; roomAhead(A, FIRST_WORDS_SOUND.quiet?.room.level ?? .02, RUN_SOUND.roomIn); };   // (task FS1, first sound)
+onNewSound(() => { if (roomAsked) labRoom(); });   // (task FS1, first sound)
 /** (task FS1) what the lab types and when, s from its first line (film/lab-first.ts `score`) */
 export interface LabScore { strikes: { t: number; who: string; key: 'letter' | 'space' | 'back' }[]; waitAt: number; breath: number; since: number; talk: boolean }
 
@@ -126,7 +128,7 @@ export function filmSound() {
      *  clock, so a page held by the building of the city holds none of it */
     lab(o: LabScore) {
       labAsked = o;   // (task FS1, first key)
-      labRoom(); if (!A || !canSound()) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = [];   // (task FS1)
+      labRoom(); if (!A || !(canSound() || soundComes() /* (task FS1, first sound) */)) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = [];   // (task FS1)
       // (FS1-R2) the sound's clock stands while the page is hidden and the picture's does not: when it runs again, what is still to come is set anew from where they are   // (task FS1)
       if (labBus) labOff(.05); labBus = { g: bus, srcs }; labScore = o; labZero = t0;   // (task FS1)
       // (twice, a moment apart: the first reading after the page was held may be an old one)   // (task FS1)
@@ -154,7 +156,7 @@ export function filmSound() {
       const air = c.createBufferSource(), af = c.createBiquadFilter(), ag = c.createGain(); air.buffer = noise(c); air.loop = true; af.type = 'bandpass'; af.frequency.value = 620; af.Q.value = .6; ag.gain.value = 0; ag.gain.setValueAtTime(0, from); ag.gain.linearRampToValueAtTime(.08, Math.max(from + 1.2, lit + 7)); air.connect(af).connect(ag).connect(far); air.start(from); srcs.push(air);   // (task FS1)
     },
     /** (task FZ1) the room goes in `secs`, whenever that is (it lasts as long as the city takes) */
-    roomEnd(secs: number) { labAsked = null; /* (task FS1, first key) */ if (!A) return; roomAway(A.ctx, secs); labOff(secs); },   // (task FS1)
+    roomEnd(secs: number) { labAsked = null; roomAsked = false; /* (task FS1, first key, FS1-L3) */ if (!A) return; roomAway(A.ctx, secs); labOff(secs); },   // (task FS1)
     key() { click(.3, 1150); click(.12, 1700, .105); },   // down, and up (task SN2: it was three bare bursts of noise)
     sky(secs: number) {
       ahead();
@@ -223,7 +225,7 @@ export function filmSound() {
       CROWD.forEach((v, i) => sayMade('l' + i, [.062, .058, .05, .046, .05][i], .55 + v.at, v.pan, v.far));
     },
     /** everything still sounding fades in `secs` */
-    stop(secs = .6) { cancelAnimationFrame(follow); if (!A) return; this.roomEnd(secs); /* (task FS1) */ const t = A.ctx.currentTime; for (const L of live) { holdAt(L.g.gain, t); /* (task FS1, CR3c-05) */ L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },
+    stop(secs = .6) { cancelAnimationFrame(follow); if (!A) { labAsked = null; roomAsked = false; return; } /* (task FS1, FS1-L1) */ this.roomEnd(secs); /* (task FS1) */ const t = A.ctx.currentTime; for (const L of live) { holdAt(L.g.gain, t); /* (task FS1, CR3c-05) */ L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); } live.length = 0; },
   };
   // (task FS1, first key) the sound came after the film had begun, or on another context: what is asked for from now on goes there, and the lab from where it is
   onNewSound(() => { A = audio(); live.length = 0; labBus = null; labWatch = false; if (labAsked) all.lab(labAsked); });

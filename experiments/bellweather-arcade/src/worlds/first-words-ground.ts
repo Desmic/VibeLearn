@@ -3,6 +3,8 @@
 // The hand is the town's (docs/TOWN-SHAPES.md): long uneven slabs cut along sure slanting lines that draw together toward the
 // water (+x), a faint fold across each, a thin pale line where an edge is worn.
 
+import { OA_BEDS } from './first-words-city';   // (task GP1, GP1-R5)
+
 type V2 = [number, number];
 
 export interface GroundSpec {
@@ -24,16 +26,18 @@ export interface GroundSpec {
   /** where water lies: x, z, half length, half width, turn (rad) */
   wet: [number, number, number, number, number][];
   /** what the wet places hold: the tree over them (x, z, radius, height), the wall of water beyond x, the sky */
-  holds: { tree: [number, number, number, number]; treeLit: string; treeDeep: string; wallX: number; wallTop: number; wall: string; wallDeep: string; sky: string; skyLow: string };
+  holds: { tree: [number, number, number, number]; /** (task GP1, GP1-R6) its long bough: where it ends (x, z), how far its leaves reach to each side (m) */ limb: [number, number, number]; treeLit: string; treeDeep: string; wallX: number; wallTop: number; wall: string; wallDeep: string; sky: string; skyLow: string };
   /** the broken leaf shade: metres one painted bough covers, how high the leaves are (the sun's slant moves it), where it falls (x, z, radius) */
   shade: { bough: number; high: number; falls: [number, number, number][] };
   /** fallen leaves: drifts (x, z, radius, count), colours, sizes (m) */
-  leaves: { drifts: [number, number, number, number][]; colors: string[]; size: V2; /** none lie within so many metres of this line (the channel) */ clear: [V2[], number]; stir: { r: number; from: number } };
+  leaves: { drifts: [number, number, number, number][]; colors: string[]; size: V2; /** none lie within so many metres of this line (the channel) */ clear: [V2[], number]; /** (task GP1, GP1-R5) nor inside these (x and z ranges: the beds) */ off: { x: V2; z: V2 }[]; stir: { r: number; from: number } };
   dark: {
     /** the whole stone and the whole sweep, times this */ stone: number; sweep: number;
     /** the joints: 0 not seen, 1 their own colour */ joint: number;
     /** how much of the sun the leaves take (0 none, 1 all) */ shade: number;
     /** light the stone and the sweep give back in shade (0 none) */ lift: number; sweepLift: number;
+    /** (task GP1, GP1-R2) the sun these numbers were set under (its colour's brightness times its strength; LT1's `morning` is 3.19), and how far the lift, the held
+     *  sky and the thread go down with a weaker one (0 not at all, 1 fully). LT1's `taken` comes to .49, `emptied` .57, `gate` .63 */ day: V2;
     /** wet stone against dry, and how bright the held sky is */ wet: number; held: number };
 }
 
@@ -56,9 +60,9 @@ export const COURT_GROUND: GroundSpec = {
   walks: { lines: [[[-1.3, 9.4], [-1.1, 6.6], [-.6, 4.2], [-.9, 1.4], [.6, -2.4], [1.1, -6]], [[-.6, 4.2], [2.8, 1.8], [5.8, .6]], [[-.9, 1.4], [-3.4, .1], [-7.4, .8]]], w: .62, k: .5 },
   // by the channel's near kerb, under its spill, a worn hollow before him, one past the water, one by the west bed
   wet: [[-.1, 5.2, .5, .24, .1], [2.75, 7.0, .5, .3, .9], [-2.15, 7.0, .46, .24, -.5], [2.5, 2.3, .62, .3, .3], [-3.6, 1.7, .6, .26, .2]],
-  holds: { tree: [-7, -4.1, 7, 6.8], treeLit: '#e0486a', treeDeep: '#7c1840', wallX: 13, wallTop: 17, wall: '#25b4c4', wallDeep: '#0c6f94', sky: '#6fb0ee', skyLow: '#d8c0dc' },
+  holds: { tree: [-7, -4.1, 7, 6.8], limb: [4.8, 2.5, 2.6] /* (task GP1, GP1-R6: the first bough of GREAT_TREE) */, treeLit: '#e0486a', treeDeep: '#7c1840', wallX: 13, wallTop: 17, wall: '#25b4c4', wallDeep: '#177f9f' /* (task GP1: was #0c6f94; the wet places read as holes in the joined build) */, sky: '#6fb0ee', skyLow: '#d8c0dc' },
   shade: { bough: 4.6, high: 4.2, falls: [] },   // (none: PT1's tree throws its real shadow, and every tier draws the sun's shadow map)
   leaves: { drifts: [[-4.1, 6.3, 1.0, 34], [-6.6, 1.2, 1.2, 34], [3.1, 6.2, .55, 14], [-3, -1.1, 1.1, 22], [-1.5, 6.8, 3.2, 20], [1.5, 1.5, 4, 22]],
-    colors: ['#d8323a', '#ee5a3c', '#b41f46', '#f58a4c'], size: [.085, .15], clear: [[[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-6.5, 3.05]], .62], stir: { r: .75, from: 1.6 } },
-  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .13, sweepLift: .7, wet: .56, held: .8 },
+    colors: ['#d8323a', '#ee5a3c', '#b41f46', '#f58a4c'], size: [.085, .15], clear: [[[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-6.5, 3.05]], .62], off: OA_BEDS, stir: { r: .75, from: 1.6 } },
+  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .13, sweepLift: .7, wet: .68 /* (task GP1: was .56) */, held: .8, day: [3.19, 1] },
 };

@@ -64,7 +64,7 @@
   "tool": "Blender 5.2 (background), authoring/props/made/made_kit.py",
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
-  "made": "2026-12-23",
+  "made": "2026-12-24",
   "triangles": 902,
   "parts": 15,
   "draws": 16,
@@ -124,11 +124,11 @@
   "tool": "Blender 5.2 (background), authoring/props/made/made_kit.py",
   "origin": "modelled in code for this game by Claude (task AS1); no generator, no outside model or texture",
   "licence": "project-owned",
-  "made": "2026-12-23",
-  "triangles": 2897,
+  "made": "2026-12-24",
+  "triangles": 3347,
   "parts": 3,
-  "draws": 10,
-  "materials": 6,
-  "bytes": 69812
+  "draws": 12,
+  "materials": 7,
+  "bytes": 86640
  }
 }

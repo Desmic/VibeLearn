@@ -1,6 +1,6 @@
 // (task SD1) What the small sounds of "The First Words" are and how loud: his feet on each ground, his landing, the making of a thing,
 // cloth and breath, what he made as it goes on living, the creatures, the people. Data for kit/small-sounds.ts (how each is made) and
-// city/living-sounds.ts (when each is heard). Levels were set by measurement (quality/sd1/table.txt); nobody has judged them by ear yet.
+// city/living-sounds.ts (when each is heard). Levels were set by measurement (quality/sd1/table-all.txt); nobody has judged them by ear yet.
 import type { Bell, Breath, Ground, Making } from '../kit/small-sounds';
 import type { Voice } from '../kit/voices';
 import type { Material } from '../sfx';
@@ -36,6 +36,7 @@ export const HIGH_BELL: { bell: Bell; v: number; ref: number; least: number; res
 /** how loud each family is at the world's bus, and how far it carries. `ref`: at this many metres it is at about half; past `far` it is not heard */
 export const LEVELS = {
   step: 1.15, settle: 1, land: .75, make: .95, turn: .85, stop: .8, wind: .6, breath: .45,
+  leap: .8, open: .8, fold: .7, gust: .8, glide: .1,   // (task SD1, JG1) `glide`: the air under his open wings, at its fastest
   wings: { v: .6, ref: 2.6, far: 11 }, cloth: { v: .95, ref: 2.6, far: 10 }, trickle: { v: 1.6, ref: 1.7, far: 6 }, leaves: { v: 1.7, ref: 2.4, far: 8 }, crackle: { v: 1.4, ref: 1.8, far: 7 }, paws: { v: 1.3, ref: 2.4, far: 9 }, purr: { v: .22, ref: .9, far: 2.6 }, croak: { v: .5, ref: 3, far: 11 },
   creature: { v: .85, ref: 4, far: 18 }, person: { v: 1.1, ref: 2.4, far: 8 },
   ride: { air: .2, wings: .9, timber: 1.5, cloth: 1 },
@@ -47,6 +48,9 @@ export const BODY = {
   /** turning faster than this swings the scarf; at most once in `rest` */ turn: 3.4, turnRest: [.8, 1.5] as [number, number],
   /** a run at least this long, then a stop: he gets his breath back, at most once in `breathRest` */ winded: 7, breathRest: 24,
   /** a word is about to be said: the breath before it, at most once in this long */ wordRest: 28,
+  /** (task SD1) a foot that has come down is a step only if he has gone this far over the ground since it left it (m): the slowest stroll goes .3, a clip that treads on the spot nothing */ ground: .1,
+  /** (task SD1, JG1) landing out of the leap: what a soft one weighs, how much the leap's own `hard` adds, and a landing with his wings open */ soft: .1, hard: .85, winged: .03,
+  /** (task SD1, JG1) open, now and then a wing's edge lets go of the air (s) */ flutter: [1.3, 3.4] as [number, number],
   /** a drop at least this high (m) is a landing; from `high` on it is as hard as it gets */ drop: .22, high: 2.6,
 };
 /** alone in the court. Control comes back in silence (RUN_SOUND.back): `breaths` at these seconds; his sounds stand `lift` higher and the
@@ -77,13 +81,15 @@ export const FLOCK = { told: 3, share: .14, rush: 1.1, every: .5 };
 type P2 = [number, number][];
 /** a call: pitch points, level points, the band it comes through, how rough. `also`: what the body does with it */
 export interface Call { pitch: P2; level: P2; band: [number, number]; type: OscillatorType; v?: number; at?: number }
-export interface Moment { calls?: Call[]; body?: ['wing', number, number][] | ['paws', number, number][]; plip?: number; cloth?: [number, number] }
+export interface Moment { calls?: Call[]; body?: ['wing', number, number][] | ['paws', number, number][]; plip?: number; cloth?: [number, number]; /** (task SD1) water falling back after it (s) */ drops?: number }
 /** the creatures, by who and at what moment. The ground animal is the funny one: it is far too small for how offended it is */
 export const CREATURES: Record<string, Record<string, Moment>> = {
   heron: {
     strike: { plip: 1, body: [['wing', .35, .12]] },
     look: { calls: [{ pitch: [[0, 215], [.05, 260], [.17, 178]], level: [[.012, .3], [.09, .2], [.18, 0]], band: [900, 1.6], type: 'sawtooth' }], cloth: [2, .2] },
   },
+  // (task SD1, SD1-R4) IN1's fish: a mouth at the skin of the water; out of it, with some of it; and back, flat
+  fish: { nibble: { plip: .3 }, leap: { plip: .75, drops: .5 }, splash: { plip: 1.5, drops: .8 } },
   swift: {
     pass: { calls: [{ pitch: [[0, 4300], [.16, 4900], [.46, 3700]], level: [[.06, .06], [.2, .1], [.46, 0]], band: [4400, 3], type: 'sawtooth', v: .5 }], body: [['wing', .08, 0]] },
     land: { body: [['paws', 0, .05], ['paws', 0, .16]], cloth: [1, .7] },

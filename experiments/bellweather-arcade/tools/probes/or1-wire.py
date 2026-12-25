@@ -9,20 +9,24 @@ if not CHECK and '_scratch_review' not in str(src): sys.exit('or1-wire: this is 
 MARK = '   // (task OR1)'
 # old text, new text, how to know it is in, how many times the old text stands there
 STEPS = {
+  # The old isle's builder (way-dress.ts, untouched) is not run in the new level, and with it go its four lights in the air (the yellow discs round the
+  # Gate's head, GT2-D4), its two flag poles, beds, setts and light path. The old game keeps all of them.
   'court': ('city/court-place.ts', [
-    ("import { buildGateIsle, buildArcade,", "import { buildGateIsle } from './gate-isle';" + MARK + "\nimport { buildArcade,", "from './gate-isle'", 1),
-    ("  const gateIsle = buildGateIsle(root);", "  const gateIsle = buildGateIsle(root); W.__vlGateIsle = gateIsle;" + MARK, 'W.__vlGateIsle', 1),
+    ("import { PLAY_PROBLEMS } from '../worlds/first-words-play';", "import { buildGateIsle as buildNewGateIsle } from './gate-isle';" + MARK + "\nimport { gateIsleIsNew } from '../worlds/first-words-gate-isle';" + MARK + "\nimport { PLAY_PROBLEMS } from '../worlds/first-words-play';", "from './gate-isle'", 1),
+    ("  const gateIsle = buildGateIsle(root);", "  const gateIsle = gateIsleIsNew() ? buildNewGateIsle(root) : buildGateIsle(root); W.__vlGateIsle = gateIsle;" + MARK, 'W.__vlGateIsle', 1),
   ]),
   'solids': ('island.ts', [
-    ("import { gateView } from './gate-view';", "import { gateView } from './gate-view';\nimport { GATE_ISLE_SOLIDS } from './worlds/first-words-gate-isle';" + MARK, "from './worlds/first-words-gate-isle'", 1),
+    ("import { gateView } from './gate-view';", "import { gateView } from './gate-view';\nimport { GATE_ISLE_SOLIDS, gateIsleIsNew } from './worlds/first-words-gate-isle';" + MARK, "from './worlds/first-words-gate-isle'", 1),
     # (the calls first: the lines put in after them speak of opts.solid too)
     ("opts.solid(", "oldSolid(/* (task OR1) */ ", 'oldSolid(', 7),
     ("opts.addBox(ISLE.x + side * 1.7", "if (!newIsle) /* (task OR1) */ opts.addBox(ISLE.x + side * 1.7", 'if (!newIsle) /*', 1),
+    # the two lantern posts at the landing: hiding them is not enough, their lanterns of light are drawn by kit/lumen.ts from a mark that asks nobody
+    # whether its post is seen, and hung on in the air at both sides of the arrival (quality/gt2/logic-844-comes.jpg, first picture)
+    ("for (const s of [-1, 1]) { const l = lanternPost(", "for (const s of newIsle ? [] : [-1, 1]) { /* (task OR1) */ const l = lanternPost(", 'of newIsle ? []', 1),
     ("  const g = opts.guide;\n", "  const g = opts.guide;\n"
      "  // (task OR1) in the first level the isle is another place: what stood here for the old game stops nobody, what is seen now does\n"
-     "  const isleP = new URLSearchParams(location.search), newIsle = isleP.get('level') === 'city' && isleP.get('play') !== 'old' && isleP.get('run') !== '0' && !isleP.get('beat');   // the same test as story.ts `runMode`\n"
-     "  const oldSolid: Opts['solid'] = (x, z, r) => { if (!newIsle) opts.solid(x, z, r); };\n"
-     "  if (newIsle) { for (const [x, z, r] of GATE_ISLE_SOLIDS.circles) opts.solid(x, z, r); for (const [x0, x1, z0, z1] of GATE_ISLE_SOLIDS.boxes) opts.addBox(x0, x1, z0, z1); }\n", 'const oldSolid:', 1),
+     "  const newIsle = gateIsleIsNew(), oldSolid: Opts['solid'] = (x, z, r) => { if (!newIsle) opts.solid(x, z, r); };\n"
+     "  if (newIsle) { for (const [x, z, r] of GATE_ISLE_SOLIDS.circles) opts.solid(x, z, r); for (const [x0, x1, z0, z1] of GATE_ISLE_SOLIDS.boxes) opts.addBox(x0, x1, z0, z1); }\n", 'const newIsle =', 1),
   ]),
 }
 out, bad = [], 0

@@ -43,6 +43,17 @@ const mood = (name: string, at?: string) => { const m = { ...FIRST_WORDS_MOODS[n
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; scene.background = t;
   setPaintStyle({ shade: new T.Color(m.shade), shadeK: m.shadeK, rim: new T.Color(m.rim), rimK: m.rimK, sunDir: new T.Vector3(...m.sunDir), glowK: m.inscatterK, glow: new T.Color(m.inscatter), hue: m.hue, band: new T.Color(m.band), bandK: 0, bandY: m.bandY, bandFall: m.bandFall }); };
 
+/** (OR1-R1) how far each pad and the wood nearest to it part in the wind, in cm: the kit's pfSway worked out here on the built tree's own numbers, over 120 s, with the
+ *  gust as it passes and again held at its fullest. Asked of a Low tree, which has no twigs (they move with the pad and would answer for the bough) */
+function apart(t: ReturnType<typeof buildPaintedTree>, W = GREAT_TREE.wind) {
+  const sway = (p: T.Vector3, flex: number, ph: number, s: number, full: boolean) => { let w = .5 + .5 * Math.sin(6.2832 * (s / W.every - (p.x * W.dir[0] + p.z * W.dir[1]) / (W.every * W.speed))); w *= w; const g = full ? 1 : w * w, a = .10 * Math.sin(s * .9 + ph) + g * (.8 + .22 * Math.sin(s * 2.7 + ph * 2));
+    return new T.Vector3(W.dir[0] * a, .09 * Math.sin(s * 1.15 + ph * 1.7) - .30 * g, W.dir[1] * a).multiplyScalar(flex * flex * W.push); };
+  const wood: T.BufferGeometry[] = []; t.root.traverse(o => { const g = (o as T.Mesh).geometry; if (g?.getAttribute('aWood')) wood.push(g); });
+  return t.holds.map(H => { let far = Infinity; const p = new T.Vector3(), at = new T.Vector3(); let flex = 0, ph = 0;
+    for (const g of wood) { const P = g.getAttribute('position'), A = g.getAttribute('aWood'); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const d = p.distanceTo(H.at); if (d < far) { far = d; at.copy(p); flex = A.getX(i); ph = A.getY(i); } } }
+    let gust = 0, full = 0; for (let s = 0; s < 120; s += .1) { gust = Math.max(gust, sway(H.at, H.flex, H.ph, s, false).distanceTo(sway(at, flex, ph, s, false))); full = Math.max(full, sway(H.at, H.flex, H.ph, s, true).distanceTo(sway(at, flex, ph, s, true))); }
+    return { off: +far.toFixed(2), gust: +(gust * 100).toFixed(1), full: +(full * 100).toFixed(1) }; });
+}
 const groups: Record<string, T.Group> = {}, counts: Record<string, unknown> = {};
 async function init() {
   const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('/draco/', location.href).href)).setMeshoptDecoder(MeshoptDecoder);
@@ -53,11 +64,11 @@ async function init() {
     o.traverse(c => { const m = c as T.Mesh; if (m.isMesh) { m.material = reshadeTree(m.material as T.MeshStandardMaterial); m.castShadow = m.receiveShadow = true; } });
     o.position.set(-7, .43, -4.1); o.rotation.y = -.4; o.scale.setScalar(k); g.add(o); if (cards) leafCards(o, sizes.tree.size, g); lambertize(g); scene.add(g);
   }
-  for (const tier of ['high', 'medium', 'low'] as const) { const t = buildPaintedTree(GREAT_TREE, { detail: PF_DETAIL[tier], name: 'great-tree' }); const g = groups[tier] = new T.Group(); g.add(t.root); scene.add(g); counts[tier] = t.counts; for (let i = 0; i < 200; i++) t.tick(.1); }
+  for (const tier of ['high', 'medium', 'low'] as const) { const t = buildPaintedTree(GREAT_TREE, { detail: PF_DETAIL[tier], name: 'great-tree' }); const g = groups[tier] = new T.Group(); g.add(t.root); scene.add(g); counts[tier] = t.counts; for (let i = 0; i < 200; i++) t.tick(.1); if (tier === 'low') counts.apartGreat = apart(t).reduce((m, a) => Math.max(m, a.full), 0); }
   // the two examples of the notes: JN1's oak (its crown an object of its own), OR1's leaning tree from OR1's own plan
   { const t = buildPaintedTree(PF_OAK, { detail: PF_DETAIL.high, name: 'oak', crown: { name: 'crown', at: [0, 2.6, 0] } }); (groups.oak = new T.Group()).add(t.root); scene.add(groups.oak); counts.oak = { ...t.counts, crown: !!t.root.getObjectByName('crown') }; }
-  { const O = GATE_ISLE_PLAN.trees.old; const t = buildPaintedTree({ ...GREAT_TREE, at: [-5, .13, 0], seed: 5, trunk: { path: O.boughs[0].pts, r: [.6, .33], flare: 1.0, roots: 5 },
-      boughs: O.boughs.slice(1).map(b => ({ path: b.pts, r: b.r[0], rs: b.r, sides: [], pad: 0 })), pads: O.pads, leaf: PF_CRIMSON }, { detail: PF_DETAIL.high, name: 'gate-tree' });
+  { const O = GATE_ISLE_PLAN.trees.old, spec = { ...GREAT_TREE, at: [-5, .13, 0], seed: 5, trunk: { path: O.boughs[0].pts, r: [.6, .33], flare: 1.0, roots: 5 },
+      boughs: O.boughs.slice(1).map(b => ({ path: b.pts, r: b.r[0], rs: b.r, sides: [], pad: 0 })), pads: O.pads, leaf: PF_CRIMSON }, t = buildPaintedTree(spec, { detail: PF_DETAIL.high, name: 'gate-tree' }); counts.apartGate = apart(buildPaintedTree(spec, { detail: PF_DETAIL.low, name: 'gate-tree-low' }));
     (groups.lean = new T.Group()).add(t.root); scene.add(groups.lean); counts.lean = t.counts; }
   const p = groups.plants = new T.Group(); p.position.set(0, .13, 0);
   const h = buildPaintedMasses(PF_HEDGE_TRY, PF_HEDGE, PF_WIND, { detail: PF_DETAIL.high, name: 'hedge', seed: 5 }); h.position.set(-5.6, 0, 0); p.add(h);

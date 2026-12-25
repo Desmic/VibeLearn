@@ -21,5 +21,8 @@ export function noPicture(l: HTMLElement, lines: string[], button?: string, smal
 }
 
 /** (task UI1) for any task: something the game cannot go on without did not load. Called while the city loads, it also stops the load there (main.ts's
- *  `pictureBack` waits while the monitor is held), so the message stays until the player opens the game again. It does not pause a game already in play */
-export const couldNotLoad = (line = 'The game could not load.') => noPicture(document.getElementById('loading')!, [line], 'Try again');
+ *  `pictureBack` waits while the monitor is held), so the message stays until the player opens the game again. It does not pause a game already in play.
+ *  (UI1-R34, UI1-R39, MI1-R21) From then on graphics that are lost and given back leave it alone: `loadFailed` tells main.ts */
+export const couldNotLoad = (line = 'The game could not load.') => { failed = true; noPicture(document.getElementById('loading')!, [line], 'Try again'); };   // (task UI1)
+let failed = false;   // (task UI1)
+export const loadFailed = () => failed;   // (task UI1)

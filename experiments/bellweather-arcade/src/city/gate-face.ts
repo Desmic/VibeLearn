@@ -20,7 +20,7 @@ export interface GateKey {
   /** the leaves: [s, how far turned] */ pages?: [number, number][]; light?: number; /** told to the run (`on`) */ sound?: string;
 }
 export interface GateFaceData {
-  files: { face: string; arch: string }; /** other builds of the same face, by the name the address asks for them with */ others?: Record<string, string>; names: { sheet: string; eyes: [string, string]; irises: [string, string]; line: string; arch: string };
+  files: { face: string; arch: string }; /** other builds of the same face, by the name the address asks for them with */ others?: Record<string, string>; /** comes if the asked one is missing or lacks a node or a key */ spare?: string; names: { sheet: string; eyes: [string, string]; irises: [string, string]; line: string; arch: string };
   eyes: { yaw: number; up: number; down: number; perX: number; perY: number; quick: number; still: number };
   head: { pivot: V3; follow: number; max: V3; secs: number };
   breath: { secs: number; tip: number; asleep: { secs: number; tip: number } };
@@ -48,7 +48,8 @@ export function buildGateFace(o: GateFaceOpts) {
   let shown = ''; let state: 'none' | 'loading' | 'waiting' | 'in' | 'failed' = 'none', job: Promise<boolean> | null = null, seen = false, t = 0;
 
   const put = () => { const g = o.group(); if (!g || seen || state === 'in') return state === 'in'; for (const c of g.children) c.visible = false; g.add(root); state = 'in'; return true; };
-  const faceFile = async () => { if (o.face) try { const f = await loadProp(o.face); shown = o.face; return f; } catch { console.warn('[gate] no ' + o.face + '; the usual face comes'); } const f = await loadProp(F.files.face); shown = F.files.face; return f; };
+  const lacks = (f: T.Object3D) => { const at = (f.getObjectByName(F.names.sheet) as T.Mesh | undefined)?.morphTargetDictionary, n = [F.names.sheet, ...F.names.eyes, ...F.names.irises].find(x => !f.getObjectByName(x)); return n ?? (at ? [...Object.values(F.poses).flatMap(p => Object.keys(p)), ...MOUTH, 'blink', 'smile', 'pages', 'eyeX', 'eyeY'].find(k => !(k in at)) : 'shape keys'); };
+  const faceFile = async () => { let why: unknown; for (const n of new Set([o.face, F.files.face, F.spare].filter(Boolean) as string[])) try { const f = await loadProp(n), no = lacks(f); if (no) throw Error('it has no ' + no); shown = n; return f; } catch (e) { why = e; console.warn('[gate] the face ' + n + ' cannot be used', e); } throw why; };
   /** ask while the level plays; true once it stands. Never swapped in before the player's eyes (`act` marks it seen) */
   const load = () => job ??= (async () => {
     state = 'loading';
@@ -57,8 +58,6 @@ export function buildGateFace(o: GateFaceOpts) {
       for (const m of [arch, face]) { lambertize(m); m.traverse(x => { if ((x as T.Mesh).isMesh) x.castShadow = x.receiveShadow = true; }); root.add(m); }
       face.name = 'gate-face-file'; arch.name = 'gate-arch-file';
       sheet = face.getObjectByName(F.names.sheet) as T.Mesh; line = ((arch.getObjectByName(F.names.line) as T.Mesh | undefined)?.material as T.MeshLambertMaterial) ?? null;
-      const keys = sheet?.morphTargetDictionary; if (!keys) throw Error('no shape keys on ' + F.names.sheet);
-      for (const p of Object.values(F.poses)) for (const k of Object.keys(p)) if (!(k in keys)) throw Error('the face has no key ' + k);
       face.add(head);
       for (const n of [F.names.sheet, ...F.names.eyes]) { const x = face.getObjectByName(n); if (!x) throw Error('the face has no ' + n); x.position.sub(head.position); head.add(x); if (n !== F.names.sheet) { eyes.push(x); eyeAt.push(x.position.clone().add(head.position)); } }
       for (const n of F.names.irises) { const m = (face.getObjectByName(n) as T.Mesh | undefined)?.material as T.MeshLambertMaterial | undefined; if (m && !irises.includes(m)) irises.push(m); }
@@ -68,14 +67,14 @@ export function buildGateFace(o: GateFaceOpts) {
   })();
 
   // ── the act playing ──
-  let act = '', actT = 0, next = 0, look: GateLook = [0, 6], read: { k: NonNullable<GateKey['read']>; t: number } | null = null, leaves: { k: [number, number][]; t: number } | null = null, blinkT = -1, blinkHold = 0, slow = 1, nextBlink = 3;
+  let act = '', actT = 0, next = 0, look: GateLook = [0, 6], read: { k: NonNullable<GateKey['read']>; t: number } | null = null, leaves: { k: [number, number][]; t: number } | null = null, blinkT = -1, blinkHold = 0, slow = 1, lidNow = 0, nextBlink = 3;
   const w: Record<string, Spring> = {}, tip = new Spring(), turn = new Spring(), light = new Spring(.22), lean = [new Spring(), new Spring(), new Spring()]; let pages = 0;
   const pose = (n: string, secs: number) => { const p = F.poses[n]; for (const k of new Set([...Object.keys(w), ...Object.keys(p)])) { const s = w[k] ??= new Spring(); s.to = p[k] ?? 0; s.secs = secs; if (secs < .05) s.set(s.to); } };
   const doKey = (k: GateKey) => { const secs = k.secs ?? .35;
     if (k.pose) pose(k.pose, secs);
     if (k.look !== undefined) { look = k.look; read = null; }
     if (k.read) read = { k: k.read, t: 0 };
-    if (k.blink !== undefined && blinkT < 0) { blinkT = 0; blinkHold = k.blink; slow = k.slow ?? 1; }
+    if (k.blink !== undefined) { const was = blinkT < 0 ? 0 : lidNow; blinkHold = k.blink; slow = k.slow ?? 1; blinkT = was * F.blink.shut * slow; }   // (one asked for takes over from its own, from where the lid is)
     if (k.tip !== undefined) { tip.to = k.tip; tip.secs = secs; } if (k.turn !== undefined) { turn.to = k.turn; turn.secs = Math.max(.3, secs); }
     if (k.leaf) loose(k.leaf);
     if (k.pages) leaves = { k: k.pages, t: 0 };
@@ -126,7 +125,7 @@ export function buildGateFace(o: GateFaceOpts) {
     eyes.forEach((e, i) => { let y = eye.yaw; if (toward) y += (angles(eyeAt[i])[0] - angles(mid)[0]) * .6; y = clamp(y - hy + jx, -E.yaw, E.yaw); const x = clamp(eye.pitch - hx, E.up, E.down); e.rotation.set(x * D2R, y * D2R, 0, 'YXZ'); ly += y / 2; lx = x; });
     // blinks: its own when nobody has asked for one
     if (blinkT < 0 && awake > .8 && !read) { nextBlink -= dt; if (nextBlink <= 0) { blinkT = 0; blinkHold = F.blink.hold; slow = 1; } }
-    let lid = 0; if (blinkT >= 0) { blinkT += dt; const a = F.blink.shut * slow, b = a + Math.max(F.blink.hold, blinkHold), c = b + F.blink.open * slow; lid = blinkT < a ? blinkT / a : blinkT < b ? 1 : 1 - (blinkT - b) / (c - b); lid = clamp(lid, 0, 1); lid = lid * lid * (3 - 2 * lid); if (blinkT >= c) { blinkT = -1; nextBlink = F.blink.every[0] + Math.random() * (F.blink.every[1] - F.blink.every[0]); } }
+    let lid = 0; if (blinkT >= 0) { blinkT += dt; const a = F.blink.shut * slow, b = a + Math.max(F.blink.hold, blinkHold), c = b + F.blink.open * slow; lid = blinkT < a ? blinkT / a : blinkT < b ? 1 : 1 - (blinkT - b) / (c - b); lid = clamp(lid, 0, 1); lidNow = lid; lid = lid * lid * (3 - 2 * lid); if (blinkT >= c) { blinkT = -1; nextBlink = F.blink.every[0] + Math.random() * (F.blink.every[1] - F.blink.every[0]); } }
     // the leaves: as told, and the air
     if (leaves) { leaves.t += dt; const k = leaves.k; let i = 0; while (i < k.length - 1 && k[i + 1][0] <= leaves.t) i++; const a = k[i], b = k[Math.min(i + 1, k.length - 1)], u = b === a ? 1 : clamp((leaves.t - a[0]) / (b[0] - a[0]), 0, 1); pages = a[1] + (b[1] - a[1]) * u * u * (3 - 2 * u); if (b === a) leaves = null; }
     const air = .035 * Math.max(0, Math.sin(t * .9) * Math.sin(t * 2.3 + 1)) + .01, m = tickMouth(dt), at = sheet.morphTargetDictionary!, inf = sheet.morphTargetInfluences!;

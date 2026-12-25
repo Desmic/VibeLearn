@@ -36,24 +36,48 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 23 December 2026, evening. B
 - The pool's rock top reaches about 6.0 m from the pool's centre to the west, 5.4 to the east, 6.7 at the bridges; a shelf runs round it about 1 m lower.
 - The seal's rock top is smaller than its walk circle (r 3.5): from the centre (2.5, -44.3) it reaches 1.7 m south, about 3.2 east, 3.7 west. The bench at (5.3, -43.8) stands at its very edge. So the paving there is a terrace with a built edge going down .85 m to the rock's shelf.
 
+## Third round, 24 December (after `qa/reviews/review-QI1-1.md`; by reading, no window; model `claude-opus-5-6`)
+
+- **R1, the pool's west side.** The high bank's five solids now have their middles 2.4 m from the pool's centre, where no walk circle reaches, so `facade.ts` lays no mound for them. The crease sheet by the seal's bench had the same fault in small (its middle solid lay .05 m inside the seal's circle) and is moved out by .1.
+- **R2, his squares.** The stone keeps the keeper's colour; how light it is as his is a third number beside it (`aLook.z`), laid over the colour in the shader and gone with the thaw. The joints likewise: moss and earth come back.
+- **R3, R4.** `openBeyond()` thaws. After a win it goes on fading over 3.2 s; from a save or RD1's shortcut it is there at once.
+- **R5.** The data file's comment is true now.
+- The bare page's sheets (`quality/qi1/*.jpg`) are from before this round.
+- Test of the walk: `_scratch_review/qi1/walk/` (`run.mjs`, then `node -r ./stub.cjs walk.cjs old|new`): the game's own `facade.ts`, IN1's walk circles, my solids. No other solids are in it (the things at the pool, the bench, the lodge).
+@@WALK@@
+
+### DU1's numbers on my ground (read in `_scratch_review/du1/next`)
+
+- Right: middle (2.5, -44.3), stone to z -42.5 on the bridge's line, bridge 1.1 m each side, water to z -43.25.
+- (2.5, -42.85) is stone, flat, .35 m inside the south edge, with the bridge (from z -42.6) behind it. The water stops .4 m before his middle, his own radius is .34: he can turn and step to either side, and back onto the bridge. It is close; if his toes look wet, the water should stop at -43.35 rather than he be moved back.
+- `side` 2.8 is a half width in x, my 2.8 is a distance from the middle. On the north-east, at z -46.2, the water goes about .3 m in under the sheet's overhanging lip and stops at its foot. That is how water would lie. The high wave there is worth a look.
+
 ## Shots for the joined run (JB1)
 
-Order of wires: `in1-wire.py`, then `qi1-wire.py`. High, `zip=v5`, muted, 844x390 and 1920x1080. The first level's own address with `film=0`, plus:
+Wires: `in1`, then `qi1` (JB1's order has it so). High, `zip=v5`, muted, 844x390 and 1920x1080. The first level's own address with `film=0`, plus:
 
-| Address | Steps | Stills wanted |
-|---|---|---|
-| `&pf3=inward` (stands at 2.5, -21.6) | press Escape, walk north | 1 on the bridge at (2.4, -25.2) looking north. 2 on the south bank at (.9, -27.6), camera toward the seal: is there air between the fold's point and the rings? 3 at (3.6, -28.1) looking down into the water: the wet edge, the ledges, the fish. 4 at (-1.2, -31.2) looking east across the water: does the planting cover the foot of the picture? 5 walking along the sweep on the west side, 3 s of motion: do the strokes, the leaf shade or the joints shimmer? |
-| | walk into the fold's lip from inside, and round by the high shoulder | 6 his feet on the slabs and on the bank (sunk or floating?); he is stopped by the lip and not anywhere else |
-| `&pf3=seal` (stands at 2.5, -35.4) | walk north over the bridge | 7 from (2.5, -36.8). 8 at (2.5, -41.6): warm stone against grey squares. 9 at (2.4, -44.6), silent, twice, 5 s apart: a light crosses the face every 11 s and shows its marks. 10 the same with a line on the face: is the line the clearest thing? |
-| | win the seal (or run `o.inward.quiet.thaw(1)` through the test hook) | 11 before, 2 s in, 5 s after: the colour comes back |
+| No. | Address and place | What | Answers |
+|---|---|---|---|
+| 1 | `&pf3=inward`, at (2.4, -25.2) looking north | still | can one see at once where the way goes round the water? |
+| 2 | (.9, -27.6) toward the seal | still | air between the fold's point and the rings |
+| 3 | (3.6, -28.1) looking down into the water | still | wet edge, ledges, fish |
+| 4 | (-1.2, -31.2) looking east over the water | still | does the planting cover the foot of the picture? |
+| 5 | **walk the west side both ways**, stick held: (.6, -27.6) → (-1.4, -29.5) → (-1.7, -31.5) → (-1.4, -33.6) → (.9, -36) and back | motion, 6 s each way, his place logged | R1: never stopped; do strokes, leaf shade or joints shimmer? |
+| 6 | from (-1.7, -31.5) push west into the lip, then east into the high bank | 2 stills, `solidsNear(-1.6, -31.5, 2)` | stopped by what is seen; feet neither sunk nor floating |
+| 7 | `&pf3=seal`, at (2.5, -36.8), then (2.5, -41.6) | 2 stills | lodge, sweep and folds: does the sweep read as a stroke or a stain, do the two flat folds read as grey boxes? how much of the lodge's door does the west fold hide at 844? |
+| 8 | (2.4, -44.6), silent, twice 5 s apart; then with a line on the face | 3 stills | light on the marks; is the line the clearest thing? |
+| 9 | win the seal | stills before, 1.5 s in, 5 s after, from (2.5, -42) looking north | R2: **slabs and joints** warm again, squares still square |
+| 10 | reload a save made past the seal; then RD1's shortcut | 1 still each, same place as 9 | R3, R4: warm from the first frame |
+| 11 | `&pf3=seal&contest=1`: low tide at its farthest, seen from (2.5, -41.6) and from the side at (6.5, -41); then a lost tide | 3 stills | water stops short of the south edge; he stands dry at (2.5, -42.85) and can turn |
+| 12 | as 1 and 7 on Low | 2 stills | same look, drawn cheaper |
 
-Also wanted from the console: `quiet-stone`, `quiet-floor`, `quiet-plant`, `seal-face` compile without a warning; draw calls at the pool with and without the wire. On Low the same stills 1 and 8.
+Console: `quiet-stone`, `quiet-floor`, `quiet-plant`, `seal-face` compile without a warning. Draw calls at the pool with and without the wire. When the game runs alone: the pool's frame time at shot 3 on Medium and on Low (the floor's look into the depth takes up to 12 steps a pixel and has never been timed).
 
 ## For others
 
 - **IN1:** `quiet.water` replaces `pond` (ticked as now, ripples as before), at ground + .02 and open inside 2.25 m of the middle, so the fish keeps its room (1.95). `quiet.takeOver(life.setting)` hides `setting.rim` only; pads, reeds, tree and petals stay. `quiet.solids` go to `addSolidCircle` when the way opens.
-- **SV1:** a saved game past the seal wants `inward.quiet.thaw(1, true)`.
-- **DU1:** the face stays the cap it is: about 1.9 m in radius, its middle 2.4 m above the ground at (2.5, -47.7), facing south. The marks are laid by position on the face, so it may be scaled. The paving is flat at the ground's height and clear of anything standing inside 3 m of (2.5, -44.3). Your tide over the paving lies best at ground + .02; the slabs' tops are within .007 of the ground.
+- **SV1:** since 24 Dec my wire puts the thaw into `openBeyond()`, which a restored save calls, so SV1 needs no line of its own. A second `thaw(1, true)` does no harm.
+- **DU1:** the face stays the cap it is: about 1.9 m in radius, its middle 2.4 m above the ground at (2.5, -47.7), facing south. The marks are laid by position on the face, so it may be scaled. The paving is flat at the ground's height. The folds' lips come in to 2.95 m from (2.5, -44.3) on the west and 2.8 m on the north-east (corrected 24 Dec; I had written 3 m). Your tide over the paving lies best at ground + .02; the slabs' tops are within .007 of the ground.
 - **GP1:** my paving begins where the bridges end: pool z -25.4 and -37.6, seal z -42.6. Nothing of mine lies on the bridges or the landing isle, so your last hairs may run on past z -12 as you proposed; mine begin dry at (2.4, -24.9), .36 half wide, and I read only `COURT_GROUND.sweep.colors` and `.use` from your data. My stone's tones are my own (`QUIET.stone.slabs`): when yours are settled, compare them side by side in the joined run.
 - **LT1:** painted leaf shade lies on the pool's near bank round (1.4, -26.3), radius 3, for the dark foreground you missed; it takes sun away through the painted light's own `vlLit`, so your shade colour fills it. How much: `QUIET.leafShade.take`. Nothing overhead throws it.
 - **JG1:** the fold's lip at the pool is .36 to .5 m high and worn for sitting; the tall side is up to 2.2 m. The lip is a solid, so a jump onto it needs a floor from its owner.

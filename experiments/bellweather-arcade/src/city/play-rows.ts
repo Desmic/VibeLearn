@@ -45,7 +45,7 @@ export function buildRows($: PlayCtx): PlayRows {   // (task SP1)
     const r = readRow(row); if (!r.head) return null;
     const fr = $.isThing(r.head) ? readFree(o.spec, [...r.modWords, r.head].join(' '), { known: $.allKnown }) : null;
     if (fr?.thing) { const b = o.buildThing({ ...fr, count: 1 } as FreeRead); return { obj: b.body, at: $.spot(b.radius) }; }
-    const c = $.creatureFor(r.head, $.kinds.kindOf(r.head).kind, r.mods.colour, 5); c.root.scale.setScalar(Math.max(.35, Math.min(3, r.mods.scale))); return { obj: c.root, at: $.spot(1.2) };
+    const c = $.creatureFor(r.head, $.kinds.kindOf(r.head).kind, r.mods.colour, 5, $.kinds.kindOf(r.head).kind === 'still' /* (task QM1, WK1-D5) */); c.root.scale.setScalar(Math.max(.35, Math.min(3, r.mods.scale))); return { obj: c.root, at: $.spot(1.2) };
   }
   const pieces = buildPiecesPlace({ root: $.root, camera: o.camera as T.PerspectiveCamera, host: o.host, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, bark: (s, secs) => $.bark(s, secs ?? 3),
     row: { make: rw => makeRow(rw), ghost: rw => rowGhost(rw) }, things: () => $.things as unknown as RowThing[], phase: () => $.phase, words: () => [...$.met, ...$.borrowed.keys()],

@@ -44,8 +44,8 @@ export const LEAP_CALM: { until: 'gap'; at: [number, number, number, number]; up
 export const LEAP_HOLDS: { until: 'dark'; x: [number, number]; z: [number, number]; blow: [number, number]; reach: number }[] = [
   { until: 'dark', x: [-16, 2.5], z: [-6.3, -4.6], blow: [0, 9], reach: 2.2 }, { until: 'dark', x: [2.5, 18], z: [-6.3, -4.6], blow: [0, 9], reach: .8 }];
 
-/** half his width in the air; how much of his foot may hang over an edge */
-export const LEAP_BODY = { body: .3, toe: .1 };
+/** half his width in the air, the walk's own (ZIP_R in src/facade.ts), so that he never comes down where the walk will not stand; how much of his foot may hang over an edge */
+export const LEAP_BODY = { body: .34, toe: .1 };
 
 /** what a jump and a glide do at each place. `try`: from where, which way he pushes (tools/leap-table.mjs flies it and says where he comes down);
  *  `hold`: he keeps asking, so he opens; `solved`: problems done by then */

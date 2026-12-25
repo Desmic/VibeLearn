@@ -1,11 +1,12 @@
 """(task RD1) the lines that ride-place.ts needs in files RD1 does not own, put AFTER THE SPLIT, into the BUILD COPY only (never the checkout).
 python rd1-split-wire.py <copy>/src [wall] [rides] [--check]   wall: the ride on the wall of water in the story; rides: steered mounts, climbing, his bridge (both when none is named).
   Each place is found by its own text; if that text is not there exactly once it stops and says which.
+`know:` in the play's api is for the probes. --land leaves it out: the lines that go into the checkout are made with --land, never without.
 Nothing is written unless every place was found. ?rides=0 on the address turns the rides, the climbing and the walked bridge off."""
 import os, shutil
 import sys, re
-R = next(a for a in sys.argv[1:] if a != '--check')
-CHECK = '--check' in sys.argv; sys.argv = [a for a in sys.argv if a != '--check']   # (--check: looks for every place and writes nothing; it may then be pointed at the checkout's own src)
+R = next(a for a in sys.argv[1:] if not a.startswith('--'))
+CHECK = '--check' in sys.argv; LAND = '--land' in sys.argv; sys.argv = [a for a in sys.argv if a not in ('--check', '--land')]   # (--check: looks for every place and writes nothing; it may then be pointed at the checkout's own src)
 if not CHECK and '_scratch_review' not in R.replace('\\', '/'): sys.exit('rd1-split-wire: this is not a build copy: ' + R)
 bad = []
 
@@ -24,7 +25,8 @@ class File:
 
 want = sys.argv[2:] or ['wall', 'rides']
 R1, X, S, M, P, Q = File('first-run.ts'), File('run/run-ctx.ts'), File('story.ts'), File('main.ts'), File('city/play.ts'), File('city/play-rides.ts')
-files = [R1, X, S, M, P, Q]
+D = File('dream/dream.ts')
+files = [R1, X, S, M, P, Q, D]
 for part, there in (('wall', 'wall-way' in R1.t), ('rides', 'ride-place' in Q.t)):   # (each part by itself: `wall`, a look, then `rides`)
     if part in want and there: print(f'rd1-split-wire: {part}: in this copy already'); want.remove(part)
 if not want: sys.exit(0)
@@ -41,8 +43,13 @@ if 'wall' in want:
     R1.swap("return faceNow() ?? $.openNow()", "return $.wallShot() /* (task RD1) */ ?? faceNow() ?? $.openNow()", 'shot')
     R1.swap("$.sealOpenAt = t; $.openShot(); /* (task PS1) */ later($.A.back, $.regainSpeech); }", "$.sealOpenAt = t; $.openShot(); /* (task PS1) */ later($.A.back, $.regainSpeech); later(.4, $.wallBuild); /* (task RD1) */ }", 'the seal opens')
     R1.swap("if (phase === 'after' && $.sealOpenAt >= 0 && veilTo === 0", "$.wallTick(dt);   // (task RD1)\n      if (phase === 'after' && !$.wallHolds /* (task RD1) */ && $.sealOpenAt >= 0 && veilTo === 0", 'the Gate waits')
-    R1.after("      if (from === 'warden') later(2, $.come);\n", "      if (from === 'wall') { phase = 'after'; const q = play() as unknown as { regain(): void; lose(): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.lose(); later(.6, () => { o.teleport(2.5, -50.6, 0); q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening\n", 'the shortcut')
-    R1.swap("const dbg = { get phase() { return phase; },", "const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; },", 'dbg')
+    R1.after("      if (from === 'warden') later(2, $.come);\n", "      if (from === 'wall') { phase = 'after'; const q = play() as unknown as { regain(): void; lose(): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.lose(); later(.6, () => { o.teleport(.6, -44.6, 0); /* (where the duel leaves him: 2.5, -50.6 hid JB1-D11) */ q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening\n", 'the shortcut')
+    R1.swap("const dbg = { get phase() { return phase; },", "const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; }, /** (task RD1, RD1-R9) a quiet picture is on that gives way to the player's key at once */ get quiet() { return near.on && near.drift || $.wallQuiet; }, yieldQuiet() { if (near.on && near.drift) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); } $.wallYield(); },", 'dbg')
+    # (RD1-R9) the quiet shot comes once after the seal, never over an open say line, and the line's key ends it
+    R1.swap("  const driftShot = (secs: number) => { near.held = false;", "  const driftShot = (secs: number) => { quietSkip = true; /* (task RD1, RD1-R9) once: it came again each time it ended, and refused his line */ near.held = false;", 'the quiet shot, once')
+    R1.swap("if (armed && !near.on && !quietSkip &&", "if (armed && !near.on && !quietSkip && !dream()?.line.isOpen /* (task RD1, RD1-R9) */ &&", 'the quiet shot, not over his line')
+    D.swap("o.free(!!play?.makingShot /*", "o.free(!!(window as any).__vlRun?.quiet /* (task RD1, RD1-R9) a quiet picture is no reason to refuse him */ || !!play?.makingShot /*", 'his line, in a quiet picture')
+    D.swap("    play?.leaveShot();   // (task PL1, P09)\n", "    play?.leaveShot();   // (task PL1, P09)\n    (window as any).__vlRun?.yieldQuiet?.();   // (task RD1, RD1-R9)\n", 'the picture gives way')
     # ── src/story.ts (SV1) ──
     S.swap("zipPulse: o.zipPulse, music: o.music,\n    isle:", "zipPulse: o.zipPulse, music: o.music, input: o.input, reduced: o.reduced, warm: o.warm, /* (task RD1) */\n    isle:", 'what the run gets')
     S.swap("    get frozen() { return isFrozen(); },\n", "    get frozen() { return isFrozen(); },\n    /** (task RD1) he is on the wall of water */\n    get wallRiding() { return !!run?.wallRiding; },\n", 'wallRiding')
@@ -63,7 +70,7 @@ if 'wall' in want:
   // ── (task RD1) a thing lent to a ride that is not the play's (the wall of water) ──
   const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t;
   const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
-  function takeThing(id: number) {
+  function takeThing(id: number) {   // (never his bridge: canGo)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
     if ($.chaser?.m === m) $.chaser = null; if (setDown === m) setDown = null; const V = moves.findIndex(x => x.m === m); if (V >= 0) moves.splice(V, 1);
     if (m.grow) { m.holder.scale.setScalar(m.grow.to); m.grow = null; m.slide = null; } if (!b.squashed) m.inner.scale.setScalar(1); m.inner.visible = m.holder.visible = true; m.holder.rotation.x = m.holder.rotation.z = 0;
@@ -81,8 +88,8 @@ if 'wall' in want:
     Q.swap("import { seatOf } from '../kit/made-things';", "import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)", 'import')
 
 if 'rides' in want:
-    D, F, C, K, B, L = File('dream/dream.ts'), File('facade.ts'), None, File('city/play-making.ts'), File('city/play-problems.ts'), File('city/play-loss.ts')
-    files += [D, F, K, B, L]
+    F, C, K, B, L = File('facade.ts'), None, File('city/play-making.ts'), File('city/play-problems.ts'), File('city/play-loss.ts')
+    files += [F, K, B, L]
     a = M.t.find('ride:rideSkiff,input:()=>({'); end = 'stick?.vector.y??0)})'; b = M.t.find(end, a)
     if a < 0 or b < 0: bad.append('main.ts: "the stick": not found')
     else:
@@ -108,8 +115,11 @@ export function addExtraFloor(test: NonNullable<typeof extraFloor>) { floors.add
     P.swap("      if ($.riding) $.tickRide(dt);\n", "      if ($.ridesOn) $.ridePlace.tick(dt);   // (task RD1)\n      if ($.riding) $.tickRide(dt);\n", 'its time')
     P.swap("      if (!$.riding && !$.hop) { const top = blocks.standAt(", "      const hisFeet = $.ridesOn && !$.riding && !$.hop && $.ridePlace.walk(dt);   // (task RD1) his bridge, a climb, what he stands on\n      if (!$.riding && !$.hop && !hisFeet) { const top = blocks.standAt(", 'his feet')
     P.swap("    // The run owns the first creation. Only loose letters use the post-camera hook.\n", "    if (!shot && $.ridesOn && (o.camera as T.PerspectiveCamera).isPerspectiveCamera && $.ridePlace.lens(o.camera as T.PerspectiveCamera)) return true;   // (task RD1) the lens of a ride\n    // The run owns the first creation. Only loose letters use the post-camera hook.\n", 'the lens')
-    P.swap("    get riding() { return !!$.riding; },", "    rides: $.ridePlace, know: (ws: string[]) => { for (const w of ws) met.add(w); return [...met]; }, /* (task RD1: the second for its probe, in the copy only) */\n    get riding() { return !!$.riding; },", 'api')
+    P.swap("    get riding() { return !!$.riding; },", "    rides: $.ridePlace, /* (task RD1) */ KNOW\n    get riding() { return !!$.riding; },".replace('KNOW', '' if LAND else 'know: (ws: string[]) => { for (const w of ws) met.add(w); return [...met]; }, /* (task RD1: PROBE ONLY, never in the checkout: --land leaves it out) */'), 'api')
     ONE = "    const one = { ...r, count: 1 } as FreeRead;"
+    # (RD1-R4) his bridge is never the one that is cleared away; (RD1-R10) nor the one that is lent to the wall of water
+    K.swap("x !== t && x !== $.riding?.t && x !== $.catcher?.t)", "x !== t && x !== $.riding?.t && x !== $.catcher?.t && !$.ridePlace.spans(x) /* (task RD1, RD1-R4) */)", 'his bridge stays')
+    if 'const canGo = ' in Q.t: Q.swap("$.catcher?.m !== t.members[0] && riding?.t !== t;", "$.catcher?.m !== t.members[0] && riding?.t !== t && place?.bridge?.t !== (t as any) /* (RD1-R10) */;", 'his bridge is not lent')
     if ONE + '\n' in K.t: K.swap(ONE + '\n', ONE + " Object.assign(t, { weak: !!r.weak || !!spec.weak, material: r.material ?? null });   // (task RD1: SY1 carries these over)\n", 'what it is made of')
     else:   # (JOIN-LIST D3: SY1's words stand behind it: they stay, mine come on the next line)
         n = [l for l in K.t.split('\n') if l.startswith(ONE)]
@@ -137,7 +147,7 @@ export function addExtraFloor(test: NonNullable<typeof extraFloor>) { floors.add
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
 """, 'the ride place')
-    Q.swap("return new T.Vector3(p.x, $.g(), p.z); }), seat, then };\n", "return new T.Vector3(p.x, $.g(), p.z); }), seat, then };\n    if (ridesOn && !path) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it\n", 'startRide')
+    Q.swap("return new T.Vector3(p.x, $.g(), p.z); }), seat, then };\n", "return new T.Vector3(p.x, $.g(), p.z); }), seat, then };\n    if (ridesOn && !path && ridePlace().here() /* (RD1-R2) */) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it\n", 'startRide')
     Q.swap("rideShut = true; const R = riding; if (!R) return false;   // (task PL1)\n", "rideShut = true; const R = riding; if (!R) return false;   // (task PL1)\n    if (R.steered) { R.then = then; ridePlace().end(); return true; }   // (task RD1) it brings him down\n", 'endRide')
     Q.swap("  function tickRide(dt: number) {\n", """  function tickRide(dt: number) {
     if (riding!.steered) {   // (task RD1)

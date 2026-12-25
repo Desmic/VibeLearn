@@ -11,6 +11,7 @@ export interface RowRules {
   /** the play's own: what a painted thing's archetype is as a kind */
   archetypeKind: Record<string, string>; movesKind: Record<string, string>;
   isMod(w: string): boolean; isThing(w: string): boolean; /** a word that is something to do with a thing (fly, grow) */ isAct(w: string): boolean;
+  /** a word that stands apart (an illness, a death): no row with it in is joined, the play does what it does with it today */ isApart?(w: string): boolean;
 }
 export function rowReader<L>(table: JoinTable<L>, o: RowRules) {
   /** one word made alone, as the play makes it: its kind and its properties (a kite that is painted carries; the word alone does not) */
@@ -26,7 +27,7 @@ export function rowReader<L>(table: JoinTable<L>, o: RowRules) {
     made, pieces,
     read: (row: RowOf[]): JoinRead<L> => readJoin(table, pieces(row)),
     /** what the play hands to the joins: null when the row is one thing alone, or when its moment only moves that thing (the play does those) */
-    joinOf(row: RowOf[]): JoinRead<L> | null { const J = readJoin(table, pieces(row)); return J.word && (J.join || J.ways.length || J.doings.some(d => d.who === 'others')) ? J : null; },
+    joinOf(row: RowOf[]): JoinRead<L> | null { if (o.isApart && row.some(p => o.isApart!(p.word))) return null; const J = readJoin(table, pieces(row)); return J.word && (J.join || J.ways.length || J.doings.some(d => d.who === 'others')) ? J : null; },
     /** a listed thing by the name a player would call it (said aloud): read as its own row, so it is the same thing either way */
     named(name: string): JoinRead<L> | null { const j = table.joins.find(x => x.called === name && !x.later); return j ? readJoin(table, pieces(j.row.map(word => ({ word, kind: table.doings[word] ? 'moment' : 'word' })))) : null; },
   };

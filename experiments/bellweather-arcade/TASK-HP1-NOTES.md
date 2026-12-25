@@ -1,4 +1,71 @@
-**The shape and the way up: `HIGH_FORM` in `src/worlds/first-words-high-place.ts`. Stills to come: `quality/hp1/grey-844.jpg`, `grey-1920.jpg`.**
+**The shape and the way up: `HIGH_FORM` in `src/worlds/first-words-high-place.ts`. First look: `quality/hp1/grey-844.jpg`, `grey-1920.jpg`. Second shape, drawn only: `quality/hp1/second-shape-drawn.jpg`.**
+
+# Round 2, 24 December (after the first look and `review-HP1-1.md`). It wins over everything below
+
+Model: Claude Opus 5.6 (`claude-opus-5-6`). No new game window. Type check of the checkout: clean (`_scratch_review/hp1/tsc-3.txt`).
+
+## What the first look showed (build b-4045a33cab7d, RTX 3060; `quality/hp1/grey-844.jpg`, `grey-1920.jpg`)
+- **The spot is right.** At both sizes the whole stone, bell and point stand against the water, clear of the red halls.
+- **The shape was wrong.** A thin stem with loose wedges: a black thorny branch, or a bird with a yellow beak. The reviewers saw the same.
+- **HP1-L1, breaks play: he cannot climb it.** Both runs stopped on the first lip at x 7.6 (844: 20 tries, 1920: 23). So there is NO still from the top.
+  Cause: the solid in `src/facade.ts:285` runs from x 7.9 to 9.4, the bed's low top only to 8.72. JG1's leap (`src/kit/leap.ts:224`) calls a solid low only if ONE low top covers more than 60 % of it; here it is 55 %.
+  So the bed counts as a wall up to the sky. My plain-node flight had no court solids in it and could not see that. It has them now.
+
+## The second shape (`HIGH_FORM`, `src/worlds/first-words-high-place.ts`)
+- It starts at x 7.6. A broad blade, five uneven steps cut across it, solid down into the stone; floor at (12.3, 5.95, -1.75); point at x 15.6, y 8.4.
+- The bell is larger (r .42) and hangs from 7.75 m, so a standing man's head goes into it.
+- `quality/hp1/second-shape-drawn.jpg`: the shape DRAWN by a script over my own empty first view. Not the game; its place is right to about 30 px. It reads as steps up to a bell. The art is still to come.
+- Flown with the court's solids and the line below in memory (`_scratch_review/hp1/fly-2.txt`): reached at jumps of 1.0, 1.1, 1.2 and 1.4 m in 5.6 to 6.9 s, not at .9 m. Without JG1's line nobody gets past the first step.
+
+## For JG1: the line that opens the climb (HP1-L1)
+`src/kit/leap.ts:224`: `!all.some(l => share(b, l) > .6)` becomes `all.reduce((s, l) => s + share(b, l), 0) <= .6`. The bed and the rail together cover the solid. The same holds for the bed at z 2.6 to 4.6.
+
+## The Warden, while he is up there (HP1-R2, HP1-R7): my older proposal under "For AF1" is WITHDRAWN
+- The 4.8 to 5.8 s were not the climb's time. They were my shot from above (2.2 s) and his glide down (2.6 s), with no control for the player. No code of it exists.
+- Better: the Warden does not come while Zip is up. When his time comes it is remembered, and he comes once Zip stands on the paving:
+  `const aloft = () => { const p = window.__vlLeap?.pose; return !!p && (p.up || p.stand > .3); }`
+- Place, today: `src/first-run.ts:339`, before `$.come()`. With MI1: where `tickMorning` calls `$.come(S.comes)` (`tools/probes/mi1-wire.py:69`); if `S.comes` is true for one frame only, it has to be kept until then.
+- It takes away the hard cut, Mira in the air (also from a rail or a bed), and any change to the music's gap. The price: somebody who stays up there keeps him waiting.
+
+## Decided by the supervisor, 24 December
+- The stone is not wired before JG1's line is in; the final form of that line will stand under "For HP1" in JG1's notes.
+- The Warden does not come while Zip is up or in the air; his coming is remembered and happens once Zip stands on the paving. No shot from above, no glide without control. MI1 is asked where the waiting belongs.
+- Batch B9a (commit 9d600eb) holds the FIRST shape, called by nothing. The second shape lands in the next batch, after a review.
+- Next for HP1: nothing until JB1's walk has taken the eight shots. Then judge them, the four from the floor (shot 5) first.
+
+## Proposal, NOT to be built yet: one thing that can only be seen from up there
+From the floor one looks down on the foam line and along the wall of water to the Gate's isle, and when the old bell rings, something far out answers. The Bell-singer's want then has a direction.
+The supervisor decides when stills from the floor exist. It would be a new fact of the world, so it also goes on the sheet for Desmic. FR1 and OR1 would have to say what stands there.
+
+## Rows
+| Row | Now |
+|---|---|
+| R1 | mended: the steps are solid into the stone, and the foot lies under the first one |
+| R2, R7 | not mended: the line above, MI1's or AF1's to land |
+| R3 | mended: `tools/high-place-plan.mjs` runs again and takes the hold beside spot A |
+| R4 | mended: the grey capsule only with `highwho=1` in the address |
+| R5 | mended: once in, he has to go .92 m from the bell before it rings again |
+| R6 | mended: `hp1-look.mjs` logs `__vlHigh.rings` |
+| R8 | mended: the header |
+| L1 | JG1's line |
+
+## Shots for JB1's next joined walk (these replace the list below; both sizes, muted)
+Needs JG1's line first. `hp1-look.mjs` takes 1 to 7 in one page and stops, naming the step, if the climb fails.
+1. The first view, lens untouched: the stone, TN1's roof points, the word lights before its foot.
+2. From (6.9, -1.4), looking up at it.
+3. The climb, his own lens: steps at (8.1, 1.5, -3.05), (8.9, 2.38, -2.85), (9.72, 3.22, -2.85), (10.5, 4.12, -2.55), (11.22, 5.0, -2.5), floor (12.3, 5.95, -1.75). Start on the bed at (7.1, -2.75).
+4. As he comes on to the floor, lens untouched. Are the bell and the far shore both in it?
+5. **On the floor, four stills all round, his own lens:** north, east, south, west. This is the view nobody has seen.
+6. Into the bell from (11.8, -1.4) to (12.6, -1.35); the court's people one second later.
+7. A glide to (-3, 5): in the air, and landed.
+8. From the east, over the water: lens at (17, 6.5, 2), looking at (8, 5, -3.5): the stone beside TN1's roofs.
+`hp1-look.mjs` does not take 5's four ways or 8 yet: they are for the joined run's own list.
+
+## Who else has to know that it moved
+- **CT1:** the foot is now x 7.6 to 8.6, z -3.9 to -2.2. `TOWN_BED.round` about (8.1, -3.05, r 1); the singer at (12.85, -2.4); `TOWN_LOOKS.stone` (12.8, 7.2, -1.3). The low flowers belong at (7.1, -2.75).
+- **RD1:** the landing spot is x 11.3 to 13.3, z -2.8 to -.7, y 5.95; the curl takes it from x 13.
+
+---
 
 # HP1: one high place worth the trip
 Worker model: Claude Opus 5.6 (`claude-opus-5-6`). 23 December 2026. **PARTIAL: step two, the grey block.** It is built in code and flown in plain node. It has NOT been seen in the game yet. No shared file is changed.

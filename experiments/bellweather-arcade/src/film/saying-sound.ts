@@ -1,4 +1,4 @@
-import { audio, canSound } from '../sfx';
+import { audio, canSound, onNewSound /* (task FM1, FM1-R4) */ } from '../sfx';
 import { TOWN_SAYING as D, SAID, type Saying, type Syllable } from '../worlds/first-words-saying';
 
 // (task FM1) What the morning saying sounds like without any recorded voice: the town's bells, and a crowd saying the same few words at
@@ -99,14 +99,15 @@ export const LEVEL = { bells: .15, crowd: .2 };
 const LEAD = .12;
 
 export function sayingSound() {
-  const A = audio();
+  let A = audio();   // (task FM1, FM1-R4: null until the device has answered, and another one if the context is replaced: `unhear` below)
   type Cue = { at: number; vol: number; buf: AudioBuffer | null; src: AudioBufferSourceNode | null; g: GainNode | null; begun: boolean; work: Work | null };
   const cues: Cue[] = [{ at: D.strikes[0][0], vol: LEVEL.bells, buf: null, src: null, g: null, begun: false, work: bakeBells() }, { at: D.words - LEAD, vol: LEVEL.crowd, buf: null, src: null, g: null, begun: false, work: bakeCrowd() }];
   let timer = 0, over = false;
   // (five milliseconds of it at a time, with the page's own work between)
   const make = () => { timer = 0; if (over || !A) return; const until = performance.now() + 5; for (const c of cues) while (c.work && performance.now() < until) { const r = c.work.next(); if (r.done) { c.work = null; const b = A.ctx.createBuffer(2, r.value[0].length, RATE); b.getChannelData(0).set(r.value[0]); b.getChannelData(1).set(r.value[1]); c.buf = b; } } if (cues.some(c => c.work)) timer = window.setTimeout(make, 24); };
   const quiet = (secs: number) => { for (const c of cues) { if (c.src && c.g && A) { const t = A.ctx.currentTime, p = c.g.gain, v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(0, t + secs); c.src.stop(t + secs + .05); const g = c.g; c.src.onended = () => g.disconnect(); } c.src = null; c.g = null; c.begun = false; } };
-  if (A) timer = window.setTimeout(make, 600);
+  const start = () => { if (A && !over && !timer && cues.some(c => c.work)) timer = window.setTimeout(make, 600); }; start();
+  const unhear = onNewSound(() => { A = audio(); for (const c of cues) { c.src = c.g = null; c.begun = false; } start(); });   // (task FM1, FM1-R4)
   return {
     get ready() { return cues.every(c => !!c.buf); },
     tick(t: number) { if (!A || over || !canSound()) return; for (const c of cues) { if (c.begun || !c.buf || t < c.at || t > c.at + c.buf.duration - .3) continue; c.begun = true;
@@ -114,6 +115,6 @@ export function sayingSound() {
     /** a seek: what sounds goes, and may sound again */
     jump() { quiet(.12); },
     /** the film is over: let go of it all */
-    end(secs = .5) { quiet(secs); over = true; clearTimeout(timer); for (const c of cues) { c.work = null; c.buf = null; } },
+    end(secs = .5) { quiet(secs); over = true; unhear(); /* (task FM1, FM1-R4) */ clearTimeout(timer); for (const c of cues) { c.work = null; c.buf = null; } },
   };
 }

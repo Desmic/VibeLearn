@@ -22,15 +22,16 @@ def edit(name, pairs):
     b = marked(b0, b); p.write_bytes(b.encode('utf-8')); print('wired', name, len(pairs))
 
 edit('city/inward-place.ts', [
-  ("import { quality } from '../quality';   // (task WL1)", "import { quality } from '../quality';   // (task WL1)\nimport { buildPoolLife, type PoolLife, type PoolPerson } from './pool-life'; import { inwardHelp } from '../kit/inward-help'; import { POOL_HELP, POOL_ONE_GUESS } from '../worlds/first-words-pool';"),
+  ("import { quality } from '../quality';   // (task WL1)", "import { quality } from '../quality';   // (task WL1)\nimport { buildPoolLife, type PoolLife, type PoolPerson } from './pool-life'; import { inwardHelp } from '../kit/inward-help'; import { POOL_HELP, POOL_ONE_GUESS } from '../worlds/first-words-pool'; import { creatureSound } from './living-sounds';"),
   # the rim is laid stones now, and the rings belong to the living pool
-  ("lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip);", "lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip); lip.visible = !o.makers || new URLSearchParams(location.search).get('pool') === '0';"),
+  ("lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip);", "lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip); lip.visible = !o.makers;"),
   ("  type Src = { s: InwardSource;", '''  // the living pool: the heron, the boat, the fisher, the lily, the sleeper and the lodge as things that live there, and the one fish
-  const life: PoolLife | null = o.makers && new URLSearchParams(location.search).get('pool') !== '0' /* (the probe's look at the old makers; not to land) */ ? buildPoolLife({ root, pool: pc, r: P.r, ground: g, water: () => g() + .02, zip: o.zip, ripple: (x, z, k) => pond.ripple(x, z, k), burst: o.burst, thing: o.makers.thing, person: n => o.makers!.person(n) as unknown as PoolPerson | null,
+  const life: PoolLife | null = o.makers ? buildPoolLife({ root, camera: o.camera, onSound: creatureSound, listened: () => listened, pool: pc, r: P.r, ground: g, water: () => g() + .02, zip: o.zip, ripple: (x, z, k) => pond.ripple(x, z, k), burst: o.burst, thing: o.makers.thing, person: n => o.makers!.person(n) as unknown as PoolPerson | null,
     tooSoon: (): boolean => api.active && !solved && !api.forceOpen && !api.sealed, seal: new T.Vector3(S.at[0], g(), S.at[1]), say: (who, line) => { o.guide.quiet('inward-' + who); o.guide.bark('inward-' + who, line, Math.max(3, line.length * .075), { anon: true }); } }) : null;
+  let listened = false, lifeDt = 0, awake = true;   // has he heard anybody at the water; the time the place has not lived through yet, while he is far from it (IN1-R7)
   type Src = { s: InwardSource;'''),
   ("const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at =", "const p = life?.made(s.look, s.at, s.yaw ?? Math.atan2(pc.x - s.at[0], pc.z - s.at[1])) || (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at ="),
-  ("S.turn++; S.poke = 0;", "S.turn++; S.poke = 0; life?.touched(); if (open && !solved && poolSources.includes(S.s)) help.hear();"),
+  ("S.turn++; S.poke = 0;", "S.turn++; S.poke = 0; life?.touched(); if (poolSources.includes(S.s)) { listened = true; if (open && !solved) help.hear(); }"),
   # two guesses at a lock by default, one behind ?guesses=1; and the help for one who is stuck (TRIAL until a person has played it)
   ("  for (const s of [...INWARD.sources, ...SEAL.sources]) {", """  const poolSources = new URLSearchParams(location.search).get('guesses') === '1' ? INWARD.sources.map(s => POOL_ONE_GUESS[s.id] ? { ...s, lines: POOL_ONE_GUESS[s.id] } : s) : INWARD.sources, help = inwardHelp(poolSources, POOL_HELP);
   for (const s of [...poolSources, ...SEAL.sources]) {"""),
@@ -44,12 +45,22 @@ edit('city/inward-place.ts', [
     if (!helping) { helping = true; overAt = clock + 1; breathAt = clock + .4; letGo = Z.__vlZipNotices?.hold?.('pool') ?? null; Z.__vlZipV3?.feel?.('curious', .8); }
     const ws = words(), last = ws[ws.length - 1], id = help.next(o.engine, last), S = srcs.find(x => x.s.id === id); if (S) helpLook.copy(S.at).setY(g() + S.top * .6); else helpLook.copy(locks[opened].root.position); Z.__vlZipLook?.(helpLook);
     if (flying.length || timers.length || speech.length) { overAt = Math.max(overAt, clock + .7); return; }
-    if (clock >= breathAt) { breathAt = clock + POOL_HELP.every; o.bark(POOL_HELP.breath[want] ?? '', 2); if (S) S.stir = 0; }
+    if (clock >= breathAt) { breathAt = clock + POOL_HELP.every; if (help.breath()) o.bark(POOL_HELP.breath[want] ?? '', 2); if (S) S.stir = 0; }
     const k = clock >= overAt ? help.over(o.engine, last) : 0; if (k) { o.engine.read(last + ' ' + want, k); sfx.whisper(); }
   }"""),
   ("    if (!gh || !gh.usable) { sfx.hmm(); return false; }", "    if (!gh || !gh.usable) { if (gh && L0()) help.miss(); sfx.hmm(); return false; }"),
-  ("  function sayGhost(w: string) {", "  const L0 = () => !api.duelSay && !solved && !!INWARD.locks[opened];\n  function sayGhost(w: string): boolean {"),
-  ("      const ok = gh.rank === 0;", "      const ok = gh.rank === 0; if (!ok) help.miss();"),
+  ("  function sayGhost(w: string) {", "  const L0 = () => !api.duelSay && !solved && !!INWARD.locks[opened], first = (gh: Ghost) => gh.count === ghosts[0]?.count;\n  function sayGhost(w: string): boolean {"),
+  # and two equally sure words are written equally large on his ring
+  ("ghosts.map(x => ({ ...x, own: o.met.has(x.word) }))", "ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) }))"),
+  # a line does not hang while its words still stand on his ribbon (it was there twice), and none hangs across him
+  ("  function tickPres(z: T.Vector3, dt: number) {", '''  const onHim = (z: T.Vector3): Box[] => { const V = viewAt(o.camera, preAt.set(z.x, z.y + .92, z.z), preV); return preV.z > -.5 ? [] : [{ x0: (preV.x - .36) / V.w, x1: (preV.x + .36) / V.w, y0: (preV.y - .92) / V.h, y1: (preV.y + .95) / V.h }]; };
+  const stands = (ws: string[]) => { const R = words(), least = Math.min(4, ws.length); for (let i = 0; i + least <= ws.length; i++) for (let j = 0; j + least <= R.length; j++) { let n = 0; while (n < least && ws[i + n] === R[j + n]) n++; if (n === least) return true; } return false; };
+  function tickPres(z: T.Vector3, dt: number) {'''),
+  ("placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech] : [...speech];", "placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech, ...onHim(z)] : [...speech, ...onHim(z)];"),
+  ("S.poke > 3.6 && shown < (open ? PRE.most : 1);", "S.poke > 3.6 && !(open && !seal && stands(ws)) && shown < (open ? PRE.most : 1);"),
+  # and a spoken line keeps off his whole body here, not only his head
+  ("...(up && !api.forceOpen ? [up] : []), ...lockBoxes] : []),", "...(up && !api.forceOpen ? [up] : []), ...lockBoxes, ...(api.forceOpen ? [] : onHim(o.zip()))] : []),"),
+  ("      const ok = gh.rank === 0;", "      const ok = first(gh); if (!ok) help.miss();"),   # as sure as the surest is enough (IN1-R1, R8: the engine lists the older of two equal words first)
   ("      ghosts = ghostsOf(o.engine, words(), usable, INWARD.ghosts);", "      helpTick(); ghosts = ghostsOf(o.engine, words(), usable, INWARD.ghosts);"),
   # a hanging line keeps a margin under the frame's top (BP1-R16), and may hang lower when there is no room above
   ("inFront && b.y1 < .49 &&", "inFront && b.y1 < .462 &&"),
@@ -59,8 +70,11 @@ edit('city/inward-place.ts', [
   ("} else if (L) flyGlyph(w, from, () => L.root.position.clone().add(new T.Vector3(0, -.6, 0)), '#d8cce8', .7, () => sfx.grain());", '''} else if (L) { help.miss(); const hit = L.root.position.clone(); flyGlyph(w, from, () => hit.clone(), '#d8cce8', .55, () => {
       L.hit(false); sfx.hmm(); const at = new T.Vector3(pc.x + (hit.x - pc.x) * .6, g() + .85, pc.z + (hit.z - pc.z) * .3 + .3), eaten = life?.feed(at, .95, () => sfx.grain()); if (!eaten) at.y = g() + .06;
       flyGlyph(w, hit, () => at.clone(), '#d8cce8', .95, () => { if (!eaten) { life?.plop(at.x, at.z); sfx.grain(); } }); }); }'''),
-  ("if (clock > ringAt) { ringAt = clock + 1.7; const F", "life?.tick(dt); if (!life && clock > ringAt) { ringAt = clock + 1.7; const F"),
-  ("    root, ribbon, srcs, locks, pool: pc,", "    root, ribbon, srcs, locks, pool: pc, life, help,"),
+  ("if (clock > ringAt) { ringAt = clock + 1.7; const F", "lifeDt += dt; awake = (api.active && Math.hypot(o.zip().x - pc.x, o.zip().z - pc.z) < 34) || lifeDt >= .25; if (awake) { life?.tick(lifeDt); lifeDt = 0; } if (!life && clock > ringAt) { ringAt = clock + 1.7; const F"),
+  ("        S.anim(clock, Math.min(S.poke, S.stir)); }", "        if (awake) S.anim(clock, Math.min(S.poke, S.stir)); }"),
+  ("    root, ribbon, srcs, locks, pool: pc,", '''    root, ribbon, srcs, locks, pool: pc, life, help,
+    /** a saved game comes back: the locks as they stood, with no sound, line or burst (src/city/play-return.ts; called after enable()) */
+    restore(s: { opened?: number; solved?: boolean }) { opened = s.solved ? locks.length : Math.max(0, Math.min(locks.length - 1, Math.floor(s.opened ?? 0))); solved = !!s.solved; if (opened) { listened = openedOnce = true; } closeAt = clock; for (let i = 0; i < opened; i++) { locks[i].hit(true); locks[i].tick(9, o.camera, false, 0); } },'''),
   ("dispose() { window.removeEventListener('pointerdown', onDown, true);", "dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true);"),
 ])
 # the lily lies in the water; the two trial lines (tools/probes/in1-lines.json holds the same). The boat and the fisher keep their lines and their clips

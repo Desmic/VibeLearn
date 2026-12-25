@@ -1,12 +1,13 @@
 // The play's words met and open problems (split from play.ts by task SP1; first owner: PB1): the places words are met, a word heard and
 // spent, the dark, the door and the gap, what a thing lacks shown on it, the bells' strikes, Mira's pages along the way.
 import * as T from 'three';
+import { stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task QM1, AS1-R2)
 import { sfx } from '../sfx';
 import { readFree, type FreeRead } from '../kit/utter';
 import { meets } from '../kit/word-kind';
 import { glowTexture } from '../kit/letter-creature';
 import { boxIn } from './play-place';
-import { glyph, setHolo, HOLO } from '../kit/holo';
+import { glyph, setHolo } from '../kit/holo';
 import { markSprite } from '../kit/marks';
 import { PIECE_TRAP } from '../worlds/first-words-pieces';
 import { PLAY_PAGE, PLAY_LINES, PLAY_SOURCES, PLAY_PROBLEMS, PLAY_MISS_MARK, PLAY_PAGES, type PlayProblem, type PlaySource } from '../worlds/first-words-play';
@@ -129,7 +130,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
         pos.setXYZ(i, -L / 2 + (x - end + L / 2) * len, w * Math.cos(turn) - k * k * .62 * (1 - F) - k * F * .75 + Math.sin(t * 2 - x * 2.6) * .1 * k * len, w * Math.sin(turn) + Math.sin(t * 1.5 - x * 2) * .2 * k); } pos.needsUpdate = true; geo.computeVertexNormals(); };
       anim(0);
     } else if (look === 'bird') {
-      const r = readFree(o.spec, 'bird', { known: $.allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); b.body.scale.setScalar(.8); gr.add(b.body); anim = t => { b.body.rotation.y = Math.sin(t * .7) * .5; b.body.position.y = Math.abs(Math.sin(t * 2.1)) * .03; }; }
+      const r = readFree(o.spec, 'bird', { known: $.allKnown }); if (r.thing) { const b = o.buildThing({ ...r, count: 1 } as FreeRead); b.body.scale.setScalar(.8); gr.add(b.body); anim = t => { b.body.rotation.y = Math.sin(t * .7) * .5; b.body.position.y = 1.1 + Math.abs(Math.sin(t * 2.1)) * .03; stirMade(b.body, MADE_MOVES.bird, { t, speed: 0, mode: 'hover', phase: 0 }); }; }   // (task QM1, AS1-R2: it lay on the paving with its wings open)
     } else if (look === 'petals') {
       const ps: T.Sprite[] = []; for (let i = 0; i < 16; i++) { const sp = glowSprite(i % 3 ? '#ffb7dd' : '#ffe2a0', .18, .95); gr.add(sp); ps.push(sp); }
       anim = t => ps.forEach((sp, i) => { const a = t * (.6 + (i % 4) * .12) + i * 1.7, r = .35 + (i % 5) * .12; sp.position.set(Math.cos(a) * r, y - .1 + Math.sin(t * 1.3 + i) * .35, Math.sin(a) * r); });
@@ -261,7 +262,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
    *  the dark is a right answer when he comes up to the dark (`shining`, asked in tickProblems) */
   const leftIn = new WeakSet<Thing>();
   function shining(P: typeof problems[number]): boolean {   // (task PL1)
-    for (const t of $.things) { if (t.gone || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;   // (task PL1)
+    for (const t of $.things) { if (t.gone || t.members.some(m => m.body.frozen) /* (task QM1, PL1-R2) what the Warden stopped shines no more */ || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;   // (task PL1)
       const ans = P.p.answers.find(a => (a.when.lights !== undefined || a.when.burns !== undefined) && meets(t.props, a.when, t.facts)); if (ans) { solve(P, ans.how, t, ans.line); return true; } }   // (task PL1)
     return false;   // (task PL1)
   }
@@ -300,7 +301,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
     const z = o.zip();
     for (const P of problems) {
       if (P.solved) continue;
-      const d = Math.hypot(z.x - P.p.at[0], z.z - P.p.at[2]), here = d < (P.p.id === 'gap' ? 1.6 : 2.2) && $.reached(P);   // (task PL1)
+      const d = Math.hypot(z.x - P.p.at[0], z.z - P.p.at[2]), here = d < (P.p.id === 'gap' ? 2.5 /* (task QM1, BP1-D4: 1.6, and the old stone stops him 2.25 m off) */ : 2.2) && $.reached(P);   // (task PL1)
       if (here && !heldShut && shining(P)) continue;   // (task PL1, CR3a-06)
       if ($.signs.comes(P.p.id, here, d)) { if (P.stopSaid < 0) $.bark(PLAY_LINES[P.p.stop], 2.6); P.stopSaid = $.clock; if (P.p.id === 'door') { sfx.knock(.6); doorShake = .3; } }   // (task GI1: his line about it once; the door answers his hand each time he comes back to it)
     }
@@ -311,7 +312,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   const flares: { m: T.Sprite; t: number; at: () => T.Vector3 }[] = [];
   function flare(at: () => T.Vector3, mark: string) {
     if (!$.signs.fails()) { sfx.hmm(); return; }   // (task GI1) the thing's own failure says it; the mark only once he has failed a few times running
-    const m = markSprite(mark, HOLO.warn, .62); $.root.add(m); flares.push({ m, t: 0, at }); sfx.hmm();
+    const m = markSprite(mark, '#fff6ea' /* (task QM1, SB3-R14: pink was lost before the orange awning) */, .62); $.root.add(m); flares.push({ m, t: 0, at }); sfx.hmm();
   }
   /** (task LN1, GI1-D2: the mark lay on the bell sign's writing) a mark that would lie on a sign's writing stands beside it */
   function besideSigns(p: T.Vector3) {

@@ -9,7 +9,8 @@ p = R + '/city/court-place.ts'; t = open(p, encoding='utf8', newline='').read();
 if 'buildFarShore' in t: print('fr1-wire: court-place.ts builds the far shore already'); sys.exit(0)
 imp = re.findall(r"import \{[^}\n]*\bbuildShore\b[^}\n]*\} from './court-paint';[^\n]*\n", t)
 old = re.findall(r"stats\.shore = (buildShore\(wall, [^\n]*?, root\));", t)
-if len(imp) != 1 or len(old) != 1: sys.exit(f'fr1-wire: the import is there {len(imp)} times, the call {len(old)} times. Nothing was written.')
+mini = re.findall(r"  const minis = Promise\.all\([^\n]*\n", t); wait = re.findall(r"const mini = await minis;", t)
+if [len(imp), len(old), len(mini), len(wait)] != [1, 1, 1, 1]: sys.exit(f'fr1-wire: the import is there {len(imp)} times, the call {len(old)}, the small models {len(mini)}, the wait for them {len(wait)}. Nothing was written.')
 for f, w in (('kit/wall-spray.ts', 'export const lakeWallAddOns'), ('kit/water.ts', 'waterLight'), ('city/far-shore.ts', 'export function buildFarShore'), ('worlds/first-words-far-shore.ts', 'export const FAR_SHORE')):
     if w not in open(f'{R}/{f}', encoding='utf8').read(): sys.exit(f'fr1-wire: {f} has no `{w}`. Nothing was written.')
 if CHECK: print('fr1-wire: every place is there; nothing written'); sys.exit(0)
@@ -21,5 +22,8 @@ t = t.replace(imp[0], imp[0] + nl.join([l for l in [
     None if has('waterLight') else "import { waterLight } from '../kit/water';   // (task FR1)",
     "const OLD_SHORE = new URLSearchParams(location.search).get('shore') === 'old';   // (task FR1) ?shore=old: the tiles and the town as they were",
     "if (!OLD_SHORE) lakeWallAddOns.push(w => { landIntoAir(w, FAR_SHORE); });   // (task FR1)", ''] if l is not None]))
-t = t.replace(f'stats.shore = {old[0]};', f'stats.shore = OLD_SHORE ? {old[0]} : buildFarShore(wall, root, {{ data: FAR_SHORE, tier: o.tier, sun: waterLight.uSunDir }}).stats as any;   // (task FR1)')
+# (review FR1-R3) the new shore needs no model: it is built at once, not after the old one's small models, which only the old one loads
+t = t.replace(mini[0], mini[0].replace('const minis = Promise.all(', 'const minis: Promise<T.Object3D[]> = !OLD_SHORE ? Promise.resolve([]) : Promise.all(').rstrip('\r\n') + '   // (task FR1)' + nl
+              + "  if (!OLD_SHORE) try { stats.shore = buildFarShore(wall, root, { data: FAR_SHORE, tier: o.tier, sun: waterLight.uSunDir }).stats as any; } catch (e) { console.warn('[city] far shore', e); }   // (task FR1)" + nl)
+t = t.replace(f'stats.shore = {old[0]};', f'if (OLD_SHORE) stats.shore = {old[0]};   // (task FR1)')
 open(p, 'w', encoding='utf8', newline='').write(t); print('fr1-wire: wired in the copy')

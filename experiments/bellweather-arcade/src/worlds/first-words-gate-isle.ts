@@ -51,7 +51,7 @@ export const GATE_ISLE_PLAN: GateIslePlan = /*plan*/{
   "crimsonRamp": ["#4d1540", "#7f1b46", "#b4233f", "#dc3a35", "#f2653f"],
   "darkRamp": ["#1a2145", "#213255", "#2a4a60", "#3b6067", "#567a6c"],
   "leaf": { "size": [0.30, 0.46], "perSpray": 7, "spray": 0.8 },
-  // drawn only while the lens is this near the isle's middle
+  // the small things and the full old tree are drawn while the lens is this near the isle's middle; past it the ground, path, walls and a lighter tree
   "near": 42,
   // leaves already down, on the side the wind leaves them
   "fallen": { "n": 46, "x": [1.0, 5.5], "z": [43.5, 53.5], "size": [0.16, 0.27] },
@@ -153,7 +153,7 @@ export const GATE_ISLE_CRIMSON = 'lean';
 
 /** where a person would like to be (world x, height over the ground, z; `face`: radians, 0 looks to +z). For GT2's gate-folk.ts */
 export const GATE_ISLE_PLACES = [
-  { id: 'ladder', at: [-6.55, 1.9, 44.2] as P3, face: 3.14, why: 'on the ladder, his head among the leaves: the old man; the ladder stands only if he does' },
+  { id: 'ladder', at: [-6.55, 1.9, 44.2] as P3, face: 3.14, why: 'on the ladder, his head among the leaves: the old man (the ladder and its basket always stand, he or no he)' },
   { id: 'cloth', at: [5.4, .5, 46.0] as P3, face: 0, why: 'the wide low wall on the sunny side: two, with a cloth between them' },
   { id: 'foot', at: [2.15, 0, 46.95] as P3, face: .3, why: 'against the Gate\'s warm foot' },
   { id: 'edge', at: [8.2, .7, 46.0] as P3, face: 1.4, why: 'where the wall begins to lift: one, looking at the water' },
@@ -170,10 +170,14 @@ export const GATE_ISLE_LOW = { share: .8, size: [.62, .95] as P2, tone: -.24, he
 /** the old isle's things that go from sight: everything in the kit's dressing (`root`) but what begins with one of `keep`, and `also` inside those */
 export const GATE_ISLE_HIDE = { root: 'island-dressing:blossom-isle', keep: ['island-base', 'water-'], also: ['island-top'] };
 
+/** true where the isle is the new one: the first level in the city, not the old game (`play=old`, `run=0`, `beat=`): story.ts `runMode`'s own test. One answer
+ *  for the picture and for what is solid, so neither can stand without the other */
+export const gateIsleIsNew = () => { const q = new URLSearchParams(location.search); return q.get('level') === 'city' && q.get('play') !== 'old' && q.get('run') !== '0' && !q.get('beat'); };
+
 /** what stops a walking player on the isle, and nothing else does: each is something he can see. World metres. The old game's solids all go */
 export const GATE_ISLE_SOLIDS = {
-  /** x, z, r: the old tree's foot, the rim tree's, the spring's basin (the old isle's, which stays) */
-  circles: [[-5.0, 43.0, .75], [-8.3, 49.4, .4], [-7.9, 51.6, .9]] as P3[],
+  /** x, z, r: the old tree's foot, the rim tree's, the spring's basin (the old isle's, which stays; gate-isle.ts reads it as the third), the ladder's lower half */
+  circles: [[-5.0, 43.0, .75], [-8.3, 49.4, .4], [-7.9, 51.6, .9], [-6.5, 44.55, .4]] as P3[],
   /** x0, x1, z0, z1: each wall with the Gate's leg beside it */
   boxes: [[-9.9, -1.5, 45.62, 46.42], [1.5, 9.9, 45.62, 46.42]] as [number, number, number, number][],
 };

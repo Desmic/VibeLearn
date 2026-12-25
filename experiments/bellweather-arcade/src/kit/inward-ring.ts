@@ -136,7 +136,9 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         // no such place on the arc it stands where it would have stood: no word is lost for it
         let plain: { a: number; rect: Rect; lx: number; ly: number } | null = null, inside = false;
         for (let step = 0; step < 90; step++, a += .035) {
-          const c = Math.cos(a), s = Math.sin(a), put = (inn: boolean) => { lx = c * (inn ? R - P * .5 - w / 2 : R + P * .5 + w / 2); ly = s * (inn ? R - P * .5 - f * .55 : R + P * .5 + f * .55); rect = { x0: lx - w / 2, x1: lx + w / 2, y0: ly - f * .5, y1: ly + f * .5 }; };
+          const c = Math.cos(a), s = Math.sin(a), put = (inn: boolean) => { lx = c * (inn ? R - P * .5 - w / 2 : R + P * .5 + w / 2); ly = s * (inn ? R - P * .5 - f * .55 : R + P * .5 + f * .55); rect = { x0: lx - w / 2, x1: lx + w / 2, y0: ly - f * .5, y1: ly + f * .5 };
+            // (task SB3, IN1-D1) where his crown stands up through the ring, a word goes over it, not across it, if the frame has the room
+            const over = him.y1 + f * .55 + .008; if (!inn && over > ly && hits(rect, him, 0) && over + f * .5 < .485 - cy) { ly = over; rect = { ...rect, y0: ly - f * .5, y1: ly + f * .5 }; } };   // (task SB3)
           put(false); inside = false;
           if (!words) break; const clear = !rects.some(x => hits(rect!, x));
           if (!read) { if (clear) break; continue; }

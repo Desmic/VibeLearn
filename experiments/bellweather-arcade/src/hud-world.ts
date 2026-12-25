@@ -282,11 +282,17 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (!S) { let near: Stand['near'] = null; for (const x of stands.values()) if (x.q.who === q.who && x.placed && q.style !== 'label') near = { x: x.x + x.w / 2, y: x.y + x.h / 2 };   // (their next line begins where the last one stood)
         S = { id, key: q.key, q, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, ox: 0, oy: 0, placed: false, at: 0, seenAt: -9, seen: true, unseenFor: 0, born: clock, planned: -9, bad: 0, near, side: 0, bleed: 0, hop: -1, bodies: 0 /* (task SB3) */ }; stands.set(id, S); }
       S.q = q; S.at = clock; if (q.style === 'label') { if (whereIs(q).seen) S.seenAt = clock; else if (clock - S.seenAt > .4) continue; }
-      const own = S; if (S.wide === undefined) { const w = whereIs(q), scene = host.classList.contains('cutscene'), near = scene && host.clientHeight < 500 && !!w.face && w.face.y1 - w.face.y0 > host.clientHeight * .18; S.wide = q.style !== 'label' && (near /* (MF2-R11: in a close shot on a phone a long row reached over somebody else) */ || (!scene && !w.seen)) ? .64 : 1; }   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
+      const own = S; if (S.wide === undefined) { const w = whereIs(q), scene = host.classList.contains('cutscene'), near = scene && host.clientHeight < 500 && !!w.face && w.face.y1 - w.face.y0 > host.clientHeight * .18; S.wide = q.style !== 'label' && (near /* (MF2-R11: in a close shot on a phone a long row reached over somebody else) */ || (!scene && !w.seen)) ? .64 : scene && q.style !== 'label' ? beside(w.face) : 1; }   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
       out.push({ ...q, wide: S.wide, pin: () => { pinned.push(own); return { x: own.x + own.w / 2, y: own.y + own.h / 2, side: own.side, bleed: own.bleed, dim: own.hop < 0 ? 1 : Math.abs(own.hop - HOP) / HOP }; } });   // (task SB3: side, bleed, dim)
     }
     return out;
   }
+  /** (task SB3, SB3-R13) in a scene on a phone the Warden's long rows had room neither over his hood nor beside it, and lay across his chin: the share of the widest a line may be that still goes
+   *  beside the speaker's face, on its roomier side; 1 where two rows go over the face */
+  function beside(f: AirRect | null) {   // (task SB3)
+    const W = host.clientWidth, H = host.clientHeight; if (!f || H >= 500 || f.y0 > H * .3) return 1;   // (task SB3)
+    return Math.min(1, Math.max(.5, (Math.max(f.x0, W - f.x1) - 44) / Math.min(spec.maxWpx, W * spec.maxW)));   // (task SB3)
+  }   // (task SB3)
   /** the lettering knows a line's size once it has laid it out: ask it for the new ones, then give them their first place */
   function measureStands() {
     const size = `${host.clientWidth}x${host.clientHeight}`, fresh = size !== sizeWas; sizeWas = size; if (!fresh && ![...stands.values()].some(S => !S.w)) return;
@@ -558,7 +564,7 @@ export function buildHudWorld(o: HudWorldOpts) {
   function draw() {
     const hint = host.querySelector<HTMLElement>(':scope > .control-hint');
     const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0 || (!!hint && !hint.hidden && !stickKnown);
-    if (!any && blank) { stand([]); tendFan(); /* (task SB3) */ return; } stand(avoid()); air.draw(avoid()); dimWords(); tendFan(); /* (task SB3) */ drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
+    if (!any && blank) { stand([]); dimWords(); /* (task SB3, SB3-R17: a word stayed out after the last line had dried, and an open say line dimmed none in the quiet) */ tendFan(); /* (task SB3) */ return; } stand(avoid()); air.draw(avoid()); dimWords(); tendFan(); /* (task SB3) */ drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
     layButtons();
   }
   /** the choices' buttons, unseen, laid over their painted strokes (the same buttons: the same acts, the same records) */

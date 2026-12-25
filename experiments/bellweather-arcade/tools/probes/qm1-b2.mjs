@@ -1,0 +1,17 @@
+// Task QM1, batch 2: what no other probe looks at.  VL_LOOK=1 node tools/probes/qm1-b2.mjs <build>/out <out dir> 844x390 fan|dog|quiet|script
+//   fan     the words offered beside a gravestone, alone and with a dragon near      dog     a dog behind him over open floor, a burst
+//   quiet   a half-typed line as his words go: a common one, and one the guard is quiet about (REMOTE: lose() is called by the probe)
+//   script  after the loss, a Hindi and a Russian word: do the blocks draw them
+import { openGame, takeLock } from './lib/player.mjs';
+const [root, out, size = '844x390', part = 'fan'] = process.argv.slice(2), back = await takeLock('qm1'); let g;
+try {
+  const open = (o, q = {}) => openGame({ root, out: o, size, query: { film: 0, music: 0, voices: 0, ...q } }), ev = (...a) => g.ev(...a);
+  const things = () => ev(() => window.__vlPlay.things.map(t => `${t.word}x${t.members}`));
+  if (part === 'fan') { g = await open(out); await g.wait(4500); const fan = async n => { await g.page.keyboard.press('Enter'); await g.wait(1700); g.log('FAN', n, await ev(() => window.__vlPlay.fan)); await g.still('fan-' + n); await ev(() => window.__vlPlay.closeLine()); await g.wait(500); };
+    await g.say('gravestone'); await g.wait(6500); await fan('gravestone alone'); for (const w of ['many', 'ride']) { await g.say(w); for (let i = 0; i < 3; i++) { await g.wait(500); await g.still(w + '-alone' + i); } g.log('alone, after', w, await things()); await g.wait(1200); }
+    await g.say('dragon'); await g.wait(3500); await g.say('gravestone'); await g.wait(3000); await fan('dragon near'); await g.say('many'); await g.wait(2500); await g.still('many-dragon'); g.log('after many', await things()); await g.say('ride'); for (let i = 0; i < 4; i++) { await g.wait(900); await g.still('ride-dragon' + i); } g.log('riding', await ev(() => window.__vlPlay.riding)); }
+  if (part === 'dog') { g = await open(out); await g.wait(4500); await g.say('dog'); await g.wait(6500); for (const k of ['s', 'd', 'w']) { await g.page.keyboard.down(k); for (let i = 0; i < 4; i++) { await g.wait(200); await g.still('dog-' + k + i); } await g.page.keyboard.up(k); await g.wait(300); } }
+  if (part === 'quiet') for (const [n, t] of [['common', 'a big kit'], ['quiet', 'kill myself']]) { g = await open(out + '/' + n); await g.wait(4500); await g.page.keyboard.press('Enter'); await g.wait(1500); await g.page.keyboard.type(t, { delay: 60 }); await g.wait(400); g.log('REMOTE lose() with the line open', n); await ev(() => window.__vlPlay.lose()); for (let i = 0; i < 3; i++) { await g.wait(500); await g.still(n + i); } g.log(n, 'line open', await ev(() => window.__vlDream.line.isOpen)); await g.close(); g = null; }
+  if (part === 'script') { g = await open(out, { pf2: 'lost' }); await g.until('lost', () => window.__vlPlay.phase === 'lost', 12000); await g.wait(3500); await ev(() => window.__vlPlay.closeLine()); const pg = await ev(() => window.__vlPlay.page.ground); await g.goTo(pg[0], pg[2], 9000); await g.until('page read', () => window.__vlPlay.page.state === 'read', 9000); await g.wait(2600);
+    for (const [n, w] of [['hindi', 'नमस्ते'], ['russian', 'привет']]) { g.log('REMOTE sent', n); await ev(w => window.__vlDream.send(w), w); for (let i = 0; i < 3; i++) { await g.wait(900); await g.still(n + i); } g.log(n, 'the blocks', await ev(() => window.__vlPlay.blocks.map(b => b[0]).join('|'))); await g.wait(4000); } }
+} catch (e) { console.error(e); process.exitCode = 1; } finally { await g?.close().catch(e => console.error(e)); back(); }

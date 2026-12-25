@@ -59,8 +59,7 @@ Nothing: it spreads `MADE_LOOKS` and `MADE_THINGS` already. A word added to thos
 ## Third round, 23 December from 20:00 (`_scratch_review/sup/followup-AS1F.txt`; Desmic: "Boat: rework")
 - **Boat.** Three grey outlines (`quality/as1/boat-outlines.jpg`): A a hood curling back from the prow, B two wings running on out of the rim, C one upright petal. **B is the one**: the prow and the two wings are one line, so it is a boat
   and a flying thing at one look; A reads as a snail or a sunshade and hides a rider's view; C is still a sail on a boat. No mast, no cloth, a forked stern, red outside, pale gold within, the line of light under the keel kept.
-- **Boat's numbers (for RD1, LW1):** 4.18 long, 2.27 wide over the wing tips (the hull 1.45), 2.2 tall, in metres as said. Model units are metres. `Seat` (-.12, 0, .45): a red bench across, low back behind it, he looks forward between the wings.
-  `Stand` (-.95, 0, .45): a flat deck at the stern, 1.06 long, .7 to 1.2 wide, open to the sky. (Blender's order: forward, left, up; in the game x, y up, z = -left.) Moving parts: `Hull`, `WingL`, `WingR` (`MADE_MOVES.boat`; `Sail` is gone).
+- **Boat's numbers (third round):** replaced by the fourth round's, below.
 - **House's size (for WL1, QM1):** 3.90 long, 2.82 wide with both doors folded back on the walls, 3.6 tall. The doors do not swing: they stand open, flat on the wall toward the back. Each door opening is 1.99 high and .71 wide (he is counted 1.9), one on each long side, opposite each other.
 - AS1-R33, R34, R32, R41 (house), R42 (moon), R18 (kite), R35 and R39 (bird), R37 (marks), QM1-R12 (the dog's sit: rump on the ground, hind legs folded) are mended in the files.
 - **AS1-D5 is landed by QM2** (dream.ts, `multiplyScalar(own)`): my own line is not needed; `as1-wire.py` skips it.
@@ -75,12 +74,19 @@ Nothing: it spreads `MADE_LOOKS` and `MADE_THINGS` already. A word added to thos
 ### For MW1
 - **Where on the boat:** the outside of each wing, a third of the way up: one calm patch about .5 m across with no brush strokes and one even red. Empties `MarkL`, `MarkR` sit in its middle (children of `WingL`, `WingR`, so the mark moves with the wing).
   The hull's flank is the second place. The empties have no turn of their own: outward is sideways, a little up.
-- **Size and weight:** 4.18 by 2.27 by 2.2 m. I would call it light for its size, .35 of 1: a hull that floats a hand above the ground.
+- **Size and weight:** 4.24 by 3.33 by 2.4 m (fourth round). I would call it light for its size, .35 of 1: a hull that floats a hand above the ground.
 - **Its arrival:** none of its own. If it lands on water it should not thud: the keel's light touches first and it settles with one slow dip, bow last.
 - Calm places on the others: house, the wall above the front window; kite, the red pane; bird, the breast; moon, none (its dark seas are its face).
 
 ### JN1's ten (`quality/jn1/ten.jpg`): the two that most need a hand
 **The oak** (smooth green balls beside the court's painted leaves; the tree's leaf shelves from `build_tree.py` can be reused) and **the sheep** (a plain white blob seen from close; it stands nearest the lens). Not started.
+
+## Fourth round, 24 December from 03:03 (model claude-opus-5-6): the boat mended and carried on
+- **AS1-D6 (found in quality/as1/boat-old-and-new-*.jpg, build b-d4d45228c520):** the hull's faces were wound inward, so the game left out its red outside and showed the pale inside through it. Blender draws both sides and hid it.
+  Mended in `build_boat.py`; `sheet.py` now leaves out back faces as the game does. House, moon, bird (four sides and from above) and kite looked at again that way: nothing missing.
+- **The wings:** splayed, thin, see-through (`fade`), ribs and small veins. The left stands higher (tip 2.4 m) and the right lies wider (1.84 m, 1.8 m out), as one side of a town fold curls, so from the side they are two shapes. The prow ends in a small gold curl.
+- **Boat's numbers (for RD1, LW1, MW1):** 4.24 long, 3.33 wide over the wing tips (the hull 1.45), 2.4 tall. `Seat` (-.12, 0, .45) and `Stand` (-.95, 0, .45) are where they were; `MarkL` (.63, .84, 1.23), `MarkR` (.46, -.94, 1.04). Forward, left, up; metres.
+- `_scratch_review/as1/go5.sh`: builds, one look ticket for both sizes (`looks5.sh`), sheets `quality/as1/boat-now-*.jpg` and `made-now-*.jpg`; ends with GO5 OVER in `go5.txt`.
 
 ## Numbers (from the files; the dragon is one model, so 66 draws each)
 | thing | triangles | moving parts | draws | materials | KB |
@@ -95,17 +101,14 @@ Nothing: it spreads `MADE_LOOKS` and `MADE_THINGS` already. A word added to thos
 | house (third round) | 7,940 | 1 | 8 | 8 | 158 |
 | moon | 2,084 | 3 | 3 | 3 | 41 |
 | star | 900 | 4 | 5 | 4 | 20 |
-| boat (third round) | 2,897 | 3 | 10 | 6 | 68 |
+| boat (fourth round) | 3,350 | 3 | 12 | 7 | 85 |
 | flower | 816 | 18 meshes | 18 | 18 | 0 (built in code) |
 
 ## Next
-- **Fourth round, the boat (supervisor, 23 Dec 23:57), after the game stills have been seen.** Keep the front and three-quarter view and the keel light. From the SIDE the two wings overlap and read as one sail, so: splay them outward until two shapes show from the side;
-  thinner, veined, translucent (`fade` in `Mat`); a small curl at the prow in the town's fold hand (`docs/TOWN-SHAPES.md`). Then give RD1, LW1 and MW1 the new width, and look again that the calm patches (`MarkL`, `MarkR`) are still calm.
 - JN1's oak is PT1's now (the town's foliage kit). The sheep is AS1's if `TASK-JN1-NOTES.md` gets a "For AS1"; there was none at midnight.
 - `as1-wire-split.py --check` against the checkout's own `src` after the split (24 Dec, just after midnight): every place found, nothing written.
 - The queued look runs hold build b-d4d45228c520, made before the split and before v5 became the default: their stills show the v4 body.
-- **Third round:** the look runs (`go2.sh`) are queued, one a size. When `_scratch_review/as1/go2.txt` says GO2 OVER: `python _scratch_review/as1/sheets3.py game 844` and `... game 1920` make `quality/as1/boat-old-and-new-*.jpg` and `third-round-*.jpg`
-  (each still named, the build on the sheet). Look at them, mend, report. The sheets of the earlier rounds named below are from earlier builds: in `before-after-dragon-cat.jpg` the cat and the red kite are from b-475d557ab276.
+- Third round looked at (build b-d4d45228c520, v4 body): `boat-old-and-new-*.jpg`, `third-round-*.jpg`. In `before-after-dragon-cat.jpg` the cat and the red kite are from b-475d557ab276.
 - Second round done, 23 December 16:00. Last look 15:25, build b-bce0063a600f, RTX, both sizes (stills `_scratch_review/as1/r3-844`, `r3-1920`; the "before" ones in `r2-*/5`, `r2-*/2`, `r2-*/3`, build b-475d557ab276 or b-c2e166122adb).
 - Sheets: `quality/as1/house-new-and-code.jpg` (the house of parts, the reviewed one, the one now, both sizes), `before-after-1920.jpg`, `before-after-844.jpg` (bird, kite, tree, star, moon; last row blue star and dragon), `before-after-dragon-cat.jpg`, `phone-844x390.jpg`.
 - Seen in those: the house at 844x390 is nearer the camera than its height allows, its foot and doorstep are under the picture's edge (placing is city/play.ts). The kite's gain is small. The moon's round of light hardly shows by day. A red kite is a dull brick red against the light.

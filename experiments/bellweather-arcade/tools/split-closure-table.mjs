@@ -54,7 +54,7 @@ const play = {
     core: {
       names: words(`signs root D space kinds allKnown fillers g fx bounds loose blocks phase clock townT things hisLine sayGen runGen shutIn barkedAt
         bark townAt town world thingOf queue later params
-        view viewOff viewed canopy steps stepsAt tickView placed crowns sizeAt airy spanning shown placeAsk takeUp placeFor placeWhole placeLog noteAt settleAt makeWay gateOff gateBox measure sideOn tickPlaces
+        view viewOff viewed canopy steps stepsAt tickView placed crowns sizeAt airy spanning shown placeAsk takeUp placeFor placeWhole isGrave placeLog noteAt settleAt makeWay gateOff gateBox measure sideOn tickPlaces
         movedAt sightAt signFaces tickSight lowK tickLow
         detail framedLetters glide MAKING glideDt castObj crowd leaveShot frameMaking bothFrom closeOnBoth standing gathering stoodAt stillAt stillFor stoodNow stoodSlow soFar warm warmFirst warmAt twin tickWarm hRay hHit hidden overStream gatherStanding tickStanding cCast cRay cBox cHit cMat Stood barred frameShots
         nearHid nearUp nearMade intoNear clearOf lensHid clearLens barsLens

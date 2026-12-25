@@ -44,26 +44,30 @@ export const TOWN_SAYING = {
   strikes: [[41.7, 2, 1], [42.3, 1, .8], [42.62, 3, .85], [42.95, 0, .6], [43.05, 't0', .7], [43.3, 4, .6], [43.55, 2, .7], [43.85, 1, .5], [44.1, 't1', .55], [44.3, 3, .5], [44.65, 0, .4], [44.9, 't2', .4], [45.3, 2, .95]] as [number, number | string, number][],
   /** the words begin; the town is with them */
   words: 43.25,
-  /** the shots: he hears it on his own close shot, which goes on to `from`; the bells and two people under them; then one move along the faces to him */
+  /** the shots: he hears it on his own close shot, which goes on to `from`; the bells and two people under them; then the child and the youth; then her and him.
+   *  (task FM1, FM1-R1, R10, R14: it was one move, and it went through the wall of the way, x -1.32 to -.9, z -7.5 to -2.8. Now the first lens stays west of that
+   *  wall and the second looks out of its north arch; both places are free with TN1's gate too. The great tree's bed, .3 high, ends at z -6.1) */
   shots: [
     { id: 'bells', from: 42.3, keys: [
       { t: 42.3, p: [-.6, 1.42, -6.1] as V3, l: [1.05, 2.02, -2.2] as V3, fov: 42 },
       { t: 43.45, p: [-.35, 1.46, -5.85] as V3, l: [1.05, 1.92, -2.2] as V3, fov: 40 },
     ] },
     { id: 'voice', from: 43.45, keys: [
-      { t: 43.45, p: [-1.4, 1.3, -6.05] as V3, l: [-1.5, 1.2, -7.5] as V3, fov: 44 },
-      { t: 44.2, p: [-1.0, 1.42, -6.2] as V3, l: [-.95, 1.36, -7.8] as V3, fov: 40 },
-      { t: 44.75, p: [-.1, 1.54, -6.75] as V3, l: { at: 'man', off: [-.42, -.08, 0] as V3 }, fov: 36 },
-      { t: 45.6, p: [.08, 1.57, -6.95] as V3, l: { at: 'man', off: [-.38, -.05, 0] as V3 }, fov: 33 },
+      { t: 43.45, p: [-2.3, 1.3, -6.3] as V3, l: [-2.3, 1.24, -7.8] as V3, fov: 40 },
+      { t: 44.25, p: [-2.18, 1.35, -6.4] as V3, l: [-2.12, 1.3, -7.8] as V3, fov: 38 },
+    ] },
+    { id: 'voice-him', from: 44.25, keys: [
+      { t: 44.25, p: [-.1, 1.54, -6.75] as V3, l: { at: 'man', off: [-.32, -.08, 0] as V3 }, fov: 36 },
+      { t: 45.6, p: [.08, 1.57, -6.95] as V3, l: { at: 'man', off: [-.3, -.05, 0] as V3 }, fov: 33 },
     ] },
   ],
   /** the one who had walked on and comes back to him: crowd index, where to, facing him */
-  back: { who: 3, at: [-.04, -8.47] as V2, from: 42.6, secs: 1.15 },
+  back: { who: 3, at: [.08, -8.5] as V2 /* (task FM1, FM1-R5: .12 m nearer, or her arm is too short for his) */, from: 42.6, secs: 1.15 },
   /** he turns to them (yaw), and comes in on this syllable (0: the first) */
   man: { hears: 41.85, turn: [42.9, 43.8] as V2, joins: 3 },
   /** pairs: who, where each of them stands once the shots have cut (x, z). They face each other. `child`: the child, a hair ahead of everyone, and loud */
   pairs: [
-    { a: 'child', b: 8, at: [[-1.92, -7.3], [-1.08, -7.72]] as [V2, V2], early: .09 },
+    { a: 'child', b: 8, at: [[-2.45, -7.6], [-1.6, -8.05]] as [V2, V2], early: .09 },   // (task FM1, FM1-R1: the youth stood in the stone)
     { a: 10, b: 11, at: [[.0, -3.55], [2.05, -3.35]] as [V2, V2], early: 0 },
     { a: 0, b: 1, at: [[-2.35, -9.35], [-1.5, -9.75]] as [V2, V2], early: 0 },
     { a: 5, b: 6, at: [[.15, -10.35], [1.05, -10.15]] as [V2, V2], early: -.02 },
@@ -84,12 +88,11 @@ export const TOWN_SAYING = {
     /** the night's cloths shaken out over the rim, one after another: bearing, when, length, colour, who */
     /** (they are seen from 80 m: long and broad, let down over the edge) */
     wide: 2.3,
-    cloths: [
-      { bearing: 2.3, at: 14.7, long: 11, color: '#ff8f6b', who: 0 }, { bearing: 2.52, at: 15.35, long: 8.5, color: '#fff0d6', who: 1 },
-      { bearing: 2.74, at: 15.8, long: 12.5, color: '#35b3ad', who: 2 }, { bearing: 1.72, at: 16.35, long: 9.5, color: '#ffc861', who: 6 }, { bearing: 2.95, at: 16.7, long: 10, color: '#f07a9a', who: 7 },
-    ],
+    /** none (task FM1, FM1-R3): they stood in the terrace like boards. The court is a square tray over a planted skirt and a drum of rock wider than it, so
+     *  nothing long falls clear of its edge. One needs a boom over open air, as the hoist has. The people stroll instead (board 3's own) */
+    cloths: [] as { bearing: number; at: number; long: number; color: string; who: number }[],
     /** a flock let go from under the rim, up past the lens's way */
-    birds: { at: 13.1, from: [-14, -30, 22] as V3, to: [10, 26, -6] as V3, count: 44, secs: 5.4, wide: 9, big: 2.3 },
+    birds: { at: 13.1, from: [-14, -30, 22] as V3, to: [10, 26, -6] as V3, count: 44, secs: 5.4, wide: 9, big: 1.2 /* (task FM1, FM1-R6: 2.3 read as folded paper) */ },
     /** two already at the bells, a hand on one to keep it quiet a little longer */
     ringers: { who: [10, 11] as V2, at: [[.45, -2.75], [1.95, -2.8]] as [V2, V2] },
     /** on their way across the court in the first light (crowd index, from, to) */

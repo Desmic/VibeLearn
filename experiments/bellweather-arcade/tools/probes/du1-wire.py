@@ -13,7 +13,7 @@ EDITS = {
     'city/play-guesses.ts': [
         ("import { buildSeal } from './seal-place';", "import { buildSeal } from './seal-place';\nimport { buildSealContest } from './seal-contest';   // (task DU1)"),
         ("  readonly seal: ReturnType<typeof buildSeal>;", "  readonly seal: ReturnType<typeof buildSeal>;\n  readonly contest: ReturnType<typeof buildSealContest>;   // (task DU1)"),
-        ("  seal.ready = () => ghostsOn;", "  seal.ready = () => ghostsOn;\n  const contest = buildSealContest({ root: $.root, seal });   // (task DU1) the round before the duel; null without ?contest=1"),
+        ("  seal.ready = () => ghostsOn;", "  seal.ready = () => ghostsOn;\n  const contest = buildSealContest($, seal);   // (task DU1) the round before the duel; null without ?contest=1"),
         ("    inwardPlace, seal, crossed,", "    inwardPlace, seal, contest, /* (task DU1) */ crossed,"),
     ],
     'city/play.ts': [

@@ -73,3 +73,15 @@ and <who>-far.glb (24 files: baker, gardener, tuner, weaver, kiter, child, twist
 Meshy's embedded provenance is carried on in each copy's asset.extras.meshyXmp. The game does not load them yet.
 (elder-low/-far and warden-low/-far are not Meshy's: they come from Tencent HY 3D, and their asset.extras.source names the
 README that holds that record.)
+
+Used as (task ZM1, 23 Dec 2026): Zip v5, the game's Zip since 23 Dec, from Meshy's sculpt of our own sheet 59, made with the
+account's licence switch on Private. The sculpt's plates, hair and scarf were cut, rebuilt and re-rigged by
+authoring/characters/zip-v5/ (build_zip_v5.py, maps_v5.py, build_zip_v5_rig.py; the face's shapes and clips' skeleton names are Zip v4's) and shipped as
+public/characters/zip-v5.glb, zip-v5-mid.glb, zip-v5-low.glb (+ zip-v5.json and the zip-v5-*.webp and .png pictures). Four of Meshy's
+motions on it were baked to public/characters/zip-v5-clips.json (clips_v5.py). Meshy's embedded provenance is carried in each GLB's
+asset.extras.meshyXmp with the tasks in asset.extras.source. The raw files stay out of git in authoring/characters/ai/zip-v5/.
+  model    01a29faa-ba11-765e-8f9c-0fc3fffa5836   Zip v5
+  rig      01a29fac-748f-732d-b086-eaf8c69ce4d9   its rigging
+  motions  01a29fad-aedb-714e-91de-652221e4fc44 (idle)     01a29fad-b522-71d1-857b-636c2d35f130 (cast)
+           01a29fad-b96c-764a-98ad-a451142a73e9 (landing)  01a29fad-c92e-7636-aa2f-845236fa96c1 (making)
+(zip-idle-clips.json, zip-leap-clips.json and zip-ride-clips.json are not Meshy's: made by hand in authoring/characters/zip-v5/.)

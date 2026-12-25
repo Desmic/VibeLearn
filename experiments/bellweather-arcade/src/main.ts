@@ -82,7 +82,7 @@ import { wayWord, WAY_SHOW } from './worlds/first-words-way';
 import './kit/input-mode';
 import { createVoice } from './kit/voice';
 import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './worlds/first-words-voice';
-import { sfx, audio, holdSound /* (task FS1) */ } from './sfx';
+import { sfx, audio, holdSound /* (task FS1) */, onNewSound /* (task MU1) */ } from './sfx';
 import { createSoundscape } from './kit/soundscape';
 import { FIRST_WORDS_SOUND, FIRST_WORDS_BEAT_SOUND } from './worlds/first-words-sound';
 import { createBumpFeedback } from './kit/bump';
@@ -107,7 +107,7 @@ import { boxClass, duckHeight, easeDuck, LOW, OVER, SOLID } from './kit/camera-c
 import { buildPromenade } from './painted-promenade';
 import { quality, saveChoice, autoBenchmark, autoWasMeasured, TIER_FLOORS, isPhoneLike, type Choice } from './quality';
 import { menuTabs, goTo } from './kit/menu-tabs';
-import { noPicture, couldNotLoad } from './lost-screen';   // (task UI1, FS1-R8)
+import { noPicture, couldNotLoad, loadFailed } from './lost-screen';   // (task UI1, FS1-R8)
 import { onSetting, settingsPanel, setting } from './kit/settings';
 import { capFromNumber, capFps, frameGate, refreshFrom, resRange } from './kit/frame-cap';
 // look speed and up/down direction (Settings › Controls)
@@ -163,18 +163,19 @@ const benchTargets=new URLSearchParams(location.search).get('bench')?trackTarget
 // While the city still loads there is nothing to pause: the load itself waits for the picture (`pictureBack`), and the message stays up till then.
 let drawn=false/* the first picture has been drawn */,timesLost=0,lostAt=0,lostTimer=0,resumeAfter=false,focusAfter:HTMLElement|null=null;const pictureWaits:(()=>void)[]=[];   // (task UI1)
 const pictureBack=()=>renderer.getContext().isContextLost()||get('loading').dataset.held?new Promise<void>(r=>pictureWaits.push(r)):Promise.resolve();   // (task UI1)
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const l=get('loading'),again=!!l.dataset.held;timesLost++;clearTimeout(lostTimer);if(!again)lostAt=performance.now();   // (task UI1)
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const l=get('loading'),again=!!l.dataset.held;timesLost++;clearTimeout(lostTimer);if(loadFailed())return;/* (UI1-R34) "could not load" and its button stay */if(!again)lostAt=performance.now();   // (task UI1)
   if(drawn&&!again){resumeAfter=!paused;focusAfter=paused&&get('menu').contains(document.activeElement)?document.activeElement as HTMLElement:null;if(!paused)pause(true);/* (an open card keeps its page) */get('menu').inert=true}   // (task UI1)
   noPicture(l,['The picture dropped out. Bringing it back…']);console.warn('[vl] webgl context lost');   // (task UI1, UI1-R28)
-  lostTimer=window.setTimeout(()=>noPicture(l,['The picture didn\'t come back by itself.'],'Reload the game'),6000)});   // (task UI1, FS1-R8)
+  lostTimer=window.setTimeout(()=>{if(!loadFailed())noPicture(l,['The picture didn\'t come back by itself.'],'Reload the game')},6000)});   // (task UI1, FS1-R8, UI1-R34)
 renderer.domElement.addEventListener('webglcontextrestored',async()=>{clearTimeout(lostTimer);const l=get('loading'),turn=timesLost;   // (task UI1)
   // three re-sends textures and buffers on its own; the sky's reflection was drawn on the GPU: draw it again
   try{scene.environment=outdoorReflection(renderer).texture}catch{/* reflections stay dark */}
   renderer.shadowMap.needsUpdate=true;   // (task UI1)
   // (task UI1, WL1-D3) every program is gone too: built one by one inside the first picture they stopped the page for a long while. Asked for together, with the message still up
-  if(drawn){noPicture(l,['The picture dropped out. Bringing it back…']);const prev=renderer.getRenderTarget();try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,12000))])}catch{renderer.setRenderTarget(prev)}   // (task UI1)
+  if(drawn&&!loadFailed()/* (UI1-R39) */){noPicture(l,['The picture dropped out. Bringing it back…']);const prev=renderer.getRenderTarget();try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,12000))])}catch{renderer.setRenderTarget(prev)}   // (task UI1)
     if(turn!==timesLost)return;/* lost again meanwhile: the next return ends it */render()}   // (task UI1)
   console.warn('[vl] webgl context restored after',Math.round(performance.now()-lostAt),'ms');
+  if(loadFailed())return;   // (task UI1, UI1-R34, UI1-R39, MI1-R21) something the game needs did not load, before the loss or during it: that message stays, and its button
   if(drawn)l.hidden=true;l.innerHTML='<i></i>'/* (the black and its caret again, if the city still loads) */;l.style.cursor='';l.onclick=null;delete l.dataset.held;for(const f of pictureWaits.splice(0))f();if(!drawn)return;   // (task UI1, UI1-R21)
   get('menu').inert=false;if(resumeAfter)pause(false);else if(paused)(focusAfter??get(get('menu').classList.contains('from-title')?'menu-back':'resume')).focus();resumeAfter=false;focusAfter=null});   // (task UI1, UI1-R22)
 
@@ -1006,7 +1007,7 @@ function pointYaw(a:number){const need=Math.min(zoom*.5,2.2);if(camClearAt(a)>=n
 stick=createJoystick(appHost,{onUse:()=>get('hint').style.opacity='0',onTap:(x,y)=>guide?.tapAt(x,y)});
 // voiced lines: clips made ahead of time (tools/voice.mjs); a line without one stays a silent bubble
 // the soundscape: ambience per place, sparse music per story beat (kit/soundscape.ts, worlds/first-words-sound.ts); `music=0` silences it
-const scape=paintedStudy&&paintedParams.get('music')!=='0'&&!paintedParams.get('capture')?createSoundscape(audio,FIRST_WORDS_SOUND):null;(window as any).__vlScape=scape;
+const scape=paintedStudy&&paintedParams.get('music')!=='0'&&!paintedParams.get('capture')?createSoundscape(audio,FIRST_WORDS_SOUND):null;if(scape)onNewSound(()=>scape.renew()); /* (task MU1, MU1-D2) */ (window as any).__vlScape=scape;
 if(guide&&paintedParams.get('voices')!=='0'){const voice=createVoice(FIRST_WORDS_CAST,{base:'/voice/',audio,spoken:FIRST_WORDS_SPOKEN,direction:FIRST_WORDS_DIRECTION});guide.setVoice(voice);voice.preloadAll();(window as any).__vlVoice=voice;(window as any).__vlAudio=audio;
   // music dips under every spoken line
   const play=voice.play;voice.play=(sp,tx,o)=>{scape?.duck(voice.duration(sp,tx)+.4);scape?.heard(sp,tx);/* (P1-M: a line may cue a theme after it, worlds/first-words-sound.ts lines) */return play(sp,tx,o)}}
@@ -1535,14 +1536,20 @@ applyLens();zoom=startZoom();
 cameraUpdate(1);updateLocation();
 // The player switched to the fast card since the last visit (kit/gpu-hint.ts cardChanged): say so once (after the
 // reloads below) and choose the tier again for it, instead of keeping the one chosen for the built-in chip
-if(paintedStudy&&!paintedParams.get('capture')&&!paintedParams.get('bench')){const now=gpuName();let prev:string|null=null;try{prev=localStorage.getItem('bellweather.gpu');if(now)localStorage.setItem('bellweather.gpu',now)}catch{/* no memory of the card here */}
-  if(cardChanged(prev,now)){try{localStorage.setItem('bellweather.gpu.toast',now)}catch{}(window as any).__vlCardChanged={from:prev,to:now};
+if(paintedStudy&&!paintedParams.get('capture')&&!paintedParams.get('bench')){const now=gpuName();let prev:string|null=null;try{prev=localStorage.getItem('bellweather.gpu');if(now&&!(cardChanged(prev,now)&&gfx.choice!=='high'&&titleFirst?.pressed)/* (task UI1, UI1-R38) */)localStorage.setItem('bellweather.gpu',now)}catch{/* no memory of the card here */}
+  // (task UI1, UI1-R38) opening the page again would forget what was pressed on the early title: this visit goes on as it is, and the next one asks again
+  if(cardChanged(prev,now)&&!(gfx.choice!=='high'&&titleFirst?.pressed)){try{localStorage.setItem('bellweather.gpu.toast',now)}catch{}(window as any).__vlCardChanged={from:prev,to:now};
     if(gfx.choice!=='high'){saveChoice('auto');try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&quality=auto&auto=measure`;else{const u=new URL(location.href);u.searchParams.set('quality','auto');u.searchParams.set('auto','measure');location.replace(u.toString())}await new Promise(()=>{})}}}
 // First visit on Auto: measure the device behind the loading screen; a device
 // that can hold High reloads straight into it (once; the result is kept).
 if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('capture')){
-  await pictureBack();/* (task UI1, UI1-R21) */const bench=await autoBenchmark(renderer,scene,camera);(window as any).__vlAutoBench=bench;
+  // (task UI1, UI1-R21, UI1-R35) no picture, nothing to measure: graphics lost meanwhile make every drawing cost nothing, and High was chosen and kept. Measured again when they are back
+  let bench:Awaited<ReturnType<typeof autoBenchmark>>|null=null;while(!bench){await pictureBack();const turn=timesLost,ratio=renderer.getPixelRatio(),lost=()=>turn!==timesLost||renderer.getContext().isContextLost();   // (task UI1)
+    try{bench=await autoBenchmark(renderer,scene,camera)}catch(e){if(!lost())throw e;renderer.setPixelRatio(ratio)}if(lost()){bench=null;try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}}}   // (task UI1)
+  (window as any).__vlAutoBench=bench;
   if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
+  // (task UI1, UI1-R37) "auto=measure" has been answered: left in the address it was measured again at every reload, behind a black page
+  if(paintedParams.get('auto')==='measure'&&!(window as any).__vlVariant){const u=new URL(location.href);u.searchParams.set('auto',bench.tier);history.replaceState(history.state,'',u)}   // (task UI1)
 }
 // (task FZ1, AV4-F01) once more, all together, just before the first picture: what arrived since the compile above changed
 // materials (the city's sky probe gives its own an environment, the court repaints what came in, on timers), and the first

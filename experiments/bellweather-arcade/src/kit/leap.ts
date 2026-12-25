@@ -98,6 +98,11 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
     for (let r = 3; !s && r > .8; r -= .5) { const px = x + wx / l * r, pz = z + wz / l * r, u = W.under(px, pz, y); if (u !== null && W.free(px, pz, u)) s = { x: px, y: u, z: pz }; }
     const p = s ?? from, d = Math.hypot(p.x - x, p.y - y, p.z - z); say('turned'); carry(p.x, p.y, p.z, clamp(d / F.turned.speed, F.turned.secs[0], F.turned.secs[1]), F.turned.high);
   }
+  /** open, and a scene or a card has begun: he comes down where he is, or on the nearest ground, by himself */
+  function settle() {
+    const u = W.under(x, z, y), s = u !== null && W.free(x, z, u) ? { x, y: u, z } : W.shore?.(x, z) ?? null; if (!s) { state = 'fall'; sinceTop = F.glide.after; say('fall'); return; }
+    carry(s.x, s.y, s.z, clamp(Math.hypot(s.x - x, s.y - y, s.z - z) / 3.2, .35, 1.8), 0);
+  }
   /** along by the way he goes, as far as there is room; what he meets takes the part of his way that goes into it */
   function along(h: number) {
     const nx = x + vx * h, nz = z + vz * h;
@@ -170,7 +175,8 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
           sinceFoot += dt;
           if (!ask.held) keep = false; if (ask.low && state === 'rise') cut = true;
           const high = () => { const u = W.under(x, z, y); return u === null ? 99 : y - u; };
-          if (state === 'glide') { if (!ask.held) { state = 'fall'; sinceTop = F.glide.after; say('fall'); } }
+          if (state === 'glide' && !who.on) settle();
+          else if (state === 'glide') { if (!ask.held) { state = 'fall'; sinceTop = F.glide.after; say('fall'); } }
           else if (ask.pressed && !jumped && sinceFoot <= F.late && who.on) rise(!!ask.low);
           else if (vy <= (keep ? 0 : F.hang.speed) && ask.held && (!keep || sinceTop >= F.glide.after) && who.on && high() > F.glide.clear) { state = 'glide'; sinceAsk = 9; say('glide'); }
         }
@@ -196,10 +202,12 @@ export interface LeapBox { minX: number; maxX: number; minZ: number; maxZ: numbe
 export interface GroundSpec {
   /** the level ground's height, and where it is (min x, max x, min z, max z); `discs`: more of it, as it stands now */
   floor: number; rects: [number, number, number, number][]; discs: () => { x: number; z: number; r: number }[];
-  /** what stops a walker near a spot (within `R`) */
-  solids: (x: number, z: number, R: number) => { boxes: LeapBox[]; circles: { x: number; z: number; r: number }[] };
-  /** the low things: where, and the height of the top (world y). A solid that lies on one is as high as it is; any other has no top */
+  /** what stops a walker near a spot (within `R`); `fill`: the pockets between solids in which the walk will not let him stand (they stop him only near the paving, so that he does not come down in one) */
+  solids: (x: number, z: number, R: number) => { boxes: LeapBox[]; circles: { x: number; z: number; r: number }[]; fill?: { x: number; z: number; r: number }[] };
+  /** HOW TALL A SOLID IS. The low things: where, and the height of the top (world y). A box is low when more than .6 of it, of the part that stands on the ground, lies under
+   *  low tops, all of them together: he leaps on to it or over it, and it stops him only while his feet are under the lowest of them. Any other box has no top. A round thing with no low top is `post` m tall */
   low: { x: [number, number]; z: [number, number]; top: number }[];
+  post?: number;
   /** what stands on a low thing and has no solid of its own (x, z, radius) */
   posts?: [number, number, number][];
   /** tops that come and go (made things): the highest at (x, z) not above `feet`; and whether one is in his way there */
@@ -215,13 +223,19 @@ export interface GroundSpec {
 }
 export function buildGround(G: GroundSpec): LeapWorld & { outside(x: number, z: number): { d: number; x: number; z: number }; near(x: number, z: number, feet: number, px: number, pz: number): boolean } {
   // the solids round him, asked for again when he has gone half a metre or a third of a second has passed (counted in questions)
-  let cx = 1e9, cz = 1e9, left = 0, tall: LeapBox[] = [], lows: (LeapBox & { top: number })[] = [], round: { x: number; z: number; r: number }[] = [];
+  let cx = 1e9, cz = 1e9, left = 0, tall: LeapBox[] = [], lows: (LeapBox & { top: number })[] = [], under: (LeapBox & { top: number })[] = [], round: { x: number; z: number; r: number }[] = [], fill: { x: number; z: number; r: number }[] = [];
   const all = G.low.map(l => ({ minX: l.x[0], maxX: l.x[1], minZ: l.z[0], maxZ: l.z[1], top: l.top })), posts = (G.posts ?? []).map(([x, z, r]) => ({ x, z, r }));
-  const share = (b: LeapBox, l: LeapBox) => Math.max(0, Math.min(b.maxX, l.maxX) - Math.max(b.minX, l.minX)) * Math.max(0, Math.min(b.maxZ, l.maxZ) - Math.max(b.minZ, l.minZ)) / Math.max(1e-6, (b.maxX - b.minX) * (b.maxZ - b.minZ));
+  // (HP1-L1: a bed's solid that reached out past the rail was a wall to the sky, because no ONE low top covered .6 of it.) null: it is no low thing; else the lowest of the tops that cover it
+  const heights = new Map<LeapBox, number | null>(), N = 14;
+  function height(b: LeapBox) {
+    const had = heights.get(b); if (had !== undefined) return had; let on = 0, covered = 0; const by = all.map(() => 0);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = b.minX + (b.maxX - b.minX) * (i + .5) / N, z = b.minZ + (b.maxZ - b.minZ) * (j + .5) / N; if (outside(x, z).d > 0) continue; on++; let any = false; all.forEach((l, k) => { if (x > l.minX && x < l.maxX && z > l.minZ && z < l.maxZ) { by[k]++; any = true; } }); if (any) covered++; }
+    const h = on && covered / on > .6 ? Math.min(...all.filter((_, k) => by[k] / on > .05).map(l => l.top)) : null; if (heights.size > 400) heights.clear(); heights.set(b, h); return h;
+  }
   function look(x: number, z: number) {
     if (Math.abs(x - cx) < .5 && Math.abs(z - cz) < .5 && left-- > 0) return; cx = x; cz = z; left = 400; const s = G.solids(x, z, 1.6);
     lows = all.filter(l => x > l.minX - 1.6 && x < l.maxX + 1.6 && z > l.minZ - 1.6 && z < l.maxZ + 1.6);
-    tall = s.boxes.filter(b => !all.some(l => share(b, l) > .6)); round = [...s.circles.filter(c => !all.some(l => c.x > l.minX && c.x < l.maxX && c.z > l.minZ && c.z < l.maxZ && l.top > c.r * 9)), ...posts.filter(p => Math.hypot(p.x - x, p.z - z) < p.r + 1.6)];
+    tall = []; under = []; for (const b of s.boxes) { const h = height(b); if (h === null) tall.push(b); else under.push({ ...b, top: h }); } fill = s.fill ?? []; round = [...s.circles.filter(c => !all.some(l => c.x > l.minX && c.x < l.maxX && c.z > l.minZ && c.z < l.maxZ && l.top > c.r * 9)), ...posts.filter(p => Math.hypot(p.x - x, p.z - z) < p.r + 1.6)];
   }
   const inBox = (b: LeapBox, x: number, z: number, r: number) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
   const outside = (x: number, z: number) => {
@@ -244,7 +258,9 @@ export function buildGround(G: GroundSpec): LeapWorld & { outside(x: number, z: 
       look(x, z); if (feet < G.floor - .02 && outside(x, z).d <= 0) return false;   // (the ground's own side: he does not go in under it)
       for (const b of tall) if (inBox(b, x, z, G.body)) return false;
       for (const l of lows) if (feet < l.top - .02 && inBox(l, x, z, G.body)) return false;
-      for (const c of round) if (Math.hypot(x - c.x, z - c.z) < c.r + G.body) return false;
+      for (const l of under) if (feet < l.top - .02 && inBox(l, x, z, G.body) && outside(x, z).d <= 0) return false;
+      if (feet < G.floor + (G.post ?? 3)) for (const c of round) if (Math.hypot(x - c.x, z - c.z) < c.r + G.body) return false;
+      if (feet < G.floor + .6 && !lows.some(l => feet >= l.top - .02 && inBox(l, x, z, G.toe))) for (const c of fill) if (Math.hypot(x - c.x, z - c.z) < c.r + G.body) return false;
       for (const h of G.holds?.() ?? []) if (x > h.x[0] && x < h.x[1] && z > h.z[0] && z < h.z[1]) return false;
       return G.more?.free(x, z, feet) ?? true;
     },

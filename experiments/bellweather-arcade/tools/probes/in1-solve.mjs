@@ -20,7 +20,7 @@ const push = (r, ws) => [...r, ...ws].slice(-SPEC.ribbon);
 function go(s, a) {
   if (a.startsWith('hear:')) { const S = SPEC.sources.find(x => x.id === a.slice(5)), line = S.lines[0]; return { ...s, reads: [...s.reads, line], ribbon: push(s.ribbon, wordsOf(line)), met: S.word ? new Set([...s.met, S.word]) : s.met }; }
   const w = a.slice(4), gs = ghosts(s), g = gs.find(x => x.word === w); if (!g?.usable) return null;
-  return { ...s, ribbon: push(s.ribbon, [w]), opened: s.opened + (SPEC.locks[s.opened]?.word === w && gs[0].word === w ? 1 : 0) };
+  return { ...s, ribbon: push(s.ribbon, [w]), opened: s.opened + (SPEC.locks[s.opened]?.word === w && gs[0].count === g.count ? 1 : 0) };
 }
 const moves = s => [...SPEC.sources.map(x => 'hear:' + x.id), ...ghosts(s).filter(g => g.usable).map(g => 'say:' + g.word)];
 function shortest(s0, max = 5) { let front = [[s0, []]]; const L = s0.opened;
@@ -37,7 +37,7 @@ for (let L = 0; L < SPEC.locks.length; L++) {
 let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), mid = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const who of ['guesser', 'reader']) { const total = [], per = [[], [], []]; let stuck = 0, over = 0, wrong = 0;
   for (let run = 0; run < 400; run++) { let s = fresh(), n = 0, at = 0; const top = new Map(); let seen = false;
-    while (s.opened < 3 && n < 120) { const L = s.opened, want = SPEC.locks[L].word, g = ghosts(s), b = g[0]; if (b) { const c = s.ribbon.at(-1); if (top.has(c) && top.get(c) !== b.word) seen = true; top.set(c, b.word); }
+    while (s.opened < 3 && n < 120) { const L = s.opened, want = SPEC.locks[L].word, g = ghosts(s), b = g.find(x => x.word === want && x.count === g[0].count) ?? g[0]; if (b) { const c = s.ribbon.at(-1); if (top.has(c) && top.get(c) !== b.word) seen = true; top.set(c, b.word); }
       let m; if (b?.usable && b.word === want) m = 'say:' + want; else if (who === 'guesser' && b?.usable && rnd() < .3) { m = 'say:' + b.word; wrong++; }
       else { const can = who === 'reader' ? SPEC.sources.filter(x => wordsOf(x.lines[0]).includes(want) || wordsOf(x.lines[0]).at(-1) === ({ frog: 'a', home: 'boat', dawn: 'at' })[want]) : SPEC.sources; m = 'hear:' + can[Math.floor(rnd() * can.length)].id; }
       s = go(s, m) ?? s; n++; if (s.opened > L) { per[L].push(n - at); at = n; } }

@@ -5,6 +5,33 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). 23 December 2026. Brief: `docs/brief
 **Order changed at about 18:55** (Desmic: "little details we can add later"; the supervisor's message): the writing in full now, then the
 data and the code, type-checked once. No build copy and no game window until the supervisor says so.
 
+## Second round, 24 December: the review's rows (`qa/reviews/review-IM1-1.md`), after landing in 24140b5
+
+Landed, still **not switched on**. Nothing has been seen, heard or run in the game; the mends below are checked by types and by the table only.
+
+| Row | What | Sorted | What was done |
+| --- | --- | --- | --- |
+| R1 | the pick was not in the data | mended | `IDLE_PICK` in the data: twelve ids. The game, the ten-minute table and `VOICE_LINES` use only those. What is not picked cannot come, not by the probe's `start(id)` either |
+| R2 | people looked for their way from the wrong place | mended | the start is copied before the spot is worked out, and `frame()` writes no shared vector any more |
+| R3 | a jump on the spot and looking round did not count | mended in my file, one part on purpose otherwise | `__vlLeap.up` stirs and ends a turn. Looking round (a drag over 8 px, the wheel) starts a new minute, but does **not** end a turn that is on: he may be turning to see who has walked up |
+| R4 | a tick before `play` ended it for good | mended | before `play` it waits; only after `play` has been does another phase stop it |
+| R5 | `asleep`, `easy`, `loaf`, `breath` were in too | mended | with R1; `ten-minutes.txt` and `turns.md` made again |
+| R6 | arrival asked before they are sent | mended | `kit/idle-turns.ts`: not in the tick that sends them |
+| R7 | "BP1's notes have no heading For IM1" | mended | corrected below |
+| WL2-R1 | the animal keeps sitting when sent home in the middle of a visit | not mine (WL2) | it touches `asleep` only, which is not in |
+
+None disagreed with. **MI1:** `morning-clock.ts` still does not count a jump on the spot or looking round as stirring. My turns no longer depend on it; whatever else reads `facts.idle` does.
+
+**In (12):** `stopped`, `eleven`, `boo`, `nine`, `gate`, `twelve`, `roses`, `up`, `after-you`, `left-at-him`, `arms`, `can`. The ids are my reading of "the ones that need nothing new" (no `waits`, no `needs`), the same as the second reader's; no page names them.
+
+**Against Desmic's words (23 Dec).** Nothing of mine calls the Warden, takes Mira, types, or makes a thing that counts as the player's. Nothing begins under 60 s. By the table a player who touches nothing meets the first turn at 2:49, not at 1:00: Mira's own scene has the picture until 2:35.
+
+**Funniest three:** `boo` (he is frightened on request), `gate` with its tail `roses`, `eleven` with its end `twelve`. **The three I would cut:** `breath` (it explains what Zip is), `helping` ("He's not doing anything." is the nearest to a wink at the player), `nap` (the first sleep). All three are out already. Of the twelve the weakest is `arms`.
+
+**One joke changed.** `left-at-him` had "What if he moves?" / "…Then it's right.": said over a player who is standing still, that is a wink at him. Now "And coming back?" / "…Right at him." To watch for the same: `stopped` ("Oh. I've stopped.") and `eleven`'s "He moved first!". I kept both, because they are Zip's and the rider's own affair.
+
+**The loaf** (`public/props/life/loaf.glb`) is in git since 9d600eb. `loaf` is not in, so nothing fetches it now; with `loaf` written into `IDLE_PICK` it is fetched.
+
 ## Done
 
 - `src/worlds/first-words-idle-morning.ts`: 23 turns as data; the minute is `IDLE_TIMES.nothingFor` (60).
@@ -53,14 +80,14 @@ The checkout's `src/run/morning.ts` has no clock, no `welcome` and no `town` yet
 
 `lily` (MF2's `glassLily`, private in `src/court-scene.ts` when last read) can be left out: its three turns are then skipped.
 
-## BP1-D8, answered (24 Dec). A player who does nothing: 168 s in which nobody speaks
+## BP1-D8, answered (24 Dec; under "For IM1" in `TASK-BP1-NOTES.md`). A player who does nothing: 168 s in which nobody speaks
 
-`TASK-BP1-NOTES.md` has no heading "For IM1"; D8 itself (section 1b) is what I read. It is about 0 to 80 s, and 82 s until the Warden.
+Measured by BP1 on b-fa16dd742fbd: 0 to 80 s, then 168 s until the Warden at 250 s.
 
-- **Taken, for the second half.** On MI1's clock an idle player is never called by the Warden, so the wait has no end of its own; the turns fill it. By the table (sums, not a run): the first turn 14 s after her last line hangs, and inside the first ten minutes under it the longest time from one spoken line to the next is about 72 s (the pause after `gate`). After `twelve` one is about 83 s, on purpose.
-- **Not mine, the first 80 s.** The minute has to pass first (Desmic, 23 Dec). That stretch is MI1's (Mira sets out at about 0:45) and the town's own asking (CT1).
-- **What stays:** after the last turn it is quiet for good. 21 of the 23 turns can be told without AS4's people, 18 if the lily is missing too.
-- D8 is closed only when BP1's `--session idle` is run on a joined build that has MI1, CT1 and IM1. Its Warden at 250 s was the old clock.
+- **The second half is taken, on paper.** On MI1's clock an idle player is never called by the Warden, so the wait has no end of its own; the turns fill it. By the table (sums, the twelve only): the first turn 14 s after her last line hangs; then the longest time from one turn's line to the next is 83 s (after `twelve`, on purpose), and 75 s before it.
+- **Not mine: the first 80 s.** The minute has to pass first. That stretch is MI1's (Mira sets out at about 0:45) and the town's own asking (CT1).
+- **What stays:** after the twelfth turn it is quiet for good.
+- **Open** until BP1's `--session idle` is run on a joined build that has MI1, CT1 and IM1.
 
 ## For others
 
@@ -73,8 +100,20 @@ The checkout's `src/run/morning.ts` has no clock, no `welcome` and no `town` yet
 
 ## Type check
 
-Clean on 24 Dec after midnight (tsc exit 0, today's whole `src` with my files, the two patched copies, and a file that holds their hooks and WL2's animal against what I ask for): `_scratch_review/im1/hooks/tsconfig.json`. The check of 23 Dec had stopped at `cell-skin.ts`. Types only: nothing has run.
+TSCRESULT
 
-## Shots for the joined run (none queued)
+## Shots for the joined run (JB1): a player who stands still for three minutes in the morning
 
-`zip=v5`, landscape, both sizes, from her last line hanging: `__vlIdle.start('boo')`, `('eleven')`, `('gate')`, `('loaf')`, `('asleep')`, `('twelve')`. Stills: `boo` as he jumps; `eleven` with the rider beside him; `gate` with both men; `loaf` on his head; `asleep` as his head goes down; `twelve` as the arms go up. Look for the points under "To look at first".
+None queued by me. `zip=v5`, landscape, 844x390 and 1920x1080, sound recorded, from the film's hand-over; no key, no touch, no mouse on the page (a drag now counts). **Three minutes shows only the first turn. 5:10 shows three of them, and is what I ask for if the walk can be longer.** Times are sums: go by `__vlIdle.state.playing`, not by the clock.
+
+| About | Take | Look for |
+| --- | --- | --- |
+| 0:30 | a still | nothing of mine: `state.log` is empty; the town goes on by itself |
+| 1:05 | a still | still nothing of mine, though the minute is over: her scene has the picture |
+| 2:35 to 2:49 | a still | her last line hangs whole and can be read; nobody walks in on it |
+| 2:49 to 3:01 | film | `stopped`: his head goes down to his hands and feet; "Oh. I've stopped." and "…Nothing's fallen off." clear of Mira's line |
+| 3:35 to 3:56 | film | `eleven`: the rider comes round things, not through them (R2); he can be seen beside Zip, not hidden behind him; both arms go off |
+| 4:34 to 5:04 | film | `boo`: the child in front of him; his jump. If the turn stops at the jump, his own clip has reset the clock: `state.log` then says "let go" |
+| at the end | `__vlIdle.state` and `__vlRun.phase` | phase still `play`, Mira there, no Warden, nothing made |
+
+Then, on the same page, each from standing still: (a) drag the view round in the middle of a turn: it goes on; (b) jump on the spot in the middle of a turn: they let go; (c) `__vlIdle.start('gate')`, `('twelve')`, `('up')`: one still each, for how many people the picture holds. After `start(id)` the player's stirring does not cut the turn until `__vlIdle.stirs()`.

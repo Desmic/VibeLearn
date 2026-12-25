@@ -29,7 +29,7 @@ export interface AskNumbers {
 export const ASK_NUMBERS: AskNumbers = { flick: { up: 30, secs: .2, steep: 1.5 }, edge: { out: .9, secs: .1, again: .2 }, second: { slack: 7, secs: .07 }, short: .13, stand: .22 };
 
 export interface LeapAskOpts {
-  /** the walking thumb's push, 0 … 1 long, and whether that thumb is down */
+  /** the walking thumb's push, 0 … 1 long; null while no thumb is on the stick (the edge's rules are a thumb's: a pad's stick must answer null too) */
   stick: () => { x: number; y: number } | null;
   /** may he leap now (no scene, no open line or wheel, nobody carries him) */
   may: () => boolean;
@@ -45,13 +45,13 @@ export interface LeapAskOpts {
   pad?: { button: number; held: (b: number) => number };
   /** a touch that is somebody else's from its start (the stick's own zone, a button) */
   not?: string;
-  /** does a press at this spot of the screen begin ON a thing (a letter, a made thing, himself)? Then the finger is that thing's from its start and never asks for a leap */
+  /** does a press at this spot of the screen begin ON a thing (a letter, a made thing, himself, the stick's own corner while the stick is hidden)? Then the finger is that thing's from its start and never asks for a leap */
   onThing?: (x: number, y: number) => boolean;
   numbers?: AskNumbers; now?: () => number;
 }
 
 export function createLeapAsk(o: LeapAskOpts) {
-  const N = o.numbers ?? ASK_NUMBERS, now = o.now ?? (() => performance.now()), not = o.not ?? '.stick-zone,button,a,input,textarea,[role=dialog]';
+  const N = o.numbers ?? ASK_NUMBERS, now = o.now ?? (() => performance.now()), when = (e: Event) => o.now ? o.now() : e.timeStamp || performance.now() /* (the hand's own time: a slow frame must not make a flick slow) */, not = o.not ?? '.stick-zone,button,a,input,textarea,[role=dialog]';
   let thumb = o.thumb, keys = o.keys, pressed = false, low = false, by = '', heard = 0;
   const askFor = (who: string) => { pressed = true; low = false; by = who; heard++; };
   const letGo = (who: string, short = false) => { if (by !== who) return; by = ''; low = short; };
@@ -59,12 +59,12 @@ export function createLeapAsk(o: LeapAskOpts) {
   // ── the free thumb ──
   const fingers = new Map<number, { x: number; y: number; at: number; lx: number; ly: number; asks: boolean; out: boolean }>();
   const walking = () => { const s = o.stick(); return !!s && Math.hypot(s.x, s.y) > .1; };
-  const onDown = (e: PointerEvent) => { if (e.pointerType === 'mouse' || (e.target as Element | null)?.closest?.(not) || o.onThing?.(e.clientX, e.clientY)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, at: now(), lx: e.clientX, ly: e.clientY, asks: false, out: thumb === 'second' ? !walking() : false }); };
+  const onDown = (e: PointerEvent) => { if (e.pointerType === 'mouse' || (e.target as Element | null)?.closest?.(not) || o.onThing?.(e.clientX, e.clientY)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, at: when(e), lx: e.clientX, ly: e.clientY, asks: false, out: thumb === 'second' ? !walking() : false }); };
   const onMove = (e: PointerEvent) => {
     const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y;
     if (f.asks) { o.look?.(e.clientX - f.lx, e.clientY - f.ly); f.lx = e.clientX; f.ly = e.clientY; e.stopImmediatePropagation(); return; }   // (the look this finger had is ours now: nobody turns the view twice)
     if ((thumb === 'flick' || thumb === 'both') && !f.out) {
-      const secs = (now() - f.at) / 1000;
+      const secs = (when(e) - f.at) / 1000;
       if (secs > N.flick.secs || dy > 8 || Math.abs(dx) > N.flick.up) f.out = true;
       else if (-dy >= N.flick.up && -dy > Math.abs(dx) * N.flick.steep && o.may()) { f.asks = true; o.look?.(f.x - f.lx, f.y - f.ly); f.lx = e.clientX; f.ly = e.clientY; askFor('finger' + e.pointerId); e.stopImmediatePropagation(); return; }
     } else if (thumb === 'second' && Math.hypot(dx, dy) > N.second.slack) f.out = true;
@@ -99,7 +99,7 @@ export function createLeapAsk(o: LeapAskOpts) {
   }
 
   // ── the walking thumb ──
-  let outT = 0, wasOut = false, offAt = -9, clock = 0, padWas = 0;
+  let outT = 0, wasOut = false, lastP = 0, offAt = -9, clock = 0, padWas = 0;
   return {
     /** once a frame, before the leap: what is asked now */
     read(dt: number) {
@@ -107,7 +107,8 @@ export function createLeapAsk(o: LeapAskOpts) {
       if (thumb === 'second') for (const [id, f] of fingers) if (!f.asks && !f.out && (now() - f.at) / 1000 >= N.second.secs && walking() && o.may()) { f.asks = true; askFor('finger' + id); }
       if (thumb === 'edge' || thumb === 'both') {
         const s = o.stick(), P = s ? Math.hypot(s.x, s.y) : 0, out = P >= N.edge.out; outT = out ? outT + dt : 0;
-        if (wasOut && P < .15) { wasOut = false; offAt = clock; } if (out) { if (!wasOut && clock - offAt < N.edge.again && o.may()) askFor('stick'); wasOut = true; }
+        if (!s) { if (wasOut && lastP > .4) offAt = clock; wasOut = false; } lastP = P;   // (let go is the thumb LIFTED from a push; a quick turn about passes the middle and is no leap)
+        if (out) { if (!wasOut && clock - offAt < N.edge.again && o.may()) askFor('stick'); wasOut = true; }
         if (by !== 'stick' && outT >= N.edge.secs && o.may() && !o.air() && o.ahead?.()) askFor('stick');
         if (by === 'stick' && P < .4) letGo('stick');
       }

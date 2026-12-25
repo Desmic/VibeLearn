@@ -22,5 +22,7 @@ export const MORNING_BEFORE_TOWN = { after: 50, latest: 75 };   // (task MI1)
 
 /** he comes on her last line, and only in the middle of the player's own making: at the `typed`th letter of a new sentence, or
  *  `half` s into a thing's growing. From `free` s only her own scene keeps that line back. Nothing brings him to a player who does
- *  nothing (Desmic, 23 Dec): her line hangs and waits */
-export const COME = { typed: 3, half: .3, free: 240, walk: 'wasd' };   // (task MI1)
+ *  nothing (Desmic, 23 Dec): her line hangs and waits. `keys`: every letter that is also a key of the game (walk W A S D, touch E, his chest F,
+ *  turn Q R, nearer and farther Z X: worlds/first-words-hands.ts, kit/leap-ask.ts); a new one goes in here too.
+ *  Called while the player is off the paving, he comes `land` s after they stand on it again */
+export const COME = { typed: 3, half: .3, free: 240, keys: 'wasdefqrzx', land: .5 };   // (task MI1)

@@ -2,7 +2,7 @@
 
 Model: Claude Opus 5.6 (`claude-opus-5-6`). Brief: `docs/briefs/task-GP1.md`. Started 23 December 2026, 21:15. Scratch: `_scratch_review/gp1/`.
 
-**Nothing here has been seen in the game.** Pictures are of the page `tools/assets/groundview/`, drawn in software; the tree, gate, wall of water, beds, channel and Zip in them are stand-ins (the tree is PT1's own since 24 Dec).
+**Seen in the game** in JB1's joined build (High, both sizes: `quality/jb1/`), as the ground stood before round 3 below. My own pictures are of the page `tools/assets/groundview/`, drawn in software; the tree, gate, wall of water, beds, channel and Zip in them are stand-ins (the tree is PT1's own since 24 Dec).
 
 ## Where it stands
 
@@ -29,12 +29,25 @@ Files: `src/city/ground-paint.ts`, `src/worlds/first-words-ground.ts` (data), `t
   `--spec` lays numbers over the data without a build.
 - `python tools/probes/gp1-sheet.py <pictures> <out.jpg> <picked> <sun>`.
 
+## Round 3, 24 December: the review's rows (same model). Read and type-checked only; nothing of it seen
+
+- R1: the ground's mesh carries `oaPave`, so the film's plates find it. R2: `dark.day`: lift, held sky and thread go down with the sun's own strength
+  (morning 1, `taken` .49, `emptied` .57, `gate` .63, by arithmetic from LT1's plan). R3: the wire paints the maps in `main.ts` just before
+  `vl:shaders compiled`. R4: his speed is worked out in `tick`; a jump over 1.2 m in one tick, or feet more than .5 m up, stir nothing.
+  R5: leaves are neither laid nor blown over the channel or a bed (`leaves.off` = `OA_BEDS`; the round beds of `half-garden` are not in it).
+  R6: `holds.limb`, the long bough. R8: no leaf-shade code without `falls`. R9 is TQ1's crown part.
+- The wet places read as dark holes in the joined build: sun now warms them by half, `wet` .56 to .68, `wallDeep` lighter. By eye still to be set.
+- HA1-R25: JB1's 844x390 stills with this ground show no black dashes on the paving: `_scratch_review/jb1/looks/844x390/film/film/s-13`, `whole/film/s-02`,
+  `s-10`, `s-50`, `rest/scene/s-28`, `fr1/high/court.jpg`, `courtwide.jpg`. Looked at by eye. The hand-over cut itself (63.3 to 64.5 s) is not among them.
+  What drew them: something in the layers this ground hides (tiles, light path); WL1's rays met the light path at its slab joints, but mending those
+  sides did not cure it, so which layer is not known. The new joints are painted dark, thin and broken on purpose (R10): judge by eye, not by a pixel count.
+- LT1's morning sun is now 42 round, 27 up (through a gap in the tree onto him); the sheet `gp1-ground-3.jpg` was drawn at 46 and 30.
+
 ## Measured, and read
 
 - New: 2 draws (surface, leaves), 3,050 triangles, 36.6 MB of maps on High (counted by the page). No graphics-chip time measured.
 - Today, by reading and not measured: 143 tiles in 4 visible batches plus the light path, about 5 draws laid over each other.
-- The dark dashes at 844x390 (WL1's `h1facts.txt`): (a) the slanted unlit sides of `oa-court-lightpath` and of the tiles' joints, which go
-  with the stack; (b) the unlit outer side of the channel's kerb (`garden-stone`), which is not this task's and stays.
+- The dark dashes (HA1-R25): see round 3. The slab-side cause once given here was a guess that WL1 has since taken out.
 - The boughs' picture is 1024 square since step two, about 5.6 MB more, not in the 36.6.
 - Type check 24 Dec, about 00:55, after the last edit: exit 0, the whole repo.
 - Grey, bottom third, 0 to 100 (`_scratch_review/gp1/measure.py`; medians): painting 34 all 35, sweep 48, stone 24. First sheet all 29, sweep 30,
@@ -70,6 +83,17 @@ A mend in painted.ts would be the same binding for every material, instead of a 
   `[[-3.2, 8.4, 6.4], [2.6, 8.2, 5.4], [-4.6, .4, 5], [2.6, 1, 3.8]]`.
 
 ## Shots for the joined run
+
+Round 3's, both sizes, wired with LT1, PT1 and TQ1 (crown):
+A. Film, .1 s before he lands to .6 s after, every .1 s: do the plates wear violet stone and the sweep (R1).
+B. Film's hand-over, 63.3, 63.45, 64.5 s, then the untouched play camera 1 s and 5 s after control, at 844x390 at full size (HA1-R25), scarf against the sweep.
+C. `taken`, `emptied`, dusk at the Gate, lens as in stills s-50 and s-58: does the sweep go down with the people (R2), are the wet places still holes.
+D. Length of the first frames after the loading card, with and without the `paint` line (R3); alone on the card.
+E. He stands still 2 s at the start, then leaps over the drift at (-4.1, 6.3), then runs along the channel: leaves (R4, R5), six stills .1 s apart.
+F. The puddle at (2.5, 2.3) from (2.5, 1.6, 4.6), looking steeply down (R6).
+G. `paving3` on Medium and on Low.
+
+Earlier list:
 
 Address as for the court's hand-over (`level=city`, film off, `zip=v5`, High, muted), at 1920x1080 and at 844x390. Stills, from WL1's views in `wl1-look.mjs`:
 1. `paving3`: he at (-1.2, 5.6), lens (-1, 1.6, 10.5) to (1, .3, 2). The one to lay beside the sheet.

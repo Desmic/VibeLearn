@@ -16,6 +16,13 @@ export interface TownGate {
 }
 export interface TownGateOpts { /** draw the cheaper copy */ low?: boolean; /** the stone stands now: take the old one away */ stands?: (gate: T.Group) => void }
 
+// (task TN1, TN1-R2 and R7) What the gate takes the place of goes only when its stone stands, whichever of the two loads first; if the stone never
+// comes, nothing goes. Each file that owns such a thing says here how it is taken away.
+let standing = false; const onStand: (() => void)[] = [];
+export const townGateStands = () => standing;
+/** `take` runs once: now if the stone stands already, else when it does */
+export function whenTownGateStands(take: () => void) { if (standing) take(); else onStand.push(take); }
+
 export function buildTownGate(parent: T.Object3D, block: [number, number, number, number], o: TownGateOpts = {}): TownGate {
   const G = TOWN_GATE, [x0, x1, z0, z1] = block, y0 = G.at[1], grp = new T.Group(); grp.name = 'town-gate'; grp.visible = false; parent.add(grp);
   const uni = { uTownDark: { value: 1 } }, f = (x: number) => x.toFixed(3);
@@ -52,7 +59,7 @@ export function buildTownGate(parent: T.Object3D, block: [number, number, number
     stone.traverse(x => { const m = x as T.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.userData.noCameraBlock = true;
       for (const mt of (Array.isArray(m.material) ? m.material : [m.material]) as T.MeshLambertMaterial[]) { if (done.has(mt)) continue; done.add(mt);
         if (mt.name === 'TownLit') { gaps.push(mt); m.castShadow = false; } else shadeStone(mt); } });
-    grp.add(stone); grp.visible = true; o.stands?.(grp); return true;
+    grp.add(stone); grp.visible = true; standing = true; o.stands?.(grp); for (const take of onStand.splice(0)) take(); return true;
   }).catch(e => { console.warn('[town] the gate is not here; the old one stays', e); return false; });
 
   return { group: grp, cards: 0, ready,

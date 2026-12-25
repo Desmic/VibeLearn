@@ -64,7 +64,7 @@ export const GROUND_ANIMAL = {
   ] as AnimalSpot[],
   /** the ground it knows (x0, x1, z0, z1) */
   ground: [-8, 8.4, -2.4, 9.4] as [number, number, number, number],
-  hop: 1.6, flee: 3.4,
+  hop: 1.6, flee: 3.4, retry: 5,   // (task WL2) (mend 25 Dec) `retry`: s before it sets out again for a place it was called to and could not come to
   /** a run within `run` m, or anybody's step within `touch` m, startles it */
   startle: { run: 3.6, speed: 2.6, touch: 1.15, again: 5 },
   /** he stands still for `secs` within `near` m: it comes and sits this far from him */

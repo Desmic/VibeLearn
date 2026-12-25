@@ -272,21 +272,28 @@ export interface GuardRules {   // (task WK1)
   inside: string[];   // (task WK1)
   /** stopped as words standing together */
   phrases: string[];   // (task WK1)
-  /** words and phrases that hold a stopped word and are innocent */
+  /** words and phrases that hold a stopped word and are innocent. This list and `quiet` are written in rows: words in order, `a|b` either, `(n)a|b` up to n of these, `(n)` up to n of any,
+   *  `!<a|b` the word before here is none of these, `!>a|b` the word here is none, `!~a|b` the line holds none, `^` and `.` the ends of the line */
   innocent: string[];   // (task WK1)
-  /** stopped too, and nothing is to be said about it (words and phrases) */
+  /** stopped too, and nothing is to be said about it (words and phrases). "." is the end of the line; Chinese, Japanese and Korean entries are found inside a line */
   quiet: string[];   // (task WK1)
+  /** quiet rows that hold whatever else is in the line: read on the plain words, before any harmless phrase; only a row of `spare` lets one through (`spare` counts as innocent everywhere) */
+  firm?: string[]; spare?: string[];   // (task WK1)
+  /** words standing together that are read as others before the lists are held against a line ("do not": "dont") */
+  read?: Record<string, string>;   // (task WK1)
   /** false: the quiet ones are answered like any stopped word */
   silent?: boolean;   // (task WK1)
 }
 // letters of other alphabets that pass for Latin ones, and the figures and signs written for letters  (task WK1)
 const ALIKE: Record<string, string> = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', к: 'k', м: 'm', т: 't', н: 'h', в: 'b', ο: 'o', α: 'a', ι: 'i', ν: 'v', ρ: 'p' };   // (task WK1)
 const SIGNS: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i', '+': 't' };   // (task WK1)
+interface Slot { any: Set<string>; most?: number; no?: string }   // (task WK1) one place of a row: a word, up to `most` words, or a look at what is there
+const row = (p: string): Slot[] => p.split(' ').map(x => { const m = /^\((\d)\)(.*)$/.exec(x), n = /^!([<>~])(.*)$/.exec(x), any = new Set((m ? m[2] : n ? n[2] : x).split('|').filter(Boolean)); return m ? { any, most: +m[1] } : n ? { any, no: n[1] } : { any }; });   // (task WK1)
 const guards = new WeakMap<DreamRules, (text: string) => 'stopped' | 'quiet' | null>();   // (task WK1)
 function buildGuard(spec: UtterSpec, d: DreamRules) {   // (task WK1)
   const G = d.guard, whole = new Set(d.blocklist), inside = G?.inside ?? [], fillers = new Set(d.fillers), space = spaceOf(d);   // (task WK1)
   const slots = (list: string[] = []) => list.map(p => p.split(' ').map(x => x.split('|')));   // (task WK1)
-  const phrases = slots(G?.phrases), quiet = slots(G?.quiet), innocent = slots(G?.innocent);   // (task WK1)
+  const phrases = slots(G?.phrases), quiet = (G?.quiet ?? []).map(row), firm = (G?.firm ?? []).map(row), spare = (G?.spare ?? []).map(row), innocent = [...(G?.innocent ?? []).map(row), ...spare], read = Object.entries(G?.read ?? {}).map(([k, v]) => [k.split(' '), v] as const);   // (task WK1)
   const at = (ts: string[], p: string[][], i: number) => i + p.length <= ts.length && p.every((alts, k) => alts.includes(ts[i + k]));   // (task WK1)
   const holds = (ts: string[], ps: string[][][]) => ts.some((_, i) => ps.some(p => at(ts, p, i)));   // (task WK1)
   const badWord = (w: string) => whole.has(w) || whole.has(w.replace(/[sz]$/, '')) || inside.some(b => w.includes(b));   // (task WK1)
@@ -299,11 +306,88 @@ function buildGuard(spec: UtterSpec, d: DreamRules) {   // (task WK1)
   };   // (task WK1)
   /** a piece with stars in it ("f*ck") stands for any stopped word it fits */
   const starred = (t: string) => { if (!/[*#]/.test(t) || (t.match(/\p{L}/gu) ?? []).length < 2) return false; const r = new RegExp('^' + t.replace(/[^\p{L}\p{N}*#]/gu, '').replace(/[*#]/g, '.') + 's?$', 'u'); return [...whole, ...inside].some(b => b.length > 3 && r.test(b)); };   // (task WK1)
+  // ── the quiet list, held against what a line may have been written for as well as what it says (WK1-R1): a letter held down, figures and signs for
+  // letters, one letter wrong, a word spelt out, words cut in two or run together. Only pieces that are no word he knows are read so.
+  const vocab = new Set([...quiet, ...innocent].flatMap(p => p.flatMap(x => [...x.any])).filter(w => w !== '.' && w !== '^')), alone = new Set(quiet.filter(p => p.length === 1).flatMap(p => [...p[0].any])), parts = new Set([...vocab, ...d.fillers, 'i', 'he', 'she', 'they', 'we', 'it', 'the', 'is', 'was', 'am', 'im']);   // (task WK1)
+  const flat = (w: string) => w.replace(/(.)\1+/gu, '$1'), bone = (w: string) => flat(w.replace(/[l1!|]/g, 'i')), knownRaw = (t: string) => !/[^\d][0-9@$!|+*#]|^[0-9@$!|+*#]+[^\d]/.test(t) && (/^\d+$/.test(t) || vocab.has(t) || fillers.has(t) || space.has(space.normal(t)));   // (task WK1)
+  const knew = new Map<string, boolean>(), known = (t: string) => { let k = knew.get(t); if (k === undefined) { if (knew.size > 8000) knew.clear(); knew.set(t, k = knownRaw(t)); } return k; };   // (task WK1)
+  const near: { v: string; f: string; b: string }[][] = []; for (const v of vocab) for (let n = Math.max(0, v.length - 1); n <= v.length + 1; n++) (near[n] ??= []).push({ v, f: flat(v), b: bone(v) });   // (task WK1) the list's words by length, one more or less
+  const all3 = [...vocab].filter(v => v.length > 2).map(v => ({ v, f: flat(v), b: bone(v) }));   // (task WK1)
+  const ordinary = (t: string) => !vocab.has(t) && t.length > 2 && space.has(space.normal(t));   // (task WK1) a word he knows that is on neither list
+  const SOUNDS: Record<string, string> = { 2: 'to', 4: 'for', u: 'you', ur: 'your', n: 'and', r: 'are' };   // (task WK1)
+  /** one letter too many, too few or other, or two changed about */
+  const slip = (a: string, b: string) => {   // (task WK1)
+    if (Math.abs(a.length - b.length) > 1 || b.length < 4) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++;   // (task WK1)
+    if (a.slice(i, i + 2) === (b[i + 1] ?? '') + (b[i] ?? '') && a.slice(i + 2) === b.slice(i + 2)) return true;   // (task WK1)
+    return b.length > 4 && (a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1));   // (task WK1)
+  };   // (task WK1)
+  const meants = new Map<string, string[]>();   // (task WK1)
+  /** the words a piece may stand for */
+  const meant = (t: string): string[] => {   // (task WK1)
+    const had = meants.get(t); if (had) return had; const out = new Set([t]); if (SOUNDS[t]) out.add(SOUNDS[t]);   // (task WK1)
+    if (t && !known(t)) {   // (task WK1)
+      const signs = /[0-9@$!|+]/.test(t), stars = /[*#]/.test(t) && (t.match(/\p{L}/gu) ?? []).length > 1 ? new RegExp('^' + t.replace(/[^\p{L}\p{N}*#]/gu, '').replace(/[*#]/g, '.') + '$', 'u') : null, fs = forms(t); for (const f of fs) out.add(f);   // (task WK1)
+      if (fs.some(ordinary)) { const r = [...out]; meants.set(t, r); return r; }   // (task WK1)
+      const fl = fs.map(flat), bt = signs ? bone(t) : '';   // (task WK1)
+      for (const { v, f, b } of all3) if ((v.length > 3 && ((signs && bt === b) || (stars && stars.test(v)))) || (!(alone.has(v) && v.length < 6) && fl.includes(f))) out.add(v);   // (task WK1)
+      if (out.size === new Set([t, ...fs]).size) for (const x of fs) for (const { v } of near[x.length] ?? []) if (v.length > 3 && !(alone.has(v) && v.length < 6) && slip(x, v)) out.add(v);   // (task WK1)
+    }   // (task WK1)
+    const r = [...out]; if (meants.size > 4000) meants.clear(); meants.set(t, r); return r;   // (task WK1)
+  };   // (task WK1)
+  /** the ways a run of letters falls into words of the list and small words */
+  const cuts = (s: string, exact = false): string[][] => {   // (task WK1)
+    const out: string[][] = [], dead = new Set<number>(); if (!s) return out;   // (task WK1)
+    const go = (i: number, got: string[], loose = false): boolean => { if (i === s.length) { out.push(got); return true; } if (dead.has(i) || out.length > 40) return false; let any = false;   // (task WK1)
+      for (let j = Math.min(s.length, i + 14); j > i; j--) if (parts.has(s.slice(i, j)) && go(j, [...got, s.slice(i, j)], loose)) any = true;   // (task WK1)
+      if (loose && !any && s.length - i > 4 && !space.has(space.normal(s.slice(i)))) for (const { v } of near[s.length - i] ?? []) if (v.length > 4 && !alone.has(v) && slip(s.slice(i), v)) { out.push([...got, v]); any = true; }   // (task WK1)
+      if (!any) dead.add(i); return any; };   // (task WK1)
+    go(0, []); if (!out.length && !exact) { dead.clear(); go(0, [], true); } return out;   // (a slip is looked for only where the run does not fall into words as it is)   // (task WK1)
+  };   // (task WK1)
+  /** where a row that starts at i ends, or -1 (ts: the line's pieces, each with the words it may stand for, between '^' and '.') */
+  const ends = (ts: string[][], p: Slot[], i: number, all: string[], k = 0): number => {   // (task WK1)
+    if (k === p.length) return i; const x = p[k], here = (n: number) => ts[n]?.some(w => x.any.has(w)) ?? false;   // (task WK1)
+    if (x.most) { let n = 0; while (n < x.most && i + n < ts.length && (x.any.size ? here(i + n) : !/^[.^]?$/.test(ts[i + n][0]))) n++; for (; n >= 0; n--) { const e = ends(ts, p, i + n, all, k + 1); if (e >= 0) return e; } return -1; }   // (task WK1)
+    if (!x.no) return here(i) ? ends(ts, p, i + 1, all, k + 1) : -1;   // (task WK1)
+    return (x.no === '~' ? all.some(w => x.any.has(w)) : here(x.no === '<' ? i - 1 : i)) ? -1 : ends(ts, p, i, all, k + 1);   // (task WK1)
+  };   // (task WK1)
+  /** the rows that can start at a word; a row that may start anywhere is under '' */
+  const starts = (ps: Slot[][]) => { const m = new Map<string, Slot[][]>(); for (const p of ps) { const w = new Set<string>(); for (const x of p) { if (x.no) continue; if (!x.any.size) { w.clear(); w.add(''); break; } for (const a of x.any) w.add(a); if (!x.most) break; } for (const a of w) m.set(a, [...m.get(a) ?? [], p]); } return m; };   // (task WK1)
+  const tale = new Set(quiet.flatMap(p => p.flatMap(x => x.no === '~' && !x.any.has('dont') ? [...x.any] : [])));   // (task WK1) the words that make a line a tale
+  const quietAt = starts(quiet), calmAt = starts(innocent), firmAt = starts(firm), spareAt = starts(spare), named = starts(innocent.filter(p => p.some(x => !x.no && [...x.any].some(badWord)) && !p.some(x => x.most && !x.any.size))), NONE: Slot[][] = [];   // (task WK1)
+  const rowsAt = (m: Map<string, Slot[][]>, ws: string[]) => ['', ...ws].flatMap(w => m.get(w) ?? NONE);   // (task WK1)
+  /** which pieces belong to a harmless phrase */
+  const mark = (ms: string[][], all: string[], by = calmAt /* (task WK1) */) => { const ts = [['^'], ...ms, ['.']], got = ms.map(() => false); ts.forEach((ws, i) => { for (const p of rowsAt(by, ws)) { const e = ends(ts, p, i, all); for (let n = Math.max(0, i - 1); n < e - 1 && n < ms.length; n++) got[n] = true; } }); return got; };   // (task WK1)
+  /** ms: the pieces, each with what it may stand for. The harmless phrases are read first; the rest is still held against the quiet list ("my blood orange" passes)  (WK1-R6) */
+  const look = (ms: string[][]) => { const all = ms.filter((_, i) => !(ms[i - 2]?.includes('like') && /^(?:an?|the)$/.test(ms[i - 1][0]))).flat() /* (task WK1) "like a dragon" makes no tale of a line */, got = mark(ms, all), ts = [['^'], ...ms.map((w, i) => got[i] ? [''] : w), ['.']]; return { got, quiet: ts.some((ws, i) => rowsAt(quietAt, ws).some(p => ends(ts, p, i, all) >= 0)) }; };   // (task WK1)
+  const byScript = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u, inside2 = (G?.quiet ?? []).filter(p => byScript.test(p)), spared = (G?.innocent ?? []).filter(p => byScript.test(p));   // (task WK1)
+  /** the firm rows, on the words as they stand  (task WK1) */
+  const isFirm = (ts: string[]) => { const ms = ts.map(t => [t]), got = mark(ms, ts, spareAt), at2 = [['^'], ...ms.map((w, i) => got[i] ? [''] : w), ['.']]; return at2.some((ws, i) => rowsAt(firmAt, ws).some(p => ends(at2, p, i, ts) >= 0)); };   // (task WK1)
+  const isQuiet = (text: string, ts: string[]): boolean => {   // (ts: the pieces)
+    if (isFirm(ts)) return true;   // (task WK1)
+    if (inside2.length && byScript.test(text)) { let s = text.normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}]/gu, ''); for (const x of spared) s = s.split(x).join(' '); if (inside2.some(x => s.includes(x))) return true; }   // (task WK1)
+    const ms = ts.map(meant), plainly = look(ms), one = ts.map(t => [...t].length === 1), odd = ts.map((t, i) => one[i] || (!known(t) && !ms[i].some(w => w !== t && (vocab.has(w) || ordinary(w))))); let bad = plainly.quiet, calm = false;   // (task WK1)
+    if (bad && !ts.some((t, i) => !known(t) || (one[i] && one[i + 1]))) return true;   // (task WK1) every word is one he knows: no other reading takes it back ("unalive with a candle" was read as "una live with a")
+    // every way the odd pieces can be read. One that turns out a harmless phrase, with nothing quiet beside it, settles it ("my blood o r a n g e")
+    const see = (i: number, words: string[][], j: number) => { const r = look([...ms.slice(0, i), ...words, ...ms.slice(j)]); if (r.quiet) bad = true; else if (r.got.slice(i, i + words.length).some(Boolean) || (!r.quiet && words.length === 1 && words[0].some(w => tale.has(w)))) calm = true; };   // (task WK1)
+    const tries = (i: number, j: number) => { const s = ts.slice(i, j).join(''); if (s.length > 48 || calm || plainly.got.slice(i, j).some(Boolean) || (j - i > 1 && ordinary(s))) return; const single = one.slice(i, j).every(Boolean);   // (task WK1)
+      for (const f of new Set([...forms(s), s.replace(/[^\p{L}\p{M}]/gu, '')])) for (const c of cuts(f, j - i > 1 && ts.slice(i, j).some((t, n) => ordinary(t) || (!odd[i + n] && !known(t))))) if (c.length > 1 || c[0].length > 3 || single) see(i, c.map(w => [w]), j);   // (task WK1)
+      if (j - i > 1 && meant(s).length > 1) see(i, [meant(s)], j); };   // (task WK1)
+    for (let i = 0; i < ts.length && !calm; i++) {   // (task WK1)
+      if (one[i] && !one[i - 1]) { let j = i; while (one[j]) j++; if (j - i > 2) tries(i, j); }   // (task WK1)
+      if (odd[i] && ts[i].length > 4) tries(i, i + 1);   // (task WK1)
+      for (let j = i + 2; j <= Math.min(ts.length, i + 3); j++) if (ts.slice(i, j).some((t, n) => one[i + n] || !known(t)) && !one.slice(i, j).every(Boolean)) tries(i, j);   // (task WK1)
+    }   // (task WK1)
+    return bad && !calm;   // (task WK1)
+  };   // (task WK1)
   return (text: string): 'stopped' | 'quiet' | null => {   // (task WK1)
     const raw = (text.normalize('NFKC').toLowerCase().replace(/[\u200b-\u200d\u2060\u00ad\ufeff'’]/g, '').match(/[\p{L}\p{M}\p{N}\p{Extended_Pictographic}@$!|+*#\u5350\u534d]+/gu) ?? []).map(t => t.replace(/[!|+*#]+$/, '') || t);   // (task WK1)
     const ts = raw.map(t => plain(/\p{Script=Latin}/u.test(t) ? [...t].map(c => ALIKE[c] ?? c).join('') : t));   // (task WK1)
-    if (holds(ts, quiet)) return 'quiet';   // (task WK1)
-    const safe = ts.map(() => false); ts.forEach((_, i) => { for (const p of innocent) if (at(ts, p, i)) p.forEach((_x, k) => { safe[i + k] = true; }); });   // (task WK1)
+    const joined: string[] = []; for (let i = 0; i < ts.length;) { const r = read.find(([k]) => k.every((w, n) => ts[i + n] === w)); joined.push(r ? r[1] : ts[i]); i += r ? r[0].length : 1; }   // (task WK1)
+    // a harmless row frees a crude word only where the row itself names that word ("moby dick"): a free place in a row, and any other row, frees none
+    const safe = mark(ts.map(t => [t]), ts, named);   // (task WK1)
+    // a crude word in the middle hides nothing: the line is read again without it  (WK1F, code-9)
+    if (isFirm(ts) || isQuiet(text, joined)) return 'quiet';   // (task WK1)
+    const crude = (t: string) => forms(t).some(badWord) || starred(t); if (joined.some(crude) && isQuiet(text, joined.filter(t => !crude(t)))) return 'quiet';   // (task WK1)
     if (ts.some((t, i) => !safe[i] && (forms(t).some(badWord) || starred(t))) || holds(ts, phrases)) return 'stopped';   // (task WK1)
     // a word spelt out letter by letter, or cut in two where neither half is a word  (task WK1)
     for (let i = 0; i < ts.length; i++) { let j = i; while (j < ts.length && [...ts[j]].length === 1) j++; if (j - i >= 3 && forms(ts.slice(i, j).join('')).some(badWord)) return 'stopped'; if (j > i) i = j - 1; }   // (task WK1)
@@ -312,9 +396,14 @@ function buildGuard(spec: UtterSpec, d: DreamRules) {   // (task WK1)
     return null;   // (task WK1)
   };   // (task WK1)
 }   // (task WK1)
-/** (task WK1) what the guard says to a phrase: nothing (null), stopped, or stopped and nothing said about it */
+/** (task WK1) what the guard says to a phrase. The one call to read: 'quiet' (words of self-harm), 'stopped' (refused, answered in the game's own way), null (let through: a word
+ *  he does not know is null too, and is made). readFree gives the same as `blocked` with `quiet`, and `blocked` alone. */
 export function guardOf(spec: UtterSpec, text: string): 'stopped' | 'quiet' | null {   // (task WK1)
   const d = spec.dream; if (!d) return null; let g = guards.get(d); if (!g) guards.set(d, g = buildGuard(spec, d)); return g(text);   // (task WK1)
+}   // (task WK1)
+/** (task WK1) the same for a line sent soon after another: 'quiet' too where only the two together say it (a phrase split over two lines). `before` is the line sent last, within some 20 seconds */
+export function guardOver(spec: UtterSpec, before: string, now: string): 'stopped' | 'quiet' | null {   // (task WK1)
+  const g = guardOf(spec, now); return g !== 'quiet' && before && guardOf(spec, before) !== 'quiet' && guardOf(spec, before + ' ' + now) === 'quiet' ? 'quiet' : g;   // (task WK1)
 }   // (task WK1)
 /** a phrase holds a blocked word (checked before anything of it is shown) */
 export function isBlocked(spec: UtterSpec, text: string): boolean { return guardOf(spec, text) !== null; }   // (task WK1)

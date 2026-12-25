@@ -156,7 +156,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     const z = o.zip(), lf = o.life();
     if (id === 'stop') {
       // the making stops half-formed: the play holds where it is; nothing can be said; the sound starts to leave
-      $.state.hold = true; $.quietTo = 1; $.quietRate = 1 / 5.5; o.music?.hold?.(.1, 2.4); o.quietAll(); o.clearGoal();
+      $.state.hold = true; $.quietTo = 1; $.quietRate = 1 / 5.5; o.music?.hold?.(.1, 7) /* (task QM2, for MU1: was 2.4; the morning's last chord is written to thin over 7 s) */; o.quietAll(); o.clearGoal();
       (document.activeElement as HTMLElement | null)?.blur?.();
       const d = $.dream(); if (d?.line.isOpen) { $.typed = d.line.text.trim(); d.line.close(false); }
       // (task PL4, WD1's pictures: the held making's likely-thing previews hung 1.4 m before the lens over his mask) they go now

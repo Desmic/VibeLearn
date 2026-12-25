@@ -1,6 +1,7 @@
 // The play's loss (split from play.ts by task SP1; first owner: AF1): what stops half made and goes white, what he made set aside for the
 // Warden's scene, Mira's page on the ground; and, built after the row (buildShell), the Warden's shell over the court.
 import * as T from 'three';
+import { guardOf } from '../kit/utter';
 import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-creature';
 import { type RowThing } from './pieces-place';
 import { buildTrap } from './trap-place';
@@ -39,7 +40,8 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
     $.phase = 'lost'; lostAt = $.clock; $.sayGen++; o.guide.quiet('Zip');
     // what is being made right now stops half-formed and goes white: the line itself if it is open, else the newest thing
     const z = o.zip(), y = o.zipYaw();
-    if (o.line.isOpen && o.line.text.trim()) {
+    if (o.line.isOpen && guardOf(o.spec, o.line.text) === 'quiet') o.line.close(false);   // (task QM1) what the guard keeps quiet about is not set in white letters either
+    else if (o.line.isOpen && o.line.text.trim()) {   // (task QM1)
       const c = letterCreature({ word: o.line.text.trim().slice(0, 14), plan: 'wings', colour: '#ffffff', seed: 3 });
       // (task GL1, Astra's AV3 "a c": at full size 1.5 m beside him it filled the lens in the scene's reverse shots) in a directed
       // scene the half-made line goes white where, and at the size, the rest of what he made was settled: small, out to his side

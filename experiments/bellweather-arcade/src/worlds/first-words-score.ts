@@ -248,7 +248,8 @@ let pageAt = -1, farDone = false, wordAt = -1, wordBegan = -1e9, wordFrom = -1e9
 /** (for the wall's ride) how high he is, 0 … 1; 0 when the ride ends */
 export function wallMusic(k: number) { height = Math.max(0, Math.min(1, k)); }
 /** forget the run (a new game, a probe) */
-export function resetScore() { score?.stop(.3); clock = height = 0; wallOn = false; was = { phase: '', page: '', seal: '', open: false, ex: -1, pages: [], held: 1 }; pageAt = wordAt = -1; farDone = wordDone = arrived = stood = false; stay = sealT = 0; }
+export function resetScore() { score?.stop(.3); forget(); }
+function forget() { clock = height = 0; wallOn = false; was = { phase: '', page: '', seal: '', open: false, ex: -1, pages: [], held: 1 }; pageAt = wordAt = -1; wordBegan = wordFrom = -1e9; farDone = wordDone = arrived = stood = false; stay = sealT = 0; }
 const start = (name: PieceName, o: Parameters<Score['play']>[2] = {}) => { chosen = name; score!.play(name, FIRST_WORDS_PIECES[name], { ...o, level: RUN_SCORE.mix[name] * (o.level ?? 1) }); };
 
 /** what plays now: called every tick beside the run's own sound, before anything there returns. `handover`: the film time at which its lens comes down to him */
@@ -257,8 +258,8 @@ function choose(scape: Soundscape, dt: number, handover: number) {
   const w = typeof window === 'undefined' ? null : window as unknown as Win, bus = scape.musicTap; if (!w || !bus) return;
   if (!score || tap !== bus) {
     // (the sound context was replaced: what was playing begins again, in the place it was for)
-    const again = !!score, later = was.phase === 'after' || was.phase === 'gate'; if (again) { if (!later) was.phase = ''; was.seal = ''; wallOn = stood = false; }
-    tap = bus; raised = -1; score = createScore(bus.context, bus, { hall: RUN_SCORE.hall }); score.prepare(again && later ? [PAGE, FARTHER, POOL, SEAL_PIECE, WORD, WALL] : [MORNING, PAGE, FARTHER]); w.__vlScore = { get piece() { return score!.playing; }, get section() { return score!.section; }, get intensity() { return +score!.level.toFixed(2); }, get log() { return score!.log; }, get dropped() { return score!.dropped; }, get ready() { return score!.ready; }, get chosen() { return chosen; } }; }
+    const again = !!score, later = was.phase === 'after' || was.phase === 'gate', here = w.__vlRun?.phase; if (again) { if (!later) was.phase = ''; was.seal = ''; wallOn = stood = false; }
+    tap = bus; raised = -1; score = createScore(bus.context, bus, { hall: RUN_SCORE.hall }); score.prepare(here === 'after' || here === 'gate' ? [PAGE, FARTHER, POOL, SEAL_PIECE, WORD, WALL] : [MORNING, PAGE, FARTHER]); w.__vlScore = { get piece() { return score!.playing; }, get section() { return score!.section; }, get intensity() { return +score!.level.toFixed(2); }, get log() { return score!.log; }, get dropped() { return score!.dropped; }, get ready() { return score!.ready; }, get chosen() { return chosen; } }; }
   clock += dt; const S = score, C = RUN_SCORE, R = w.__vlRun, P = w.__vlPlay, film = w.__vlFilm, phase = R?.phase ?? 'off', quiet = R?.state.quiet ?? 0;
   const page = P?.page?.state ?? '', seal = P?.seal?.state ?? '', open = !!P?.inward?.open, on = S.playing;
   // the music bus is held down from the loss on; what is written to be heard there makes up for it, and only for that
@@ -266,7 +267,7 @@ function choose(scape: Soundscape, dt: number, handover: number) {
 
   const morning = !!film?.playing ? film.t >= handover : phase === 'play';
   if (morning) {
-    if (on !== 'morning' && was.phase !== 'morning') start('morning', { intensity: C.morning.first });
+    if (on !== 'morning' && was.phase !== 'morning') { if (was.phase) forget(); start('morning', { intensity: C.morning.first }); }   // (a second run without a reload begins anew: MU1-R7)
     if (!film?.playing) {
       S.intensity(page === 'loose' ? C.morning.loose : page === 'caught' ? C.morning.caught : Math.min(C.morning.most, C.morning.first + C.morning.each * (P?.things?.length ?? 0)));
       if (page === 'loose' && was.page !== 'loose') S.go('play');
@@ -279,6 +280,7 @@ function choose(scape: Soundscape, dt: number, handover: number) {
   if (phase === 'scene') { if (was.phase !== 'scene') { S.leave(C.leave); chosen = 'he has come: nothing'; S.prepare([POOL, SEAL_PIECE]); } was.phase = 'scene'; was.page = page; return; }
 
   if (phase === 'after' || phase === 'gate') {
+    if (was.phase !== 'after' && was.phase !== 'gate') S.prepare([POOL, SEAL_PIECE, WORD, WALL]);   // (a kept game comes here without the scene that asks for them: MU1-R1)
     // her page, once; then one more trace of her further on
     if (page === 'read' && was.page && was.page !== 'read' && pageAt < 0) pageAt = clock + C.page;
     if (pageAt > 0 && clock >= pageAt && !scapeSpeaks(scape)) { pageAt = 0; if (!on) start('page'); }
@@ -295,7 +297,7 @@ function choose(scape: Soundscape, dt: number, handover: number) {
       // it is let go with a breath in which there is nothing (sfx.setback, sfx.fracture); then only the note he is holding
       if (seal === 'between' && was.seal === 'exchange') { start('seal', { fade: .35, delay: 1.9, intensity: .3 }); S.go('held'); }
     } else if (was.seal && was.seal !== 'waiting' && seal !== was.seal) S.stop(seal === 'won' ? .5 : .3);
-    else if (open && !P?.inward?.solved) {
+    else if (open && !P?.inward?.solved && seal !== 'won') {   // (not in the quiet before his voice: MU1-R8)
       if (on !== 'pool') { start('pool', { fade: 2, intensity: C.pool.first }); stay = 0; }
       stay += dt; const n = P?.inward?.opened ?? 0; if (n !== was.ex) { was.ex = n; stay = 0; }
       const T = C.pool.thin, thin = 1 - (1 - C.pool.least) * Math.max(0, Math.min(1, (stay - T[0]) / (T[1] - T[0]))); S.intensity((C.pool.first + C.pool.each * n) * thin, 3);

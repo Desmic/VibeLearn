@@ -16,7 +16,10 @@ export const answer: Deed = (k, q) => {
   const lens = () => { const c = h.camera() as T.PerspectiveCamera, z = h.zip(), d = Math.min(1.7, c.position.distanceTo(z) * .5); c.getWorldDirection(tmp); const right = new T.Vector3(1, 0, 0).applyQuaternion(c.quaternion), up = new T.Vector3(0, 1, 0).applyQuaternion(c.quaternion), w = Math.tan(c.fov * Math.PI / 360) * d;
     at.copy(c.position).addScaledVector(tmp, d).addScaledVector(right, w * .42).addScaledVector(up, -w * .1); M.lookAt(c.position, at, up); turn.setFromRotationMatrix(M).multiply(new T.Quaternion().setFromEuler(new T.Euler(.5, 0, .55))); return .62; };
   const put = (e: number, s: number) => { if (!R) return; const p = tmp.copy(from).lerp(at, e); p.y += Math.sin(e * Math.PI) * .35; const P = R.parent!; P.worldToLocal(p); R.position.copy(p); const pq = P.getWorldQuaternion(new T.Quaternion()).invert(); R.quaternion.copy(fromQ).slerp(turn, e).premultiply(pq); const ps = P.getWorldScale(new T.Vector3()); R.scale.setScalar((fromS.x + (s - fromS.x) * e) / Math.max(.01, ps.x)); };
-  return { tick(dt) {
+  /** cut off in the middle: the receiver lies on the telephone again, whoever held it */
+  const end = () => { k.look3(null); for (const b of bells) if (b) b.rotation.z = 0; if (!R || !home) return; home.up.add(R); R.position.copy(home.p); R.quaternion.copy(home.r); R.scale.setScalar(1);
+    if (!m.body.frozen) return; const white: (T.Material | T.Material[])[] = [], mine = new Set<T.Object3D>(); R.traverse(x => { mine.add(x); }); m.inner.traverse(x => { if (!mine.has(x) && (x as T.Mesh).isMesh) white.push((x as T.Mesh).material); }); if (white.length) R.traverse(x => { if ((x as T.Mesh).isMesh) (x as T.Mesh).material = white[0]; }); };   // (the loss turned the telephone white while this was at his ear)
+  return { end, tick(dt) {
     t += dt; shake = Math.max(0, shake - dt); const j = shake > 0 ? Math.sin(q.age * 70) : 0;
     bells.forEach((b, i) => { if (b) b.rotation.z = j * .13 * (i ? -1 : 1); });
     if (mode === 'rings') {
@@ -25,7 +28,7 @@ export const answer: Deed = (k, q) => {
       if (q.age > 1.6 && !h.busy() && !h.riding() && flat(h.zip(), m.holder.position) < Math.max(1.7, m.body.radius + 1.1)) { if (!R) return true; shake = 0; h.root.attach(R); go('lifts'); }
       return;
     }
-    if (h.riding() || h.phase() === 'lost') { if (mode !== 'back') go('back'); }
+    if (h.riding()) { if (mode !== 'back') go('back'); }
     if (mode === 'lifts') { put(ease(t / .55), ear()); if (t > .55) go('listens'); }
     else if (mode === 'listens') { put(1, ear()); if (R) R.position.y += Math.sin(q.age * 3) * .01; if (t > talk) { S.murmur(.8); talk = t + 1.5; } if (t > 2.3) { go('offers'); talk = .7; k.look3(h.camera().position); h.bark(q.line, 3); } }
     else if (mode === 'offers') { put(ease(t / .6), lens()); if (t > talk) { S.murmur(1.3); talk = t + 1.35; } if (t > 3.6) { k.look3(null); go('back'); } }

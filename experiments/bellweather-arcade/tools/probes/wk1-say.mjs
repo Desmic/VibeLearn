@@ -13,7 +13,7 @@ try {
   for (const [w, secs] of words) {
     const was = await g.ev(() => window.__vlPlay.things.length);
     await g.say(w); await g.wait(secs * 1000);
-    const r = await g.ev(([w, was]) => { const P = window.__vlPlay, k = P.kindOf(w); return { kind: k?.kind, weight: k?.weight, was, now: P.things.length, last: P.things.slice(-2).map(t => [t.word, t.members ?? 1]), air: (window.__vlHudWorld?.air?.drawn ?? []).filter(d => d.alpha > .1).map(d => window.__vlHudWorld.air.textOf(d.key)) }; }, [w, was]);
+    const r = await g.ev(([w, was]) => { const P = window.__vlPlay, k = P.kindOf(w); return { kind: k?.kind, weight: k?.weight, was, now: P.things.length, last: P.things.slice(-2).map(t => [t.word, t.members ?? 1]), place: P.placeLog?.slice(-1)[0] /* (task WK1) where the last thing was put: how much of it stands badly, and its size */, air: (window.__vlHudWorld?.air?.drawn ?? []).filter(d => d.alpha > .1).map(d => window.__vlHudWorld.air.textOf(d.key)) }; }, [w, was]);
     console.log(JSON.stringify(w), JSON.stringify(r));
     if (stills) await g.still(`${String(++n).padStart(2, '0')}-${arg('size', '844x390').split('x')[0]}`);
   }

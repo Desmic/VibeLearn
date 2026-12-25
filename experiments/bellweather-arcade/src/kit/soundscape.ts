@@ -256,12 +256,14 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   const folkRun = (on: boolean) => { for (const f of folk) if (f && on !== !!f.src) { if (on) { const s = f.src = ctx!.createBufferSource(); s.buffer = f.buf; s.loop = true; s.connect(f.lp); s.start(now(), Math.random() * f.buf.duration); } else { f.src!.stop(); f.src!.disconnect(); f.src = null; } } };
   const lost: AudioBuffer[] = [];
   const toBuffer = (x: Float32Array) => { const b = ctx!.createBuffer(1, x.length, VOICE_RATE); b.getChannelData(0).set(x); return b; };
+  /** (task MU1) one of them on the graph, from what was made: apart, so it can be done again */
+  const hangFolk = (i: number, buf: AudioBuffer) => { const v = FOLK[i], lp = ctx!.createBiquadFilter(), g = ctx!.createGain(), p = ctx!.createStereoPanner(); lp.type = 'lowpass'; lp.frequency.value = v.far; lp.Q.value = .4;   // (task MU1)
+    g.gain.value = 0; p.pan.value = v.pan; lp.connect(g); g.connect(p); p.connect(folkBus); folk[i] = { g, pan: v.pan, lp, buf, src: null }; };   // (task MU1)
   const askFolk = () => {
     if (folkAsked) return; folkAsked = true;
     const jobs: [Made, (b: AudioBuffer) => void][] = [...FOLK.map((v, i) => [takenVoice(v, i === FOLK.length - 1 ? 1 : 1 + i % 2), b => { lost[i] = b; }] as [Made, (b: AudioBuffer) => void]),
       ...FOLK.map((v, i) => [murmur(v, v.secs * 1.7, [1.6, 6.5]), b => {
-        const lp = ctx!.createBiquadFilter(), g = ctx!.createGain(), p = ctx!.createStereoPanner(); lp.type = 'lowpass'; lp.frequency.value = v.far; lp.Q.value = .4; g.gain.value = 0; p.pan.value = v.pan;
-        lp.connect(g); g.connect(p); p.connect(folkBus); folk[i] = { g, pan: v.pan, lp, buf: b, src: null }; }] as [Made, (b: AudioBuffer) => void])];
+        hangFolk(i, b); /* (task MU1) */ }] as [Made, (b: AudioBuffer) => void])];
     const next = () => { const j = jobs[0]; if (!j) { folkDone = true; return; } const r = j[0].next(); if (r.done) { j[1](toBuffer(r.value)); jobs.shift(); } setTimeout(next, 12); };
     setTimeout(next, 0);
   };
@@ -547,7 +549,19 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     return request(name, arrangement, { ...o, ...extra, cue: id });
   };
 
+  /** (task MU1, MU1-D2) the shared audio context is another one from now on, and everything here hung on the old one. The graph is built again and what was
+   *  held is put back: the drone, the quiet's voices, the layers, the people. A theme that was playing is gone; one that waits goes on waiting (task MU1) */
+  const renew = () => {   // (task MU1)
+    if (!ctx || !audio()) return; const want = { ...susWant };   // (task MU1)
+    lastT = -1; heldAt = -1e9; slotUntil = 0; noteAt = -1; if (thinAt >= 0) thinAt = 0; white = breathNoise = early = null;   // (task MU1) the new clock begins at 0
+    playing = null; retired.length = ringing.length = 0; lastStart.clear(); themeCount.live = []; themeCount.held = []; if (pending) pending.asked = -1;   // (task MU1)
+    for (const k of Object.keys(sus)) delete sus[k]; for (const k of Object.keys(susWant)) delete susWant[k]; for (const l of live) l.gain = l.oscs = l.key = undefined;   // (task MU1)
+    build(); folk.forEach((f, i) => hangFolk(i, f.buf)); for (const id of ['thin', 'warm', 'room'] as const) if (want[id]) setSus(id, want[id].k, want[id].tc);   // (task MU1)
+    if (mood) { droneOsc.frequency.value = mood.root / 2; droneGain.gain.setTargetAtTime(mood.drone ? LEVEL.drone * mood.drone : 0, now(), 1.2); }   // (task MU1)
+  };   // (task MU1)
   const api = {
+    /** (task MU1) for the game to call when the shared audio context has been replaced */
+    renew,   // (task MU1)
     /** the story beat's mood (null: music rests, e.g. in a cutscene) */
     setMood(name: string | null) {
       if (name === moodName) return; moodName = name; mood = name ? spec.moods[name] ?? null : null;

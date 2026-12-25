@@ -52,6 +52,8 @@ export function holdToTalk(o: HoldToTalkOpts) {
   return {
     /** listening, or waiting for the last words */
     get on() { return state !== 'off'; }, get held() { return state === 'held'; }, get text() { return text(); },
+    /** a hold that has ended but still waits for its last words is finished now: `said` or `nothing` is called before this returns. Whoever starts another hold calls it first, and only then looks at where things stand (task HN1, HN1-R1, HN1-R4) */
+    settle() { if (state === 'ending') finish(); },
     press() { if (state === 'ending') finish(); if (state !== 'off') return false; state = 'held'; done = []; cur = ''; quick = 0; begin(); return state === 'held'; },
     release() {
       if (state !== 'held') return; state = 'ending'; clearTimeout(timer);

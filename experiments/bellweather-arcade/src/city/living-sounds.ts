@@ -3,10 +3,12 @@
 //   tickLivingSounds(dt, s, materialOf)   once a tick, the title and the film included (it is silent there by itself)
 //   madeSound(material, how?)             a thing has just been made (in place of sfx.made); `how` {lands, force, length} from its arrival, called as it begins; returns stop()   (task MW1)
 //   bellSound(hard, at)                   he has gone into the old bell on the high stone; hard 0 ... 1   (task HP1)
-//   creatureSound(who, what, at)          heron strike, look; swift pass, land, scatter; animal hop, startle
+//   creatureSound(who, what, at)          heron strike, look; swift pass, land, scatter; animal hop, startle; fish nibble, leap, splash
+//   (nothing to call for the leap)        it listens at window.__vlLeapMoment, which src/city/leap-place.ts tells every moment: rise, glide, turned, fall, land   (task JG1)
 //   personDoes(what, at)                  a person's work or body: cloth, cup, can, coat, stem
 //   closeSound(id, pan)                   the close shots' breaths and laughs; false while they are not worked out yet
-// A step is read from the foot's own bone, never from a timer: his clips change pace, and scenes walk him too. What the listener decided is written
+// A step is read from the foot's own bone, never from a timer: his clips change pace, and scenes walk him too. It sounds only if he has gone over the ground since that foot
+// left it: a clip that treads on the spot is silent (supervisor, 24 Dec). What the listener decided is written
 // to `__vlLivingLog` (and his feet, every tick, to `__vlLivingFeet`) when a probe has set them, whether or not the browser could sound it.
 import type * as T from 'three';
 import { audio, canSound, onNewSound, type Material } from '../sfx';
@@ -24,18 +26,20 @@ interface Win {
   __vlDebug?: { zipRig?: { root: T.Object3D; bones: Record<string, T.Object3D> } | null; camera?: T.Object3D };
   __vlPlay?: { world: { bodies: Body[]; gust: number }; things: Thing[]; blocks: [string, number, number, number][]; riding: boolean; hopping: boolean; standing: number | null; regained?: boolean; inward?: { open: boolean }; seal?: { state: string } };
   __vlRun?: { phase: string; labDone?: boolean; wall?: { riding?: boolean } }; __vlFilm?: { playing: boolean }; __vlDream?: { line?: { isOpen: boolean } };
+  __vlLeap?: { up: boolean; state: string; pose: { vx: number; vy: number; vz: number; bank: number } }; __vlLeapMoment?: (what: LeapMoment, hard: number) => void;   // (task SD1, JG1)
   __vlLivingLog?: object[]; __vlLivingFeet?: number[][];
 }
+type LeapMoment = 'rise' | 'glide' | 'turned' | 'fall' | 'land';   // (task SD1) as in kit/leap.ts
 type P3 = { x: number; y: number; z: number };
 type Carry = { v: number; ref: number; far: number };
 const W = () => window as unknown as Win, clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-let S: SmallSounds | null = null, clock = 0, hushed = 0;
+let S: SmallSounds | null = null, clock = 0, hushed = 0, fx: GainNode | null = null, level = 1; onSetting('volume.effects', 1, v => { level = v; if (fx) fx.gain.value = v; });   // (task SD1, SD1-R5) one listener, whatever becomes of the context
 const sounds = () => {
   if (!canSound()) return null; if (S) return S; const A = audio(); if (!A) return null;
-  const bus = A.ctx.createGain(); bus.connect(A.master); S = createSmallSounds(A.ctx, bus); onSetting('volume.effects', 1, v => { bus.gain.value = v; }); return S;
+  fx = A.ctx.createGain(); fx.gain.value = level; fx.connect(A.master); S = createSmallSounds(A.ctx, fx); return S;
 };
-onNewSound(() => { S = null; rideAir = null; bellGo = null; });   // (task SD1) the sound context was replaced (sfx.ts): the next sound builds the nodes again
+onNewSound(() => { S = null; rideAir = glideAir = null; bellGo = null; bellAt = -9; });   // (task SD1) the sound context was replaced (sfx.ts): the next sound builds the nodes again
 const said = (what: string, more: object = {}) => { const L = W().__vlLivingLog; if (L && L.length < 20000) L.push({ t: +clock.toFixed(3), what, ...more }); };
 
 // ── breaths and laughs, worked out a piece at a time, one piece a tick, so no picture waits for them ──
@@ -48,6 +52,8 @@ const breath = (id: string, v = 1) => { said('breath', { id }); const b = ready.
 
 // ── where a thing is heard from: how near to him, and on which side of the picture ──
 const zipAt = { x: 0, y: 0, z: 0 };
+/** (task SD1, SD1-R3) for what is called from outside: where he is now, whether or not the tick is wired */
+const here = () => { const p = W().__vlDebug?.zipRig?.root.position; if (p) { zipAt.x = p.x; zipAt.y = p.y; zipAt.z = p.z; } };
 const spot = (at: P3, c: Carry, v = 1): Spot | null => {
   const d = Math.hypot(at.x - zipAt.x, (at.y - zipAt.y) * .7, at.z - zipAt.z); if (d > c.far) return null; const q = d / c.ref, edge = Math.min(1, (c.far - d) / (c.far * .25));
   let pan = 0; const e = W().__vlDebug?.camera?.matrixWorld.elements; if (e) { const x = at.x - e[12], z = at.z - e[14]; pan = .75 * (x * e[0] + z * e[2]) / Math.max(1.5, Math.hypot(x, z)); }
@@ -55,12 +61,12 @@ const spot = (at: P3, c: Carry, v = 1): Spot | null => {
 };
 
 // ── his feet and his body ──
-interface Foot { low: number; up: number; armed: boolean; was: number; at: number; h: number }
-const foot = (): Foot => ({ low: NaN, up: 0, armed: false, was: 0, at: -9, h: 0 });
+interface Foot { low: number; up: number; armed: boolean; was: number; at: number; h: number; /** (task SD1) how far he had gone when it left the ground */ from: number }
+const foot = (): Foot => ({ low: NaN, up: 0, armed: false, was: 0, at: -9, h: 0, from: 0 });
 /** a foot that has been this far off its lowest is a step on its way (m); back within `touch` of it, or turned round within `near`, it is down. So is one that
  *  has come down most of a long way and turned: the first strides of a run bottom out about 10 cm above a walk's, and were missed (quality/sd1/feet.jpg) */
 const LIFT = .045, TOUCH = .022, NEAR = .05;
-let feet = [foot(), foot()], px = NaN, py = 0, pz = 0, yaw = 0, speed = 0, going = 0, still = 0, moved = false, quietFeet = 0, top = 0, falling = false, turnAt = -9, turnRest = 1, wingT = 0, windT = 2, breathAt = -99, wordAt = -99, lineWas = false, lastStep = -9;
+let feet = [foot(), foot()], px = NaN, py = 0, pz = 0, yaw = 0, speed = 0, going = 0, still = 0, moved = false, quietFeet = 0, top = 0, falling = false, turnAt = -9, turnRest = 1, wingT = 0, windT = 2, breathAt = -99, wordAt = -99, lineWas = false, lastStep = -9, gone = 0 /* (task SD1) m over the ground */;
 let alone = -1, aloneNext = 0, wasPhase = '';
 const aloneK = () => alone < 0 ? 0 : alone < ALONE.secs ? 1 : 1 - (1 - ALONE.later) * Math.min(1, (alone - ALONE.secs) / ALONE.ease);
 /** what he stands on, and its own pitch: every letter has one */
@@ -80,39 +86,58 @@ function tickHim(dt: number, inScene: boolean) {
   const jump = Number.isNaN(px) || Math.hypot(p.x - px, p.z - pz) > Math.max(.9, 9 * dt) || Math.abs(p.y - py) > Math.max(1.4, 14 * dt), vx = (p.x - px) / dt, vz = (p.z - pz) / dt, vy = (p.y - py) / dt;
   zipAt.x = p.x; zipAt.y = p.y; zipAt.z = p.z; px = p.x; py = p.y; pz = p.z;
   if (jump) { feet = [foot(), foot()]; speed = going = 0; moved = falling = false; top = p.y; yaw = root.rotation.y; quietFeet = .2; return; }   // (set down somewhere else: no step from where he was)
+  const air = !!w.__vlLeap?.up; if (!air) gone += Math.hypot(vx, vz) * dt;   // (task SD1)
   speed += (Math.hypot(vx, vz) - speed) * Math.min(1, dt * 12); const carried = !!P?.riding || !!w.__vlRun?.wall?.riding /* (task SD1) RD1's wall of water: not the play's ride */ || !!P?.hopping || speed > STRIDE_SPEEDS.run + 1.2 /* (task SD1, FT1) */ || !root.visible, V = inScene ? .55 : 1;
   // his turn: the scarf comes round after him
   let dy = root.rotation.y - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw = root.rotation.y; const rate = Math.abs(dy) / dt;
   if (!carried && rate > BODY.turn && clock - turnAt > turnRest) { turnAt = clock; turnRest = rnd(...BODY.turnRest); const q = clamp((rate - BODY.turn) / 6, .1, 1); said('turn', { rate: +rate.toFixed(1) }); sounds()?.cloth(2 + Math.round(q), .3 + .5 * q, { ...his(LEVELS.turn * V * (.6 + .4 * q)), pan: clamp(-dy * 4, -.25, .25) }); }
   // coming down: off a letter, out of a jump, down from what carried him
-  if (carried) { top = p.y; falling = false; } else if (vy < -1) falling = true; else if (!falling) top = Math.max(p.y, top - dt * 2);
+  if (carried || air || clock - leapDown < .3) { top = p.y; falling = false; } /* (task SD1, JG1: the leap tells its own landing) */ else if (vy < -1) falling = true; else if (!falling) top = Math.max(p.y, top - dt * 2);
   if (falling && vy > -.4) { falling = false; const drop = top - p.y; top = p.y; if (drop > BODY.drop) { land(drop / BODY.high, V); quietFeet = .16; } }
   // his feet
   quietFeet = Math.max(0, quietFeet - dt); const legs = [Z.bones.FootL, Z.bones.FootR];
   feet.forEach((f, i) => {
     const b = legs[i]; if (!b) return; b.updateWorldMatrix(true, false); const h = f.h = b.matrixWorld.elements[13] - root.matrixWorld.elements[13];
     if (Number.isNaN(f.low)) { f.low = f.was = h; return; } f.low = Math.min(f.low + dt * .03, h); const off = h - f.low, falls = h < f.was - 1e-4;
-    if (off > LIFT) { f.armed = true; f.up = Math.max(f.up, off); } const far = f.up > .2 && off < f.up * .4;
+    if (off > LIFT) { if (!f.armed) f.from = gone; /* (task SD1) */ f.armed = true; f.up = Math.max(f.up, off); } const far = f.up > .2 && off < f.up * .4;
     if (f.armed && (off < TOUCH || (off < NEAR && !falls && f.up > LIFT * 1.6) || (far && !falls))) {
-      f.armed = false; const lift = f.up; f.up = 0; if (!carried && !falling && !quietFeet && clock - f.at > .16 && clock - lastStep > .07) { f.at = lastStep = clock; const g = ground(), k = clamp(speed / STRIDE_SPEEDS.run, 0, 1) /* (task SD1, FT1) */, weight = speed < .3 ? .06 + lift * .5 : .16 + .84 * k * k;
-        said('step', { foot: i ? 'R' : 'L', ground: g.name, weight: +weight.toFixed(2), speed: +speed.toFixed(2) }); sounds()?.step(GROUNDS[g.name], weight, i ? 1 : -1, { ...his(LEVELS.step * V), pan: i ? .06 : -.06 }, g.tune); }
+      f.armed = false; const over = gone - f.from; f.up = 0; if (!carried && !air && !falling && !quietFeet && over > BODY.ground /* (task SD1, MU1; SD1-R7) */ && clock - f.at > .16 && clock - lastStep > .07) { f.at = lastStep = clock; const g = ground(), k = clamp(speed / STRIDE_SPEEDS.run, 0, 1) /* (task SD1, FT1) */, weight = .16 + .84 * k * k;
+        said('step', { foot: i ? 'R' : 'L', ground: g.name, weight: +weight.toFixed(2), speed: +speed.toFixed(2), over: +over.toFixed(2) }); sounds()?.step(GROUNDS[g.name], weight, i ? 1 : -1, { ...his(LEVELS.step * V), pan: i ? .06 : -.06 }, g.tune); }
     }
     f.was = h;
   });
   w.__vlLivingFeet?.push([+clock.toFixed(3), +feet[0].h.toFixed(4), +feet[1].h.toFixed(4), +speed.toFixed(3), +p.y.toFixed(3)]);
   // he stops: the last foot comes up beside the other, the scarf arrives after him, and after a long run he gets his breath back
-  if (carried) { moved = false; going = 0; } else if (speed > BODY.walk) { going = speed > BODY.run ? going + dt : Math.max(0, going - dt * .5); if (speed > .9) moved = true; still = 0; } else if (moved && (still += dt) > .06) {
+  if (carried) { moved = false; going = 0; } else if (air) moved = false; /* (task SD1) in the air he does not stop */ else if (speed > BODY.walk) { going = speed > BODY.run ? going + dt : Math.max(0, going - dt * .5); if (speed > .9) moved = true; still = 0; } else if (moved && (still += dt) > .06) {
     moved = false; const g = ground(), ran = going > .5; said('stop', { ran, ground: g.name }); if (clock - lastStep > .22) sounds()?.settle(GROUNDS[g.name], his(LEVELS.settle * V * (ran ? 1 : .75)), g.tune);   // (his last foot has just been heard: not a third time)
     sounds()?.cloth(ran ? 3 : 2, ran ? .4 : .12, { ...his(LEVELS.stop * V * (ran ? 1 : .65)), t: soon(.07) });
     if (going > BODY.winded && clock - breathAt > BODY.breathRest && !inScene) { breathAt = clock; breath('winded', .9); later(1.15, () => breath('winded2', .7)); } going = 0;
   }
   // running, now and then the scarf lets go of the air; standing in a gust it does too
-  if (!carried && speed > BODY.run && (wingT -= dt) <= 0) { wingT = rnd(1.4, 3.2); if (alone < 0 || alone > 3) { said('scarf', { why: 'run' }); sounds()?.cloth(1, .5, his(LEVELS.wind * V)); } }
+  if (!carried && !air && speed > BODY.run && (wingT -= dt) <= 0) { wingT = rnd(1.4, 3.2); if (alone < 0 || alone > 3) { said('scarf', { why: 'run' }); sounds()?.cloth(1, .5, his(LEVELS.wind * V)); } }
   if (!carried && (P?.world.gust ?? 0) > 0 && speed < BODY.run && (windT -= dt) <= 0) { windT = rnd(.45, 1.1); said('scarf', { why: 'gust' }); sounds()?.cloth(2, rnd(.2, .55), his(LEVELS.wind * V * rnd(.6, 1))); } else if (!(P?.world.gust ?? 0)) windT = rnd(.05, .5);
   // the breath before a word
   const open = !!w.__vlDream?.line?.isOpen; if (open && !lineWas && !inScene && !carried && clock - wordAt > BODY.wordRest && clock - breathAt > 6) { wordAt = clock; breath('word', .8); } lineWas = open;
 }
 const land = (hard: number, v = 1) => { const g = ground(), h = clamp(hard, 0, 1); said('land', { hard: +h.toFixed(2), ground: g.name }); sounds()?.land(GROUNDS[g.name], h, his(LEVELS.land * v), g.tune); };
+
+// ── the leap (task SD1, JG1): src/city/leap-place.ts tells its moments; the air under his wings follows his speed while he is open ──
+let glideAir: ReturnType<SmallSounds['air']> | null = null, winged = false, flutterT = 1, leapDown = -9;
+function leapMoment(what: LeapMoment, hard: number) {
+  const w = W(), Z = w.__vlDebug?.zipRig; if (!Z || !(clock > 0) || Number.isNaN(px)) return; here(); const V = w.__vlRun?.phase === 'scene' ? .55 : 1, pace = clamp(speed / STRIDE_SPEEDS.run, 0, 1), k = sounds();
+  if (what === 'rise') { const g = ground(); winged = false; said('leap', { ground: g.name, pace: +pace.toFixed(2) }); k?.leap(GROUNDS[g.name], pace, his(LEVELS.leap * V), g.tune); }
+  else if (what === 'glide') { winged = true; flutterT = rnd(...BODY.flutter); said('open'); k?.open(his(LEVELS.open * V)); }
+  else if (what === 'turned') { said('turned'); k?.gust({ ...his(LEVELS.gust * V), pan: rnd(-.3, .3) }); }
+  else if (what === 'fall') { if (winged) { winged = false; said('fold'); k?.fold(his(LEVELS.fold * V)); } }
+  else { leapDown = clock; falling = false; top = Z.root.position.y; feet.forEach(f => { f.armed = false; f.up = 0; }); land(winged ? BODY.winged : BODY.soft + BODY.hard * hard, V); if (winged) { said('fold'); k?.fold({ ...his(LEVELS.fold * V * .7), t: soon(.09) }); } winged = false; quietFeet = .16; }
+}
+function tickLeap(dt: number) {
+  const w = W(); w.__vlLeapMoment ??= leapMoment; const L = w.__vlLeap, open = !!L?.up && (L.state === 'glide' || L.state === 'bring');
+  if (!open) { if (glideAir) { glideAir.stop(.22); glideAir = null; } if (!L?.up) winged = false; return; }
+  const p = L.pose, k = clamp(Math.hypot(p.vx, p.vz) / 5, 0, 1.3), lean = Math.abs(p.bank), s = sounds(); if (s && (!glideAir || glideAir.over)) glideAir = s.air();
+  glideAir?.set(LEVELS.glide * (.25 + .75 * k ** 1.3) * (1 + .35 * lean) * (.84 + .16 * Math.sin(clock * 2.9) * Math.sin(clock * .83)), 250 + 260 * k + 130 * lean + 40 * clamp(-p.vy, 0, 3), clamp(p.bank * .3, -.3, .3));
+  if ((flutterT -= dt) <= 0) { flutterT = rnd(...BODY.flutter); said('flutter'); s?.cloth(1, rnd(.4, .8), { ...his(LEVELS.wind * .7), pan: rnd(-.25, .25) }); }
+}
 const soon = (s: number) => S ? S.out.context.currentTime + s : undefined;
 let waits: { at: number; f: () => void }[] = []; const later = (s: number, f: () => void) => { waits.push({ at: clock + s, f }); };
 
@@ -188,33 +213,33 @@ export function tickLivingSounds(dt: number, s: Pick<Soundscape, 'quietness'>, m
   hushed = .7 * clamp(s.quietness, 0, 1); const scene = phase === 'scene', P = w.__vlPlay;
   // alone in the court: the silence he comes back into is his to break
   if (phase === 'after' && wasPhase === 'scene') { alone = 0; aloneNext = 0; said('alone'); } if (alone >= 0) { if (P?.regained || phase === 'gate' || phase === 'play') { alone = -1; said('no longer alone'); S?.echo(0, 2); } else { alone += dt; S?.echo(ALONE.echo * aloneK()); const n = ALONE.breaths[aloneNext]; if (n && alone >= n[0]) { aloneNext++; breathAt = clock; breath(n[1]); } } }
-  wasPhase = phase; tickHim(dt, scene); if (P) { tickRide(dt, materialOf); if (!scene) tickThings(dt, materialOf); }
+  wasPhase = phase; tickHim(dt, scene); tickLeap(dt); /* (task SD1, JG1) */ if (P) { tickRide(dt, materialOf); if (!scene) tickThings(dt, materialOf); }
 }
 
 /** a thing has been made: the newest of them, by its material, as big as it is */
 export function madeSound(material: Material, how?: Arrives): () => void {
-  const t = W().__vlPlay?.things.at(-1), z = clamp(how?.force ?? .55 * (t?.props.tall ?? .4) + .45 * (t?.props.weight ?? .4), 0, 1), at = t ? { x: t.at[0], y: t.at[1], z: t.at[2] } : null, where = at && spot(at, { v: 1, ref: 30, far: 200 });
+  here(); /* (task SD1, SD1-R3) */ const t = W().__vlPlay?.things.at(-1), z = clamp(how?.force ?? .55 * (t?.props.tall ?? .4) + .45 * (t?.props.weight ?? .4), 0, 1), at = t ? { x: t.at[0], y: t.at[1], z: t.at[2] } : null, where = at && spot(at, { v: 1, ref: 30, far: 200 });
   said('made', { material, size: +z.toFixed(2), lands: how?.lands });
   const stop = sounds()?.make(MAKINGS[material], z, { v: LEVELS.make, pan: (where?.pan ?? 0) * .7 }, how); let off = false;
-  const buzz = () => { if (!off) try { navigator.vibrate?.(how ? Math.round(6 + 16 * z) : 12); } catch { /* not on this device */ } }; if (how) later(how.lands, buzz); else buzz();   // (the hand feels it land)
+  const buzz = () => { if (!off) try { navigator.vibrate?.(how ? Math.round(6 + 16 * z) : 12); } catch { /* not on this device */ } }; if (how && clock > 0) later(how.lands, buzz); else if (how) setTimeout(buzz, how.lands * 1000); /* (task SD1, SD1-R3) */ else buzz();   // (the hand feels it land)
   return () => { if (off) return; off = true; stop?.(); };
 }
 /** (task SD1, HP1) the old bell: whole and dark beside it, thin across the court */
 let bellAt = -9, bellGo: ((secs?: number) => void) | null = null;
 export function bellSound(hard: number, at: P3) {
-  const B = HIGH_BELL; if (clock - bellAt < B.rest) return; bellAt = clock; said('bell', { hard: +hard.toFixed(2) }); const k = sounds(); if (!k) return;
+  const B = HIGH_BELL, k = sounds(), now = k ? k.out.context.currentTime : performance.now() / 1000; if (now - bellAt < B.rest && now >= bellAt) return; bellAt = now; here(); said('bell', { hard: +hard.toFixed(2) }); if (!k) return;   // (task SD1, SD1-R3) by the sound's own clock
   const s = spot(at, { v: 1, ref: B.ref, far: 1e4 }), near = clamp((s?.v ?? 0) / Math.max(.05, 1 - hushed), 0, 1); bellGo?.(B.letGo);
   bellGo = k.bell(B.bell, hard, near, { v: B.v * (1 - hushed) * Math.max(B.least, near), pan: s?.pan, dull: near < .5 ? 5200 : undefined, echo: .5 });
 }
 /** the creatures' own sounds, called by whoever moves them (pool-life, swifts, ground-animal) */
 export function creatureSound(who: string, what: string, at: P3) {
-  const M = CREATURES[who]?.[what]; said('creature', { who, what }); const s = M && spot(at, LEVELS.creature), k = sounds(); if (!M || !s || !k) return;
-  if (M.plip) k.plip(M.plip, s); if (M.cloth) k.cloth(M.cloth[0], M.cloth[1], { ...s, v: s.v! * .5 }); for (const c of M.calls ?? []) k.call(c.pitch, c.level, c.band, c.type, { ...s, v: s.v! * (c.v ?? 1), t: soon(c.at ?? 0) });
+  here(); const M = CREATURES[who]?.[what]; said('creature', { who, what }); const s = M && spot(at, LEVELS.creature), k = sounds(); if (!M || !s || !k) return;
+  if (M.plip) k.plip(M.plip, s); if (M.drops) k.trickle(M.drops, { ...s, t: soon(.09) }); if (M.cloth) k.cloth(M.cloth[0], M.cloth[1], { ...s, v: s.v! * .5 }); for (const c of M.calls ?? []) k.call(c.pitch, c.level, c.band, c.type, { ...s, v: s.v! * (c.v ?? 1), t: soon(c.at ?? 0) });
   for (const [kind, size, t] of M.body ?? []) if (kind === 'wing') k.wing(size, { ...s, t: soon(t) }); else k.paws(size, 1, { ...s, t: soon(t) });
 }
 /** a person's work or body, before they speak */
 export function personDoes(what: PersonDoes, at: P3) {
-  said('person', { what }); const s = spot(at, LEVELS.person), k = sounds(); if (!s || !k) return;
+  here(); said('person', { what }); const s = spot(at, LEVELS.person), k = sounds(); if (!s || !k) return;
   if (what === 'cup') k.cup(s); else if (what === 'cloth') k.cloth(3, .55, s); else if (what === 'coat') k.cloth(2, .15, s); else if (what === 'stem') { k.cloth(1, .05, s); k.cup({ ...s, v: s.v! * .4, t: soon(.42) }); } else { k.timber(.1, { ...s, v: s.v! * .4 }); k.trickle(2.2, { ...s, t: soon(.25) }); }
 }
 /** a close shot's breath or laugh, by the scene's own name for it */

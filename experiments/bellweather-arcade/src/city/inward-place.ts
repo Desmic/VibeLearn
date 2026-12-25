@@ -254,13 +254,16 @@ export function buildInward(o: InwardOpts) {
     // (task PS1, second round) one thing to read at a time: while anyone speaks by the water the hanging lines are away (the one who
     // speaks was saying the same words twice); at the seal, where he has to read them against its beat, they only keep clear of speech
     const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech] : [...speech]; let shown = 0;
+    // (task SB3, IN1-D1) nor over his own head and chest, where the lens has him before a speaker
+    { const V = viewAt(o.camera, preAt.set(z.x, z.y + 1.5, z.z), preV); if (preV.z < -.6) placed.push({ x0: (preV.x - .2) / V.w, x1: (preV.x + .2) / V.w, y0: (preV.y - .45) / V.h, y1: (preV.y + .5) / V.h }); }   // (task SB3)
+    const onRibbon = ` ${words().join(' ')} `;   // (task SB3)
     // (task SM1, SB1-D6) a line that hung just over the ribbon's own words read as one more row of them: by the pool it hangs clear of the whole arc, with air
     // between (higher if need be), and only where the frame has no such room does it come as near as before
     const arc = open && !api.forceOpen ? ring.arc : null, arcs: Box[] = arc ? [{ ...arc, y1: arc.y1 + PRE.air }] : [];
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
-      const seal = SEAL.sources.includes(S.s), want = api.active && !hush && d < PRE.near && (seal ? !api.sealed : !solved) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
+      const seal = SEAL.sources.includes(S.s), want = api.active && !hush && d < PRE.near && (seal ? !api.sealed : !solved && !(open && onRibbon.includes(` ${ws.slice(-INWARD.ribbon).join(' ')} `)) /* (task SB3, IN1-D1: every word of it is on his ribbon still, so it stood in the picture twice; it hangs again once a word of it has gone) */) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
       if (S.pre.userData.key !== key) {
         for (const p of S.preWords) p.dispose(); S.preWords.length = 0; S.preRows.length = 0; S.preK = 0; S.pre.userData.key = key;
         const cut = line.split(/(?<=[.!?])\s+/).length === 2 ? wordsOf(line.split(/(?<=[.!?])\s+/)[0]).length : line.length > PRE.rowChars ? Math.ceil(ws.length / 2) : ws.length;

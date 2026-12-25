@@ -63,7 +63,7 @@ edit('city/play-making.ts', [
   ("    // an act on what he made last\n", "    saidWords = usable;   // (task CT1)\n    // an act on what he made last\n"),
   ("    if (head && !isThing(head)) { makeCreature(head, mods); return; }", "    const beside = () => { const a = head && usable.length > 1 ? usable.filter(w => PLAY_ACTS[w] && !isThing(w)).map(w => PLAY_ACTS[w]).pop() : null; if (a && a !== 'ride' && lastMade && !lastMade.gone) act(a); };   // (task CT1) \"bigger kite\": it is made, and then made bigger\n    if (head && !isThing(head)) { makeCreature(head, mods); beside(); /* (task CT1) */ return; }"),
   ("    makePainted(r, head ?? r.thing, mods);\n  }", "    makePainted(r, head ?? r.thing, mods); beside();   // (task CT1)\n  }"),
-  ("tiny: m.tiny ? 1 : 0, big: base > 2 ? 1 : 0 }", "tiny: m.tiny ? 1 : 0, big: base > 2 ? 1 : 0, scale: m.scale /* (task CT1) */ }"),
+  ("big: base > 2 ? 1 : 0 }", "big: base > 2 ? 1 : 0, scale: grave ? 1 : m.scale /* (task CT1) */ }"),
   ("big: (r.scale ?? 1) > 2 ? 1 : 0 }", "big: (r.scale ?? 1) > 2 ? 1 : 0, scale: r.scale ?? 1 /* (task CT1) */ }"),
   ("    if ($.phase === 'all') $.api.onMade?.(at.clone());", "    if ($.phase === 'all') $.api.onMade?.(at.clone(), townThing(t));   // (task CT1)"),
   ("    if (a === 'bigger' && !startled", "    if ($.phase === 'all') $.api.onActed?.(townThing(t), a);   // (task CT1)\n    if (a === 'bigger') t.facts.scale = Math.max(1.8, (t.facts.scale ?? 1) * 1.8); if (a === 'smaller') t.facts.scale = Math.min(.4, (t.facts.scale ?? 1) * .4);   // (task CT1)\n    if (a === 'bigger' && !startled"),

@@ -21,7 +21,7 @@ const start = async () => {
   let looked = 0, drag = null; const look = (dx, dy) => { yaw -= dx * .004; pitch = Math.max(-.13, Math.min(.6, pitch + dy * .0035)); looked++; };
   // main.ts's own drag: down on the picture, move and up on the window
   R.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; }); addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; look(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; }); addEventListener('pointerup', e => { if (drag?.id === e.pointerId) drag = null; });
-  let chest = 0; addEventListener('keydown', e => { if (e.code === 'Space') chest++; }); const place = P.buildLeapPlace({ scene, camera: cam, zip, contact, near, standY: () => standY, feetOff: off, walk: 3.15, stick: () => stick.vector ?? null, free: () => true, look });
+  let chest = 0; addEventListener('keydown', e => { if (e.code === 'Space') chest++; }); const place = P.buildLeapPlace({ scene, camera: cam, zip, contact, near, standY: () => standY, feetOff: off, walk: 3.15, stick: () => stick.active ? stick.vector : null, free: () => true, look });
   let forced = null, speed = 0; const step = dt => {
     let dx = +(keys.has('KeyD')) - +(keys.has('KeyA')), dz = +(keys.has('KeyS')) - +(keys.has('KeyW')), share = 1; const v = stick.vector; if (!dx && !dz && v && (v.x || v.y)) { dx = v.x; dz = -v.y; share = Math.min(1, Math.hypot(v.x, v.y) / .55); } const x = dx * Math.cos(yaw) + dz * Math.sin(yaw); dz = -dx * Math.sin(yaw) + dz * Math.cos(yaw); dx = x; if (forced) { dx = forced[0]; dz = forced[1]; }
     const x0 = zip.position.x, z0 = zip.position.z; let moved = 0;

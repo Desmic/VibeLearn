@@ -30,17 +30,34 @@ So no hole in the crown and no rim on the roof for now: the arrival has its sky,
 (the two of them): dead centre, under the face. It is the town's tree and cannot move; the lens can. With the opening lens at x .1 it falls at -.63, with "two" at x .1 at -.70. (Arrival -.89, drawn back -.87: already off the axis.) Not tried in the game;
 what else of the town stands before the tree is not in my pictures.
 
-### Shots for the joined run
+### Shots for JB1's next joined walk (24 Dec, replaces the older list)
 
-Address: `play-local.cmd`'s own with `title=0&run=gate&zip=v5&quality=high`, landscape, muted, at 844x390 and 1920x1080. Needs GT2's lines (Gate, lenses), LT1's light, PT1's kit. In: `python tools/probes/or1-wire.py <copy>/src`
-(both parts together, after WL1's). Stills by the Gate's own clock (`gateT`, GT2's times):
-1. `behind`, 2.5 s in: he arrives. Sky over the roof; crimson against the water; the low plants as masses; nothing hanging in at the left.
-2. `two`, 1 s after it begins. Bough against the roof; the great tree in the arch.
-3. The last picture as it opens, .3 s in. 4. The last picture drawn back, with the name standing: is the name easy to read, does the rim tree's shade lie under it.
-5. The same moment as 4 at `quality=low`.
-6. Three stills 1 s apart from 1: does the gust cross the bough, do leaves fall.
-7. Walk (free, not in a scene) into both walls, the old tree's foot, the spring; then through the places of the old boards: (-3.4, 50.6), (5.6, 48.6), (1, 51.9), (2.3, 53.4). Stopped by the first four, by nothing at the others.
-Also from the page: `__vlGateIsle.stats` (triangles), and the names under `island-dressing:blossom-isle` still visible (wanted: `island-base` and `water-*` only).
+Landscape, muted, 844x390 and 1920x1080, `zip=v5&quality=high`; A2, B1, B4 once more at `quality=low`. In: `python tools/probes/or1-wire.py <copy>/src` (both parts, after WL1's). Needs GT2's lenses, PT1's kit.
+A. From the wall ride's set-down and on the way:
+1. Standing at (2.5, .13, -53.2), turned to look back along the way to the isle: ground, path, walls and the far tree stand there; no bare rock.
+2. The lens over the 42 m line (it is measured from the isle's centre (0, 48): on the middle line about z 6), walking towards the isle and back out (back out it changes at 44 m): three stills 200 ms apart each way. No bare isle, no jump the eye catches when the far tree gives way to the full one.
+B. From the Gate (`title=0&run=gate`), by the Gate's own clock:
+1. `behind`, 2.5 s in: sky over the roof; no yellow discs, no flag poles, no teal lanterns hanging at the sides of the landing.
+2. `two`, 1 s in. 3. The last picture .3 s in, and drawn back with the name standing: is the name easy to read.
+4. Ten stills 1 s apart from 1 (a gust): do leaves and bough move together. (Expected NOT to until PT1's line is in: OR1-R1.)
+5. Walk into both walls, the old tree's foot, the ladder, the rim tree, the spring (stopped); then through (-3.4, 50.6), (5.6, 48.6), (1, 51.9), (2.3, 53.4) and both sides of the landing (not stopped).
+C. From the far shore and high on the wall during the ride, looking to z 48: the crimson reads as one tree, nothing flickers, no bare rock.
+D. The old game (`play=old`), one still at the Gate: its own isle, lamps, flags and lanterns still there.
+From the page: `__vlGateIsle.stats`.
+
+## Round three, 24 Dec (model: claude-opus-5-6): the review `qa/reviews/review-OR1-1.md`
+
+- R2, R5 mended: a light far copy of the old tree; ground, path and walls stand at every distance; only small things and full trees wait for 42 m.
+- R3 mended: the ladder stops him. R4 mended: the stale ladder text. R6 mended: `gateIsleIsNew()` keeps the old game's isle.
+- GT2-D4 mended in the wire: `court` step 2 doesn't run the old builder in the first level, and that builder alone makes the yellow discs (`oa-gate-air`) and flag poles (`oa-gate-banner`). A new `solids` step leaves out the two landing lantern posts,
+  whose light `kit/lumen.ts` draws even when the post is hidden (found by reading; not seen gone).
+- R1 is confirmed by reckoning (`tools/probes/or1-flex.mjs`): leaves and wood part by up to 64 cm in a full gust. It is PT1's kit, `buildPaintedTree`, the `for (const P of S.pads ...)` line. Offered, not tried in the kit:
+```ts
+for (const P of S.pads ?? []) { const c = V(P.at); let far = Infinity, bi = 0, at = 1; S.boughs.forEach((B, i) => { const q = curve(B.path.map(V)); for (let j = 0; j <= 40; j++) { const d = q.getPointAt(j / 40).distanceTo(c); if (d < far) { far = d; bi = i; at = j / 40; } } }); pads.push({ c, R: P.r[0], along: new T.Vector3(1, 0, 0), bough: bi, flex: .05 + .95 * at * at, tip: c, set: P }); }
+```
+- The wire touches `src/city/court-place.ts` and `src/island.ts` (GT2's file) only; neither `court-paint.ts` nor `way-dress.ts`. The import now stands before `PLAY_PROBLEMS`; the way-dress import stays.
+- Checked: wire `--check` against src (court 2 of 2, island 5 of 5); applied to a text copy and the diff read; whole-project tsc exit 0 on the checkout (the wired lines are NOT compiled); node redraw `_scratch_review/or1/see/r2.jpg`, triangles 66,908 High, far copy 6,972.
+- Not seen in the game: everything of this round.
 
 ## The place
 

@@ -71,11 +71,27 @@ Builds: `b-b71498e951a2` (12:24, before the follow-up edits), `b-ed46f74da7e2` (
 **Seen, not mine**
 - PL1-D5: at the seal's edge (2.7, -35.9) plain orange and brown boxes stand between the lens and him. At 1920x1080 they hide him for seconds after a ride, at 844x390 they fill a third of the picture. There before any ride (`look-the-edge-after-a-ride-*.jpg`, first still).
 
-**Not seen yet (15:59)**: the PL1-D1 mend itself (ride, bridge, page), at either size; QM1-D2 (the grown gravestone) measured; what the boxes of PL1-D5 are; a tower catching the page. A blur inside a key hold was not really tested: he could not speak at that moment, so the hold was refused anyway.
-Queued on b-ed46f74da7e2, do not rebuild `game-a` before they end. Logs in `_scratch_review/pl1/`: `h2L.log` (logic: runrow, runspan, runpage, grave), `h1-844x390.log`, `h1-1920x1080.log` (runrow, runspan, runpage), `h2-844x390.log`, `h2-1920x1080.log` (grave, snag2; at 844 also edge). Read: `RUNROW while it carried him` (mended = 0 frames in which it also ran, one steady height), `GRAVE`, `BY THE LENS`.
+**Not seen yet at 15:59 (all but the tower ended by 17:11, see "Third round")**: the PL1-D1 mend itself (ride, bridge, page), at either size; QM1-D2 (the grown gravestone) measured; what the boxes of PL1-D5 are; a tower catching the page. A blur inside a key hold was not really tested: he could not speak at that moment, so the hold was refused anyway.
+Queued on b-ed46f74da7e2, do not rebuild `game-a` before they end. Logs in `_scratch_review/pl1/`: `h2L.log` (logic: runrow, runspan, runpage, grave), `h1-844x390.log`, `h1-1920x1080.log` (runrow, runspan, runpage), `h2-844x390.log`, `h2-1920x1080.log` (grave, snag2; at 844 also edge). Read: `RUNROW while it carried him` (mended = one steady height; the "also ran" count reads a flag the mend itself sets, PL1-R21), `GRAVE`, `BY THE LENS`.
 QM1-D2 by reading: the new place comes from `placeInView` (play-place.ts, WL1), which knows the canopy, the gate, the people and his other things, but no wall, bed or bowl: it can choose a spot behind the bed. PL1's words in that loop only set the size (`was`). But the loop in play.ts also takes the last place when nothing fits (`to < was * 1.35`), however bad.
 Type check: one error, `src/film/cast.ts(335,184)`, not mine; none in my files.
 
 **Read at 16:25 (logic run `h2L`, 844x390, b-ed46f74da7e2)**
-- PL1-D1 mended for the bridge (he sat a steady .86 m over it, it ran in 0 frames of the ride) and the page (the kite goes straight for it, never runs, the page is caught). The kite's ride: that run broke off at the door after one frame of 13.4 s; asked again as `h3L`.
+- PL1-D1 mended for the bridge (he sat a steady .86 m over it) and the page (the kite goes straight for it, never runs, the page is caught). The kite's ride: that run broke off at the door after one frame of 13.4 s; asked again as `h3L`.
 - QM1-D2, cause found (`quality/pl1/look-gravestone-bigger-behind-him-logic.jpg`): "bigger" moves the gravestone from (-1.97, 2.57), beside him in the picture, to (-1.39, 1.81), straight behind his back. It is drawn, only hidden by him. After "many" it had not moved and was in the picture. No place scores under 4 here (the first making scored 5.64), so the loop shrinks to 1.35 times and takes the last place. Mend for play.ts, `act`, not tried, just after the `for (;; to *= .88)` loop, inside the same braces: `if (!airy(t.props) && placeFor(A, sizeAt(m, to), t.props, m.holder.rotation.y).bad >= 4) { const h = m.slide?.to ?? m.place ?? m.holder.position; spotTo = { x: h.x, y: h.y, z: h.z }; to = was * 1.8; }` (it grows where it stands).
+
+## Third round (24 December, the supervisor's message of 03:17). Model: Claude Opus 5.6 (`claude-opus-5-6`). No window, no build: nothing here has been run
+**The runs that ended after 15:59** (b-ed46f74da7e2, RTX, 844x390 and 1920x1080; numbers from the logs, no sheet was made of the PL1-D1 mend)
+- PL1-D1: on the running kite he sat 3.03 to 3.23 m over it, on the bridge .86 m; the running kite caught the page. The steady height and the caught page are the proof.
+- The gravestone, "bigger" (loop as it was before WL1's line): it slid from (3.2, 5.51) to (-1.89, -8.14) at 844, 14.6 m off, and to (7.8, 1.57) at 1920, 6 m off, and grew 1.2 times. "many" did not move it.
+- PL1-D5, the boxes by the lens at the seal's edge: the nearest are parts of `inward-fisher`, `inward-heron` and `inward-boat`.
+- A tower catching the page: still never seen (1920: the page was loose to the end).
+
+**Review rows** (`src/city/pieces-place.ts`, `tools/probes/pl1-look.mjs`)
+- R16, R20 mended: each run keeps its own list of who still runs and where it left each (`running`); only the one that is taken leaves it, the others run on and get their mode and home back at the end. `ranTo` is gone.
+- R19 mended: one mover a thing; "running" again on one that runs turns it and starts its time again.
+- R17 half mended: `held` is asked for in `PiecesOpts`; until play-rows.ts gives it, the chase, the catch and the moves at the door and gap are not known to the run. Line for play-rows.ts, in the `buildPiecesPlace({ ... })` options, before `line: o.line`:
+  `held: m => $.riding?.m === (m as unknown) || $.chaser?.m === (m as unknown) || $.catcher?.m === (m as unknown) || $.moves.some(V => V.m === (m as unknown)),   // (task PL1, R17)`
+- R18 mended (`placeLog?.`). R21: agreed, wording corrected above and in the probe's print.
+
+**WL1's line in play-making.ts**: PL1's `was` and the 1.35 floor are kept; it stays where it stands from a score of 6 (PL1 proposed 4) and grows 1.35 times there (PL1: 1.8). Between 4 and 6 it still goes to the best place seen, and the cost does not count how far off that is.

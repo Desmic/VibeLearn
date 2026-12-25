@@ -4,6 +4,16 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). 23 December 2026. Brief: `docs/brief
 
 **Part 1 (the table) accepted. Part 2: the joins play in the build copy only; the real `play.ts`, `pieces-place.ts` and `trap-place.ts` are untouched.** What was seen and what was not is under "Checks".
 
+## 24 December, morning: the review's rows (`qa/reviews/review-JN1-2.md`)
+Mended by reading and in the dry run. **No window was opened: none of this has been seen in the game.** These files differ from what was staged for B9a at 02:57: `join-place.ts`, everything in `src/city/joins/` except `flock.ts` and `join-sound.ts`; tools `jn1-wire-split.py`, `jn1-dry.mjs`, `jn1-look.sh`, `jn1-play.mjs`, `jn1-build-split.sh`.
+- **A word that stands apart (illness, death, grief)** is what the play marks `natures: ['still']`. `apart()` in `deed.ts` is the one test; `kit.others` leaves such a thing out, and every deed takes its others from there (R36, R44, R45, R46). The oak looks for a way to fall that is not over it, the thrown star comes down short of it, and beside it a joined thing says nothing. A row with such a word for a piece is not joined (`read-row.ts` `isApart`), and its letters carry the flag (R38).
+- **One way out of every deed**: `stop()` in `join-place.ts` calls each deed's `end()` when the thing is gone, frozen, or the loss begins (R37, R43, R48, R49). His eyes are let go only if a deed holds them.
+- **Not in the review:** what he made is put aside when the Warden's scene begins, which is before `lose()`. The deeds went on into that scene. The wire's host now says `lost` from there.
+- **Ghosts** (R39): what was built for one ghost alone is freed when the next one comes.
+- **R40:** `jn1-wire.py` and `jn1-build.sh` are for the play before the split and stop on today's. Use `jn1-wire-split.py` and `jn1-build-split.sh`.
+- **R47:** `jn1-dry.mjs` cuts every listed thing off at many moments, with Zip near and far, as the newest thing (frozen) and as an older one, and unmade; and runs each 45 s beside a word that stands apart.
+- **Needs a window:** R41 (the oak with PT1's leaves, over the gap), R42 (the names over the ghost; the line is `pieces-place.ts`'s, below).
+
 ## Rows to land with the ten
 In `src/worlds/first-words-lexicon.ts`, straight after the row `['follows', 'dark:2.8 cold:1.6 beast:1', 'fear'],` (it is in HEAD, line 137). The comment goes with them. These four lines only, as they stand in the working file (138, 139, 141, 142):
 ```
@@ -196,3 +206,34 @@ Mended because of what the pictures showed: the oak fell on the family by the wa
 Nobody has seen: anything moving (stills only, seconds apart); the pace of any deed. Nobody has heard any of it: every run was muted. Not looked at in the game: the crane folding flat at the door (the thrown star had opened it), the sunflower turning, the bell that dances making others dance (she stood small and far in `k5/2`, and nothing was seen to move with her), the alarm clock, the well's wrong gifts more than once, the star tree dropping its stars, clapping and ringing after a thing, all of the general ways except in the sheets, the later twelve.
 
 Not written, so the thing is made and answers but does not do this: lighten (feather), repeat (parrot), trail (star that pours), dip (lily pads), hop (frog), feathers (pillow), bounce (round bird), steps (milky way), snow (snow), slide (brook). 28 of 38 do all the table says.
+
+## Out of the town's hand
+By the coordinator's look at the stills: thunder and the telephone read as smooth toys; the sheep is the weakest of the ten. Whether they still do after MW1's stroke has to be looked at. The oak is PT1's now. Spoken names and sound: not heard.
+
+## Shots for JB1's next joined walk (844x390 and 1920x1080, moving, with the body named)
+1. **The crane under the shut door.** After the loss, the dark lit, he stands at 2.5,-8.6 facing the door: kite, bird. The ghost (R42), then 0 to 4 s. Wanted: it folds up first, goes flat, goes under, and only then the latch and the leaf.
+2. **The oak over the gap.** `pf3=gap`: tree, bell. 0 to 14 s. Wanted: the crown clear of where he lands (R41), no root in his path, it rolls off once he is over.
+3. **The rooster and the sheep in the morning, cut off by the Warden.** bell, cloud; then bell, bird; the sheep walking, the rooster on it with his head in frame; then the scene begins while he crows. Wanted: nobody left standing in the air or stretched.
+`jn1-look.sh` has the steps for 1 and 2 (groups D and C) and for the rooster and sheep (A); the cut in 3 is not in it.
+
+## Every line the joins add, word for word (for VO1)
+All Zip's. The joins add no line of the town's. With the ten:
+- "…Oh no." (star on a string)
+- "Don’t lean on it." (the hole)
+- "Who’s going to sit on it?" (egg)
+- "It’s for you." (telephone)
+- "It thinks it’s somebody." (sheep)
+- "Sorry! Sorry. That was the small one." (thunder)
+- "Nobody asked him." (rooster)
+- "Any minute now." (acorn)
+- "That’s not what I put in." (wishing well)
+
+Not with the ten, so not needed yet:
+- "Which one of you is flying?"
+- "Wait. Wait—"
+- "Stop looking at me. …No, go on."
+- "All that, and it’s ticklish."
+- "Leave it there."
+- "Five more minutes."
+- "Is somebody home?"
+How each is said is in `quality/jn1/joins-first.txt` part 7 and in `VOICE_LINES`.

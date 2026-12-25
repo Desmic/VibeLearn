@@ -92,7 +92,7 @@ What I most doubt:
 - It is heard only while the run's phase is `after` or `gate`, and only once `first-words-sound.ts` calls `runScore` (change 1 above, not made yet). Until then the call is harmless and silent.
 
 ## For the owner of `src/kit/soundscape.ts` and `src/main.ts` (MU1-D2, the rare case: a NEW audio context)
-In my build copy only; neither file is edited in the checkout. Tried on 24 Dec: without it the town, the score and the steps stayed silent, with it they came back (State).
+**In the checkout since 24 Dec 02:34** (`src/kit/soundscape.ts` lines 259 to 261, 266, 552 to 561, 563, 564; `src/main.ts` lines 85 and 1009), type check exit 0 before writing. It was tried only in my build copy. Tried on 24 Dec: without it the town, the score and the steps stayed silent, with it they came back (State).
 - `src/main.ts`: import `onNewSound` from `./sfx`; after `const scape = … createSoundscape(…) : null;` add `if(scape)onNewSound(()=>scape.renew());`
 - `src/kit/soundscape.ts`: the graph part of a murmuring person moves out of `askFolk` into `hangFolk(i, buf)` (same lines), `renew` is added to `api`, and before `const api`:
 ```ts
@@ -127,6 +127,12 @@ Spoken clips as the game plays them measure -19 to -17 LUFS; the film's last boa
 The walk's oscillators and its few jumps are the game's own effects (its made-thing knocks and the seal's breaks), not the score's.
 
 ## State
+- **Review (`qa/reviews/review-MU1-1.md`), mended 24 Dec in my own files, type check exit 0; tried in Node with a stand-in run (`_scratch_review/mu1/dryscore.mjs`), not in the game:**
+  R1 a kept game after the Warden asks for the pool, seal, word and wall sounds (no note without a sound; 2 before). R2 the held sounds are worked out a partial at a time: the very same
+  sounds, longest stroke 18 and 45 ms against 101 and 310 before, on this busy PC. R3 the comment tells the true size. R7 a second morning forgets the first run by itself. R8 the pool does not start once the seal is won.
+  R5 went with `renew` in the checkout. Left: R6 (the walk take has the scene's old times; to be made again when HP1's are fixed), R4 and R9 (they went with SD1's and FS1's files, not mine).
+- **HP1's longer wait before the Warden:** no new tail is needed. The bed is written to thin over 7 s, but `hold(.1, 2.4)` in `src/run/warden.ts` (step `stop`) takes the music down in about 2.4 s.
+  With `hold(.1, 7)` it lasts to about 4.5 s, when the quiet itself takes the music, and he comes into the silence after it. That line is not mine. Reckoned from the code, not heard.
 - **24 Dec 00:02: type check clean** (`tsc --noEmit`, exit 0) on my copy's `src` refreshed from the split checkout at 23:55, with my six changes, SD1's three lines and the
   soundscape mend in it. All the wiring places are still there after the split. The copy's `out/` is still the 21:15 build with the mends put in: the queued run uses that.
 - **The combined logic run ended 24 Dec 01:44** (Intel chip, build b-2cbeb0dbd3c8 with the mends put into its out/; all four parts exit 0). Numbers only, nobody listened.

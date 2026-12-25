@@ -12,11 +12,11 @@ const walk = d => fs.readdirSync(path.join(src, d), { withFileTypes: true }).fla
 const joined = !!read('main.ts')?.includes('hands.game({');   // (src/hands.ts does nothing until main.ts calls it)
 
 // at(file, piece): answered there. hn(file, piece): answered there once hands.ts is joined to the game. A plain string: what answers it when no line of ours does.
-const at = (f, s) => ({ f, s }), hn = (s, f = 'hands.ts') => ({ f, s, hn: true }), no = null, both = c => ({ touch: c, mouse: c });
+const at = (f, s) => ({ f, s }), hn = (s, f = 'hands.ts') => ({ f, s, hn: true }), no = null, /* (HN1-R3, HN1-R7) another task's line: before that task has landed it is missing from a clean checkout, which is said, and is no fault */ of = (task, c) => ({ ...c, task }), both = c => ({ touch: c, mouse: c });
 const ENTER = 'the browser presses the lit row on Enter', HAND = 'straight onto it';
 const T = 'title.ts', M = 'main.ts', D = 'dream/dream.ts', L = 'kit/say-line.ts', P = 'city/pieces-place.ts', I = 'city/inward-place.ts', Y = 'city/play.ts', R = 'city/wall-ride-try.ts';
 const click = at(T, ".title-menu')!.addEventListener('click'"), tapE = hn("tapKey('KeyE');"), menu = hn('function menuStep('), press = hn('row(w)?.click();'), esc = at(M, "if(e.code==='Escape'){e.preventDefault()");
-const ground = at(M, 'if(steady)return tapGround(r.ray);'), drag = at(M, 'yaw-=(e.clientX-dragging.x)*.004*lookK'), chestUp = at(D, "openLine(e.pointerType !== 'mouse')"), chestSend = at(D, 'if (line.text.trim()) send(line.text); else line.close(false);');
+const ground = at(M, 'if(steady)return tapGround(r.ray);'), drag = at(M, 'yaw-=(e.clientX-dragging.x)*.004*lookK'), chestUp = of('QM2', at(D, "openLine(e.pointerType !== 'mouse')")), chestSend = at(D, 'if (line.text.trim()) send(line.text); else line.close(false);');
 const hold = at(P, 'if (allowed() && onChest(e.clientX, e.clientY)) hold ='), film = at('opening-film.ts', "(e.type === 'pointerdown' || e.type === 'keydown') && t > FILM.skipAfter) skip()"), wake = at('sfx.ts', "for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown'])");
 const ROWS = [
   ['THE TITLE'],
@@ -40,15 +40,15 @@ const ROWS = [
   ['glide', { touch: no, keys: no, mouse: no, pad: no }, 'JG1'],
   ['HIS LINE'],
   ['open it', { ...both(chestUp), keys: at(D, 'if (openLine(false)) { e.preventDefault()'), pad: hn("if (from === 'walk' && w === 'walk') dream()!.open(true);") }, 'it also opens by itself about a second after control is given (first-run.ts)'],
-  ['write letters', { touch: { ...at(D, 'lineKeys.takeKeys?.(); return; }'), opt: true }, keys: at(L, "input.addEventListener('input', () => handlers.change(input.value))"), mouse: at(L, 'if (letter) { keyed = true;'), pad: no }, "touch: every line a finger opens leaves the phone's keyboard down (his first, opened by a timer, asks for it without a finger); the small keyboard's mark (SB3, QM2) is the way to write; mouse: a click opens it and the first letter typed takes it (BP1-D1); pad: the proposal in HN1's notes"],
-  ['walk with W while it is open and empty', { touch: 'the thumb stick walks', keys: at('city/mira-welcome.ts', "if (dead || !e.repeat || play.phase !== 'all' || !/^Key[WASD]$/"), mouse: 'not its work', pad: "the stick walks" }, "keys: MI1's, held not tapped, and not in the player's game until MI1's wiring lands; the arrow keys walk today"],
+  ['write letters', { touch: { ...at(D, 'lineKeys.takeKeys?.(); return; }'), opt: true }, keys: at(L, "input.addEventListener('input', () => handlers.change(input.value))"), mouse: of('SB3', at(L, 'if (letter) { keyed = true;')), pad: no }, "touch: every line a finger opens leaves the phone's keyboard down (his first, opened by a timer, asks for it without a finger); the small keyboard's mark (SB3, QM2) is the way to write; mouse: a click opens it and the first letter typed takes it (BP1-D1); pad: the proposal in HN1's notes"],
+  ['walk with W while it is open and empty', { touch: 'the thumb stick walks', keys: of('MI1', at('city/mira-welcome.ts', "if (dead || !e.repeat || play.phase !== 'all' || !/^Key[WASD]$/")), mouse: 'not its work', pad: "the stick walks" }, "keys: MI1's, held not tapped, and not in the player's game until MI1's wiring lands; the arrow keys walk today"],
   ['add a word that stands round him', { ...both(at(Y, "o.line.setText((cur ? cur + ' ' : '') + word); sfx.tap();")), keys: no, pad: hn('p!.tapFan(lit)') }],
   ['change one word of his last sentence', { ...both(at(Y, "if (row === 'b') { swapAt = +a;")), keys: no, pad: hn('p!.tapFan(lit)') }],
-  ['take back a word', { touch: no, keys: at(L, "if (e.key !== 'Enter' && e.key !== 'Backspace') return; keyed = true;"), mouse: no, pad: hn('ws.pop(); l!.setText(') }],
+  ['take back a word', { touch: no, keys: of('SB3', at(L, "if (e.key !== 'Enter' && e.key !== 'Backspace') return; keyed = true;")), mouse: no, pad: hn('ws.pop(); l!.setText(') }],
   ['say it', { ...both(chestSend), keys: at(L, "if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); handlers.send(input.value); }"), pad: hn("if (l!.text.trim()) dream()!.send(l!.text);") }],
   ['shut it', { ...both(chestSend), keys: at(L, "else if (e.key === 'Escape') { e.preventDefault(); handlers.cancel(); }"), pad: hn('sfx.pop(); } else l!.close(false); }') }, 'touch and mouse: only an empty one'],
   ['talk standing still', { ...both(at(D, 'if (downMic) startMic();')), keys: hn("startTalk('key')"), pad: hn("startTalk('pad'); return;") }, 'touch and mouse: the mark on his open line hears one phrase, and it is sent by hand'],
-  ['talk while he walks: hold, speak, let go', { touch: hn("if (startTalk('thumb')) thumb.on = true;"), keys: hn("startTalk('key')"), mouse: no, pad: hn("startTalk('pad'); return;") }, "touch: a thumb held still on the picture, once the microphone's mark has been used"],
+  ['talk while he walks: hold, speak, let go', { touch: no, keys: hn("startTalk('key')"), mouse: no, pad: hn("startTalk('pad'); return;") }, "touch: the held thumb is written and OFF (HAND_FEEL.thumbTalk), Desmic's to decide: a thumb may only be resting (HN1-R6). The mark on his open line is a finger's way to talk"],
   ['talk on a ride', { touch: no, keys: no, mouse: no, pad: no }, 'his line cannot open while a thing carries him (canOpen)'],
   ['THE WHEEL'],
   ['catch a moment, open the wheel', { ...both(hold), keys: at(P, "allowed() && !o.line.isOpen) { e.preventDefault(); hold = {"), pad: hn("free(); key('keydown', K.chest);") }, 'keys: Space today; F once JG1 has landed (its reader, kit/leap-ask.ts, turns a real F into this Space, and Space itself jumps)'],
@@ -80,6 +80,7 @@ function cell(c, what, hand) {
   const find = f => { const t = read(f), i = t === null ? -1 : t.indexOf(c.s); return i < 0 ? 0 : t.slice(0, i).split('\n').length; };
   let f = c.f, n = find(f); if (c.hn && !joined) return { gap: true, text: '-', soon: true }; if (c.opt && !n) return { gap: true, text: '-' };
   if (!n && !c.hn) { all ??= walk(''); f = all.find(x => find(x)); if (f) { n = find(f); notes.push(`MOVED: "${what}" by ${hand}: from ${c.f} to ${f}`); } }
+  if (!n && c.task) { notes.push(`NOT HERE YET: "${what}" by ${hand}: ${c.task}'s line in ${c.f}`); return { gap: true, text: `- (${c.task})` }; }
   if (!n) { gone.push(`"${what}" by ${hand}: not in ${c.f} any more: ${c.s}`); return { text: '!! GONE' }; } return { text: `${f}:${n}` };
 }
 const out = [];
@@ -100,5 +101,5 @@ FREE, for a jump and a glide with no button that stays on the screen (JG1):
   pad    Y (triangle): kept for it in worlds/first-words-hands.ts. Also free: LB, LT, RT, both sticks pressed.
   keys   Space is the jump's (agreed 23 Dec): his chest goes to F, which JG1's reader turns into the page's own Space; on the OPEN wheel Space still adds and makes. Free: C, V, G, T, B.
   mouse  the right button and the middle one. A double click on the ground walks him twice, no more.
-  touch  a second quick tap or a flick up of the stick's own thumb; a flick up on the open picture. A held right thumb is HN1's (talking), two fingers are the pinch.`);
+  touch  a second quick tap or a flick up of the stick's own thumb; a flick up on the open picture. Two fingers are the pinch.`);
 for (const n of notes) console.log(n); if (gone.length) { console.log('\n!!!! GONE: ' + gone.length + ' piece(s) of source this table stands on were changed or removed. Mend the row.'); for (const x of gone) console.log('  ' + x); process.exitCode = 1; }

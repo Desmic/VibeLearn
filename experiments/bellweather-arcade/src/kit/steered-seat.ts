@@ -74,6 +74,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     /** the slope under it along its way (-1 dropping … 1 climbing) */ slope: 0,
     /** how hard the last landing was (m/s) */ hit: 0,
     t: 0,
+    /** the rider's feet, metres over the seat along its own up: the lens holds him, not the water under him (task LW1, round 3) */ feet: 0,
   };
   const pos = new T.Vector3(), quat = new T.Quaternion(), up = new T.Vector3(0, 1, 0), fwd = new T.Vector3(1, 0, 0), right = new T.Vector3(), way = new T.Vector3();
   const ea = new T.Vector3(), eb = new T.Vector3(), eu = new T.Vector3(), tmp = new T.Vector3(), m = new T.Matrix4(), side = new T.Vector3(), flat = new T.Vector3(), ahead = new T.Vector3(), over = new T.Vector3();   // (`ahead`, `over`: the lens's own way and up; task LW1, round 2)
@@ -121,19 +122,19 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     // behind it along the surface (so on a curve the lens stays off the water), to the outside of a turn
     const la = s.a - ch * back - sh * sw, lb = s.b - sh * back + ch * sw - (lens.side ?? 0) * Math.abs(ch), water = Math.max(wave(la, lb), wave(la + ch * 2, lb + sh * 2));
     L.high += (Math.max(water * .85, s.height * .62) + lens.high - L.high) * (L.fresh ? 1 : k(5));
-    surface.at(la, lb, Math.max(L.high, water + .7), L.pos);
+    const tall = Math.max(0, s.feet - .7) * .75; surface.at(la, lb, Math.max(L.high, water + .7) + tall * .8, L.pos);   // (task LW1, round 3: high on a tall thing, the lens stands higher with him)
     surface.at(s.a + ch * lens.ahead, s.b + sh * lens.ahead, 0, tmp);
     surface.frame(s.a, s.b, ea, eb, eu);
     if (lens.rise) tmp.addScaledVector(eu, Math.max(0, wave(s.a + ch * lens.ahead, s.b + sh * lens.ahead) - s.height - 3) * lens.rise);   // (task LW1, round 2)
     side.copy(pos).addScaledVector(eu, lens.aim);
     // it looks past the rider, a share of the way to what is ahead; the further he is over or under it, the more it looks at him
-    tmp.lerp(side, clamp(.42 + Math.abs(L.high - lens.high - s.height) * .09, .42, .94)).addScaledVector(eu, s.height * .2); if (L.fresh) L.look.copy(tmp); else L.look.lerp(tmp, k(9));
+    tmp.lerp(side, clamp(.42 + Math.abs(L.high - lens.high - s.height) * .09, .42, .94)).addScaledVector(eu, s.height * .2 + tall); if (L.fresh) L.look.copy(tmp); else L.look.lerp(tmp, k(9));
     const tl = lens.tilt * (still() ? .55 : 1); tmp.set(0, 1 - tl, 0).addScaledVector(eu, tl).normalize(); L.up.lerp(tmp, k(3)).normalize();
     const rush = still() ? 0 : clamp((s.speed - F.cruise * .8) / Math.max(1, F.top - F.cruise * .8), 0, 1) * lens.rush; L.fov += (lens.fov + rush - L.fov) * k(2.2);
     // (task LW1, round 2) up a steep crest he rises faster than the eased aim: the lens turns just enough to hold him, from head to feet
     if (lens.keep) {
       ahead.copy(L.look).sub(L.pos); const far = Math.max(.01, ahead.length()); ahead.divideScalar(far); over.copy(L.up).addScaledVector(ahead, -L.up.dot(ahead)).normalize();
-      const at = (h: number) => { side.copy(pos).addScaledVector(up, h).sub(L.pos); return Math.atan2(side.dot(over), side.dot(ahead)); }, most = Math.atan(Math.tan(L.fov * Math.PI / 360) * lens.keep);
+      const at = (h: number) => { side.copy(pos).addScaledVector(up, s.feet + h).sub(L.pos) /* (task LW1, round 3, LW1-R28) */; return Math.atan2(side.dot(over), side.dot(ahead)); }, most = Math.atan(Math.tan(L.fov * Math.PI / 360) * lens.keep);
       const high = at(lens.tall ?? 1.9) - most, low = at(0) + most, go = high > 0 ? high : low < 0 ? low : 0; if (go) L.look.copy(L.pos).addScaledVector(ahead, far * Math.cos(go)).addScaledVector(over, far * Math.sin(go));
     }
     L.fresh = false;

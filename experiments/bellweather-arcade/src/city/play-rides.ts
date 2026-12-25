@@ -40,7 +40,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     // (task SB3, SB3-D1: BRIDGE came down through EGG's letters still lying there, and neither could be read) the word that fell short goes first (never one he stands by), as land() does
     $.blocks.blocks.filter(b => b.to && Math.hypot(b.m.position.x - o.zip().x, b.m.position.z - o.zip().z) > .8).forEach((b, i) => { b.life = Math.min(b.life, b.age + .12 + i * .04); });
     // (task SW3) the letters come down over the way they will make, each toward its own stone
-    const bs = $.blocks.drop(chars, edge.clone().addScaledVector(dir, .7 + (n - 1) * step / 2).setY($.g() + 1.5), $.nextColour(), dir, PLAY_STONES.life); sfx.air(); $.newest = { bs, at: $.clock };
+    const bs = $.blocks.drop(chars, edge.clone().addScaledVector(dir, .7 + (n - 1) * step / 2).setY($.g() + 1.5), $.nextColour(), dir, PLAY_STONES.life); sfx.air(); $.newest = $.sight /* (task QM1, SB3-R2) */ = { bs, at: $.clock };
     $.blocks.lay(bs, places); const mid = edge.clone().addScaledVector(dir, PLAY_STONES.width / 2);
     crossing = { mid, dir, from: $.clock, until: ok ? Infinity : $.clock + PLAY_STONES.shot.short };
     if (!ok) { $.later(1.4, () => { $.bark(PLAY_LINES['stones-short'], 2.8); const last = bs[bs.length - 1]; $.flare(() => last.m.position.clone(), PLAY_MISS_MARK.long); }); return; }

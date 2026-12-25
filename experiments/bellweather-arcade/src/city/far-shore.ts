@@ -36,28 +36,32 @@ export function landIntoAir(wall: LakeWall, D: FarShoreData): boolean {
 `;
   // (from the bottom up, so the places found above stay right)
   const end = f.indexOf(';', c) + 1;
-  f = f.slice(0, c) + `alpha *= 1. - smoothstep(${n(D.sheet.thin[0])}, ${n(D.sheet.thin[1])}, max(0., v - sh) * uSweep * uR + (n2(vec2(m.x * .011 + v * 9., v * 14.)) - .5) * 46. + (n2(vec2(m.x * .04, v * 60.)) - .5) * 18.);` + f.slice(end);
+  f = f.slice(0, c) + `alpha *= 1. - smoothstep(${n(D.sheet.thin[0])}, ${n(D.sheet.thin[1])}, max(0., v - sh) * uSweep * uR + (n2(vec2(m.x * .011 + v * 9., v * 14.)) - .5) * 46. + (n2(vec2(m.x * .04, v * 60.)) - .5) * 18.);
+    if (land > .5 && alpha < .02) discard;   // (land gone into the air leaves no depth: the clouds behind it stay whole)` + f.slice(end);
   f = f.slice(0, a) + land + f.slice(b);
   f = f.replace(SH_LINE, `float sh = uShore + (${D.waterline.map(([k, len, ph]) => `${n(k)} * sin(m.x * ${(TAU / len).toFixed(6)} + ${n(ph)})`).join(' + ')}) / (uSweep * uR);`);
   f = f.replace('uniform vec3 uDeep,', 'uniform vec3 uFsA, uFsB, uFsC, uFsAir;\n  uniform vec3 uDeep,');
   m.fragmentShader = f; m.needsUpdate = true; return true;
 }
 
-// ── making shapes: triangles with a colour a corner and a kind (-1 a leaf, lit as part of its mass; 0 painted; 1 lit window; 2 falling water) ──
+// ── making shapes: triangles with a colour a corner and a kind (-1 a leaf, lit as part of its mass; 0 painted; 1 lit window; 2 falling water; 3 … 3.98 a wall, saying how far
+// below its lip a corner is, see `wallKind`) ──
 class Shape {
   p: number[] = []; n: number[] = []; c: number[] = []; k: number[] = [];
-  tri(a: V3, b: V3, d: V3, ca: T.Color, cb = ca, cd = ca, kind = 0, nn?: [V3, V3, V3]) {
+  tri(a: V3, b: V3, d: V3, ca: T.Color, cb = ca, cd = ca, kind: number | V3 = 0, nn?: [V3, V3, V3]) {
     const u: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v: V3 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     let x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
     this.p.push(...a, ...b, ...d); if (nn) this.n.push(...nn[0], ...nn[1], ...nn[2]); else this.n.push(x, y, z, x, y, z, x, y, z);
-    for (const q of [ca, cb, cd]) this.c.push(q.r, q.g, q.b); this.k.push(kind, kind, kind);
+    for (const q of [ca, cb, cd]) this.c.push(q.r, q.g, q.b); if (typeof kind === 'number') this.k.push(kind, kind, kind); else this.k.push(...kind);
   }
-  quad(a: V3, b: V3, c: V3, d: V3, ca: T.Color, cb = ca, cc = cb, cd = ca, kind = 0) { this.tri(a, b, c, ca, cb, cc, kind); this.tri(a, c, d, ca, cc, cd, kind); }
+  quad(a: V3, b: V3, c: V3, d: V3, ca: T.Color, cb = ca, cc = cb, cd = ca, kind: number | [number, number, number, number] = 0) { const k = typeof kind === 'number' ? [kind, kind, kind, kind] : kind; this.tri(a, b, c, ca, cb, cc, [k[0], k[1], k[2]]); this.tri(a, c, d, ca, cc, cd, [k[0], k[2], k[3]]); }
   geometry() {
     const g = new T.BufferGeometry(), f = (a: number[], s: number) => new T.Float32BufferAttribute(a, s);
     g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aKind', f(this.k, 1)); return g;
   }
 }
+/** a wall's corner `m` metres below its lip: the shader paints courses, a coping and arches from it (nothing below 18 m) */
+const wallKind = (m: number) => 3 + .98 * (1 - Math.min(1, Math.max(0, m) / 18));
 const inks = (D: FarShoreData) => Object.fromEntries(Object.entries(D.paint).map(([k, v]) => [k, new T.Color(v)])) as Record<keyof FarShoreData['paint'], T.Color>;
 type Inks = ReturnType<typeof inks>;
 
@@ -75,7 +79,7 @@ function sail(S: Shape, C: Inks, o: { x: number; y: number; w: number; h: number
     const t0 = i / n, t1 = (i + 1) / n, a0 = A(t0), a1 = A(t1), k0 = K(t0), k1 = K(t1), b0 = B(t0), b1 = B(t1);
     q(a0, a1, k1, k0, c(o.top, t0), c(o.top, t1)); q(k0, k1, b1, b0, c(o.back, t0), c(o.back, t1));
     // the worn pale edge, and the shaded side under it
-    q(dn(a0), dn(a1), a1, a0, C.rim, C.rim); q(dn(k0, 1.4), dn(k1, 1.4), dn(a1), dn(a0), C.under, C.blush);
+    q(dn(a0), dn(a1), a1, a0, C.rim, C.rim); if (f > 0) S.quad(dn(k0, 1.4), dn(k1, 1.4), dn(a1), dn(a0), C.under, C.under, C.blush, C.blush); else S.quad(dn(k1, 1.4), dn(k0, 1.4), dn(a0), dn(a1), C.under, C.under, C.blush, C.blush);   // (deep at the crease, warm at the edge)
   }
   if (!o.room) return;
   // the lit room under the lifted side: a run of warm panes between leaning dark posts, set back from the edge
@@ -90,7 +94,7 @@ function sail(S: Shape, C: Inks, o: { x: number; y: number; w: number; h: number
 /** the pale shell a roof stands on: a low folded front that leans out, in shade under the eaves */
 function base(S: Shape, C: Inks, w: number, h: number, d: number, x = 0) {
   const a: V3 = [x - w * .5, -h, d * .52], b: V3 = [x + w * .1, -h, d * .74], c: V3 = [x + w * .52, -h, d * .4], a1: V3 = [x - w * .54, 0, d * .5], b1: V3 = [x + w * .16, 0, d * .86], c1: V3 = [x + w * .66, h * .3, d * .5];
-  S.quad(a, b, b1, a1, C.cream, C.cream, C.lit, C.lit); S.quad(b, c, c1, b1, C.lilac, C.lilac, C.blush, C.blush); const back: V3 = [x, 0, -d * .4]; S.tri(a1, b1, back, C.cream); S.tri(b1, c1, back, C.cream);
+  const lo = wallKind(2.3), hi = wallKind(.3), K: [number, number, number, number] = [lo, lo, hi, hi]; S.quad(a, b, b1, a1, C.cream, C.cream, C.lit, C.lit, K); S.quad(b, c, c1, b1, C.lilac, C.lilac, C.blush, C.blush, K); const back: V3 = [x, 0, -d * .4]; S.tri(a1, b1, back, C.cream); S.tri(b1, c1, back, C.cream);
 }
 
 function houseGeometry(kind: 0 | 1 | 2, D: FarShoreData, full: boolean) {
@@ -141,7 +145,7 @@ function shoreMaterial(wall: LakeWall, D: FarShoreData, sun?: T.IUniform<T.Vecto
   const sheet = (wall.root.getObjectByName('lake-wall-sheet') as T.Mesh).material as T.ShaderMaterial, v = (a: V3) => ({ value: new T.Vector3(...a) }), to = wall.opts.toward;
   const uniforms: Record<string, T.IUniform> = {
     uHazeCol: sheet.uniforms.uHazeCol, uLight: sheet.uniforms.uLight, uTime: sheet.uniforms.uTime, uSunDir: sun ?? v([-to[0] * .8, .5, -to[1] * .8 + .3]),
-    uShade: v(D.light.shade), uWarm: v(D.light.sun), uLake: { value: new T.Vector3(-to[0], .55, -to[1]).normalize() }, uK: { value: new T.Vector4(D.light.fromLake, D.light.glow, D.air.from, D.air.over) }, uUp: { value: new T.Vector2(...D.air.up) }, uAir: v(D.air.tint),
+    uShade: v(D.light.shade), uWarm: v(D.light.sun), uLake: { value: new T.Vector3(-to[0], .55, -to[1]).normalize() }, uK: { value: new T.Vector4(D.light.fromLake, D.light.glow, D.air.from, D.air.over) }, uUp: { value: new T.Vector2(...D.air.up) }, uAir: v(D.air.tint), uInside: { value: new T.Color(D.paint.under).multiplyScalar(.42) }, uLamp: { value: new T.Color(D.paint.window) },
     uFoot: { value: new T.Vector3(...wall.opts.foot) }, uToward: { value: new T.Vector3(to[0], 0, to[1]).normalize() }, uBend: { value: new T.Vector3(wall.opts.radius, (wall.opts.shore?.from ?? .84) * wall.opts.sweep, 0) }, uEnds: { value: new T.Vector3(D.along[0], D.along[1], D.ends) },
   };
   const m = new T.ShaderMaterial({ uniforms, side: T.DoubleSide, fog: false, vertexColors: true,
@@ -149,27 +153,27 @@ function shoreMaterial(wall: LakeWall, D: FarShoreData, sun?: T.IUniform<T.Vecto
     blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */`
     attribute float aKind; uniform vec3 uFoot, uToward, uBend, uEnds; uniform vec4 uK; uniform vec2 uUp;
-    varying vec3 vCol, vN, vW; varying float vKind, vAir, vSeed, vGone;
+    varying vec3 vCol, vN, vW; varying float vKind, vAir, vSeed, vGone, vX;
     void main(){
       vec4 p = vec4(position, 1.); vec3 n = normal; vCol = color; vKind = aKind; vSeed = 0.;
       #ifdef USE_INSTANCING
         mat3 im = mat3(instanceMatrix); p = instanceMatrix * p; n = im * (n / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]))); vSeed = fract(dot(instanceMatrix[3].xyz, vec3(.137, .311, .173)));
       #endif
       #ifdef USE_INSTANCING_COLOR
-        if (aKind < .5) vCol *= instanceColor.rgb;
+        if (aKind < .5 || aKind > 2.5) vCol *= instanceColor.rgb;
       #endif
       p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n);
       // how far up the land it stands (m along the bend), how far off, how near the shore's two ends
       vec3 c = p.xyz - uFoot; float out_ = dot(c, uToward), th = atan(out_, uBend.x - c.y), lv = max(0., (th - uBend.y) * uBend.x), x = dot(c, vec3(uToward.z, 0., -uToward.x));
-      float d = distance(p.xyz, cameraPosition);
+      vX = x; float d = distance(p.xyz, cameraPosition);
       float a = 1. - exp(-max(0., d - uK.z) / uK.w), b = smoothstep(uUp.x, uUp.y, lv), e = max(smoothstep(uEnds.x + uEnds.z, uEnds.x, x), smoothstep(uEnds.y - uEnds.z, uEnds.y, x));
       vAir = 1. - (1. - a) * (1. - b * .9); vGone = 1. - (1. - smoothstep(.45, .95, b)) * (1. - e);   // (high up and at its ends it thins into the sky itself, not into a pale shape before it)
       vec4 mv = viewMatrix * p; gl_Position = projectionMatrix * mv;
       float z = gl_Position.z / gl_Position.w; if (gl_Position.w > 0. && z > .99994) gl_Position.z = gl_Position.w * (.99994 + .000009 * (1. - 523. / max(523., -mv.z)));
     }`,
     fragmentShader: /* glsl */`
-    uniform vec3 uHazeCol, uSunDir, uShade, uWarm, uLake, uAir; uniform vec4 uK; uniform float uLight, uTime;
-    varying vec3 vCol, vN, vW; varying float vKind, vAir, vSeed, vGone;
+    uniform vec3 uHazeCol, uSunDir, uShade, uWarm, uLake, uAir, uInside, uLamp; uniform vec4 uK; uniform float uLight, uTime;
+    varying vec3 vCol, vN, vW; varying float vKind, vAir, vSeed, vGone, vX;
     float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
     void main(){
@@ -182,7 +186,18 @@ function shoreMaterial(wall: LakeWall, D: FarShoreData, sun?: T.IUniform<T.Vecto
       vec3 c = vCol * mix(uShade, uWarm, lit) * (.88 + .24 * br);
       // close by, on what is built, broken strokes of a neighbour's colour (docs/TOWN-SHAPES.md: along the fold, no dots)
       if (vKind > -.5) c *= mix(vec3(1.), mix(vec3(.84, .84, 1.08), vec3(1.14, 1.03, .9), smoothstep(.36, .64, fine)), near * .8); float k = uLight, air = vAir;
-      if (vKind > 1.5) { float f = n2(vec2(vW.z * 1.3, vW.y * .16 + uTime * 1.6)); c = vCol * (.72 + .38 * f); }
+      if (vKind > 2.5) {
+        // a wall close by: a pale coping with its shade, courses laid by hand, and here and there a run of arches down to the water,
+        // a lamp in one or two. From the court none of it is drawn: there the wall is one quiet line
+        float dl = (1. - (vKind - 3.) / .98) * 18., wn = 1. - smoothstep(140., 420., d), aa = max(max(fwidth(dl), fwidth(vX)), .02);
+        float co = dl + (n2(vec2(vX * .21, dl * .3)) - .5) * 1.1, line = 1. - smoothstep(.05, .05 + aa, abs(fract(co / 2.6 + .5) - .5) * 2.6); c *= 1. - .17 * line * wn;
+        float cop = 1. - smoothstep(.9, .9 + aa, dl); c *= mix(1., mix(1. - .3 * (1. - smoothstep(.9, 2.6, dl)), 1.12, cop), wn);
+        float cell = floor(vX / 12.), fx = (fract(vX / 12.) - .5) * 12., wide = 2.7 + 1.1 * h1(vec2(cell, 3.)), hd = dl - 2.6 - wide, rr = hd < 0. ? length(vec2(fx, hd)) : abs(fx);
+        float there = step(.47, n2(vec2(cell * .31, 7.))) * wn, in_ = (1. - smoothstep(wide, wide + aa, rr)) * there, ring = (1. - smoothstep(wide + .8, wide + .8 + aa, rr)) * there - in_;
+        c *= 1. + .13 * ring;
+        vec3 deep = mix(uInside, c * .62, smoothstep(wide - 1.1, wide - 1.1 + aa, fx)); deep = mix(deep, uLamp * .8, step(.72, h1(vec2(cell, 9.))) * smoothstep(-wide * .4, 5., hd) * .7);
+        c = mix(c, deep, in_);
+      } else if (vKind > 1.5) { float f = n2(vec2(vW.z * 1.3, vW.y * .16 + uTime * 1.6)); c = vCol * (.72 + .38 * f); }
       else if (vKind > .5) {
         // a lit window: warmer as the day goes; now and then a room goes dark for a while
         float on = smoothstep(-.82, -.7, sin(uTime * .09 + vSeed * 40.)); c = vCol * mix(.55, uK.y, on); k = mix(1., uLight, .35); air *= .82; }
@@ -216,7 +231,7 @@ export function buildFarShore(wall: LakeWall, parent: T.Object3D, o: FarShoreOpt
   const bare = (x: number) => { let t = 0; for (const [c, half] of D.bare) t = Math.max(t, 1 - smooth(half * .6, half * 1.3, Math.abs(x - c))); return t; };
   const live = (x: number) => (1.12 + (Q.most - 1.12) * town(x) + wave(x, 9) * .2) * (1 - bare(x));
   /** fewer things the farther off (from the court) */
-  const thin = (x: number) => tier.things * mix(1, .5, smooth(600, 1500, Math.abs(x)));
+  const thin = (x: number) => mix(1, .5, smooth(600, 1500, Math.abs(x)));
   /** the profile at x: for each terrace its lip and its back, as [b, n]; a terrace past the town's height lies flat on the land */
   const profile = (x: number) => {
     const wl = waterlineAt(D, x), out: { lip: [number, number]; back: [number, number]; k: number }[] = []; const e = 1 - bare(x); let b = wl + 1 + (1 + Q.quay * e) * cl, n = .8 + (Q.out + wave(x, 3) * 4) * e; const L = live(x);
@@ -229,11 +244,12 @@ export function buildFarShore(wall: LakeWall, parent: T.Object3D, o: FarShoreOpt
 
   // ── the land: quays, risers, treads, then a garden slope that goes into the sheet's own ──
   const land = new Shape();
-  { type St = { p: T.Vector3[]; k: number[] }; let was: St | null = null, i = 0, lastX = 0; const step = Q.step * (tier.full ? 1 : 1.6), run = (x: number, j: number) => .5 + .5 * Math.sin(x / 38 + j * 2.4 + 1.3 * Math.sin(x / 91 + j));
-    for (let x = D.along[0]; x <= D.along[1]; x += step * mix(.6, 1.4, r()) * (x > D.near.x[0] && x < D.near.x[1] ? .75 : 1), i++) {
+  { type St = { p: T.Vector3[]; k: number[] }; let was: St | null = null, lastX = 0; const step = Q.step, rl = rand(D.seed + 7), run = (x: number, j: number) => .5 + .5 * Math.sin(x / 38 + j * 2.4 + 1.3 * Math.sin(x / 91 + j));
+    for (let x = D.along[0]; x <= D.along[1]; x += step * mix(.6, 1.4, r()) * (x > D.near.x[0] && x < D.near.x[1] ? .75 : 1)) r();   // (the draws the land once took from the town's numbers: the town stands where it was judged)
+    for (let x = D.along[0]; x <= D.along[1]; x += step * mix(.7, 1.3, rl()) * (x > D.near.x[0] - 60 && x < D.near.x[1] + 60 ? .5 : 1)) {
       const F = profile(x), p: T.Vector3[] = [], k: number[] = [], add = (b: number, n: number, t: number) => { p.push(place(x, b, n)); k.push(t); }, q0 = F.rows[0].lip;
-      // (the walls are folded, not flat: every other station stands proud, so they turn light and shade by turns)
-      const fold = (i % 2 ? 1 : -1) * Q.fold * (1 - .9 * bare(x)) * mix(.3, 1, town(x)) * mix(.4, 1.3, r()), up = town(x);   // (never an even pleat)
+      // (the walls billow, no two alike, so they turn light and shade by turns; a plain zigzag stood over the rider as bare facets)
+      const fold = (Math.sin(x / 6.6 + 1.9 * Math.sin(x / 29)) + .5 * Math.sin(x / 15.7 + 2)) * Q.fold * (1 - .9 * bare(x)) * mix(.45, 1, town(x)), up = town(x);
       add(F.wl - 5, -.5, 0); add(F.wl + 1.5, q0[1] * .72 + fold, 0);
       F.rows.forEach((R, q) => { add(R.lip[0], R.lip[1] + (q ? .5 : 1) * fold * R.k, R.k); add(R.back[0], R.back[1], R.k); });
       add(F.top[0], F.top[1], 0); add(F.top[0] + 4 + up * (16 + wave(x, 5) * 7), .6, 0); add(F.top[0] + 9 + up * 34, -.5, 0);
@@ -247,7 +263,10 @@ export function buildFarShore(wall: LakeWall, parent: T.Object3D, o: FarShoreOpt
       };
       if (was) for (let j = 0; j + 1 < p.length; j++) {
         const w = was as St, A = w.p[j].toArray() as V3, B = p[j].toArray() as V3, E = p[j + 1].toArray() as V3, G = w.p[j + 1].toArray() as V3, x0 = lastX, c = [paint(x0, j, w.k[j], true, new T.Color()), paint(x, j, k[j], true, new T.Color()), paint(x, j, k[j], false, new T.Color()), paint(x0, j, w.k[j], false, new T.Color())];
-        land.quad(A, B, E, G, c[0], c[1], c[2], c[3]);
+        // the walls (the quay's two faces, then each riser) say how far below their lip they are
+        const wall_ = j < 2 || (j % 2 === 1 && j < 2 * Q.most + 2), deep = (s: St, at: number, lip: number) => { let m = 0; for (let e = at; e < lip; e++) m += s.p[e].distanceTo(s.p[e + 1]); return wallKind(m); }, lip = j < 2 ? 2 : j + 1;
+        const ks: [number, number, number, number] = [deep(w, j, lip), deep({ p, k }, j, lip), deep({ p, k }, j + 1, lip), deep(w, j + 1, lip)], tall = Math.max(w.p[j].distanceTo(w.p[j + 1]), p[j].distanceTo(p[j + 1])) > 2.5 || j < 2;
+        land.quad(A, B, E, G, c[0], c[1], c[2], c[3], wall_ && tall ? ks : 0);
       }
       lastX = x;
       was = { p, k };
@@ -262,7 +281,10 @@ export function buildFarShore(wall: LakeWall, parent: T.Object3D, o: FarShoreOpt
   // ── what stands on it ──
   type Lay = { m: T.Matrix4; c: T.Color; far: number }; const lays: Record<string, Lay[]> = { shell: [], stack: [], hall: [], tree: [], treeFar: [], bush: [], cypress: [] };
   const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), P = new T.Vector3(), B = new T.Matrix4(), q = new T.Quaternion(), spin = new T.Quaternion(), yUp = new T.Vector3(0, 1, 0), sc = new T.Vector3();
-  const put = (kind: string, x: number, b: number, n: number, yaw: number, s: V3, tint: string, k = 1) => { axes(b, X, Y, Z); B.makeBasis(X, Y, Z); q.setFromRotationMatrix(B).multiply(spin.setFromAxisAngle(yUp, yaw)); place(x, b, n, P); lays[kind].push({ m: new T.Matrix4().compose(P, q, sc.set(...s)), c: new T.Color(tint).multiplyScalar(k), far: Math.abs(x + 100) }); };
+  // (`share`: how many of its kind this tier keeps. Every place is decided with the same numbers on every tier, and what is left out
+  // is left out by a number of its own, so Medium and Low are High's town with fewer leaves, not another town)
+  const spare = rand(D.seed + 11);
+  const put = (kind: string, x: number, b: number, n: number, yaw: number, s: V3, tint: string, k = 1, share = 1) => { if (spare() > share) return; axes(b, X, Y, Z); B.makeBasis(X, Y, Z); q.setFromRotationMatrix(B).multiply(spin.setFromAxisAngle(yUp, yaw)); place(x, b, n, P); lays[kind].push({ m: new T.Matrix4().compose(P, q, sc.set(...s)), c: new T.Color(tint).multiplyScalar(k), far: Math.abs(x + 100) }); };
   const on = (x: number, k: number, back: number): [number, number, number] => { const R = profile(x).rows[k]; return [mix(R.lip[0], R.back[0], back), mix(R.lip[1], R.back[1], back), R.k]; };
   const pick = <V>(a: V[]) => a[Math.floor(r() * a.length)], span = ([a, b]: [number, number]) => mix(a, b, r());
   const keep = (x: number, wide: number, k: number) => D.halls.some(([hx, hk, hw]) => Math.abs(k - hk) <= 1 && Math.abs(x - hx) < (hw + wide) * (k === hk ? .52 : .3)) || D.falls.some(([fx, fk, fw]) => k <= fk && Math.abs(x - fx) < wide * .55 + fw);
@@ -282,14 +304,14 @@ export function buildFarShore(wall: LakeWall, parent: T.Object3D, o: FarShoreOpt
     for (let x = D.along[0] + r() * 20; x < D.along[1]; x += D.tree.every * mix(.35, 1.5, r())) {
       const [b, n, liveK] = on(x, k, mix(.62, .98, r())); if (liveK < .4 || r() > mix(.62 * smooth(.15, .8, wave(x * 1.4, 7)), .66 - .06 * k, town(x)) * thin(x) || keep(x, 5, k)) continue;   // (in the quiet they stand in small companies)
       const h = span(D.tree.tall) * mix(k ? 1 : .8, .8, k / Q.most), wide = h * mix(1, 1.35, r()), close = tier.full && x > D.near.x[0] && x < D.near.x[1] && k <= D.near.terrace;
-      put(close ? 'tree' : 'treeFar', x, b, n, r() * TAU, [wide, h, wide], pick(D.tree.tints), mix(.88, 1.1, r()));
+      put(close ? 'tree' : 'treeFar', x, b, n, r() * TAU, [wide, h, wide], pick(D.tree.tints), mix(.88, 1.1, r()), tier.things);
     }
-    for (let x = D.along[0] + r() * 40; x < D.along[1]; x += D.cypress.every * mix(.4, 1.6, r()) / tier.things) { const [b, n, liveK] = on(x, k, .85); if (liveK < .6 || keep(x, 3, k) || r() > thin(x)) continue; const N = 1 + Math.floor(r() * 3); for (let i = 0; i < N; i++) { const h = span(D.cypress.tall); put('cypress', x + i * 4.2, b, n, r() * 6, [h, h, h], pick(D.cypress.tints)); } }
+    for (let x = D.along[0] + r() * 40; x < D.along[1]; x += D.cypress.every * mix(.4, 1.6, r())) { const [b, n, liveK] = on(x, k, .85); if (liveK < .6 || keep(x, 3, k) || r() > thin(x)) continue; const N = 1 + Math.floor(r() * 3); for (let i = 0; i < N; i++) { const h = span(D.cypress.tall); put('cypress', x + i * 4.2, b, n, r() * 6, [h, h, h], pick(D.cypress.tints), 1, tier.things); } }
     // planting over the lips, so no edge is a ruled line
-    for (let x = D.along[0] + r() * 9; x < D.along[1]; x += D.bush.every * mix(.4, 1.7, r()) / tier.bushes) { const s = span(D.bush.size), R = profile(x).rows[k], dep = Math.hypot(R.back[0] - R.lip[0], R.back[1] - R.lip[1]), [b, n, liveK] = on(x, k, Math.min(.8, (s * .8 + Q.fold + 1) / Math.max(1, dep) + .2 * r())); if (liveK < .3 || Math.sin(x / 31 + k * 2) < mix(.35, -.45, town(x)) || keep(x, 4, k)) continue; const g = r() < D.bush.green; put('bush', x, b, n, r() * 6, [s * 1.3, s, s], g ? pick(D.bush.greens) : D.paint[r() < .6 ? 'crown' : 'crownRose'], g ? 1.1 : 1.15); }
+    for (let x = D.along[0] + r() * 9; x < D.along[1]; x += D.bush.every * mix(.4, 1.7, r())) { const s = span(D.bush.size), R = profile(x).rows[k], dep = Math.hypot(R.back[0] - R.lip[0], R.back[1] - R.lip[1]), [b, n, liveK] = on(x, k, Math.min(.8, (s * .8 + Q.fold + 1) / Math.max(1, dep) + .2 * r())); if (liveK < .3 || Math.sin(x / 31 + k * 2) < mix(.35, -.45, town(x)) || keep(x, 4, k)) continue; const g = r() < D.bush.green; put('bush', x, b, n, r() * 6, [s * 1.3, s, s], g ? pick(D.bush.greens) : D.paint[r() < .6 ? 'crown' : 'crownRose'], g ? 1.1 : 1.15, tier.bushes); }
   }
   // lone trees up the garden slope, thinning into the air
-  for (let x = D.along[0]; x < D.along[1]; x += 30 * mix(.3, 1.6, r()) / tier.things) { if (town(x) < .3 + .5 * r()) continue; const F = profile(x), t = Math.pow(r(), 1.5), h = span(D.tree.tall) * .85; put('treeFar', x, F.top[0] + 4 + t * 52, mix(F.top[1], .5, Math.min(1, t * 2.4)), r() * TAU, [h * 1.2, h, h * 1.2], pick(D.tree.tints), .95); }
+  for (let x = D.along[0]; x < D.along[1]; x += 30 * mix(.3, 1.6, r())) { if (town(x) < .3 + .5 * r()) continue; const F = profile(x), t = Math.pow(r(), 1.5), h = span(D.tree.tall) * .85; put('treeFar', x, F.top[0] + 4 + t * 52, mix(F.top[1], .5, Math.min(1, t * 2.4)), r() * TAU, [h * 1.2, h, h * 1.2], pick(D.tree.tints), .95, tier.things); }
 
   const shapes: Record<string, () => T.BufferGeometry> = { shell: () => houseGeometry(0, D, tier.full), stack: () => houseGeometry(1, D, tier.full), hall: () => houseGeometry(2, D, tier.full), tree: () => treeGeometry(true, D, 5), treeFar: () => treeGeometry(false, D, 11), bush: () => bushGeometry(D, 3), cypress: cypressGeometry };
   let triangles = land.p.length / 9, draws = 1; const counts: Record<string, number> = {};

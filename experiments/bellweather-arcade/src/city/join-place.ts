@@ -4,14 +4,14 @@ import { copiesOf, freshen, mergeParts, pointsOn, shadowed, thinned } from '../k
 import { stirMade } from '../kit/made-things';
 import { glowTexture } from '../kit/letter-creature';
 import { JOIN_BODIES, JOIN_MOVES, JOIN_PIVOTS, JOIN_POSE, JOIN_STANDINS, JOIN_TABLE, type JoinLook, type JoinPart } from '../worlds/first-words-joins';
-import type { Deed, Joined, JoinHost, JoinMember, JoinThing, Kit, MadeMods } from './joins/deed';
+import { apart, type Deed, type Joined, type JoinHost, type JoinMember, type JoinThing, type Kit, type MadeMods } from './joins/deed';
 import { answer } from './joins/answer';
 import { crow } from './joins/crow';
 import { count } from './joins/count';
 import { hatch } from './joins/hatch';
 import { throwStar } from './joins/throw';
 import { swallow } from './joins/swallow';
-import { grow } from './joins/grow';
+import { grow, lyingOak } from './joins/grow';
 import { change, dance, face, rumble } from './joins/small';
 import { burst, chase, chime, lead, stay, strew } from './joins/more';
 import { fold } from './joins/fold';
@@ -38,7 +38,7 @@ export function buildJoinPlace(h: JoinHost) {
     const key = `${name}|${colour ?? ''}|${small ? 's' : ''}`; let L = looks.get(key); if (!L) looks.set(key, L = mergeParts(parts, { colour, small, pivots: JOIN_PIVOTS[name] })); return freshen(L);
   }
   /** the oak in the acorn is one of the town's painted trees, grown once. Its paint is written into its own materials (a copied material loses it), so every copy shares them */
-  let grown: T.Object3D | null = null; const oak = () => (grown ??= buildPaintedTree(PF_OAK, { detail: PF_DETAIL[quality().tier], name: 'oak', crown: { name: 'crown', at: JOIN_PIVOTS.oak.crown } }).root).clone(true);
+  let grown: T.Object3D | null = null; const oak = () => (grown ??= lyingOak(buildPaintedTree(PF_OAK, { detail: PF_DETAIL[quality().tier], name: 'oak', crown: { name: 'crown', at: JOIN_PIVOTS.oak.crown } }).root)).clone(true);
   const partsOf = (word: string): JoinPart[] | null => { const j = JOIN_TABLE.joins.find(x => x.makes === word); return j && 'parts' in j.look ? j.look.parts : JOIN_STANDINS[word] ?? null; };
   /** its size without what only shows sometimes or only lies on the floor */
   const sized = (o: T.Object3D) => { const off = ['streak', 'ground'].map(n => o.getObjectByName(n)).filter(x => x?.parent).map(x => ({ x: x!, p: x!.parent! })); for (const q of off) q.p.remove(q.x); o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); for (const q of off) q.p.add(q.x); return b.isEmpty() ? { r: .4, h: .8, lo: 0, cx: 0, cz: 0 } : { r: Math.max(.05, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2), h: Math.max(.05, b.max.y - b.min.y), lo: b.min.y, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2 }; };
@@ -57,7 +57,7 @@ export function buildJoinPlace(h: JoinHost) {
     const laid = layWay(w, { r: s.r, h: s.h }, { r: b.r, h: b.h }, skin?.length ? skin : undefined), at = (p: readonly number[]) => V(p[0] + b.cx, p[1] + b.lo, p[2] + b.cz);
     const places = laid.small.map(q => new T.Matrix4().compose(at(q.at), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), -q.turn), V(q.size, q.size, q.size)).multiply(new T.Matrix4().makeTranslation(-s.cx, -s.lo - s.h / 2, -s.cz)));
     const smalls = new T.Group(); smalls.name = 'join-small'; smalls.userData.way = w.id;
-    if (parts) smalls.add(copiesOf(own, places)); else places.slice(0, 9).forEach((P, i) => { const c = i ? own.clone(true) : own, hold = new T.Group(); P.decompose(hold.position, hold.quaternion, hold.scale); hold.add(c); smalls.add(hold); });
+    if (parts) { const c = copiesOf(own, places); c.traverse(x => { if ((x as T.Mesh).isMesh) (x as T.Mesh).geometry.userData.ownCopy = true; }); smalls.add(c); } else places.slice(0, 9).forEach((P, i) => { const c = i ? own.clone(true) : own, hold = new T.Group(); P.decompose(hold.position, hold.quaternion, hold.scale); hold.add(c); smalls.add(hold); });
     if (laid.body) { body.position.y += laid.body.lift; if (laid.body.clear > 0) thinned(body, 1 - laid.body.clear); } else body.removeFromParent();
     if (laid.threads.length) smalls.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(laid.threads.flatMap(([p, q]) => [at(p), at(q)])), new T.LineBasicMaterial({ color: '#fdf6e3' })));
     if (w.id === 'nested') { const kids = [...smalls.children]; for (const c of kids) c.renderOrder = -1; }
@@ -79,16 +79,17 @@ export function buildJoinPlace(h: JoinHost) {
   // ── what deeds are handed ──
   const waiting: { at: number; run: () => void }[] = []; let now = 0; const wait = (run: () => void, ms: number) => { waiting.push({ at: now + ms / 1000, run }); };
   const hops: { m: JoinMember; k: number; high: number }[] = [], bitsOf: { m: T.Mesh; v: T.Vector3; s: T.Vector3; t: number; life: number }[] = [], glows: { s: T.Sprite; t: number; secs: number; size: number }[] = [];
-  const tmp = V(), bitGeo = new T.TetrahedronGeometry(1);
+  let eyes = false; const tmp = V(), bitGeo = new T.TetrahedronGeometry(1);
   const kit: Kit = {
     h, wait,
     hop(m, high = .35) { if (m.body.frozen || m.body.squashed) return; const was = hops.find(x => x.m === m); if (was) { if (was.k > .5) was.k = 0; was.high = Math.max(was.high, high); return; } hops.push({ m, k: 0, high }); },
-    others: t => h.things().filter(o => o !== t && !o.gone && o.members.length > 0 && !o.members[0].body.frozen),
+    others: t => h.things().filter(o => o !== t && !o.gone && !apart(o) && o.members.length > 0 && !o.members[0].body.frozen),
     look: name => name === 'oak' ? oak() : look(name, partsOf(name) ?? []),
     limb: (m, name) => m.inner.getObjectByName(name) ?? null,
     bits(at, n, colours, size, speed = 3) { for (let i = 0; i < n && bitsOf.length < 60; i++) { const m = new T.Mesh(bitGeo, new T.MeshLambertMaterial({ color: colours[i % colours.length], flatShading: true, emissive: tint.set(colours[i % colours.length]).clone(), emissiveIntensity: .25 })); m.scale.set(size * (.6 + Math.random() * .8), size * .4, size * (.6 + Math.random() * .8)); m.position.copy(at); h.root.add(m); const a = Math.random() * 6.28, r = Math.random(); bitsOf.push({ m, v: V(Math.cos(a) * r * speed * .7, speed * (.5 + Math.random() * .6), Math.sin(a) * r * speed * .7), s: V(Math.random() * 9 - 4, Math.random() * 9 - 4, 0), t: 0, life: 1.6 + Math.random() }); } },
     glow(at, colour, size, secs) { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: colour, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); s.position.copy(at); s.renderOrder = 6; h.root.add(s); glows.push({ s, t: 0, secs, size }); },
-    look3: w => (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(w),
+    look3(w) { if (!w && !eyes) return; eyes = !!w; (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(w); },
+    letGo(m, t) { if (h.phase() !== 'lost') m.body.mode = h.modeOf(t); },
   };
   function tickKit(dt: number) {
     now += dt; for (const w of [...waiting]) if (now >= w.at) { waiting.splice(waiting.indexOf(w), 1); w.run(); }
@@ -112,13 +113,18 @@ export function buildJoinPlace(h: JoinHost) {
   /** the loss stopped it: it stays as the loss left it (a making that was still running ends later, and would put its colours back) */
   const whites = new Map<T.Mesh, T.Material | T.Material[]>();
   function keepWhite(t: JoinThing) { for (const m of t.members) m.inner.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const w = whites.get(me); if (!w) whites.set(me, me.material); else if (me.material !== w) me.material = w; }); }
+  /** its deeds stop where they are (it is gone, the loss froze it, or the scene of the loss begins): each puts back what it held, hid or shrank */
+  function stop(q: Joined) { for (const d of q.deeds.splice(0)) d.run.end?.(); }
+  /** the last ghost, once another takes its place: what was built for it alone is freed (the looks themselves are shared and stay) */
+  let ghostOf: Built | null = null;
+  function freeGhost() { const b = ghostOf; ghostOf = null; if (!b) return; b.obj.traverse(x => { const g = (x as T.Mesh).geometry as T.BufferGeometry | undefined; if (g && (g.userData.ownCopy || (x as T.LineSegments).isLineSegments)) g.dispose(); }); b.creature?.dispose?.(); }
   const api = {
     others,
     /** the row being set, as light: the caller gives it one light and turns it slowly */
-    ghost(J: Read, mods: MadeMods, words: string[]): { obj: T.Object3D; at: T.Vector3 } { const b = whole(J, mods, words), wrap = new T.Group(); b.obj.scale.multiplyScalar(b.base); wrap.add(b.obj); return { obj: wrap, at: h.spot(Math.min(2.4, b.radius * b.base)) }; },
+    ghost(J: Read, mods: MadeMods, words: string[]): { obj: T.Object3D; at: T.Vector3 } { freeGhost(); const b = ghostOf = whole(J, mods, words), wrap = new T.Group(); b.obj.scale.multiplyScalar(b.base); wrap.add(b.obj); return { obj: wrap, at: h.spot(Math.min(2.4, b.radius * b.base)) }; },
     /** made: it takes its place as anything he makes does */
     make(J: Read, mods: MadeMods, words: string[]): JoinThing {   // (what is only for a place that asks never reaches the body: `asks`)
-      const n = Math.max(1, mods.count), first = whole(J, mods, words), late = Object.entries(J.after.props).length || Object.entries(J.after.facts).length, deeds = J.join && J.word === J.join.makes ? J.join.acts.filter(a => DEEDS[a.verb]) : [], waits = !!late && deeds.some(a => DEEDS[a.verb].after);
+      const n = Math.max(1, mods.count), first = whole(J, mods, words), late = Object.entries(J.after.props).length || Object.entries(J.after.facts).length, deeds = J.join && J.word === J.join.makes ? J.join.acts.filter(a => DEEDS[a.verb]) : [], waits = (!!late && deeds.some(a => DEEDS[a.verb].after)) || deeds.some(a => DEEDS[a.verb].holds);
       const props = first.props; if (props.weight === undefined) props.weight = .3; if (mods.float) props.floats = Math.max(props.floats ?? 0, .8); if (mods.glow) props.lights = Math.max(props.lights ?? 0, .6); if (mods.tiny) props.weight = Math.min(props.weight, .2);
       const facts: Record<string, number> = { count: n, long: mods.long ? 1 : 0, tiny: mods.tiny ? 1 : 0, big: mods.scale > 2 ? 1 : 0 }; for (const [k, x] of Object.entries(J.facts)) facts[k] = Math.max(facts[k] ?? 0, x);
       const t = h.addThing(first.word, first.kind, props, facts, true, J.called), A = h.placed() ? h.placeAsk(t) : null, up = (props.flies ?? 0) >= .5 || (props.floats ?? 0) >= .5; let at: T.Vector3 | null = null;
@@ -128,7 +134,7 @@ export function buildJoinPlace(h: JoinHost) {
         at ??= to.clone().setY(h.ground()); const m = h.member(t, b.obj, b.creature, to, { radius: Math.min(b.radius, 2.2), height: b.height }, k, p?.yaw ?? yaw /* (task WL1) */, flatOn ? 0 : Math.min(1.1, .3 + i * .08), b.creature ? undefined : s);
         if (p) { h.settleAt(m, p); h.takeUp(A, m, m.place!); if (!up) h.makeWay(m, t); } if (i) m.body.offset = to.clone().sub(at).setY(0); if (!b.creature) h.compile(b.obj, J.called);
       }
-      const q: Joined = { t, J, word: J.join && J.word === J.join.makes ? J.join.makes : J.word ?? '', phase: Math.random() * 6.28, age: 0, asks: [], deeds: [], settled: !waits, line: J.join?.line?.text ?? '',
+      const q: Joined = { t, J, word: J.join && J.word === J.join.makes ? J.join.makes : J.word ?? '', phase: Math.random() * 6.28, age: 0, asks: [], deeds: [], settled: !waits, line: h.things().some(o => o !== t && !o.gone && apart(o)) ? '' : J.join?.line?.text ?? '',
         done() { if (q.settled) return; q.settled = true; const w = q.asks.splice(0); for (const f of w) f(); } };
       joined.set(t, q); for (const a of deeds) q.deeds.push({ verb: a.verb, run: DEEDS[a.verb](kit, q, a.with ?? {}) });
       h.made(t, at!); if (q.word === 'sheep') joinSound.clank();
@@ -150,7 +156,7 @@ export function buildJoinPlace(h: JoinHost) {
     tick(dt: number) {
       tickKit(dt);
       for (const [t, q] of joined) {
-        if (t.gone) { for (const d of q.deeds) d.run.end?.(); if (whites.size) whites.clear(); joined.delete(t); continue; } const m0 = t.members[0]; if (!m0) continue; if (m0.body.frozen) { for (const d of q.deeds) { d.run.end?.(); d.run.end = undefined; } keepWhite(t); continue; } q.age += dt; const moves = JOIN_MOVES[q.word];
+        if (t.gone) { stop(q); if (whites.size) whites.clear(); joined.delete(t); continue; } const m0 = t.members[0]; if (!m0) continue; if (h.phase() === 'lost') { q.asks.length = 0; stop(q); } if (m0.body.frozen) { stop(q); keepWhite(t); continue; } q.age += dt; const moves = JOIN_MOVES[q.word];
         for (const m of t.members) {
           if (q.J.join?.faces && q.word === q.J.join.makes && m.body.mode !== 'owned') { const to = toLens(m.holder.position) + Math.sin(q.age * .7 + m.body.phase) * .16, d = to - m.holder.rotation.y; if (m.body.mode === 'hover') m.holder.rotation.y = to; else m.holder.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4); }
           { const G = m.inner.getObjectByName('ground'); if (G?.parent) { const up = m.holder.position.y - h.ground(); G.visible = up < 4; tmp.set(m.holder.position.x, h.ground() + .015, m.holder.position.z); G.parent.worldToLocal(tmp); G.position.y = tmp.y; } }

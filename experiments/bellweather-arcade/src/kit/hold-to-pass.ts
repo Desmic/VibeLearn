@@ -44,8 +44,8 @@ export interface HoldToPass {
   end(): void;
 }
 
-/** keys that are the browser's, or that are only held with another one */
-const NOT_A_HOLD = /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Tab|ContextMenu|PrintScreen|Dead|Process|Unidentified|F\d+|Audio.*|Media.*|Browser.*|Launch.*)$/;
+/** keys that are the browser's, or that are only held with another one; Escape is for getting out of something else (task FM1, FM1-R8) */
+const NOT_A_HOLD = /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|NumLock|ScrollLock|Tab|ContextMenu|Escape|PrintScreen|Dead|Process|Unidentified|F\d+|Audio.*|Media.*|Browser.*|Launch.*)$/;
 const KEPT = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'keyup', 'click', 'contextmenu'];
 const NS = 'http://www.w3.org/2000/svg';
 

@@ -15,7 +15,7 @@ const PI = Math.PI, clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp;
 /** 0 at a, 1 at b, whichever is the larger */
 const smooth = (x: number, a: number, b: number) => a < b ? T.MathUtils.smoothstep(x, a, b) : 1 - T.MathUtils.smoothstep(x, b, a);
 const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
-const C = (s: string) => new T.Color(s);
+const C = (s: string) => new T.Color(s), lightOf = (c: T.Color) => c.r * .3 + c.g * .59 + c.b * .11;
 /** a list read as a smooth curve, u 0..1 */
 const along = (l: number[], u: number) => { const n = l.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), t = x - i, at = (k: number) => l[clamp(k, 0, n)], a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); };
 const turnBetween = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -53,11 +53,12 @@ function stoneMaterial(thaw: T.IUniform<number>, ground?: { sweep: T.Texture; le
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uThaw: thaw, uHis: { value: C(QUIET.stone.his) }, uShade: { value: C(QUIET.stone.shade) } });
     if (ground) { const c = COURT_GROUND.sweep.colors[COURT_GROUND.sweep.use]; Object.assign(sh.uniforms, { uSweepT: { value: ground.sweep }, uLeafT: { value: ground.leaf }, uS0: { value: C(c.deep) }, uS1: { value: C(c.body) }, uS2: { value: C(c.lit) }, uLeafC: { value: C(QUIET.stone.leaf) }, uFalls: { value: QUIET.leafShade.falls.map(q => new T.Vector3(...q)) } }); }
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLook; varying vec2 vLook; varying vec3 vQw;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLook; varying vec3 vLook; varying vec3 vQw;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLook = aLook; vQw = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLook; varying vec3 vQw; uniform float uThaw; uniform vec3 uHis, uShade;\n${ground ? `uniform sampler2D uSweepT, uLeafT; uniform vec3 uS0, uS1, uS2, uLeafC, uFalls[${QUIET.leafShade.falls.length}]; float qShade = 0.;` : ''}\n${NOISE}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLook; varying vec3 vQw; uniform float uThaw; uniform vec3 uHis, uShade;\n${ground ? `uniform sampler2D uSweepT, uLeafT; uniform vec3 uS0, uS1, uS2, uLeafC, uFalls[${QUIET.leafShade.falls.length}]; float qShade = 0.;` : ''}\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  { float his = vLook.x * (1. - uThaw), lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+  { float his = vLook.x * (1. - uThaw); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vLook.z), his);   // (task QI1, QI1-R2: the stone keeps the keeper's colour; how light it is as his is laid over it here, and goes with the thaw)
+    float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
     // broad strokes across the stone, a few dry ones over them; his stones have none
     vec2 p = vQw.xz + vQw.y * vec2(.7, .4); p = mat2(.8, -.6, .6, .8) * p;
     float broad = qN(p * vec2(1.6, 5.2)) - .5, dry = smoothstep(.62, .8, qN(p * vec2(4., 27.) + 7.)), k = 1. - his;
@@ -94,20 +95,20 @@ function leafInto(chunk: string) {
   return chunk.includes(at) ? chunk.replace(at, at + ` vlLit *= 1. - qShade * ${take};`) : `#include <lights_fragment_begin>\n  reflectedLight.directDiffuse *= 1. - qShade * ${take};`;
 }
 
-/** triangles gathered with their own normals, colours and look (his, wet) */
+/** triangles gathered with their own normals, colours and look (his, wet, and how light it is while it is his: its own lightness unless told) */
 class Heap {
   p: number[] = []; n: number[] = []; c: number[] = []; l: number[] = [];
-  put(p: T.Vector3, n: T.Vector3, c: T.Color, his = 0, wet = 0) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.c.push(c.r, c.g, c.b); this.l.push(his, wet); }
-  mesh(m: T.Material, name: string) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('aLook', new T.Float32BufferAttribute(this.l, 2)); const x = new T.Mesh(g, m); x.name = name; x.receiveShadow = true; return x; }
+  put(p: T.Vector3, n: T.Vector3, c: T.Color, his = 0, wet = 0, grey = lightOf(c)) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.c.push(c.r, c.g, c.b); this.l.push(his, wet, grey); }
+  mesh(m: T.Material, name: string) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('aLook', new T.Float32BufferAttribute(this.l, 3)); const x = new T.Mesh(g, m); x.name = name; x.receiveShadow = true; return x; }
   /** a patch of (nu+1) x (nv+1) points, smooth inside itself, sharp against its neighbours; `flip` turns its face */
-  patch(nu: number, nv: number, at: (u: number, v: number, o: T.Vector3) => void, look: (u: number, v: number, p: T.Vector3, n: T.Vector3) => { c: T.Color; his?: number; wet?: number }, flip = false) {
+  patch(nu: number, nv: number, at: (u: number, v: number, o: T.Vector3) => void, look: (u: number, v: number, p: T.Vector3, n: T.Vector3) => { c: T.Color; his?: number; wet?: number; grey?: number }, flip = false) {
     const P: T.Vector3[] = [], N: T.Vector3[] = [], w = nv + 1, a = new T.Vector3(), b = new T.Vector3();
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const o = new T.Vector3(); at(i / nu, j / nv, o); P.push(o); N.push(new T.Vector3()); }
     const tri: number[] = []; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = i * w + j; for (const t of [[q, q + 1, q + w], [q + 1, q + w + 1, q + w]]) tri.push(...(flip ? [t[0], t[2], t[1]] : t)); }
     for (let i = 0; i < tri.length; i += 3) { const [x, y, z] = [P[tri[i]], P[tri[i + 1]], P[tri[i + 2]]]; a.subVectors(y, x).cross(b.subVectors(z, x)); for (let k = 0; k < 3; k++) N[tri[i + k]].add(a); }
     N.forEach(n => { if (n.lengthSq() < 1e-14) n.set(0, 1, 0); n.normalize(); });
-    const L = P.map((p, i) => { const r = look(Math.floor(i / w) / nu, (i % w) / nv, p, N[i]); return { c: r.c.clone(), his: r.his ?? 0, wet: r.wet ?? 0 }; });
-    for (const i of tri) this.put(P[i], N[i], L[i].c, L[i].his, L[i].wet);
+    const L = P.map((p, i) => { const r = look(Math.floor(i / w) / nu, (i % w) / nv, p, N[i]); return { c: r.c.clone(), his: r.his ?? 0, wet: r.wet ?? 0, grey: r.grey }; });
+    for (const i of tri) this.put(P[i], N[i], L[i].c, L[i].his, L[i].wet, L[i].grey);
   }
 }
 
@@ -125,15 +126,14 @@ function slab(h: Heap, poly: P2[], C0: Course, r: () => number) {
   // its corners worn off, unless it is his
   if (his < .7) { const q: P2[] = [], n = poly.length; poly.forEach((p, i) => { const a = poly[(i + n - 1) % n], b = poly[(i + 1) % n], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, turn = ((p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])) / la / lb; if (turn > .8) { q.push(p); return; } const k = .1 * (1 - his); q.push([lerp(p[0], a[0], Math.min(.35, k / la)), lerp(p[1], a[1], Math.min(.35, k / la))], [lerp(p[0], b[0], Math.min(.35, k / lb)), lerp(p[1], b[1], Math.min(.35, k / lb))]); }); poly = q; }
   // his are one stone, a little lighter or darker each; the keeper's are many
-  const flat = C('#c4c4c4').multiplyScalar(.74 + .5 * value); tone.lerp(C(S.worn), worn * .4).multiplyScalar(.88 + value * .2).lerp(flat, his);
-  const foot = inset(poly, lerp(lerp(.02, .009, worn), .008, his)), brow = inset(foot, lerp(.032, .012, his)), top = y + .004 + lift * .003, up = new T.Vector3(tx * (1 - his), 1, tz * (1 - his)).normalize(), rim = tone.clone().lerp(C(S.edge), .5 * (1 - his)), low = tone.clone().lerp(C(S.low), .7 * (1 - his)).multiplyScalar(lerp(1, .6, his)), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), m = new T.Vector3(mx, top, mz), nb = new T.Vector3();
+  const flat = lightOf(C('#c4c4c4')) * (.74 + .5 * value), flatLow = flat * .6; tone.lerp(C(S.worn), worn * .4).multiplyScalar(.88 + value * .2);   // (QI1-R2: the grey is a number beside the colour, not mixed into it)
+  const foot = inset(poly, lerp(lerp(.02, .009, worn), .008, his)), brow = inset(foot, lerp(.032, .012, his)), top = y + .004 + lift * .003, up = new T.Vector3(tx * (1 - his), 1, tz * (1 - his)).normalize(), rim = tone.clone().lerp(C(S.edge), .5), low = tone.clone().lerp(C(S.low), .7), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), m = new T.Vector3(mx, top, mz), nb = new T.Vector3();
   // the pale worn edge is a thin line, not the whole slab's fading
   const inner = inset(brow, .035), e = new T.Vector3(), f = new T.Vector3();
   for (let i = 0; i < brow.length; i++) { const j = (i + 1) % brow.length; a.set(brow[i][0], top, brow[i][1]); b.set(brow[j][0], top, brow[j][1]); c.set(foot[i][0], y - .012, foot[i][1]); d.set(foot[j][0], y - .012, foot[j][1]); e.set(inner[i][0], top, inner[i][1]); f.set(inner[j][0], top, inner[j][1]);
-    h.put(m, up, tone, his); h.put(f, up, tone, his); h.put(e, up, tone, his);
-    h.put(e, up, tone, his); h.put(f, up, tone, his); h.put(a, up, rim, his); h.put(f, up, tone, his); h.put(b, up, rim, his); h.put(a, up, rim, his);
+    for (const q of [m, f, e, e, f]) h.put(q, up, tone, his, 0, flat); h.put(a, up, rim, his, 0, flat); h.put(f, up, tone, his, 0, flat); h.put(b, up, rim, his, 0, flat); h.put(a, up, rim, his, 0, flat);
     nb.set(b.z - a.z, 0, a.x - b.x).normalize().multiplyScalar(.7).setY(.72).normalize();
-    h.put(a, nb, rim, his); h.put(b, nb, rim, his); h.put(c, nb, low, his); h.put(b, nb, rim, his); h.put(d, nb, low, his); h.put(c, nb, low, his); }
+    h.put(a, nb, rim, his, 0, flat); h.put(b, nb, rim, his, 0, flat); h.put(c, nb, low, his, 0, flatLow); h.put(b, nb, rim, his, 0, flat); h.put(d, nb, low, his, 0, flatLow); h.put(c, nb, low, his, 0, flatLow); }
   return 1;
 }
 function course(h: Heap, K: Course, r: () => number) {
@@ -147,9 +147,9 @@ function course(h: Heap, K: Course, r: () => number) {
 }
 /** what shows between the slabs: moss off the way, earth on it, his grey line; it fades into the rock at its edge */
 function bed(h: Heap, skirt: number, cx: number, cz: number, r0: (a: number) => number, r1: (a: number) => number, y: number, worn: (x: number, z: number) => number, his: (x: number, z: number) => number, r: () => number) {
-  const S = QUIET.stone, moss = S.moss.map(C), earth = C(S.earth), rock = C('#efc9a8'), joint = C(S.hisJoint), c = new T.Color(), up = new T.Vector3(0, 1, 0), bits = Array.from({ length: 64 }, () => r());
+  const S = QUIET.stone, moss = S.moss.map(C), earth = C(S.earth), rock = C('#efc9a8'), joint = lightOf(C(S.hisJoint)), c = new T.Color(), up = new T.Vector3(0, 1, 0), bits = Array.from({ length: 64 }, () => r());
   h.patch(120, 22, (u, v, o) => { const a = u * PI * 2, q = lerp(r0(a), r1(a), v); o.set(cx + Math.cos(a) * q, y - .006 - smooth(v, .93, 1) * .03, cz + Math.sin(a) * q); },
-    (u, v, p, n) => { n.copy(up); const k = bits[(Math.floor(p.x * 2.3 + 50) * 7 + Math.floor(p.z * 2.3 + 90) * 13) & 63], w = worn(p.x, p.z), s = his(p.x, p.z); c.copy(moss[Math.floor(k * 2.99)]).lerp(earth, w * .8).lerp(rock, smooth(v, .78, .97)).lerp(joint, Math.min(1, s * 1.8)); return { c, his: Math.min(1, s * 1.8) }; }, true);
+    (u, v, p, n) => { n.copy(up); const k = bits[(Math.floor(p.x * 2.3 + 50) * 7 + Math.floor(p.z * 2.3 + 90) * 13) & 63], w = worn(p.x, p.z), s = his(p.x, p.z); c.copy(moss[Math.floor(k * 2.99)]).lerp(earth, w * .8).lerp(rock, smooth(v, .78, .97)); return { c, his: Math.min(1, s * 1.8), grey: joint }; }, true);
   // its built edge: two courses going down to the rock's own shelf
   if (skirt) h.patch(120, 4, (u, v, o) => { const a = u * PI * 2, k = v * 4, q = r1(a) + [0, .05, .03, .1, .06][k]; o.set(cx + Math.cos(a) * q, y - .036 - skirt * v, cz + Math.sin(a) * q); }, (u, v, p) => { const s = his(p.x, p.z); c.copy(C(S.slabs[Math.floor(bits[Math.floor(u * 15)] * 2.99)])).lerp(C(S.low), .1 + v * .35); return { c, his: s }; }, true);
 }
@@ -189,7 +189,7 @@ function sheet(h: Heap, F: FoldPlan, g: number): FoldBuilt {
   leaf(lip, K, S.slabs[4]); leaf(K, top, S.slabs[0]);                                        // its two planes, and the crease between them
   leaf(lipLow, lip, S.edge); leaf(top, backTop, S.edge); leaf(() => [-.04, -.1], lipLow, S.low); leaf(backTop, () => [t, -.6], S.low);
   for (const e of [0, 1]) { const q = (p: number[]) => { const o = new T.Vector3(); put(e, p[0], p[1], o); return o; }, P = [lip(e), K(e), top(e), backTop(e), [t, -.1], [-.04, -.1], lipLow(e)].map(q), n = new T.Vector3().subVectors(e ? Z : A, e ? A : Z).normalize(); c.set(S.slabs[1]); for (const [i, j, k] of [[0, 1, 6], [1, 5, 6], [1, 4, 5], [1, 2, 3], [1, 3, 4]]) for (const x of e ? [i, j, k] : [i, k, j]) h.put(P[x], n, c, hisAt(e)); }
-  const solids: [number, number, number][] = [0, .5, 1].map(u => { const o = new T.Vector3(); put(u, 0, 0, o); return [o.x, o.z, .36]; });
+  const solids: [number, number, number][] = [0, .5, 1].map(u => { const o = new T.Vector3(); put(u, .1, 0, o); return [o.x, o.z, .46]; });   // (QI1-R1: middles outside the walk circle, or it lays a mound along its edge)
   return { solids, crease: (u, o) => { put(u, .02, foot(u), o); return o; }, hisAt };
 }
 
@@ -233,6 +233,8 @@ export interface QuietIsles {
   inWater(x: number, z: number): number;
   /** the seal has given way (1) or stands (0): the colour comes back over a few seconds, or `now` */
   thaw(k: number, now?: boolean): void;
+  /** (QI1-R3) what it has been told last: 0 his, 1 given back */
+  readonly told: number;
   /** the living pool's own rim goes: this bank stands in its place (the `setting` of buildPoolLife) */
   takeOver(setting: Record<string, T.Object3D>): void;
   tick(dt: number): void; dispose(): void; stats: Record<string, number>;
@@ -255,7 +257,9 @@ export function buildQuietIsles(o: { root: T.Object3D; ground: () => number; tie
           y = Math.min(y, lerp(-.02, y, .35 + .65 * round)); q.set(px + Math.cos(an) * (R + d), g + y, pz + Math.sin(an) * (R + d)); },
         (u, v, p) => { const y = p.y - g, d = -inWater(p.x, p.z), w = clamp(1 - Math.max(0, y - .12) / .12, 0, 1) * smooth(d + .07 * Math.sin(p.x * 7 + p.z * 5) + .04 * Math.sin(p.x * 17 - p.z * 13), .34 + kneel * .3, .2); c.copy(tone).lerp(edge, .5 * smooth(v, .22, .32) * smooth(v, .5, .34)).lerp(wet, w * .92); if (v > .93) c.lerp(C(S.low), .6); void u; return { c, wet: w }; }, true); });
     add(h, 'pool-bank', true);
-    for (let i = -2; i <= 2; i++) { const an = (B.shoulder[0] + i * B.shoulder[1] * .42) * PI, R = edgeAt(an) + .36; solids.push([px + Math.cos(an) * R, pz + Math.sin(an) * R, .36]); }
+    // (QI1-R1) their middles lie over the water, inside 2.5 m, where no walk circle reaches: a round solid with its middle in one gets a mound along that circle's edge
+    // (facade.ts, sealRound), and here those closed the west side. Only their outer sides count: the back of the high stones
+    for (let i = -2; i <= 2; i++) { const an = (B.shoulder[0] + i * B.shoulder[1] * .42) * PI, R = 2.4, back = edgeAt(an) + bankDeep(an) - .02; solids.push([px + Math.cos(an) * R, pz + Math.sin(an) * R, back - R]); }
   }
   { // the floor: drawn as it is seen through the water. The look goes in at the surface, bends, and finds the ledges or the deep
     const F = P.floor, m = new T.MeshLambertMaterial({ color: '#ffffff' }), geo = new T.CircleGeometry(P.edge.r + .36, 72).rotateX(-PI / 2).translate(px, g + .008, pz), st = F.steps;
@@ -325,7 +329,7 @@ vec2 qCell(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9., id = 
   planting(root, plants, thaw, wind, trash); stats.plants = plants.length;
 
   return {
-    root, water, solids, inWater, stats,
+    root, water, solids, inWater, stats, get told() { return want; },
     thaw(k, now) { want = clamp(k, 0, 1); if (now) thaw.value = want; },
     takeOver(setting) { if (setting.rim) setting.rim.visible = false; },
     tick(dt) { wind.value += dt; if (thaw.value !== want) { const d = want - thaw.value, s = dt / 3.2; thaw.value = Math.abs(d) < s ? want : thaw.value + Math.sign(d) * s; } },

@@ -133,7 +133,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     const word = row === 'g' || row === 'w' ? a : b;
     if (swapAt >= 0 && lastSentence.length) { const ws = lastSentence.slice(); ws[swapAt] = word; swapAt = -1; sfx.tap(); o.line.send(ws.join(' ')); return; }
     const cur = o.line.text.trim();
-    if (ghostsOn && row === 'g') { sfx.tap(); o.line.send((cur ? cur + ' ' : '') + word); return; }   // (task PF3: with Ghosts, tapping one says it)
+    // (task QM1, SB3 ghost: a trial) a ghost word never sends by itself: the tap puts it on the say line like any other, and his chest or Enter says it
     o.line.setText((cur ? cur + ' ' : '') + word); sfx.tap();
   };
   window.addEventListener('pointerdown', onDown, true);

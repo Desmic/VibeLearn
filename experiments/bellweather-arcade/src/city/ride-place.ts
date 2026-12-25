@@ -51,7 +51,7 @@ export function mountKind(word: string, p: Props, kind: string): MountKind {
   if ((p.flies ?? 0) >= .5) return w >= .55 ? 'beast' : 'quick'; if ((p.floats ?? 0) >= .5) return w >= .55 ? 'heavy' : 'slow';
   return kind === 'follows' || (p.alive ?? 0) >= .5 ? 'runner' : 'trundle';
 }
-/** the place's height map (worlds/first-words-sky-room.ts, made by tools/probes/rd1-room.mjs) */
+/** the place's height map (worlds/first-words-sky-room.ts, made by tools/probes/rd1-logic.mjs --room) */
 export function skyRoom(ground: number, data = SKY_ROOM.data): Room {
   const S = { ...SKY_ROOM, data }, n = S.nx * S.nz, raw = S.data ? Uint8Array.from(atob(S.data), c => c.charCodeAt(0)) : new Uint8Array(0), layer = (k: number, none: number) => Float32Array.from({ length: n }, (_, i) => { const v = raw[k * n + i]; return v === undefined || v === 255 ? none : S.from + v * S.step; });
   const g: HeightGrid = { x0: S.x0, z0: S.z0, cell: S.cell, nx: S.nx, nz: S.nz, low: layer(0, -1e9), under: layer(1, 1e9), top: layer(2, -1e9) };
@@ -96,7 +96,7 @@ export function buildRidePlace(o: RideHost) {
   /** one tick of a ride; false: he is on his feet again and it is over */
   function tickRide(dt: number): boolean {
     if (!R) return false; const r = R, h = r.m.holder; r.k = Math.min(1, r.k + dt / r.dur);
-    if (r.t.gone && r.step !== 'off') { r.step = 'off'; r.k = 1; }
+    if (r.t.gone && r.step !== 'off') { const z = o.zip(), P = r.ride?.pos ?? z, free = o.walkable(P.x, P.z); r.offFrom.copy(z); r.offTo.set(free ? P.x : r.to.x, g(), free ? P.z : r.to.z); r.step = 'off'; r.k = 1; }   // (RD1-R3: what carried him is gone: down where he is, or where he got on)
     r.beat += dt * (.3 + 1.05 * (r.ride?.effort ?? .8)); o.stir(r.t, r.m, r.beat, r.ride?.effort ?? .6);
     if (r.step === 'come') {
       const e = ease(r.k); q0.setFromAxisAngle(Y, r.yaw); tmp2.copy(r.to); putNose(h, q0, r.lies, tmp2, r.size); const p = h.position.clone(), q = h.quaternion.clone();
@@ -235,6 +235,10 @@ export function buildRidePlace(o: RideHost) {
     log, get riding() { return !!R; }, get ride() { return R?.ride ?? null; }, get step() { return R?.step ?? null; }, get bridge() { return bridge; }, foot, stands, room, get feetY() { return feetY; }, get kneeling() { return kneeling?.t.word ?? null; }, get size() { return R?.size ?? null; }, get yaw() { return lastYaw; },
     /** this thing's parts are moved here now */
     drives: (m: unknown) => R?.m === m || kneeling?.m === m,
+    /** may a steered ride begin where he stands: only the court has a sky and a landing (RD1-R2). Elsewhere the play's own ride, a loop round him, does it */
+    here() { const z = o.zip(), L = MOUNT_LAND; return !!goalNext || z.x > L[0] && z.x < L[1] && z.z > L[2] && z.z < L[3]; },
+    /** it lies over the gap (or is on its way there): it is not cleared away and is lent to nobody (RD1-R4, R10) */
+    spans: (t: unknown) => !!bridge && bridge.t === t && !bridge.t.gone && (bridge.state === 'lies' || bridge.state === 'open'),
     begin, tickRide, layBridge, walk, lens,
     /** the next ride is a way across: it may set him down only there, and goes there by itself when nobody steers */
     across(to: T.Vector3) { goalNext = to.clone(); },

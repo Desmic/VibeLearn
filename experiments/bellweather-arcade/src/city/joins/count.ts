@@ -11,8 +11,8 @@ export const count: Deed = (k, q) => {
   const doors = (open: number) => { if (L) L.rotation.y = (1 - open) * 1.05; if (R) R.rotation.y = -(1 - open) * 1.05; };
   const bird = (out: number) => { if (B) { B.position.z = rest - (1 - out) * .62; B.scale.setScalar(.35 + .65 * out); B.visible = out > .03; } };
   doors(0); bird(0);
-  return { tick(dt) {
-    t += dt; if (h.phase() === 'lost') return true;
+  return { end() { doors(0); bird(0); if (B) B.rotation.y = 0; m.inner.rotation.z = 0; }, tick(dt) {
+    t += dt;
     if (!on) {
       if (q.age < 1.2) return; const n = standing().length; if (n === was) still += dt; else { was = n; still = 0; }
       if (n !== told && still > .7 && (told < 0 || t > 5)) { on = true; t = 0; at = -1; list = standing(); told = n; times++; sfx.knock(1); S.spring(); } return;

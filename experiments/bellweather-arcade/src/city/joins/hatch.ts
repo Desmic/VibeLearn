@@ -8,7 +8,7 @@ export const hatch: Deed = (k, q, w) => {
   const { h } = k, m = q.t.members[0], shell = k.limb(m, 'shell'), crack = k.limb(m, 'crack'), of = String(w.into ?? 'bird'), n = Number(w.count ?? 3); let t = 0, knock = 1.4, rock = 0, open = -1, done = false;
   if (crack) crack.visible = false;
   const wait = 5.2, chicks: { m: T.Object3D; s: number }[] = [];
-  return { tick(dt) {
+  return { end() { if (open < 0) { shell?.rotation.set(0, 0, 0); if (crack) crack.visible = false; } else for (const r of chicks) r.m.scale.setScalar(1); }, tick(dt) {
     t += dt; const near = flat(h.zip(), m.holder.position) < 2.4 + m.body.radius; rock = Math.max(0, rock - dt);
     if (open < 0) {
       if (t > knock) { rock = .55; S.crack(.35 + t * .1); knock = t + (near ? .75 : 1.25) * (t > 3.6 ? .5 : 1); if (crack && t > 2) crack.visible = true; k.bits(m.holder.position.clone().setY(m.holder.position.y + 1), 2, ['#fbeccf'], .05, 1.2); }

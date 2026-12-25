@@ -114,7 +114,8 @@ export function buildHands() {
     refused: why => { refusals.push(why); sfx.hmm(); },
   });
   function startTalk(who: 'pad' | 'key' | 'thumb') {
-    const w = where(), d = dream(); if (!playing(w) || !d || talk.held) return false;
+    if (talk.held || !playing(where())) return false; talk.settle();   // (task HN1, HN1-R1, HN1-R4) the last hold is said and over before anything is worked out for this one: it may send, and shut his line
+    const w = where(), d = dream(); if (!playing(w) || !d) return false;
     door = w === 'wheel' ? 'wheel' : w === 'ring' ? 'ring' : 'line'; mine = false;
     if (w === 'walk') { if (!d.canSay || !d.open(true)) return false; mine = true; }   // (carried by a thing he made, his line cannot open: see the notes)
     before = d.line.text.trim(); by = who; if (!talk.press()) return false; if (door === 'line') d.line.listening = true; return true;
@@ -171,7 +172,7 @@ export function buildHands() {
   }, true);
   window.addEventListener('keyup', e => { down.delete(e.code); if (e.code === K.talk) endTalk('key'); }, true);
 
-  // ── a thumb held still on the open picture talks, for a player who has used the microphone's mark before ──
+  // ── a thumb held still on the open picture talks, for a player who has used the microphone's mark before. OFF (HAND_FEEL.thumbTalk) until Desmic decides: a thumb may only be resting (HN1-R6) ──
   const micUsed = () => { try { return localStorage.getItem(MIC) === '1'; } catch { return false; } };
   let thumb: { id: number; x: number; y: number; at: number; on: boolean } | null = null; const fingers = new Set<number>();
   window.addEventListener('pointerdown', e => {
@@ -189,14 +190,15 @@ export function buildHands() {
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
   // ── its own loop ──
-  let last = performance.now(), was: Where = 'load', vx = 0, vy = 0, frames = 0;
+  let markFrom: string | null = null; let last = performance.now(), was: Where = 'load', vx = 0, vy = 0, frames = 0;
   function tick(now: number) {
     requestAnimationFrame(tick); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; frames++;
     pad.tick(now); if (pad.used && !lastPad) { lastPad = true; usePad(); }
     if (!pad.connected && !down.size && !thumb && !talk.on && was !== 'line') { if (frames % 6) return; }   // (nobody is using any of this: look six times a second)
-    const w = where(); if (w !== was) { if ((w === 'menu' || w === 'film' || w === 'scene') && (talk.on || down.size)) { talk.drop(); down.clear(); } was = w; }
-    // (the microphone's mark was used: from now on a held thumb may talk)
-    if (w === 'line' && !talk.on && line()?.listening) try { localStorage.setItem(MIC, '1'); } catch { /* private mode */ }
+    const w = where(); if (w !== was) { if (!playing(w) && (talk.on || down.size)) { talk.drop(); down.clear(); } was = w; }
+    if (talk.held && (!by || (by === 'pad' && !pad.held(B.talk)))) { talk.drop(); by = null; const l = line(); if (l) l.listening = false; }   // (task HN1, HN1-R1) nobody holds anything: nobody is listened to, whatever went wrong
+    // (task HN1, HN1-R5) the microphone's mark was used, and words came of it: not before, for the player may have said no to the microphone
+    const L0 = w === 'line' && !talk.on ? line() : null; if (!L0?.listening) markFrom = null; else if (markFrom === null) markFrom = L0.text; else if (L0.text !== markFrom) try { localStorage.setItem(MIC, '1'); } catch { /* private mode */ }
     const cross = pad.held(B.up) ? 'Up' : pad.held(B.down) ? 'Down' : pad.held(B.left) ? 'Left' : pad.held(B.right) ? 'Right' : '', S = pad.left;
     const inMenu = w === 'menu' || w === 'title', lean = inMenu && Math.max(Math.abs(S.x), Math.abs(S.y)) > .55 ? (Math.abs(S.x) > Math.abs(S.y) ? (S.x > 0 ? 'Right' : 'Left') : S.y > 0 ? 'Up' : 'Down') : '';
     const go = step(w === 'walk' ? '' : cross || lean, now);

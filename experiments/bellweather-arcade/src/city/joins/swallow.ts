@@ -16,8 +16,10 @@ export const swallow: Deed = (k, q, w) => {
     h.blocks.blocks.filter(b => flat(b.m.position, mid) < reach).forEach((b, i) => blocks.push({ b, p: b.m.position.clone(), at: .1 + i * .07 })); };
   const veil = () => { const P = h.problems().find(x => x.p.id === 'dark'); if (P?.solved && P.vis?.visible && !dark && flat(tmp.set(P.p.at[0], 0, P.p.at[2]), mid) < 8 && P.vis.scale.x > .5) dark = { o: P.vis, p: P.vis.position.clone(), k: 0 }; };
   q.solved = P => { if (P === 'door') { S.splash(); k.glow(mid, '#ffcf7a', 3, .6); } };
-  return { tick(dt) {
-    t += dt; if (h.phase() === 'lost') return true; if (!shut) mid.copy(m.holder.position).setY(m.holder.position.y + 1.45 * m.holder.scale.x);
+  /** cut off in the middle: what was still on its way in is back where it was, and as large. (The dark it was drinking is answered already: it does not come back) */
+  const end = () => { if (!shut) m.inner.scale.setScalar(1); for (const e of eaten.splice(0)) { if (e.t.gone) continue; e.m.holder.position.copy(e.p); e.m.holder.scale.setScalar(e.k); k.letGo(e.m, e.t); } for (const e of blocks.splice(0)) h.blocks.lay([e.b], [e.p]); if (dark) dark.o.visible = false; };
+  return { end, tick(dt) {
+    t += dt; if (!shut) mid.copy(m.holder.position).setY(m.holder.position.y + 1.45 * m.holder.scale.x);
     if (corona) corona.rotation.z += dt * (.5 + Math.max(0, Math.min(3, t)));
     if (bits && !star) { bits.rotation.z += dt * (1.2 + Math.min(3, Math.max(0, t)) * 1.6); bits.scale.setScalar(Math.max(.01, 1 - ease(t / 3) * .75)); }
     if (t < 0) return; if (!open) start(); if (!shut) veil(); if (t > hum && !shut) { S.drawIn(1.7); hum = t + 1.6; }

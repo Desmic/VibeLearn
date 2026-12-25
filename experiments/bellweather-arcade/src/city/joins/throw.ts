@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { ease, facing, flat, type Deed, type JoinMember, type JoinProblem } from './deed';
+import { apart, ease, facing, flat, type Deed, type JoinMember, type JoinProblem } from './deed';
 import { joinSound as S } from './join-sound';
 import { sfx } from '../../sfx';
 
@@ -17,7 +17,8 @@ export const throwStar: Deed = (k, q) => {
     if (h.phase() === 'words') for (const P of h.problems()) { if (P.solved || !h.open(P)) continue; tmp.set(P.p.at[0] - z.x, 0, P.p.at[2] - z.z); const d = tmp.length(); if (d > P.p.reach + 1 || d > bd || (d > 1 && tmp.normalize().dot(dir) < .35)) continue; bd = d; P0 = P; }
     const P = P0 as JoinProblem | null;
     if (P) { if (P.p.id === 'gap') to.copy(h.far()); else to.set(P.p.at[0], 0, P.p.id === 'door' ? P.p.block[3] - .15 : (P.p.block[2] + P.p.block[3]) / 2); dir.subVectors(to, z).setY(0); len = Math.max(.6, dir.length()); dir.normalize(); }
-    else { len = 1.6; while (len < 14 && h.walkable(z.x + dir.x * (len + .4), z.z + dir.z * (len + .4))) len += .4; }
+    else { len = 1.6; const still = h.things().filter(o => !o.gone && apart(o)).flatMap(o => o.members), by = (n: number) => still.some(x => Math.hypot(x.holder.position.x - z.x - dir.x * n, x.holder.position.z - z.z - dir.z * n) < x.s.r * x.holder.scale.x + .8);   // (it comes down short of a word that stands apart)
+      while (len < 14 && h.walkable(z.x + dir.x * (len + .4), z.z + dir.z * (len + .4)) && !by(len + .4)) len += .4; }
     hit = k.others(q.t).filter(o => h.free(o)).map(o => o.members[0]).map(x => ({ x, d: (x.holder.position.x - z.x) * dir.x + (x.holder.position.z - z.z) * dir.z }))
       .filter(o => { const p = o.x.holder.position, s = o.x.holder.scale.x; return o.d > .4 && o.d < len + .3 && Math.abs(-(p.x - z.x) * dir.z + (p.z - z.z) * dir.x) < Math.min(1.1, o.x.s.r * s * .7 + .35) && p.y + o.x.s.lo * s < h.ground() + 1.9; }).sort((a, b) => a.d - b.d).slice(0, 2);
   };
@@ -34,7 +35,9 @@ export const throwStar: Deed = (k, q) => {
     handle = h.member(q.t, kite, null, h.zip().clone(), { radius: .3, height: .05 }, 1, undefined, 0); handle.body.mode = 'owned'; const rest = q.t.members.filter(x => x !== handle); q.t.members.length = 0; q.t.members.push(handle, ...rest); solved(P, 'string'); };
   q.solved = P => { if (P === 'door' && !holed) hole(); };
   const land = (on: number) => { mode = 'lands'; t = 0; from.copy(m.holder.position); to.copy(from).addScaledVector(dir, on).setY(h.ground()); };
-  return { end: cut, tick(dt) {
+  /** cut off in the middle: down on the ground where it is, its string gone */
+  const end = () => { cut(); if (streak) { streak.visible = false; streak.rotation.x = 0; } if (swing) swing.rotation.x = 0; if (mode === 'waits') return; m.inner.rotation.z = 0; m.holder.position.y = h.ground(); if (h.phase() !== 'lost') m.body.mode = 'ground'; };
+  return { end, tick(dt) {
     t += dt; const at = m.holder.position;
     if (mode === 'waits') { if (q.age < .75 || h.riding()) return; if (!h.free(q.t)) { q.done(); return true; } m.body.mode = 'owned'; if (streak) streak.visible = true; mode = 'whirls'; t = 0; from.copy(at); S.whirl(.1); return; }
     if (mode === 'whirls') {   // one slow turn, then faster

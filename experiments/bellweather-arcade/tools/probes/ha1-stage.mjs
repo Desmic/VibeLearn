@@ -17,10 +17,11 @@ try { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('co
       window.__vlPerson = seed => { try { return TP.buildTownPerson(seed, clips) ?? RP.buildRealPerson(keys[seed % keys.length], clips, seed); } catch (e) { console.log('person', seed, e.message); return null; } };
       const cam = new T.PerspectiveCamera(50, ${w} / ${h}, .05, 600), cast = buildFilmCast({ scene: s, camera: cam, renderer: R, zip: z.root }, null, clips); await new Promise(r => setTimeout(r, 4000)); console.log('who', JSON.stringify(cast.who().crowd)); let t = 0;
       const pt = (v, off) => !Array.isArray(v) ? (cast.anchor(v.at) ?? new T.Vector3()).clone().add(new T.Vector3(...(v.off ?? [0, 0, 0]))) : new T.Vector3(...v);
+      window.skip = to => { cast.jump(to); t = to; };   // (task HA1, HA1-R29) as a tap does it
       window.draw = to => { if (to - t > 6 || to < t) { t = to - 5; cast.jump(t); } while (t < to - 1e-6) { const dt = Math.min(1 / 30, to - t); t += dt; z.update(dt, 0, ${!!red}); s.updateMatrixWorld(); cast.tick(t, dt);
           let S = F.shots[0]; for (const q of F.shots) if (t >= q.from) S = q; const K = S.keys; let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++; const a = K[i], q = K[i + 1], u = Math.max(0, Math.min(1, (t - a.t) / (q.t - a.t)));
           cam.position.copy(pt(a.p).lerp(pt(q.p), u)); cam.fov = a.fov + (q.fov - a.fov) * u; cam.updateProjectionMatrix(); cam.lookAt(pt(a.l).lerp(pt(q.l), u)); cam.updateMatrixWorld(); cast.aim(cam); } const C = ${JSON.stringify(process.env.HA1_CAM ?? '')}; if (C) { const c = C.split(',').map(Number); cam.position.set(c[0], c[1], c[2]); cam.fov = c[6]; cam.updateProjectionMatrix(); cam.lookAt(c[3], c[4], c[5]); cam.updateMatrixWorld(); } /* HA1_CAM=x,y,z,lookx,y,z,fov */ R.render(s, cam); return t; }; window.ready = 1; };
     window.go().catch(e => { console.log('GO', e.stack); });` });
   await p.waitForFunction(() => window.ready, null, { timeout: 150000 });
-  for (const t of at.split(',').map(Number)) { await p.evaluate(t => window.draw(t), t); await p.screenshot({ path: `${out}/s-${t.toFixed(2)}.png` }); } console.log('done');
+  for (const q of at.split(',')) { const t = parseFloat(q); if (q.endsWith('j')) { await p.evaluate(t => window.skip(t), t); continue; } /* (task HA1) '61.1j': a skip to there */ await p.evaluate(t => window.draw(t), t); await p.screenshot({ path: `${out}/s-${t.toFixed(2)}.png` }); } console.log('done');
 } catch (e) { console.log(e.message); } finally { await b.close(); }

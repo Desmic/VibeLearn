@@ -27,27 +27,36 @@ let lost: AudioContext | null = null, tries = 0, tryT = 0, lostAt = -1e9; const 
 // answers, 10 s at a time when it does not, and the first touch did that. Two things never hold it (tools/probes/fs1-hold-device.mjs): a context
 // on no device, and a silent <audio>, which plays only once the device has answered. So the context is born on no device, the <audio> asks, and the context is
 // moved onto the device after that. The sound may come late, or not at all; the picture and the keys do not wait for it
-const CHROME = typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent), SINKS = CHROME && typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;   // (task FS1, first key: a plain http address has no setSinkId)
+const CHROME = typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent), HOLD = 1200;   // (task FS1, first key)
+let SINKS = CHROME && typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;   // (task FS1, first key: a plain http address has no setSinkId; first sound: nor does a browser that refuses a context on no device)
 let fresh = false, opening = false, asking = false, answered = false;   // (task FS1, first key)
 const touched = () => navigator.userActivation ? navigator.userActivation.hasBeenActive : touching;   // (task FS1, first key)
+/** (task FS1, first sound) a quarter of a second of nothing (public/silence.wav), loaded before the first touch: loading it already makes Chrome start the
+ *  program that plays its sound, which took 2 to 8 s on a full PC, and holds nothing. A touch before it is ready may still lose its sound */
+const silent = () => { const a = new Audio('/silence.wav'); a.preload = 'auto'; a.loop = true; return a; };
+let asker: HTMLAudioElement | null = null;   // (task FS1, first sound)
+// (task FS1, first sound) only once the page has loaded: the page's own `load` waits for a sound file that is being loaded, and so for a device that does not answer
+if (CHROME) { const get = () => { if (!ctx || fresh) asker ??= silent(); }; if (document.readyState === 'complete') get(); else addEventListener('load', get, { once: true }); }
+/** (task FS1, first sound) where there is no context until the device answers: what was asked for meanwhile, by whoever plays an effect */
+let early: { at: number; go: () => void }[] = [];
 /** (task FS1, first key) does the sound device answer? null: the page may not sound yet (no touch) */
 async function answers(secs = 9): Promise<boolean | null> {
-  const n = 2000, w = (v: number, b: number) => String.fromCharCode(...Array.from({ length: b }, (_, i) => v >> 8 * i & 255));
-  const a = new Audio('data:audio/wav;base64,' + btoa('RIFF' + w(36 + n, 4) + 'WAVEfmt ' + w(16, 4) + w(1, 2) + w(1, 2) + w(8000, 4) + w(8000, 4) + w(1, 2) + w(8, 2) + 'data' + w(n, 4) + '\x80'.repeat(n))); a.loop = true;
+  const a = asker ?? silent(); asker = null;   // (task FS1, first sound)
   let no: string | null = null; a.play().catch((e: Error) => { no = e.name; });
-  try { for (const end = performance.now() + secs * 1000; performance.now() < end;) { await new Promise(r => setTimeout(r, 40)); if (no) return no === 'NotAllowedError' ? null : true; /* (it cannot be asked so: as before) */ if (a.currentTime > .01) return true; } return false; }
-  finally { a.pause(); a.removeAttribute('src'); a.load(); }
+  try { for (const end = performance.now() + secs * 1000; performance.now() < end;) { await new Promise(r => setTimeout(r, 10)); if (no) return no === 'NotAllowedError' ? null : true; /* (it cannot be asked so: as before) */ if (a.currentTime > .01) return true; } return false; }
+  finally { setTimeout(() => { a.pause(); a.removeAttribute('src'); a.load(); }, 1500); }   // (task FS1, first sound) the device stays open until the context is on it
 }
 /** (task FS1, first key) the first touch: onto the device as soon as it answers. The clock waits a moment for it, so that the first sounds are not lost; then it goes on unheard */
 async function begin(c: AudioContext) {
-  opening = true; const t = setTimeout(() => { opening = false; goOn(c); }, 1200), ok = await answers(); clearTimeout(t); if (c !== ctx) { opening = false; return; }
-  if (ok) { lost = null; try { await (c as Sink).setSinkId!(''); } catch { opening = false; void lose(c); return; } opening = false; goOn(c); setTimeout(() => goOn(c), 300); return; }
-  opening = false; if (ok === null) { fresh = true; return; } goOn(c); tryT = window.setTimeout(() => void find(c), 1000 * TRY_AGAIN[Math.min(tries++, TRY_AGAIN.length - 1)]);
+  opening = true; void c.suspend().catch(() => {}); /* (task FS1, first sound) else Chrome starts the clock at the touch by itself, and the first sounds run on no device */ const t = setTimeout(() => { opening = false; goOn(c); }, HOLD), ok = await answers(); if (c !== ctx) { clearTimeout(t); opening = false; return; }
+  if (ok) { lost = null; try { await (c as Sink).setSinkId!(''); } catch { clearTimeout(t); opening = false; void lose(c); return; } clearTimeout(t); /* (task FS1, first sound: the move counts in the wait too) */ opening = false; goOn(c); setTimeout(() => goOn(c), 300); return; }
+  clearTimeout(t); opening = false; if (ok === null) { fresh = true; return; } goOn(c); tryT = window.setTimeout(() => void find(c), 1000 * TRY_AGAIN[Math.min(tries++, TRY_AGAIN.length - 1)]);
 }
 /** (task FS1, first key) without setSinkId there is no context until the device answers; whoever asked in vain is told when there is one */
 async function first() {
   if (asking) return; asking = true; const ok = await answers(); asking = false;
-  if (ok) { answered = true; if (ensure()) for (const f of renewed) f(); } else if (ok === false) setTimeout(() => ensure(), 3000);
+  if (ok) { answered = true; const now = performance.now(), kept = early.filter(k => now - k.at < HOLD); early = []; if (!ensure()) return; waking = true; for (const f of renewed) f(); for (const k of kept) setTimeout(k.go, k.at - kept[0].at); }   // (task FS1, first sound)
+  else if (ok === false) setTimeout(() => ensure(), 3000);
 }
 const up = (c: AudioContext) => opening && c === ctx ? undefined : void c.resume().catch(() => { /* closed meanwhile */ });
 const goOn = (c: AudioContext) => { if (c === ctx && c.state !== 'running' && c.state !== 'closed' && !held && !document.hidden) up(c); };
@@ -55,7 +64,7 @@ const goOn = (c: AudioContext) => { if (c === ctx && c.state !== 'running' && c.
 const renew = (c: AudioContext) => { if (c !== ctx) return; clearTimeout(tryT); lost = null; ctx = master = fxBus = world = press = white = null; into = null; blockAt = 0; brokenAt = -9; cadenceAt = -1e9; void c.close?.().catch(() => {}); answered = opening = false; if (ensure()) for (const f of renewed) f(); };   // (task FS1, first key: answered)
 async function lose(c: AudioContext) {
   if (c !== ctx || lost) return; lost = c; clearTimeout(tryT); if (performance.now() - lostAt > 12e4) tries = 0; lostAt = performance.now(); const s = c as Sink;
-  try { if (!s.setSinkId || c.state === 'closed') throw 0; await s.setSinkId({ type: 'none' }); } catch { setTimeout(() => renew(c), 1000 * TRY_AGAIN[Math.min(tries++, TRY_AGAIN.length - 1)]); return; }
+  try { if (!s.setSinkId || c.state === 'closed') throw 0; await s.setSinkId({ type: 'none' }); } catch { if (c.state !== 'closed') SINKS = false; /* (task FS1, first sound) */ setTimeout(() => renew(c), 1000 * TRY_AGAIN[Math.min(tries++, TRY_AGAIN.length - 1)]); return; }
   goOn(c); tryT = window.setTimeout(() => void find(c), 1000 * TRY_AGAIN[Math.min(tries++, TRY_AGAIN.length - 1)]);
 }
 async function find(c: AudioContext) {
@@ -69,11 +78,11 @@ async function find(c: AudioContext) {
 export function onNewSound(f: () => void) { renewed.add(f); return () => renewed.delete(f); }
 const ensure = () => {
   if (!ctx && CHROME && !SINKS && !answered) { if (touched()) void first(); return null; }   // (task FS1, first key)
-  if (!ctx) { try { const c = ctx = new AudioContext(SINKS ? { sinkId: { type: 'none' } } as AudioContextOptions : undefined); if (SINKS) { lost = c; fresh = true; } /* (task FS1, first key) */ c.onstatechange = () => { if (c.state === 'running') waking = false; else if (c.state === 'closed') renew(c); }; /* (task FS1) */ c.addEventListener('error', () => void lose(c)); /* (task FS1, MU1-D2) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { return null; } }
+  if (!ctx) { try { const c = ctx = new AudioContext(SINKS ? { sinkId: { type: 'none' } } as AudioContextOptions : undefined); if (SINKS) { lost = c; fresh = true; } /* (task FS1, first key) */ c.onstatechange = () => { if (c.state === 'running') waking = false; else if (c.state === 'closed') renew(c); }; /* (task FS1) */ c.addEventListener('error', () => void lose(c)); /* (task FS1, MU1-D2) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { SINKS = false; /* (task FS1, first sound): the next touch takes the way without it */ return null; } }
   // (task FS1, CR3c-07, FS1-R7) a hidden page stays silent, and so does a held one: the pause menu makes no sound of its own, and a touch on it that woke the
   // clock let the world's sound run on unheard. Only a volume being moved wakes it (showWorld)
   if (fresh && touched()) { fresh = false; void begin(ctx); }   // (task FS1, first key)
-  if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && !held) { if (gestured()) waking = true; up(ctx); }
+  if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && !held) { if (gestured()) waking = true; if (!fresh) up(ctx); /* (task FS1, first sound) */ }
   return ctx;
 };
 /** (task FS1) while it is held, the sound's clock stops once whatever is fading has gone: a line, a chord or the wind goes on afterwards from
@@ -151,7 +160,9 @@ const felt = (m: number, v: number, delay: number, len = 1.4) => { const f = mid
 /** the shared audio graph (voices play through the same master, so Sound off mutes them too) */
 export function audio(): { ctx: AudioContext; master: GainNode } | null { const c = ensure(); return c && world ? { ctx: c, master: world } : null; }   // (task FS1: the world's own bus)
 /** (task FS1) can something asked for now be heard now? (else it would wait for the first touch and come with everything else) */
-export const canSound = () => !!ctx && heard(ctx);
+export const canSound = () => !!ctx && heard(ctx) && !opening;   // (task FS1, first sound: while the clock still waits for the device, a cue bound to the picture is left out: it would come late against it)
+/** (task FS1, first sound) the clock waits for the device, 1.2 s at most: what is set ahead and set anew when it goes (the lab) may be asked for already */
+export const soundComes = () => opening;
 const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch { /* not on this device */ } };
 
 export const sfx = {
@@ -371,7 +382,8 @@ const logSfx = (name: string) => { const L = (globalThis as { __vlSfxLog?: { t: 
 for (const k of Object.keys(sfx) as (keyof typeof sfx)[]) {
   const d = Object.getOwnPropertyDescriptor(sfx, k); if (!d || typeof d.value !== 'function' || k === 'setMuted' || k === 'route') continue;
   const f = raw[k] = d.value as (...a: unknown[]) => unknown;
-  (sfx as Record<string, unknown>)[k] = (...a: unknown[]) => {
+  const say = (sfx as Record<string, unknown>)[k] = (...a: unknown[]): unknown => {
+    if (!ctx && asking) { if (early.length < 12) early.push({ at: performance.now(), go: () => void say(...a) }); return; }   // (task FS1, first sound)
     if (router && !routing) {
       let to: [string, unknown[]] | null | undefined; routing = true; try { to = router(k, a); } catch { to = undefined; } finally { routing = false; }
       if (to === null) { ensure(); logSfx(k + '>none'); return; }

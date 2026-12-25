@@ -1,9 +1,9 @@
 // Task PT1: the painted great tree in the court, looked at. Looking only: never a number of speed from it.
-//   VL_LOOK=1 node tools/probes/pt1-look.mjs 844x390|1920x1080        High, then a window of Low, under one hold
+//   [VL_ROOT=<another build>/out] VL_LOOK=1 node tools/probes/pt1-look.mjs 844x390|1920x1080        High, then a window of Low, under one hold
 // The clock is held; each light is asked for by its scene in LT1's plan ('' the place's own). rows.json is what pt1-sheet.py's caller reads.
 import { openGame, takeLock } from './lib/player.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const [size = '844x390'] = process.argv.slice(2), S = 'E:/Projects/VibeLearn/_scratch_review/pt1', root = S + '/game-a/out', out = `${S}/look/${size}`;
+const [size = '844x390'] = process.argv.slice(2), S = 'E:/Projects/VibeLearn/_scratch_review/pt1', root = process.env.VL_ROOT || S + '/game-a/out', out = `${S}/look/${size}`;
 process.env.TMP = process.env.TEMP = S + '/tmp'; mkdirSync(out, { recursive: true });
 const HIDE = '.goal-line,.context-act,.tap-prompt,.thought,.speech,.toast,.world-label,.control-hint,.brand,.hint,.stick-zone,.stick-base,.stick-knob{visibility:hidden!important}';
 let bad = 0; const back = await takeLock('pt1');
@@ -13,7 +13,7 @@ async function run(name, query, play) {
   let g; try {
     g = await openGame({ root, out: `${out}/${name}`, size, query: { film: 0, zip: 'v5', ...query }, trace: false, prep: async page => { page.on('console', m => { if (m.type() !== 'error' && /INVALID|GL_|shader|did not load|light plan/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 400)); }); } });
     await g.page.addStyleTag({ content: HIDE });
-    if (!(await g.until('the tree stands', () => !!window.__pt1 && !!window.__vlCourtPlace?.stats?.pieces, 180000))) throw Error('no tree');
+    if (!(await g.until('the tree stands', () => !!window.__vlCourtPlace?.stats?.pieces && !!window.__vlCourtPlace.root.getObjectByName('oa-great-tree'), 180000))) throw Error('no tree');
     for (let i = 0, same = 0, last = ''; i < 60 && same < 4; i++) { const s = await g.ev(() => { const r = window.__vlDebug.renderer; return [r.info.memory.textures, r.info.programs.length].join(); }); same = s === last ? same + 1 : 0; last = s; await g.wait(1500); }
     await g.ev(() => { const A = window.__arcade, D = window.__vlDebug, T = D.THREE; A.hold(true);
       window.__pt = { fresh() { D.renderer.shadowMap.needsUpdate = true; A.draw(); A.draw(); },
@@ -29,10 +29,9 @@ const go = (g, s) => g.ev(s => window.__pt.run(s), s);
 const START = [-1.2, 5.6];
 
 await run('high', { quality: 'high' }, async g => {
-  g.log('tree', await g.ev(() => window.__pt1.tree.counts));
-  // what the player sees first: each sun; then the old tree in the same picture
-  await part(g, 'first', async () => { await at(g, ...START); for (const id of ['morning', 'gate', '']) { await sun(g, id); await pic(g, `first-${id || 'place'}`); }
-    await sun(g, 'morning'); for (const back of [true, false]) { await g.ev(on => { const p = window.__pt1; p.tree.root.visible = !on; p.old.visible = on; window.__pt.fresh(); }, back); if (back) await pic(g, 'first-oldwood'); } });
+  g.log('tree', await g.ev(() => window.__vlCourtPlace.root.getObjectByName('oa-great-tree').userData.pfCounts));
+  // what the player sees first: each sun
+  await part(g, 'first', async () => { await at(g, ...START); for (const id of ['morning', 'gate', '']) { await sun(g, id); await pic(g, `first-${id || 'place'}`); } });
   // under it, by his own camera as far up as it tilts, then from a person's eye
   await part(g, 'under', async () => { for (const [i, [x, z]] of [[-2.2, 2.4], [-1.0, -.6], [1.6, 1.0]].entries()) { await at(g, x, z, { yaw: .7, pitch: -.35 }); await pic(g, `under-${i}`); }
     for (const id of ['morning', 'gate']) { await sun(g, id); await at(g, -1, 2.2, { lens: [[-1.4, 1.7, 3.0], [-4.6, 6.6, -2.4]] }); await pic(g, `up-${id}`); } });
@@ -44,5 +43,5 @@ await run('high', { quality: 'high' }, async g => {
   await part(g, 'gust', async () => { await at(g, ...START, { lens: [[-1.2, 2.4, 9.6], [-1.2, 5.2, -1]] }); for (let i = 0; i < 12; i++) { await pic(g, `gust-${String(i).padStart(2, '0')}`); await go(g, .75); } });
   await part(g, 'court', async () => { await at(g, 1.4, -3.4, { yaw: Math.PI }); await pic(g, 'looking-back'); });
 });
-await run('low', { quality: 'low' }, async g => { g.log('tree', await g.ev(() => window.__pt1.tree.counts)); await part(g, 'low', async () => { await at(g, ...START); for (const id of ['morning', 'gate']) { await sun(g, id); await pic(g, `first-${id}`); } await sun(g, 'morning'); await at(g, -1, 2.2, { lens: [[-1.4, 1.7, 3.0], [-4.6, 6.6, -2.4]] }); await pic(g, 'up'); await at(g, ...START, { lens: [[9, 11, 20], [-3, 3, -3]] }); await pic(g, 'wide'); }); });
+await run('low', { quality: 'low' }, async g => { g.log('tree', await g.ev(() => window.__vlCourtPlace.root.getObjectByName('oa-great-tree').userData.pfCounts)); await part(g, 'low', async () => { await at(g, ...START); for (const id of ['morning', 'gate']) { await sun(g, id); await pic(g, `first-${id}`); } await sun(g, 'morning'); await at(g, -1, 2.2, { lens: [[-1.4, 1.7, 3.0], [-4.6, 6.6, -2.4]] }); await pic(g, 'up'); await at(g, ...START, { lens: [[9, 11, 20], [-3, 3, -3]] }); await pic(g, 'wide'); }); });
 back(); console.log(`PT1 LOOK ENDED ${size}: ${bad ? bad + ' parts failed' : 'nothing failed'}`); process.exit(bad ? 1 : 0);

@@ -43,8 +43,9 @@ export const HAND_FEEL = {
   tap: .3, hold: .38,
   /** two fingers: how much of the distance one doubling of their gap takes away is the ratio itself, to this power */
   pinch: 1,
-  /** a thumb held still on the open picture (s, px) starts him listening: only for a player who has already used the microphone's mark (false: never) */
-  thumbTalk: { after: .45, slack: 10 } as { after: number; slack: number } | false,
+  /** a thumb held still on the open picture (s, px) starts him listening, for a player who has already used the microphone's mark. OFF since 24 Dec (HN1-R6): a thumb
+   *  that only rests has not asked for the microphone, and in Chrome what it hears goes to Google. Desmic's to switch on: { after: .45, slack: 10 } */
+  thumbTalk: false as { after: number; slack: number } | false,
 };
 
 /** the light a pad's choice stands in: a soft ellipse of his own gold behind the word */

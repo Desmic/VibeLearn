@@ -63,7 +63,7 @@ export interface HisPlay { his: { made: number; acts: number; said: number; rows
     const d = $.dream(), z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - zipWas.x, z.z - zipWas.z) / dt : 0; zipWas.copy(z); if (p.his.rows !== rowN) { rowN = p.his.rows; rowAt = playT; }
     const seen = ($.court() as unknown as { seen?: { eyes?: unknown } } | null)?.seen, st = p.page.state;
     const S = clockOf.tick({ t: playT, text: d?.line.isOpen ? d.line.text : '', hand: welcome?.hand ?? 0, made: p.his.made, acts: p.his.acts, said: p.his.said, offWheel: rowAt === playT, gathered: p.pieces.gather.pieces.length,
-      wheel: !!(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy, riding: p.riding, still: speed < .4, shot: p.makingShot, townLens: !!seen?.eyes, rowAt, askAt: null, answerAt: null, turnAt: null, want: null /* (the town's: CT1) */,
+      wheel: !!(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy, riding: p.riding, aloft: !!welcome?.aloft /* (HP1-R2) */, still: speed < .4, shot: p.makingShot, townLens: !!seen?.eyes, rowAt, askAt: null, answerAt: null, turnAt: null, want: null /* (the town's: CT1) */,
       named: !!welcome?.named, ready: !!welcome?.ready, floor: !!welcome?.floor, page: welcome?.given ? 'given' : st === 'loose' ? 'loose' : st === 'caught' ? 'caught' : 'hers', last: welcome?.last ?? 'none' });
     if (welcome) welcome.armed = clockOf.armed; if (S.mira) welcome?.setOut(); if (S.bring) p.bringPage(() => !o.mira ? $.tmp.copy(o.zip()).setY(o.zip().y + 1.1) : $.tmp.copy(o.mira.position).setY(o.mira.position.y + 1.15));
     if (S.hang) welcome?.hang(); if (S.down) welcome?.down(); if (S.comes) $.come(S.comes);

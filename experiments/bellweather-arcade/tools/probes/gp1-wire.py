@@ -21,10 +21,11 @@ edit('city/court-place.ts', [
   ("courtPath = courtLightPath(me); root.add(courtPath.mesh); me.visible = false; styled.path++; } }); }",
    "courtPath = courtLightPath(me); root.add(courtPath.mesh); me.visible = false; styled.path++; } }); }\n    ground.cover(r0); if (courtPath) courtPath.mesh.visible = false;   // (task GP1) (its light runs in the ground's sweep)"),
   ("      time += dt; tickWall();",
-   "      time += dt; tickWall(); { const z = W.__vlZipAt as T.Vector3 | undefined; if (z && dt > 0) { gpV = Math.min(9, Math.hypot(z.x - gpAt.x, z.z - gpAt.z) / dt); gpAt.copy(z); } ground.tick(time, dt, z && { x: z.x, z: z.z, speed: gpV }); }   // (task GP1)"),
-  ("  const api: CourtPlace = {", "  const gpAt = new T.Vector3(); let gpV = 0;   // (task GP1) where he was, how fast he goes\n  const api: CourtPlace = {"),
+   "      time += dt; tickWall(); ground.tick(time, dt, W.__vlZipAt as T.Vector3 | undefined);   // (task GP1) (GP1-R4: his speed is worked out in there)"),
 ])
-edit('main.ts', [("(window as any).__vlMood=skyMood;", "(window as any).__vlZipAt=zip.position;/* (task GP1) */(window as any).__vlMood=skyMood;")])
+edit('main.ts', [("(window as any).__vlMood=skyMood;", "(window as any).__vlZipAt=zip.position;/* (task GP1) */(window as any).__vlMood=skyMood;"),
+  # (GP1-R3) the two maps are painted behind the loading card and not in the first picture of the ground
+  ("performance.mark('vl:shaders compiled');", "try{(window as any).__vlGround?.paint(renderer)}catch{}/* (task GP1) */performance.mark('vl:shaders compiled');")])
 for p, b, n in done:
     if not check: p.write_bytes(b.encode('utf-8'))
     print('would wire' if check else 'wired', p.name, n)

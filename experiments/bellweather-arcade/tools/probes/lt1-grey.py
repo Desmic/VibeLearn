@@ -111,7 +111,7 @@ def pool(im):   # q6/pool/pool-play of quality/zm1/15-walk-run-pool-near-v5.jpg,
 def table(plan, out):
     R = json.load(open(os.path.join(plan, 'plan.json'), encoding='utf8')); F, f, b = font(24), font(17), font(19); rh = 132; W = 1900
     S = Image.new('RGB', (W, 96 + rh * len(R)), '#15151b'); d = ImageDraw.Draw(S)
-    d.text((16, 10), 'The light of the first level, as the data has it (task LT1; court and pool tried in the game; the rest is only data)', font=F, fill='#ffffff')
+    d.text((16, 10), 'The light of the first level, as the data has it (task LT1; what was seen in the game: TASK-LT1-NOTES.md)', font=F, fill='#ffffff')
     for x, t in ((16, 'scene'), (250, 'the sun from above (he walks up the page), its height'), (640, 'sky'), (770, 'sun'), (860, 'shade'), (955, 'numbers'), (1330, 'what the eye should land on, and the order of dark and light')): d.text((x, 58), t, font=f, fill='#9fb0c8')
     for i, r in enumerate(R):
         y = 92 + i * rh; d.rectangle((0, y, W, y + rh - 6), fill='#20202a' if i else '#2a2020'); d.text((16, y + 10), r['id'], font=F, fill='#ffe2a8')

@@ -4,17 +4,18 @@
 import * as T from 'three';
 import { buildLeap, buildGround, type LeapFeel, type LeapMoment } from '../kit/leap';
 import { createLeapAsk, type KeyWay, type ThumbWay } from '../kit/leap-ask';
-import { createPad } from '../kit/gamepad';
 import { useClipFiles } from '../people/clip-library';
 import type { LeapWorld } from '../kit/leap';
 import { LEAP_BODY, LEAP_CALM, LEAP_COURT, LEAP_FEEL, LEAP_FLOOR, LEAP_HOLDS, LEAP_HOME, LEAP_POSTS, LEAP_RAILS } from '../worlds/first-words-leap';
 import { OA_BEDS } from '../worlds/first-words-city';
 import { STRIDE_SPEEDS } from '../worlds/first-words-stride';
 
-type Near = (x: number, z: number, R: number) => { circles: { x: number; z: number; r: number }[]; boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[]; regions: { x: number; z: number; r: number }[] };
+type Near = (x: number, z: number, R: number) => { circles: { x: number; z: number; r: number }[]; fill?: { x: number; z: number; r: number }[]; boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[]; regions: { x: number; z: number; r: number }[] };
 interface W { __vlPlay?: { phase: string; problems?: { id: string; solved: boolean }[]; things?: { at: number[] }[]; blocks?: [string, number, number, number][] }; __vlRun?: { phase: string }; __vlFilm?: { playing: boolean }; __vlShell?: { shut: boolean; centre: T.Vector3; radius: number }; __vlDream?: { line: { isOpen: boolean } }; __vlWheel?: { busy: boolean };
-  __vlZipV3?: { act(n: string | null, o?: object): void }; __vlZipNotices?: { hold(w: string): () => void }; __vlHigh?: { ground: { top(x: number, z: number, feet: number): number | null; free(x: number, z: number, feet: number): boolean; roof(x: number, z: number, feet: number): number | null } }; __vlExtraFloor?: (x: number, z: number) => number | null; __vlLeapTurned?: (by: 'dark' | 'gap' | 'edge', at: { x: number; y: number; z: number }) => void; __vlLeap?: unknown; __vlLeapMoment?: (what: LeapMoment, hard: number) => void }
+  __vlZipV3?: { act(n: string | null, o?: object): void }; __vlZipNotices?: { hold(w: string): () => void }; __vlHands?: { held(b: number): number }; __vlHigh?: { ground: { top(x: number, z: number, feet: number): number | null; free(x: number, z: number, feet: number): boolean; roof(x: number, z: number, feet: number): number | null } }; __vlExtraFloor?: (x: number, z: number) => number | null; __vlLeapTurned?: (by: 'dark' | 'gap' | 'edge', at: { x: number; y: number; z: number }) => void; __vlLeap?: unknown; __vlLeapMoment?: (what: LeapMoment, hard: number) => void }
 
+/** half a fresh letter's height (m): src/kit/letter-blocks.ts */
+const LETTER = .28;
 export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera; zip: T.Object3D; contact: T.Object3D; near: Near; standY: () => number; feetOff: number; walk: number; stick: () => { x: number; y: number } | null; free: () => boolean; look: (dx: number, dy: number) => void }) {
   const q = new URLSearchParams(location.search), w = window as unknown as W; if (q.get('leap') === '0') return null;
   const feel: LeapFeel = structuredClone(LEAP_FEEL); for (const p of (q.get('leapfeel') ?? '').split(',').filter(Boolean)) { const [k, v] = p.split(':'), ks = k.split('.'); let f = feel as unknown as Record<string, unknown>; for (const s of ks.slice(0, -1)) f = f[s] as Record<string, unknown>; f[ks[ks.length - 1]] = Number(v); }
@@ -24,7 +25,9 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   let regions: { x: number; z: number; r: number }[] | null = null; const discs = () => (regions ??= o.near(1e6, 1e6, .1).regions);
   // tops that are somebody else's: the letters he walks over (main lifts his ground where he is), the high place (HP1), a bridge or another floor laid for now (RD1: its height, or null)
   const own: NonNullable<LeapWorld['under']> = (x, z, feet) => { const h = o.standY() + o.feetOff; return !leap.up && h > LEAP_FLOOR + .02 && h <= feet + .01 && Math.hypot(x - o.zip.position.x, z - o.zip.position.z) < .35 ? h : null; };
-  const tops = (x: number, z: number, feet: number) => { let t = own(x, z, feet); for (const h of [w.__vlHigh?.ground.top(x, z, feet), w.__vlExtraFloor?.(x, z)]) if (h !== null && h !== undefined && h <= feet + .01) t = Math.max(t ?? -1e9, h); return t; };
+  // the letters lying about: on foot the play lifts him on to one (`own`), in the air he comes down on them himself (read once a frame)
+  let letters: [string, number, number, number][] = []; const onLetter = (x: number, z: number, feet: number) => { let t: number | null = null; if (leap.up || onTop) for (const [, bx, by, bz] of letters) if (by + LETTER <= feet + .01 && Math.abs(x - bx) < LETTER * 1.24 && Math.abs(z - bz) < LETTER * 1.24) t = Math.max(t ?? -1e9, by + LETTER); return t; };
+  const tops = (x: number, z: number, feet: number) => { let t = own(x, z, feet); for (const h of [onLetter(x, z, feet), w.__vlHigh?.ground.top(x, z, feet), w.__vlExtraFloor?.(x, z)]) if (h !== null && h !== undefined && h <= feet + .01) t = Math.max(t ?? -1e9, h); return t; };
   const world = buildGround({
     floor: LEAP_FLOOR, rects: [LEAP_COURT], discs, solids: o.near, posts: LEAP_POSTS, ...LEAP_BODY, home: LEAP_HOME,
     low: [...LEAP_RAILS, ...OA_BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]] as [number, number], z: [b.z[0], b.z[1]] as [number, number], top: LEAP_FLOOR + b.h }))],
@@ -41,12 +44,13 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     if (what === 'rise') act('LeapUp', { hold: true, blend: .07, speed: 1.35 }); else if (what === 'glide') { lean = 'LeapGlide'; act(lean, { hold: true, loop: true, blend: .22 }); } else if (what === 'fall') act('LeapFall', { hold: true, loop: true, blend: .2 });
     else { letGo?.(); letGo = null; if (st.going && hard < .5) act('LeapLandRun', { blend: .06 }); else act('LeapLand', { blend: .06, speed: 1.7 - hard * .7 }); }
   } });
-  const pad = createPad(), st = { push: { x: 0, z: 0 }, going: false };
+  const st = { push: { x: 0, z: 0 }, going: false };
   const may = () => o.free() && w.__vlRun?.phase !== 'scene' && !w.__vlFilm?.playing && !w.__vlDream?.line.isOpen && !w.__vlWheel?.busy;
   // a press that begins on a letter, a made thing or himself is theirs, not a leap's (52 px round where it stands on the screen)
   const at = new T.Vector3(), onThing = (x: number, y: number) => { const near = (px: number, py: number, pz: number) => { at.set(px, py, pz).project(o.camera); return at.z < 1 && Math.hypot((at.x + 1) / 2 * innerWidth - x, (1 - at.y) / 2 * innerHeight - y) < 52; }, z = o.zip.position;
+    if (x < innerWidth * .46 && y > innerHeight * .56) return true;   // (the stick's own corner, .stick-zone in style.css: after a key it is hidden until this very touch, which is the walking thumb's)
     return near(z.x, z.y + .75, z.z) || near(z.x, z.y + .3, z.z) || !!w.__vlPlay?.blocks?.some(b => near(b[1], b[2], b[3])) || !!w.__vlPlay?.things?.some(t => near(t.at[0], t.at[1] + .3, t.at[2])); };
-  const ask = createLeapAsk({ stick: o.stick, may, onThing, air: () => leap.up, going: () => st.going || leap.up, ahead: () => world.near(o.zip.position.x, o.zip.position.z, leap.pose.stand, st.push.x, st.push.z), thumb, keys, look: o.look, pad: { button: 3, held: b => pad.held(b) } });
+  const ask = createLeapAsk({ stick: o.stick, may, onThing, air: () => leap.up, going: () => st.going || leap.up, ahead: () => world.near(o.zip.position.x, o.zip.position.z, leap.pose.stand, st.push.x, st.push.z), thumb, keys, look: o.look, pad: { button: 3, held: b => w.__vlHands?.held(b) ?? 0 } });
   void useClipFiles('zipLeap');
 
   // ── what opens (three ideas; leapwing=) ──
@@ -75,7 +79,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
       const k = petalK * Math.max(0, Math.min(1, a.life * 5, (1.5 - a.life) * 3)); petals.setMatrixAt(i, m4.compose(a.p, qt.setFromEuler(e.set(clock * 3 + a.s, a.s, clock * 2 + a.s * 2)), one.setScalar(k))); }); petals.instanceMatrix.needsUpdate = true;
   }
 
-  let took = false, lastX = 0, lastZ = 0, onTop = false, vx = 0, vz = 0, asked: { pressed: boolean; held: boolean; low?: boolean } = { pressed: false, held: false }, moved = 0;
+  let took = false, wasUp = false, lastX = 0, lastZ = 0, onTop = false, vx = 0, vz = 0, asked: { pressed: boolean; held: boolean; low?: boolean } = { pressed: false, held: false }, moved = 0;
   const face = (dx: number, dz: number, dt: number, rate: number) => { const a = (Math.atan2(-dx, -dz) - o.zip.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI; o.zip.rotation.y += a * Math.min(1, dt * rate); };
   function shadow() { const p = o.zip.position, u = world.under(p.x, p.z, leap.pose.y + .03); o.contact.visible = u !== null; if (u !== null) { o.contact.position.set(p.x, u + .003, p.z); o.contact.scale.setScalar(Math.max(.45, 1 - (leap.pose.y - u) * .28)); } }
   function tick(dt: number) {
@@ -92,8 +96,9 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   const api = {
     /** in the walk, once the push is known (world x and z) and before he goes anywhere: true when the leap has moved him itself */
     begin(dt: number, dx: number, dz: number, share: number) {
-      clock += dt; pad.tick(performance.now()); const l = Math.hypot(dx, dz), z = o.zip.position; st.push = l > .05 ? { x: dx / l * share, z: dz / l * share } : { x: 0, z: 0 }; st.going = l > .05; asked = (said ?? ask.read)(dt); took = false; moved = 0;
+      clock += dt; letters = w.__vlPlay?.blocks ?? []; const l = Math.hypot(dx, dz), z = o.zip.position; st.push = l > .05 ? { x: dx / l * share, z: dz / l * share } : { x: 0, z: 0 }; st.going = l > .05; asked = (said ?? ask.read)(dt); took = false; moved = 0;
       if ((leap.up || onTop) && Math.hypot(z.x - lastX, z.z - lastZ) > .5) release();   // (somebody has put him elsewhere)
+      if (!leap.up && !onTop && !wasUp) { const h = o.standY() + o.feetOff; leap.ground(h > LEAP_FLOOR + .02 ? h : LEAP_FLOOR); } wasUp = leap.up;   // (a letter or a made thing has lifted or lowered him: he leaps from there. Not on the frame after a landing: the lift is still the old spot's)
       if (!leap.up && !onTop) return false;
       took = true; const x0 = z.x, z0 = z.z;
       if (!leap.up) { const k = o.walk * leap.pose.walkK, s = leap.pose.stand, nx = z.x + st.push.x * k * dt, nz = z.z + st.push.z * k * dt, ok = (x: number, y: number) => { const u = world.under(x, y, s + feel.step); return u === null || world.free(x, y, Math.max(u, s - .01)); };

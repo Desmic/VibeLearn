@@ -6,15 +6,21 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). 23 December 2026. Brief: `docs/brief
 ## Resume here
 - **24 Dec 00:00, the checkout is split.** Files others compile go into the checkout in one write, after they type-check in my copy (`_scratch_review/ct1/singer.py` is the pattern: builds the next state in `game-a/split-check`, wires, checks, then writes). Between 22:21 and 22:52 on 23 Dec a half-made
   `town-life.ts` of mine broke other people's checks. The wiring is `ct1-wire-split.py` (the old `ct1-wire.py` is only where it reads some lines from). Result of the last trial on today's `src`: `_scratch_review/ct1/singer.txt`.
-- `rang()`, `join()`, the singer's want and the bed are in no build and have not been seen.
+- **24 Dec, build b-2cc3ee9e7dc3 in `game-a`** (today's `src`, wired; type check clean): the first with the bed, `rang()`, `join()` and the singer. Nobody has run it or seen them.
+  - **The table on it:** 57 words, 102 lines to voice, 156 deeds (39 a face and a look alone, 13 would gain by a clip nobody has recorded), 27 people after the loss; 67 hard words said in 469 ways, 0 answered; no faults in the data.
+  - The table showed the singer telling a kite and a balloon "Go on. From the stomach." (whatever flies counts as alive in the play). They now get "No. Nice and quiet, though." (`note-paper`). Type-checked, put in after that build: `table.txt` still shows the old answers for these, and the next table will count one deed and perhaps one line more.
+  - The wiring's makeRow line follows QM1's `grave` (`scale: grave ? 1 : m.scale`); without that the first build of the night stopped with one place not found. `jb1-mi1-ct1.py` changes the old wording of that line: with the new one it has nothing to change there.
 - Build (copies the tree, wires the copy, builds): `bash tools/probes/room.sh 4 bash tools/probes/ct1-build.sh`
 - The table and the data's checks: `node tools/ct1-table.mjs --root ../../_scratch_review/ct1/game-a/out` (writes `quality/ct1/table.txt`, `mornings.txt`, `lines.md`, `aftermath.txt`)
 - What it does: `VL_CHIP=intel node tools/probes/ct1-play.mjs ../../_scratch_review/ct1/game-a/out ../../_scratch_review/ct1/logic`
 - Looks: `VL_LOOK=1 node tools/probes/ct1-play.mjs ../../_scratch_review/ct1/game-a/out ../../_scratch_review/ct1/look-844 844x390` and the same at `1920x1080` (a last argument picks cases: talker,gift,hands,far,quiet,silence,held,after)
 - The checkout is not wired. The wiring is `tools/probes/ct1-wire.py` (after the split `ct1-wire-split.py`), run on the copy only.
-- **The newest source (the bed, 23 Dec 22:50) is in no build.** Next build: only after the two runs below have ended. Then cases `bed,bedclose` at both sizes, and once with the film on.
-- **Open, 23 Dec 22:35:** build b-173627abda78 (build, table and types clean; the first with AS3's third-round grip) has two runs waiting in the queues, cases gift, word, hands, far: `_scratch_review/ct1/look10-1920.txt` and `_scratch_review/ct1/logic5.txt`. **Do not build over `game-a/out` before both have ended**
-  (they read it; each has ended when its log says `N asked, M held`). Then: look at `look10-1920/` (can, loaf, gift in her hands, from beyond 7 m), make the sheets `gift-1920x1080.jpg` and `hands-1920x1080.jpg` with `_scratch_review/ct1/sheet.py`.
+- The bed is looked at in the joined run ("Shots for the joined run"), not by a ticket of mine.
+- **24 Dec 02:09, both queued runs have ended** (b-173627abda78): look at 1920x1080 15 of 16 held, logic at 844x390 14 of 16. No run of mine is waiting.
+  - **Loaf: good.** On both forearms, held to her, out, back; "Bread!", "No."; gone without her (`hands-1920x1080.jpg`). **Can: good, from about 10 m** (`can-far-crop-1920x1080.jpg`): handle in her closed hand, upright, water from the spout, nothing left after. Not yet seen from close by.
+  - **Gift** (`gift-1920x1080.jpg`): the tiny house reads well and sits before her chest, but no hand closes on it: one arm is out, the other hangs. That is as well as today's clips hold it. The tiny castle is still a thin green column of letters over her shoulder; readable, not handsome.
+  - The one miss at 1920 (`hands: a can`, also in the logic run) is the probe's: the lens held from the loaf's shot turned the stick's directions round and he walked off south. Mended (`walk` lets the lens go first); not run since.
+  - The other miss (logic, `word`): the castle was made at 10.4 s, while the baker still had her "No." to say. The old woman's line comes only once, so it is not spent under another voice, and she let the castle be; the next small thing she would take. Meant so. The probe should make it in a quiet moment.
 
 ## Files
 - `src/kit/open-wave.ts`: the bed's wave. `src/kit/foot-shade.ts`: the soft dark under a walker.
@@ -134,7 +140,7 @@ All of them are the eight old lines by folk0, folk1, folk2, folk3, Gardener and 
 - Tried 23 Dec 22:25 on today's `src` with SP1's 29 split files laid over it (`_scratch_review/ct1/split-try.py`, tree in `game-a/split-check`): all 39 places found, the type check clean. Not built and not run. SP1's tree is the committed one, so a line of the four files that another task has changed since could still stop it, and it will say which.
 - `ct1-build.sh` chooses the split version when `src/run/run-ctx.ts` exists. (Not when `src/run/` does: that folder is there already, with `morning-clock.ts` and two others.)
 
-## The bed that opens (built 23 Dec night; in no build yet, nobody has seen it)
+## The bed that opens (built 23 Dec night; nobody has seen it)
 - `src/kit/open-wave.ts` (new, no game content): takes instances that already stand, closes them small and green, opens them in one wave from a point. **The bed was not empty** as the proposal said: it is planted all over
   (`court-paint.ts` `paintBeds`). So nothing is added: its own flowers stand in bud from the start of the play and end exactly as they were painted. It costs no new draw.
 - Data: `TOWN_BED` and the turn `make-bed` in `first-words-town.ts`. From 14 s, once, before other turns (`pull`), never while an ask is open (`clear`), he within 16 m. The gardener walks over in front of the gate (about 6.5 m), holds
@@ -168,12 +174,13 @@ All of them are the eight old lines by folk0, folk1, folk2, folk3, Gardener and 
 ## Shots for the joined run (JB1)
 Ask for them in one go per size, from the game folder; `<build>` is the joined build's folder. The second line is the one with the film on. Each log ends `N asked, M held`.
 ```text
-VL_LOOK=1 node tools/probes/ct1-play.mjs <build>/out <out>/1920x1080 1920x1080 bed,bedclose,bedfilm
+VL_LOOK=1 node tools/probes/ct1-play.mjs <build>/out <out>/1920x1080 1920x1080 bed,bedclose,bedfilm,hands
 VL_LOOK=1 node tools/probes/ct1-play.mjs <build>/out <out>/844x390 844x390 bed,bedclose
 ```
 - Address: the probe sets it (`film=0`, for `bedfilm` `film=1`). Nothing is said and he does not move; the bed opens about 20 s into play. Clear of the Warden's coming and, as the clock stands, of Mira's.
 - `bed/`: `00-in-bud`, `01-way-0..3`, `02-wave-0..8`, `03-open`, `04-after`, `05-home`, by the game's own lens. Does he see it from where he wakes? Does the green bed spoil the first view?
 - `bedclose/`: the same from a lens at (2.6, 2.3, 2.2). Does the front run away from her hand, round the stone, with the child beside it? Does anybody walk through the stone bowl before the gate? (The log's line "not walkable on her way" says where.)
+- `hands/`: `02-can-0..4`: the can from close by, the one thing of mine nobody has seen near.
 - `bedfilm/`: `film-0..5` are the film's last pictures (written over in turn: go by the times), `play-0..9` the hand-over. **If the bed is in flower in the one and shut in the other within one unbroken picture, it is a fault:** give it to me; the bed must then close under the film's last cut.
 
 ## New story facts, for the supervisor's list to Desmic (in no story page)

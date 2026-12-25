@@ -17,7 +17,7 @@ export const PLAY_SOURCES: PlaySource[] = [
   // (task PF3: a person says what is wrong and may use a word in passing; never the list of answers)
   { id: 'gardener', kind: 'voice', at: [4.6, 2.8], who: 'Gardener', words: ['dark', 'bell'], line: 'It went dark when he passed. And the old bell has stopped. It never stops.', reach: 3 },   // (task RP1)
   { id: 'chime', kind: 'touch', at: [5.8, 6.2], words: ['bell'], reach: 1.4 },
-  { id: 'lily', kind: 'touch', at: [5.4, 7.6], words: ['leaf'], reach: 1.6 },
+  { id: 'lily', kind: 'touch', at: [5.4, 7.6], words: ['leaf'], reach: 2.1 },   // (task QM1, PL1-D3: 1.6, and he can come no nearer than that)
   { id: 'bright-bloom', kind: 'sign', at: [-1.4, -1.6], y: 1.05, words: ['bright'], yaw: .3, look: 'bloom' },
   { id: 'bird-perch', kind: 'sign', at: [3.4, -2.4], y: 1.6, words: ['bird'], yaw: -.5, look: 'bird' },
   { id: 'many-petals', kind: 'sign', at: [-2.4, -8.6], y: 1.4, words: ['many'], yaw: .6, look: 'petals' },

@@ -1,4 +1,4 @@
-import type { Detail, LeafLook, LeafShape, Spray, TreeSpec, V3, WindLook, MassSpec } from '../kit/painted-foliage';
+import type { Detail, Lands, LeafLook, LeafShape, Spray, TreeSpec, V3, WindLook, MassSpec } from '../kit/painted-foliage';
 
 // This level's plants as data (task PT1), drawn by kit/painted-foliage.ts. Painting 34 leads: every plant is cut from one
 // pointed, folded leaf; the great tree's dark boughs are followed with the eye and sky shows between its pads of leaf.
@@ -35,7 +35,7 @@ export const PF_BLADES: LeafLook = { shape: PF_BLADE, plain: PF_BLADE, spray: RO
 
 /** how much of a plant each tier draws: the same tree, cut from fewer and larger leaves */
 export const PF_DETAIL: Record<'high' | 'medium' | 'low', Detail> = {
-  high: { share: 1, plain: false, ring: 1, falling: 1 }, medium: { share: .48, plain: true, ring: .8, falling: .7 }, low: { share: .26, plain: true, ring: .6, falling: .35 },
+  high: { share: 1, plain: false, ring: 1, falling: 1 }, medium: { share: .48, plain: true, ring: .8, falling: .7 }, low: { share: .24, plain: true, ring: .6, falling: .35 },
 };
 
 /** the great tree, in the old one's place (OA_PLACE 'tree'). Metres from its foot, x east (over the court and the water), z south
@@ -55,19 +55,26 @@ export const GREAT_TREE: TreeSpec = {
     { path: [[.05, 2.5, .2], [-1.3, 3.7, .55], [-3.0, 4.3, .9], [-5.0, 5.3, 1.1], [-7.2, 5.45, 2.0], [-9.3, 5.7, 2.2]], r: .54, sides: [[.55, -1.9], [.68, 2.0], [.84, -1.7]], pad: 1.4 },
     { path: [[.05, 2.8, .05], [-1.0, 4.5, -.7], [-2.6, 5.9, -1.4], [-4.8, 6.8, -2.6], [-7.2, 7.0, -3.6]], r: .42, sides: [[.66, 2.0], [.84, -1.6]], pad: 1.45 },
     // the top tier: two that lie down where the others climbed
-    { path: [[.18, 2.8, .1], [.3, 4.6, 0], [-.4, 6.4, .2], [-1.6, 7.9, .3], [-3.6, 8.25, .5]], r: .38, sides: [[.78, -1.8]], pad: 1.45 },
-    { path: [[.2, 2.8, .05], [.5, 4.7, -.5], [.5, 6.6, -.9], [1.5, 8.1, -1.2], [3.7, 8.4, -1.5]], r: .36, sides: [[.8, 1.8]], pad: 1.5 },
+    { path: [[.18, 2.8, .1], [.3, 4.6, 0], [-.4, 6.4, .2], [-1.6, 7.9, .3], [-3.6, 8.25, .5]], r: .38, sides: [[.7, 1.7], [.82, -1.8]], pad: 1.65 },
+    { path: [[.2, 2.8, .05], [.5, 4.7, -.5], [.5, 6.6, -.9], [1.5, 8.1, -1.2], [3.7, 8.4, -1.5]], r: .36, sides: [[.72, -1.7], [.84, 1.8]], pad: 1.65 },
+    // and three that fill the middle, over the trunk: one at the top, one toward the one who looks, one behind
+    { path: [[.15, 2.8, .15], [-.1, 4.8, .5], [.5, 6.8, .6], [.3, 8.3, .9], [-.3, 8.85, 1.7]], r: .32, sides: [[.72, 1.8], [.84, -1.8]], pad: 1.6 },
+    { path: [[.05, 2.7, .2], [-.6, 4.4, 1.1], [-1.1, 6.0, 1.8], [-1.5, 6.6, 3.0]], r: .32, sides: [[.72, 1.7]], pad: 1.5 },
+    { path: [[.2, 2.8, 0], [.9, 4.6, -1.0], [1.0, 6.1, -2.1], [1.3, 6.6, -3.3]], r: .3, sides: [[.74, -1.6]], pad: 1.45 },
     // north, over the way
     { path: [[.15, 2.8, .05], [.2, 4.6, -1.2], [-.2, 6.3, -2.8], [.4, 6.9, -5.0]], r: .34, sides: [[.76, 1.7]], pad: 1.35 },
     // low, to the south-west: the one the bench sits under
     { path: [[.05, 2.4, .3], [-.6, 3.6, 1.2], [-1.7, 4.5, 2.6], [-2.4, 5.1, 4.6]], r: .34, sides: [[.8, -1.5]], pad: 1.2 },
   ],
-  pad: { density: 7.6, spray: [.44, .66], flat: .32, side: 1.12, under: .2 },
+  pad: { density: 5.0, spray: [.44, .66], flat: .32, side: 1.12, under: .32 },
   leaf: PF_CRIMSON,
   wood: { dark: '#5a332c', warm: '#96492f', lit: '#f28c4c' },
   wind: { ...PF_WIND, push: .55 },
   falling: { n: 26, every: 9, size: .2 },
+  dapple: [.62, .36],
 };
+/** its leaves come down on the paving (y .13, its foot stands at .43) or on the planter it grows in (the first of OA_BEDS). Handed over where the tree is built */
+export const GREAT_TREE_LANDS: Lands = { y: -.30, bed: [1.35, .2, 3.6, 2.2] };
 
 /** a standing oak in JOIN_OAK's own measures (JN1): 2.9 m of trunk, a crown 1.9 m to each side, 5.6 m tall. Its crown is its own object */
 export const PF_OAK: TreeSpec = {
@@ -82,7 +89,7 @@ export const PF_OAK: TreeSpec = {
     { path: [[0, 2.0, 0], [-.3, 3.1, -.05], [-.85, 3.85, -.1]], r: .2, sides: [], pad: 1.15 },
     { path: [[0, 2.1, 0], [.05, 3.4, .1], [.05, 4.3, .1]], r: .18, sides: [], pad: 1.2 },
   ],
-  pad: { density: 17, spray: [.34, .48], flat: .74, side: .95, under: .2 },
+  pad: { density: 21, spray: [.38, .54], flat: .74, side: .95, under: .16, even: .5, core: .8 },
   leaf: PF_OAKLEAF, wood: { dark: '#3b2a3e', warm: '#7a4c2a', lit: '#d08a4a' }, wind: { ...PF_WIND, push: .14 }, falling: { n: 0, every: 9, size: .2 },
 };
 

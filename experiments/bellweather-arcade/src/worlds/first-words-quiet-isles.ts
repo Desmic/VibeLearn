@@ -8,7 +8,8 @@ import { QUIET_POOL_WATER } from './first-words-water';
 // The pool: somebody made it and has looked after it for years. One long fold of pale stone, never finished, keeps the west wind off
 // it, planted along its crease; the east is left open to the wall of water. You can see to the bottom.
 // The seal's island: laid by the same hands. Then his: toward the seal the crooked stones turn equal and square, the colour goes out
-// of them, the planting stops. When the seal gives way the colour comes back; the squares stay square.
+// of them, the planting stops. When the seal gives way the colour comes back into every stone and joint (also in a
+// saved game made after it); the squares stay square.
 
 /** the water's look over a floor that is drawn (the floor carries the colour of the depth; the surface only moves and shines) */
 export const QUIET_WATER: StyledWaterLook = { ...QUIET_POOL_WATER, deep: '#0d6f8a', shallow: '#7fdccf', opacity: [.3, .05], reflection: .2, shoreFoam: .1, shoreGlow: .04, drops: .25, patches: [.08, 1.3, .8] };

@@ -44,7 +44,9 @@ export const HUD_WORLD = {
   /** (task P1-H2b) the reader's pace (HUD_READING) */
   reading: HUD_READING,
   /** each speaker's colour of light (teal is live speech; the leads tinted within it); `town` for any townsperson's voice */
-  tints: { Mira: '#2fe0c0', Zip: '#7fe8f4', Gate: '#9fe9b8', Warden: '#e6ecf4', town: '#5fd6c4', default: '#5fd6c4' } as Record<string, string>,
+  // (task SB3, JB1-D9) the Warden's was '#e6ecf4': all but white, so its bristles and wet rim could not show and the stroke read as a card. A cold slate, the grey of
+  // his robe in shadow: the brush shows in it as in the others' teal, and the ink still reads (5.4 to 1 at its darkest, 9 to 11 along the words)
+  tints: { Mira: '#2fe0c0', Zip: '#7fe8f4', Gate: '#9fe9b8', Warden: '#9aa6c8' /* (task SB3) */, town: '#5fd6c4', default: '#5fd6c4' } as Record<string, string>,
   /** voices that are townsfolk (worlds/bellweather-lines.ts TOWN_VOICES) */
   town: /^(folk\d|Gardener|Neighbour|Townsperson)$/,
   /** Zip's thought carries the goal: the short thought for a goal (first match), else the goal itself, lower case, counts dropped */

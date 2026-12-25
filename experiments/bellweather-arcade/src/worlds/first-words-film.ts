@@ -95,9 +95,9 @@ export const FILM = {
         { from: [-20, 64, -120] as V3, by: [[34, 58, -74], [-4, 22, -20]] as [V3, V3], loose: 22, color: '#ffc0b0', share: .14 },
       ],
       motes: { high: 46000, medium: 24000, low: 11000, size: .05, join: 11, wide: [2.6, .5] as [number, number], shown: 44.3, leave: 45.5, rise: .12, riseColor: '#ffeccb' },
-      /** the ripple in the paving: how far (m), its plates' size and how high they stand */
       /** (task HA1, HA1-R16) the face of somebody it strikes near: the mouth open, the brows up, the eyes wide, the painted smile taken out */
       struck: { open: 1, browUp: 1, browSad: .3, smile: -.45, blink: -.4 },
+      /** the ripple in the paving: how far (m), its plates' size and how high they stand (task HA1, HA1-R33) */
       ripple: { radius: 9.5, cell: .19, height: .17, stone: '#d9c3a4', light: '#ffe2a8' },
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
       ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 1.85, 2.9], [9, 2.25, 3.3], [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],

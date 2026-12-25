@@ -60,7 +60,37 @@ Judge, sheets into quality/qm2/, report.
 - look4.sh built b-0be1648be0bf at 22:50, from BEFORE the split and without MI1's line. At 00:04 its three runs were alive and still waiting for a slot
   (`_scratch_review/qm2/` N844.txt, N1920.txt: lifts, feet, gardener, light2; K.txt: keys). Each has ended when its log says "lock given back";
   all three when look4.txt says "ALLDONE". Do not queue them again and do not rebuild the copy before that.
-- THEN: sheets with `_scratch_review/qm2/sheet2.py` into quality/qm2/, open them, judge, report.
+- DONE 02:43. Sheets opened and judged: quality/qm2/ light2-*, lifts2-*, feet-gardener-* (both sizes), light-before-after-1920x1080.jpg.
+
+## Verdicts, b-0be1648be0bf (before the split)
+- BP1-D1: mended (K.txt, logic): mouse and finger open the line, "boat" typed and Enter makes a boat, Escape closes, game not paused.
+- BP1-D1b: NOT mended for letters. After a drag "boat" went to the game (Zip moved) and the line stayed empty; Enter gave the line its keys back. In
+  kit/say-line.ts that is by design (`letter` is only taken when the line never had the keys). SB3's.
+- SB3-R5: mended. 0 words off the lens when drawn (5774 and 3822 draws). The older "off" count (30, 28) is taken after other passes.
+- SB3-R13: at 844x390 no word under 12 px; most overlapping pairs in a sample 28 (drain), 29 (fall); 3 a person had 57, 66; before any mend 19, 39. On the
+  robe they still pile up unreadable. At 1920 two samples were under 12 px (8.2, 9.1), not explained.
+- AS1-R29: glowing star shines strongly, both sizes. gold moon: gold, dull olive at 844.
+- AS1-R45: NOT right. It now has a soft halo but went from strong blue to pale lavender. Try: no white in the light, cap 2.2 down to about 1.5.
+- AS1-R30: NOT right to the eye. Windows x1.7 by number, no warmer by day at 1920; the roof got paler. At 844 the house is mostly out of the picture.
+- glowing mushroom (no painted model): does not look as if it glows. No plain mushroom to compare with.
+- MF2-R2: NOT shown. In the 39.5 to 40.8 s walk the lower foot moved .87 to .89 m while she moved .90 to .93 (both sizes); whole run 2.0 to 2.2 of 3.4 m.
+  A crude measure with no "before"; the stills alone cannot settle it.
+- CM2's line: NOT shown. At both sizes "It went dark when he passed..." is spoken while person('bed') is outside the picture. That line comes from
+  src/worlds/first-words-play-problems.ts:18, a problem voice, not from tickEarly where CM2's line is; the probe may have tested the wrong moment.
+
+## Round 3, 24 Dec 02:52 (batch 2 landed as 24140b5; review qa/reviews/review-QM2-b2.md)
+- In the checkout (`_scratch_review/qm2/e7.py`, applied, never run again). dream.ts `recolour`: AS1-R45 no white in a coloured light, cap 2.2 to 1.5;
+  AS1-R30 in a painted thing with lamps or windows of its own only those burn stronger (1 + glow * 1.6), and a part without light, such as the roof, gets none.
+- src/run/warden.ts step `stop`, for MU1: `hold(.1, 2.4)` is `hold(.1, 7)`. A TRIAL: NOBODY HAS HEARD IT.
+- `_scratch_review/qm2/look5.sh` (log look5.txt): type check, build, one look at 1920x1080 into P1920 (log P1920.txt): star, blue star, glowing star, house,
+  glowing house, mushroom, glowing mushroom. Ended when look5.txt says "ALLDONE", "STOPPED" or "BUILD FAILED".
+
+## Rows for the supervisor
+- Where: src/worlds/first-words-play-problems.ts:18 (`gardener`, a problem voice), src/city/play-problems.ts. What: after the shell closes, "It went dark when he
+  passed. And the old bell has stopped. It never stops." is spoken while the gardener is outside the picture. Evidence: quality/qm2/feet-gardener-844x390.jpg and
+  feet-gardener-1920x1080.jpg, build b-0be1648be0bf; N844.txt, N1920.txt (GARDENER, inPicture false in every sample with the line). Likely cause, from reading:
+  a problem's voice does not call `seeSpeaker`; only the early guesses do (src/run/early.ts, tickEarly). The probe looked for person('bed'); that this is the
+  figure the line hangs over was not checked. Whose: QM1 with CM2.
 
 ## Later, on the supervisor's word
 WK1-R45 (`guardOver` in kit/utter.ts); MW1's dream.ts lines at its landing (tools/probes/mw1-split-wire.py); MU1's two holds.

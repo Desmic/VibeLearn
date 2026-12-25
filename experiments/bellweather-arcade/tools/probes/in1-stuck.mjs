@@ -12,7 +12,7 @@ for (const arg of process.argv.slice(2)) { const [name, file] = arg.split('='), 
     for (let run = 0; run < RUNS; run++) { const e = createNgram(2); for (const r of PRIOR) e.read(r); const met = new Set(MET), help = inwardHelp(src, { misses, heard }); let rib = [], L = 0, n = 0, had = false;
       const push = ws => { rib = [...rib, ...ws].slice(-INWARD.ribbon); };
       while (L < 3 && n < MOST) { const want = INWARD.locks[L].word; help.at(want); if (help.on) { had = true; const k = help.over(e, rib.at(-1)); if (k) e.read(rib.at(-1) + ' ' + want, k); }
-        const b = ghostsOf(e, rib, { has: w => met.has(w) || (help.on && w === want) }, INWARD.ghosts)[0]; n++;
+        const G = ghostsOf(e, rib, { has: w => met.has(w) || (help.on && w === want) }, INWARD.ghosts), b = G.find(g => g.word === want && g.count === G[0].count) ?? G[0]; n++;   // (as sure as the surest opens it: IN1-R1)
         if (b?.usable && b.word === want) { push([want]); L++; continue; }
         if (who !== 'reader' && b?.usable && rnd() < .3) { push([b.word]); help.miss(); continue; }
         const to = who === 'follower' && help.on ? help.next(e, rib.at(-1)) : null, cue = { frog: 'a', home: 'boat', dawn: 'at' }[want];

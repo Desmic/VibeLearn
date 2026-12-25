@@ -16,7 +16,7 @@ const { rolldown } = await import(pathToFileURL(resolve(ROOT, 'node_modules/roll
 const b = await rolldown({ input: entry, plugins: [stub], logLevel: 'silent' }); await b.write({ file: js, format: 'esm' }); await b.close();
 const { T, buildGateIsle, buildPaintedTree, GREAT_TREE, PF_DETAIL } = await import(pathToFileURL(js).href);
 
-const scene = new T.Group(), isle = buildGateIsle(scene), court = buildPaintedTree(GREAT_TREE, { detail: PF_DETAIL.medium, name: 'great-tree' }); scene.add(court.root); scene.updateMatrixWorld(true);
+const scene = new T.Group(), isle = buildGateIsle(scene), court = buildPaintedTree(GREAT_TREE, { detail: PF_DETAIL.medium, name: 'great-tree' }); scene.add(court.root); isle.tick(0, new T.Vector3(0, 1.5, 56)); scene.updateMatrixWorld(true);
 console.log('triangles', JSON.stringify(isle.stats));
 
 // ── the Gate's two files, unpacked
@@ -38,7 +38,7 @@ glb('gate-arch-grown.glb'); glb('gate-face.glb'); scene.updateMatrixWorld(true);
 
 // ── every triangle in the world with a flat colour; `kind`: 1 the Gate, 2 the old tree, 3 the rim tree, 4 its wood, 5 the court's great tree, 0 the rest
 const SUN = new T.Vector3(-16, 4.35, 2.82).normalize(), tris = [], cols = [], kinds = [], a = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), n = new T.Vector3(), M = new T.Matrix4(), col = new T.Color();
-scene.traverse(o => { if (!o.isMesh || /falling/.test(o.name)) return; const g = o.geometry, p = g.attributes.position, ix = g.index, cnt = ix ? ix.count : p.count, C = g.attributes.color, leaf = g.attributes.aLeaf, mass = g.attributes.aMass, spray = g.attributes.aSpray;
+scene.traverse(o => { if (!o.isMesh || /falling/.test(o.name)) return; for (let q = o; q; q = q.parent) if (!q.visible) return; const g = o.geometry, p = g.attributes.position, ix = g.index, cnt = ix ? ix.count : p.count, C = g.attributes.color, leaf = g.attributes.aLeaf, mass = g.attributes.aMass, spray = g.attributes.aSpray;
   let kind = o.name === 'GATE' ? 1 : /^gate-tree/.test(o.name) ? 2 : o.name === 'gate-rim-tree-leaves' ? 3 : /^gate-rim-tree/.test(o.name) ? 4 : /^great-tree/.test(o.name) ? 5 : 0;
   const paint = leaf ? (/low/.test(o.name) ? ['#1b2348', '#2a3f62', '#3b6170', '#7f9c98'] : ['#5e1444', '#b01c40', '#ee4538', '#ffa268']).map(x => new T.Color(x)) : null, wood = new T.Color('#5a3350');
   for (let q = 0; q < (o.isInstancedMesh ? o.count : 1); q++) { if (o.isInstancedMesh) { o.getMatrixAt(q, M); M.premultiply(o.matrixWorld); } else M.copy(o.matrixWorld);

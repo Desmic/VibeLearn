@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loaderFor, loadProp } from '../kit/kit';
-import { glowTexture } from '../kit/letter-creature';
+import { glowTexture, letterCreature } from '../kit/letter-creature';   // (task IN1)
 import { poseBase } from '../kit/pose-hold';
 import { lambertize } from '../painted';
 import { POOL, POOL_AGAIN, POOL_FISH, POOL_OWN, POOL_STILL, POOL_WAIT, TOO_SOON } from '../worlds/first-words-pool';
@@ -29,8 +29,11 @@ export interface PoolLifeOpts {
   person: (seed: number) => PoolPerson | null; thing: (word: string) => T.Object3D | null;
   /** (SD1) the creatures' sounds: heron `strike`, `look`; fish `nibble`, `leap`, `splash` */
   onSound?: PoolSound;
-  /** somebody at the seal who has not been to the water yet (told by the place), the seal, and who speaks a line there */
-  tooSoon?: () => boolean; seal?: T.Vector3; say?: (who: string, line: string) => void;
+  /** the lens (the frog's letters turn to it) */
+  camera: T.Camera;   // (task IN1, IN1-R2)
+  /** somebody at the seal before the pool is answered (told by the place); has he listened to anybody at the water; the seal, and who speaks a line there */
+  tooSoon?: () => boolean; listened?: () => boolean;   // (task IN1, IN1-R9)
+  seal?: T.Vector3; say?: (who: string, line: string) => void;
 }
 export interface PoolThing { obj: T.Group; top: number; anim: (t: number, poke: number) => void; look?: (at: T.Vector3 | null) => void }
 
@@ -212,6 +215,12 @@ export function buildPoolLife(o: PoolLifeOpts) {
     return (t, poke) => { if (poke < poked - 1) ring(gr.position.x, gr.position.z, .9, 3, .7); poked = poke; const nod = Math.sin(poke * 7) * Math.max(0, 1 - poke / 1.4); flowers.forEach((f, i) => { f.rotation.set(Math.sin(t * .7 + i) * .05, t * .02 + i, Math.sin(t * .9 + i * 2) * .05 + (i ? .4 : 1) * nod * .22); const k = 1 + (i ? 0 : .12 * Math.max(0, 1 - poke / 2) * Math.min(1, poke * 4)) + Math.sin(t * .8 + i) * .02; f.scale.setScalar(k); }); };
   }
 
+  // ── the frog: its own four letters, alive. (It was a letter creature nobody set in motion: its letters lay on one spot, and with SY1's feet undrawn it was a green half-ball) ──
+  function makeFrog(gr: T.Group): PoolThing['anim'] {   // (task IN1, IN1-R2)
+    const D = POOL.frog, c = letterCreature({ word: 'frog', plan: D.plan, colour: D.colour, seed: 7 }); c.root.scale.setScalar(D.scale); gr.add(c.root); c.tick(0, o.camera); let last = -1;
+    return (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; const hop = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)); c.root.position.y = D.up + hop * .45; c.tick(dt, o.camera, hop > .05 ? 2 : 0); };
+  }
+
   // ── the keeper's lodge by the seal: its door open, a lit room inside ──
   function makeLodge(gr: T.Group): PoolThing['anim'] {
     let l: T.Object3D | null = null, r: T.Object3D | null = null; load('way/seal-lodge', s => { gr.add(s); l = s.getObjectByName('LeafL') ?? null; r = s.getObjectByName('LeafR') ?? null; const warm = glow('#ffbf73', 1.7, .34); warm.position.set(0, 1.15, .1); gr.add(warm); });
@@ -276,7 +285,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
   function tickSoon(dt: number) {
     if (!o.tooSoon || !o.seal) return; const z = o.zip(), here = o.tooSoon() && Math.hypot(z.x - o.seal.x, z.z - o.seal.z) < TOO_SOON.near; if (!here) { soon.t = 0; soon.away = true; return; }
     soon.t += dt; if (soon.t < TOO_SOON.after || !(soon.away || clock - soon.last > TOO_SOON.again)) return;
-    soon.away = false; soon.last = clock; sleeper.pointTill = clock + POOL.sleeper.point + .8; const line = TOO_SOON.lines[Math.min(soon.said, TOO_SOON.lines.length - 1)]; soon.said++; o.say?.(TOO_SOON.who, line);
+    soon.away = false; soon.last = clock; sleeper.pointTill = clock + POOL.sleeper.point + .8; const line = TOO_SOON.lines[soon.said || o.listened?.() ? 1 : 0];   /* (IN1-R9) */ soon.said++; o.say?.(TOO_SOON.who, line);
   }
 
   return {
@@ -286,6 +295,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
       const gr = new T.Group(); gr.name = look === 'door' ? 'seal-lodge' : 'pool-' + look; gr.position.set(at[0], o.ground(), at[1]); gr.rotation.y = outerYaw;
       if (look === 'heron') return { obj: gr, top: POOL.heron.top, anim: makeHeron(gr, at, outerYaw) };
       if (look === 'boat') return { obj: gr, top: POOL.boat.top, anim: makeBoat(gr, at, outerYaw) };
+      if (look === 'frog') return { obj: gr, top: POOL.frog.top, anim: makeFrog(gr) };   // (task IN1, IN1-R2)
       if (look === 'lily') return { obj: gr, top: POOL.lily.top, anim: makeLily(gr) };
       if (look === 'door') return { obj: gr, top: POOL.lodge.top, anim: makeLodge(gr) };
       if (look === 'fisher') { const f = makeFisher(gr, at, outerYaw); return f && { obj: gr, top: POOL.fisher.top, ...f }; }

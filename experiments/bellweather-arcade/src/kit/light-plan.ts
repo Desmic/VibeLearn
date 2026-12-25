@@ -60,7 +60,7 @@ export function buildLightPlan(o: LightPlanOpts) {
   const vals = S.map(s => Object.fromEntries(Object.entries(s.light).map(([k, v]) => [k, typeof v === 'string' ? new T.Color(v) : v])) as Record<string, T.Color | number>);
   const dirs = S.map(s => s.sun ? sunAt(s.sun) : null), here = new T.Vector3(), v = new T.Vector3();
   const keys = [...new Set([...Object.keys(own), ...S.flatMap(s => Object.keys(s.light))])], told = new Set<string>();
-  let cur = -1, was: number | null = null, held: number | null = null;   // cur: the scene's place in the list + 1; 0 the place's own; -1 not asked yet
+  let cur = -1, begun = false, was: number | null = null, held: number | null = null;   // cur: the scene's place in the list + 1; 0 the place's own; -1 not asked yet
 
   const holds = (s: LightScene, i: number, n: LightNow) => {
     if (s.on && !s.on.includes(n.moment!)) return false;
@@ -79,8 +79,8 @@ export function buildLightPlan(o: LightPlanOpts) {
     over(state: object, t: number) {
       const st = state as State, dt = was === null ? 0 : Math.max(0, t - was), next = pick(); was = t;
       if (next !== cur) {
-        const s = S[next - 1], first = cur < 0, secs = first ? 0 : s ? s.secs : o.release ?? 0;
-        light.go(next, secs); sun.go(next, first ? 0 : s?.turn ?? secs); cur = next;
+        const s = S[next - 1], first = !begun /* (LT1-R1) no scene has held yet: a title or a start stood before this one */, secs = first ? 0 : s ? s.secs : o.release ?? 0;
+        light.go(next, secs); sun.go(next, first ? 0 : s?.turn ?? secs); cur = next; begun ||= next > 0;
       }
       light.tick(dt); sun.tick(dt);
       for (const key of keys) {

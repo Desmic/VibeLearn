@@ -1,5 +1,20 @@
 # Task SP1 notes
 
+## How to expose a name, and how to give it a setter (for everybody, after the split)
+1. **Expose:** in the file that declares it, add `readonly name: Type;` to the interface at the top (`PlayMaking`, `RunWarden` ...; the core's is `PlayCore` in `play-ctx.ts`, `RunCore` in
+   `run-ctx.ts`) and add it to the `return { ... }` at the end of the builder: a function or `const` as `name`, a `let` as `get name() { return name; }`. The core's list is `expose<PlayCore>($, {` in `play.ts`, and `expose<RunCore>` in `first-run.ts`: always the `get` form there.
+2. **Setter, only when another file writes it:** beside the getter `set name(v) { name = v; }`, and take `readonly` off in the interface.
+3. **Use:** `$.name` in every other file, the bare name in its own (`$.nRows++` works). Never `const { name } = $`, never spread a part, never hand a `let` over as plain `name`: it freezes, and `tsc` says nothing.
+
+Good to know: one name can be given once only (a second one stops the game at start: "two parts give ..."). A part is built at a set place: at the top of a builder (outside functions) a `$.name` of a part built
+later is still `undefined`, and a core name declared further down throws. Inside functions called later all of them are there. The sign that a checkout is split: `src/run/run-ctx.ts` exists.
+
+Coming with other landings (supervisor and `docs/reviews/JOIN-LIST-20261223.md`, 23 December; not done here):
+- JN1: gives `joinPlace`, `asks`, `makeNamed`, `rowAt` (`play-rows.ts`); needs `addThing`, `member`, `made` (`play-making.ts`) and `door` (`play-problems.ts`, a `let`: the `get` form) exposed, and the one setter for
+  `lastMade` (`play-making.ts`; MI1 and CT1 use the same one). One line in `say`, before the `makeCreature` line.
+- MI1, CT1: `nRows`, `rowWords`, `saidWords` (written in `play-rows.ts`), `hers` (written by the api in `play.ts`), `halves`, `frozen`, `falls`: each needs getter and setter.
+  `frozen` is on `$` already: a `const` list in `play-loss.ts`, read only. Who only pushes to it needs nothing; who gives it a new value turns it into a `let` with getter and setter there; nobody declares a second one.
+
 Model: Opus 5.6 (`claude-opus-5-6`). Part "Before the word" only (steps 1 to 3). Started 23 December 2026.
 Steps 4 to 11 wait for the supervisor's word. Nothing under `src/` in the checkout has been touched.
 
@@ -46,6 +61,53 @@ If the checkout changed meanwhile it says so: the same command with `again` at t
 - Tried 23 December on `before` (as committed) and the checkout: ALL GOOD (`day3.txt`). Rows added for WL1 and QM1: spanning, placeWhole, placeLog,
   noteAt, gateOff, gathering, stoodAt, stillAt, stillFor, gatherStanding, tickStanding, cMat, Stood (core); onIt (rides).
 - Three seeded faults (a lost line, a moved line, a changed line) were all caught.
+
+## The checkout's half (23 December, 22:50 to 23:14)
+- `_scratch_review/sp1/day-27a6779/working-new`: 28 files, all names placed, `tsc` exit 0, the two splits differ by the unlanded lines only. Hashes: `working-sha256.txt`; where each unlanded line went: `places.md`.
+- `split-day.sh` ends "NOT GOOD" for two false alarms of my checkers: `sight` is written in `play-rides.ts` 43 through a chain with a comment in it, which `sp1-lines.mjs` does not see; `run/keeping.ts`
+  (SV1) copies ids filtered out of `PLAY_SOURCES`, not the array. Never built or started.
+- Second landing: the nine import marks go back; the doubled comment above `end` is cut in the run's return and gate data.
+
+## The second landing: the announcements (written 24 December, 00:00; ready, not yet in the checkout)
+`node tools/sp1-moments.mjs --src src --new ../../_scratch_review/sp1/land2/new --write` puts it in; without `--write` it only says what it would do. It works by
+exact text, each piece of which must stand once in its file: if one does not, nothing at all is written. So it is safe on files others have changed since, and refuses a second go.
+17 files: `src/kit/moments.ts` and `src/level.ts` (new), and lines marked `(task SP1)` in 13 split files and 2 data files (which only lose a comment line).
+
+How to use it: `import { LEVEL, LIVE } from '<up>/level'`; `const off = LEVEL.on('solved', ({ place, how, thing }) => ...)`; `LEVEL.change('mayLeave', yes => yes && done)`; `LIVE.play`, `LIVE.run`.
+A telling is heard at once, inside the function that tells it. A listener that throws is reported once for each name, and the level goes on. Told with no data unless given here:
+
+| Moment | Told by | Good to know |
+|---|---|---|
+| `said {text}` | `say` (play-making), `makeRow` (play-rows) | After `onSaid`, so `firstAloud` comes before the `said` it belongs to. Not for what he says with his ring open |
+| `made {thing, row}` | `made` (play-making); for a row `makeRow`, once it has what its pieces lent it, before its acts | Before the places and the page are asked, so before a `solved` it causes |
+| `acted {thing, act}` | `act` (play-making) | `ride` only if the ride began; `rideBegan` comes first |
+| `lost`, `regained` | `lose` (play-loss), `regain` (the api in play.ts) | `lost` comes before `step {drain}` |
+| `met {word}`, `heard {words, who}` | `meet`, `hear` (play-problems; `hear` has a fourth argument `who`, may be left out) | **Words met at the pool and the seal are not told**: those files add to `met` themselves |
+| `pageLoose`, `pageCaught {how, word}` | `loosePage`, `caught` (play-page) | |
+| `pageRead` | `tickSources` (play-problems) | Just after its word's `met` |
+| `stopped {place}`, `tried {place, thing, why}` | `tickProblems`, `checkProblems` (play-problems) | `stopped` each time he comes back; `why` may be null |
+| `solved {place, how, thing}` | `solve` (play-problems), `stones` (play-rides, `thing` null) | |
+| `crossed`, `rideBegan {thing}` | the end of the crossing, `startRide` (play-rides) | The ride over the gap is told as a ride too |
+| `rideEnded {why}` | `tickRide` ('end'), `settle` ('scene'), `lose` ('loss') | |
+| `playTick {dt}` | last in the play's tick (play.ts) | Not while the play is held (the scene) |
+| `started {from}`, `step {id}`, `sceneOver`, `sealOpen` | first-run.ts | `step` after its shot and line; `sceneOver` after `step {free}` |
+| `voiceBack`, `firstAloud` | `regainSpeech`, `aloud` (run/return) | |
+| `leaving`, `gate`, `gateAsks`, `gateAnswered`, `labOver` | run/gate | No `labOver` with `?lab=0` |
+
+Asked, last of all conditions: `take {text}` (false; in `say` only, not for the wheel's rows), `pageMayLoose`, `wardenMayCome`, `mayLeave` (true; again every frame until yes). The later starts
+(`?pf3`, `run=gate`) set things straight: what they skip is not told (`run=gate` tells `voiceBack`, `started`, `leaving`, `gate`).
+- Also in it: the import marks (eleven lines, since two old lines were split between files) and the doubled comment above `end`.
+- Checked: `tsc` exit 0 on a copy of the checkout of 23:58 with the landing in it (`_scratch_review/sp1/land2/src`, log `tsc.log`); five small checks of `moments` (`land2/test.mts`). Never built or started.
+  By 00:09 four of the files had changed in the checkout (`play-making`, QM1's lines, read; `play-rows`, `play-problems`, `play.ts`, not read): the dry run there still finds every place
+  (`land2/dry-checkout.log`); not type-checked with those changes.
+- **Not in it: the cut of the ticks and of `start`** (the brief's steps 7 and 10). Until they are cut these promised names do not exist: `$.start`, `$.sealOpened`, `$.saidAloud`, `$.resumeAt`, `$.tickGroundPage`
+  and the other new `$.tick...` names; nor does `src/run/resume.ts`. `$.come`, `$.ask`, `$.toGate`, `$.regainSpeech` and the rest are there.
+
+## Shots for the joined run (nothing queued; from `experiments/bellweather-arcade`, `<out>` = the joined build's `out`)
+The probes use only the running game (`__vlPlay`, `__vlRun`), so they need no change for the split. No stills needed: they compare lists and states. Either lane.
+- Objects: `node tools/sp1-objects.mjs --root <out> --out quality/sp1/objects-joined`, then `node tools/sp1-objects.mjs --compare quality/sp1/objects-ts4-2/objects.json quality/sp1/objects-joined/objects.json`.
+- Corners: `node tools/sp1-corners.mjs --root <out> --out quality/sp1/corners-joined`, then `--compare` with `quality/sp1/corners-ts4/corners.json`; for the boat, the door and the water with `corners-ts4-b/corners.json`.
+- Read with care: the baselines are TS4's build of 23 December. The joined build holds many other changes, so a difference is a question, not yet a fault of the split.
 
 ## The two probes, on TS4's build, Intel lane
 - Objects: ran twice (`quality/sp1/objects-ts4-1`, `-2`). Children of play (90, after the loss 98) and of the scene (137) the same and in the same order. TS4's

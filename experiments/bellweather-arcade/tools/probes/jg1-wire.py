@@ -15,8 +15,9 @@ def edit(name, pairs):
     p.write_bytes(b.encode('utf-8')); print('wired', name, len(pairs))
 if not (src / 'city/leap-place.ts').exists(): sys.exit('jg1-wire: src/city/leap-place.ts is not in the copy')   # (admitted 23 Dec: it comes with the tree)
 edit('main.ts', [
+  # only in the first level, as src/story.ts's runMode has it: the old game's flower bridge and its isles 5 and 9 m up are not known to the leap (JG1-R2, R11)
   # built before the stick and the dream, so that it hears the keys and the fingers first
-  ("\nstick=createJoystick(appHost,{", "\n" + M + "leapPlace=facadeStudy?buildLeapPlace({scene,camera,zip,contact,near:solidsNear,standY:()=>standingY0+groundLift,feetOff:.13-standingY0,walk:3.15,stick:()=>stick?.vector??null,free:()=>!paused&&!guide?.cardOpen&&!story?.frozen&&!title?.active&&!(story?.shot??utterLab?.shot)&&!utterLab?.open&&!ridePos,look:(dx,dy)=>{lastDragT=elapsed;yaw-=dx*.004*lookK;pitch=T.MathUtils.clamp(pitch+dy*.0035*lookK*lookY,-.13,.6)}}):null;\nstick=createJoystick(appHost,{"),
+  ("\nstick=createJoystick(appHost,{", "\n" + M + "leapPlace=facadeStudy&&paintedParams.get('level')==='city'&&!paintedParams.get('beat')&&paintedParams.get('play')!=='old'&&paintedParams.get('run')!=='0'?buildLeapPlace({scene,camera,zip,contact,near:solidsNear,standY:()=>standingY0+groundLift,feetOff:.13-standingY0,walk:3.15,stick:()=>stick?.active?stick.vector:null,free:()=>!paused&&!guide?.cardOpen&&!story?.frozen&&!title?.active&&!(story?.shot??utterLab?.shot)&&!utterLab?.open&&!ridePos,look:(dx,dy)=>{lastDragT=elapsed;yaw-=dx*.004*lookK;pitch=T.MathUtils.clamp(pitch+dy*.0035*lookK*lookY,-.13,.6)}}):null;\nstick=createJoystick(appHost,{"),
   ("const keys=new Set<string>();const held=new Set<string>();let stick:", M + "let leapPlace:LeapPlace|null=null;\nconst keys=new Set<string>();const held=new Set<string>();let stick:"),
   # the walk: somebody else has him; the push is known; he has walked
   ("function move(dt:number){pushOn=false;if(ridePos){", "function move(dt:number){pushOn=false;const leapX=zip.position.x,leapZ=zip.position.z;" + M + "if(ridePos||(window as any).__vlFilm?.playing)leapPlace?.release();if(ridePos){"),

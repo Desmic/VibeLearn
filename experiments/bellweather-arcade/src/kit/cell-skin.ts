@@ -65,13 +65,13 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
   ${face ? 'float mask = cFaceMask; keep *= mix(.25, 1., mask);' : ''}   // (task ZM1)
   ${atlas ? '' : 'vec4 big = cPlate(cP / SB); float S = SB; vec4 pl = big;'}   // (task ZM1)
   ${(low && !face) || atlas ? '' : `if (vCellF.y + (big.x - .5) * .5 < .5) { pl = cPlate(cP / SF); S = SF; }`}   // (task ZM1)
-  ${atlas ? 'float calm = vCellF.x; normal = normalize(mix(normal, nonPerturbedNormal, calm * .75)); pl.xyz = mix(pl.xyz, vec3(.5), calm * .8);' : ''}   // (task ZM1: one skin of cells, not scales)
   float vis = 1. - smoothstep(.22, .75, px / S), aa = px / ${atlas ? 'SB' : 'S'};   // (task ZM1)
   ${face ? 'float lid = clamp((vCellF.w - 1.) * 4., 0., 1.); keep = min(keep, 1.); float visF = vis; vis *= 1. - lid;' : ''}   // (task ZM1, R1: skin that is drawn out as a lid carries no plates: they would be stretched into streaks)
   ${(atlas || face) && !low ? `// (task ZM1, his words of 22 Dec: millions of them) the cells double in size as he goes from the lens, so they are always seen as cells: never one flat plate
   float sz = clamp(log2(max(px * 3.4 / .0026, 1.)), 0., 2.), sf = smoothstep(.25, .75, fract(sz)), SC = .0026 * exp2(floor(sz)); vec4 cell = cPlate(cP / SC); if (sf > .001) cell = mix(cell, cPlate(cP / (SC * 2.)), sf); SC *= 1. + sf;   // (task ZM1)
   float cellK = (1. - smoothstep(.24, .62, px / SC)) * (1. - keep * .8) * ${face ? '.5 * (1. - lid)' : '1.'};   // (task ZM1)
   ${atlas ? 'pl.w = max(0., pl.w + (cell.x - .5) * .15 * cellK * smoothstep(.0, .05, pl.w));' : ''}   // (task ZM1: a plate's edge is a row of them, not a cut)` : ''}   // (task ZM1)
+  ${atlas ? `float calm = ${low ? '0.' : 'vCellF.x * cellK'}; normal = normalize(mix(normal, nonPerturbedNormal, calm * .75)); pl.xyz = mix(pl.xyz, vec3(.5), calm * .8);` : ''}   // (task ZM1: one skin of cells, not scales; ZM1-R21, R24: only as far as the cells are there to be seen, or nothing takes the plates' place)
   // -- the lean of the flock: a slow front that turns as it goes --
   float ph = dot(cP, vec3(5.1, 8.3, 3.7)) + 1.6 * sin(dot(cP, vec3(-6.2, 3.1, 7.4)) + cT * .31) - cPace;
   float lean = .5 + .5 * sin(ph + (pl.y - .5) * .9 * vis), crest = pow(lean, 7.);

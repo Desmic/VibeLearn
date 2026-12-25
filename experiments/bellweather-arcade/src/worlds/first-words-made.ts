@@ -10,7 +10,7 @@ import type { MadeMoves, PartMove } from '../kit/made-things';
 export const MADE_LOOKS: Record<string, { prop: string; height: number }> = {
   dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .52 },   // (task AS1) the bird was .4: lost against the awnings on a phone; at .65 its wings were wider than a man is tall
   fish: { prop: 'made/fish', height: .6 }, kite: { prop: 'made/kite', height: 1.7 }, tree: { prop: 'made/tree', height: 2.7 }, house: { prop: 'made/house', height: 3.6 },   // (task AS1) its door is as tall as he is, 1.95
-  moon: { prop: 'made/moon', height: 2.87 }, star: { prop: 'made/star', height: 2.45 }, /* (task AS1) the same size as before: the height now takes in their light */ boat: { prop: 'made/boat', height: 2.2 },   // (task AS1) this world's own craft: 4.1 long
+  moon: { prop: 'made/moon', height: 2.87 }, star: { prop: 'made/star', height: 2.45 }, /* (task AS1) the same size as before: the height now takes in their light */ boat: { prop: 'made/boat', height: 2.4 },   // (task AS1) this world's own craft: 4.3 long
 };
 
 export const MADE_THINGS: Record<string, ThingSpec> = {

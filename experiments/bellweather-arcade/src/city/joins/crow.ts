@@ -6,13 +6,15 @@ import { joinSound as S } from './join-sound';
 // warm light goes over the ground. A higher thing made later has to be stood on too.
 export const crow: Deed = (k, q) => {
   const { h } = k, m = q.t.members[0], head = k.limb(m, 'head'); let mode: 'looks' | 'goes' | 'crows' | 'down' | 'walks' = 'looks', t = 0, times = 0, best: { m: JoinMember; t: JoinThing } | null = null, bestY = 0, sung = false, legs = 0;
-  const from = new T.Vector3(), to = new T.Vector3();
+  const from = new T.Vector3(), to = new T.Vector3(), foot = new T.Vector3();
   const highest = () => { let b: { m: JoinMember; t: JoinThing } | null = null, y = h.ground() + .5; for (const o of k.others(q.t)) if (o.t > .8 && h.free(o)) for (const x of o.members) { const top = topOf(x); if (flat(x.holder.position, h.zip()) < 11 && top > y && top < h.ground() + 6.5) { y = top; b = { m: x, t: o }; } } return b ? { b, y } : null; };
-  const start = () => { const f = highest(); best = f?.b ?? null; bestY = Math.max(bestY, f?.y ?? 0); m.body.mode = 'owned'; from.copy(m.holder.position); mode = 'goes'; t = 0; legs = 0; };
+  const start = () => { const f = highest(); best = f?.b ?? null; bestY = Math.max(bestY, f?.y ?? 0); m.body.mode = 'owned'; from.copy(m.holder.position); foot.copy(from).setY(h.ground()); mode = 'goes'; t = 0; legs = 0; };
   const perch = () => best && !best.t.gone ? to.set(best.m.holder.position.x, topOf(best.m) - .06, best.m.holder.position.z) : to.copy(from).setY(h.ground());
   const face = () => { const c = h.camera().position; m.holder.rotation.y = Math.atan2(c.x - m.holder.position.x, c.z - m.holder.position.z) - Math.PI / 2 + .5; };
-  return { tick(dt) {
-    t += dt; if (h.phase() === 'lost') return true;
+  /** cut off in the middle: down where he set out from, and not stretched */
+  const end = () => { m.inner.scale.setScalar(1); if (head) head.rotation.z = 0; if (mode === 'looks' || mode === 'walks') return; m.holder.position.copy(foot); m.body.landed = true; m.body.vel.set(0, 0, 0); k.letGo(m, q.t); };
+  return { end, tick(dt) {
+    t += dt;
     if (mode === 'looks') { if (q.age > 1.3) start(); return; }
     if (mode === 'goes') {   // three hops, each a little higher
       const n = 3, L = .4, i = Math.min(n - 1, Math.floor(t / L)), u = Math.min(1, t / L - i), a = i / n, b = (i + 1) / n, p = perch(), e = a + (b - a) * ease(u); if (i !== legs) { legs = i; S.clank(.8); }

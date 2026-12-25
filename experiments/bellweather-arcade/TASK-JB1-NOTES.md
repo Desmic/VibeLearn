@@ -1,0 +1,76 @@
+# TASK JB1 notes: one joined build, and the feel measured in frames
+
+Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 23 December 2026, evening. First part only, in two steps. Scratch: `_scratch_review/jb1/`.
+
+**THE WALK IN THE JOINED BUILD IS TODAY'S. FT1's new walk is there but off: `stride=1` on the address turns it on** (supervisor, 24 December; FT1's own script does it the other way round).
+
+## Where it stands (24 December, 00:55)
+- The checkout is split. All 27 steps of the order go in on a copy of 00:38 (`_scratch_review/jb1/chain/day4/chain.txt`); decisions and clashes: join list, section 0a.
+- **BUILD 1: b-0d357857aa24**, 24 December 01:16, all 27 steps and `jb1-mend.py`, types 0 errors, rc 0. Copy `_scratch_review/jb1/game-a`, contents `_scratch_review/jb1/joined.txt`. The first try, b-d2ac815cd5df (01:02), type-checked clean and did not start (fault 1 below). CM2-D5 is not in it.
+- **First walk, 844x390, b-0d357857aa24 (01:25 to 01:44): not in one go.** Played: morning, page, Mira, the Warden's scene, the shell closing; then from own starts the duel, the Gate, the lab. No page error. Stopped, all by the test walk's own doing as far as the logs show: film (openGame's Shift skipped it), shell (Space is the leap since JG1, the chest is F), pool (his say line opened and took the letters), wall (the seal's own start is not the story's state). Mended in `feel-frames.mjs`. Sheets `quality/jb1/walk-844-*.jpg`.
+- **Second walk, 844x390 (01:51 to 02:03): the film whole (55 s, not skipped), then the scene, shell, page, dark, door, gap and the rim of the pool in one go.** Stopped at the pool's last lock: my walk said "dawn" while "night" was still the likelier word, and IN1's lock wants the likeliest; it now hears the fisher and the frog once more first. The wall of water has not been seen yet (my list of starts went past it; mended). Sheets `quality/jb1/walk-844-openingfilm-1.jpg`, `walk-844-rest-*.jpg`.
+- Asked for at 02:07: the supervisor's asks (JB1-D7, D2, D3; parts `d7,d2,d3` of `jb1-own.mjs`) and the whole walk at 1920x1080: `_scratch_review/jb1/looks/whole-1920.txt`, ends `JB1 whole 1920x1080 ENDED`. Then `pool` at 844x390 (scene to Gate in one go, and the asks), then `shots`. RD1's Enter once a second after the seal is in the walk's seal part.
+- NEVER edit `jb1-shots.sh` in the place a running shell reads it: at 02:03 that made my own run go on into other shots (FR1's came out of it; I stopped the rest). It is run from a copy in `_scratch_review/jb1/` now.
+- Build 2: list in the supervisor's `_scratch_review/sup/pass-on-20261224.txt`; added on 24 December: TQ1 `tiers`, then lt1, then TQ1 `cloud`, NOT `loss` or `copies`; MI1-D15 and D12's line half from the checkout; MU1's renew() when it is there; src copy only after batch B8 is committed and the supervisor says so.
+- Started at 01:03: SP1's moments dry, `_scratch_review/jb1/moments/mover.txt` (the mover) and `_scratch_review/jb1/chain/moments/chain.txt` (the order on it, ends `CHAIN DONE`).
+- **Next** (`jb1-*` and `feel-frames.mjs` are copied into `game-a/tools/probes`; copy them again after any change): the looks, one size after the other, `whole` before `shots` (command lines on top of `tools/probes/jb1-shots.sh`). What came of each: `_scratch_review/jb1/looks/<size>/<whole|shots>.txt`, last words `JB1 <what> <size> ENDED`. Sheets: `jb1-sheet.py`, into `quality/jb1/`.
+- Then SP1's moments dry (`node tools/sp1-moments.mjs --src <copy>/src --new ../../_scratch_review/sp1/land2/new --write`, then `jb1-chain.py` on that copy).
+- No timing run before the supervisor names it.
+- MI1-D11 is done in `jb1-mi1-ct1.py` (a grave word under her last line is not fitted down). MI1's own script gets it at MI1's next resume.
+
+## Faults only the running build showed (it type-checks clean with them)
+1. **`src/city/play-rides.ts` line 44 (joined copy), PB1's line.** Build b-d2ac815cd5df, 24 December, 01:07 and 01:11. Error: `ReferenceError: Cannot access 'g' before initialization`, stack: `at get g (src/city/play.js:60:54)`, `at buildRides (src/city/play-rides.js:19:56)`, `at buildPlay (src/city/play.js:81:15)`, `at buildDream (src/dream/dream.js:870:162)`.
+   `buildGapWay({ ..., ground: $.g, ... })` reads `$.g` while `buildRides($)` runs; `play.ts` makes `g` further down. Mended in the copy by `tools/probes/jb1-mend.py` (last step of the order): `ground: () => $.g()`. No other read of this kind in play-making, play-rides, play-problems, play-loss (searched by reading).
+   Proof that build b-0d357857aa24 starts: opened once at 01:21 on the RTX 3060 (ANGLE D3D11, named by the page itself), a look hold, 844x390 with touch, `tools/probes/jb1-err.mjs`, the level address with `film=0`: no page error, 195 frames drawn 7.7 s into the game, still `_scratch_review/jb1/err/starts.png`. Only the start: 8 s of play, nothing done.
+
+## Texts missing after SP1's moments (dry run on a copy, 24 December; `_scratch_review/jb1/chain/moments/chain.txt`)
+- jb1-mi1-ct1: `first-run.ts` `const d = dream(), typed = d?.line.isOpen && ...`; `city/play.ts` `const L = PLAY_PAGE.loose; if ((madeCount >= L.made && ...) $.loosePage(); }`.
+- rd1-split: `first-run.ts` `$.sealOpenAt = t; $.openShot(); /* (task PS1) */ later($.A.back, $.regainSpeech); }`; `city/play-loss.ts` `if ($.riding) { o.ride(null); $.riding = null; }` (0 of 2).
+- zp1: `src/level.ts` is there, so it wants to tell through LEVEL.
+- pb1-split (four texts of RD1's rides), sy1-glue (`const one = ...; Object.assign(t,`), af1-glue (`come: (why?...)`, MI1's), jg1-glue (`move` with `story?.wallRiding`, RD1's): they look for text the first two would have put in. The rest go in, not type-checked.
+
+## Asked for by the supervisor after the build was started (24 December)
+**Shots to add for build 1** (the held batch, both sizes):
+- PB1, the dark as a curtain: TN1's shots 8, 9, 10, 11, 14, and 14 again with the dark still shut; one from HP1's spot A toward x 0, dark shut (curtain or grey wall?).
+- TN1 and HP1: HP1's high stone against the gate's roofs, x 6.5 to 7.5, 4.6 to 7.7 m up: does stone go through roof? (TN1 computes up to .57 m from outer boxes.)
+- MW1: "Shots for the joined run" in its notes, and a thing stopped half made when the Warden comes (pale, unpainted light).
+- ZM1: its seven shots and v4 beside v5, at the end of its notes. PT1: one first-view still on Medium (`jb1-own.mjs first` takes it).
+- CM2: its two shots, only if `CM2-D5` stands in `src/kit/close-in.ts` of `game-a`; else build 2.
+
+**Build 2** (a fresh copy of src; only on the supervisor's word, after build 1's walk and shots are judged):
+- QI1 after in1: `qi1-wire.py <copy>/src --check`, then without (12 places in inward-place.ts, 5 in seal-place.ts). Shots in its notes.
+- SV1 last of all: `sv1-wire.py <copy>/src --check`, then without (also PH1-D5). Run: `VL_CHIP=intel node tools/probes/sv1-reload.mjs <copy>/out ../../_scratch_review/sv1/reload`, ends `SV1 RELOAD n of n as they should be`.
+- ZP1: `--check` again with AF1 and GT2 in the text. GP1's wire as it is by then: five edits in court-place.ts, one in main.ts, with or after PT1's tree.
+- The checkout will hold CM2's lens mends and mist, PT1's Medium at .48, FT1's mended stride.ts, ZM1's v5 mends, GP1's newest ground. CT1 mends its split script; until then `jb1-mi1-ct1.py` stands.
+
+**To tell by SendMessage after the looks:** what was built, each sheet by name, every place where the walk stopped.
+
+## Tools
+- `tools/probes/jb1-meet.py`: runs every worker's wiring script on scratch copies of the text, alone, in pairs and in order, and says where two meet
+  (`_scratch_review/jb1/dry/meet.txt`). Text only. Run it again after the split with `--split <checkout>/src` and whenever a script changes.
+- `tools/probes/jb1-meet-2.py`: the pairs the first could not try, because MI1's and PB1's scripts stop on the checkout (`dry/meet-2.txt`).
+- `tools/probes/jb1-build.sh [wires in order]`: the joined copy. Refuses while the checkout is not split.
+- `tools/probes/feel-frames.mjs`: the way of `tools/wholerun.mjs` with frame times (`--look`: stills instead, and where a part stops it goes on from the next start), key delay, GPU time and draws at each place. **Never run yet**, syntax only.
+
+## feel-frames: how to use it
+`node tools/lock.mjs timing <who> -- node tools/probes/feel-frames.mjs --root <build>/out --out quality/<task>/<run> --size 1920x1080 --from scene --to scene`
+- Numbers come from timing runs only. In a look or logic run it walks the same way and withholds every number. One reason among others: the test player can run
+  the game's Chrome above normal priority in look and logic runs, never in a timing run. (Since 21:50 on 23 December that is off unless `VL_GAME_PRIO=1` is set.)
+- `--only <place>` one place, `--query "x=1"` any address setting, `--again <feel.json>` sets it beside an earlier run: for TQ1 and FG1.
+- Order at a place: loaded?, frame times standing, key delay, GPU time. The switches and the processor profile (`--deep`) belong in a run of their own.
+- Planned, once named: 1920x1080 from `scene`, to `scene` (the court after the loss); the whole level at 1920x1080; then 844x390.
+- It holds MI1's, PB1's and RD1's changed ways by asking the build which it has. None of that has been tried in a running game.
+
+## Measurements
+None.
+
+## Build 2 (24 December, from 02:31; the supervisor's word came with commit 24140b5)
+- Copy `_scratch_review/jb1/game-b` (build 1 stays in game-a). `tools/probes/jb1-build.sh` builds it (run from a copy, `_scratch_review/jb1/run-build2.sh`); log `_scratch_review/jb1/build-2.txt`, wires `game-b-wire.log`. Its `public` is a real folder with links inside, `characters` a true copy. NEVER remove game-b recursively.
+- Order: tq1 tiers first, qi1 after in1, tq1 cloud after lt1, crown after pt1, as4, jb1-mend, sv1 last. The text trial had 0 stops (`_scratch_review/jb1/chain-b/chain.txt`).
+- To see, in order: A start check on the Intel chip (`jb1-shots2.sh 844x390 start`); B whole at 844x390; C whole at 1920x1080 with `VL_ORIGIN=http://gpu.localhost`, then `asks`; D `shots2` at both sizes. Always from a copy of `jb1-shots2.sh`. Results in `_scratch_review/jb1/looks-b/`.
+- Of walk C say: did it open there, did anything stand still at the first key or the film's start, page errors naming audio, sink or device, and are its times like walk B's.
+- Build 1 at 1920x1080 is walked: film to seal in one go, the wall from its own start to the lab. JB1-D11 (RD1): an idle player is stuck at (1.2, -46.8), his own feet stop at the narrow ground. New faults go on from JB1-D12.
+- Build 2's src was copied at 02:47: it has RD1's wire but NOT the mend of RD1-D7 in `mount-ride.ts` (02:48:39). RD1-D6 (no frames after "bridge" and "steps") is asked for on the RTX at 1920x1080: part `d6` of `jb1-own.mjs`, first in `asks`.
+- 03:14: build 2 is made a SECOND time over itself (the first, b-de58e3e0f903, was never opened): a fresh src with HA1's mends (02:55), RD1-D7 (`mount-ride.ts`) and RD1's new wall way (its wire of 03:02: no walk by his own feet, the stick pushed toward the kite gets him on). Log `_scratch_review/jb1/build-2b.txt`.
+- `_scratch_review/jb1/run-c.sh` (running): start check, then walk C first (the supervisor's new order), to `looks-b/whole-1920.txt`. After it: `asks` at 1920x1080 (d6 = RD1-D6), walk B at 844x390, `shots2` at both sizes (HA1's list is in it). No shot for DU1.
+- To say of the walks: Enter presses refused after the seal; does pushing toward the kite get him on; are GT2-D4's lamps by the Gate gone; what each walk did not show.

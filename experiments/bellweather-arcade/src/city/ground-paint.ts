@@ -148,8 +148,8 @@ export interface GroundPaint {
   paint(renderer: T.WebGLRenderer): void;
   /** another of the sweep's colours, by name */
   color(name: string): void;
-  /** `who`: where he is and how fast he goes (m/s), for the leaves he stirs */
-  tick(t: number, dt: number, who?: { x: number; z: number; speed: number }): void;
+  /** `who`: where he is (his feet), for the leaves he stirs; how fast he goes (m/s) is worked out from it when not given   (task GP1, GP1-R4) */
+  tick(t: number, dt: number, who?: { x: number; z: number; y?: number; speed?: number }): void;
   /** the floor that this one stands in for: hides the thin flat layers between `lo` and `hi` m (top) under a root; safe to run again */
   cover(root: T.Object3D | null | undefined, lo?: number, hi?: number): number;
   /** the sun it draws its leaf shade by (the mood's `sunDir`); read from the shared style when not given */
@@ -190,13 +190,14 @@ export function buildGroundPaint(S: GroundSpec, tier: 'high' | 'medium' | 'low' 
   const U: Record<string, T.IUniform> = { ...(live ? { vlStyleTex: live } : {}), uGpA: { value: A.texture }, uGpB: { value: B.texture }, uGpBough: { value: boughs() }, uGpT: { value: 0 },
     uGpS0: { value: col(c0.deep) }, uGpS1: { value: col(c0.body) }, uGpS2: { value: col(c0.lit) }, uGpThread: { value: col(S.thread.color).multiplyScalar(S.thread.k) },
     uGpDark: { value: new T.Vector4(K.stone, K.sweep, K.shade, K.wet) }, uGpHeld: { value: K.held }, uGpLift: { value: col(S.stone.lift).multiplyScalar(K.lift) }, uGpLiftW: { value: col(S.sweep.lift).multiplyScalar(K.sweepLift) }, uGpSun: { value: new T.Vector3(...S.stone.sunlit) }, uGpSunW: { value: new T.Vector3(...S.sweep.sunlit) }, uGpFalls: { value: fill(S.shade.falls.map(q => new T.Vector3(...q)), MAXF, () => new T.Vector3(0, 0, -1)) },
-    uGpTree: { value: new T.Vector4(...O.tree) }, uGpTL: { value: col(O.treeLit) }, uGpTD: { value: col(O.treeDeep) }, uGpWall: { value: col(O.wall) }, uGpWallD: { value: col(O.wallDeep) }, uGpSky: { value: col(O.sky) }, uGpSkyL: { value: col(O.skyLow) } };
+    uGpTree: { value: new T.Vector4(...O.tree) }, uGpLimb: { value: new T.Vector3(...O.limb) } /* (task GP1, GP1-R6) */, uGpTL: { value: col(O.treeLit) }, uGpTD: { value: col(O.treeDeep) }, uGpWall: { value: col(O.wall) }, uGpWallD: { value: col(O.wallDeep) }, uGpSky: { value: col(O.sky) }, uGpSkyL: { value: col(O.skyLow) } };
   const m = new T.MeshLambertMaterial({ color: '#ffffff' }); m.name = 'court-ground';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     const begin = (T.ShaderChunk as unknown as Record<string, string>).lights_fragment_begin, atLit = 'vlLit = vlLitN * vlLitS;', atFlat = 'float vlFlat =';
     const lit = begin.includes(atLit) && begin.includes(atFlat);
     if (!lit) console.warn('ground: the painted light is not as expected, no leaf shade on the ground');
-    const hook = !lit ? begin : begin.replace(atLit, atLit + ' float gpLit = vlLit;')
+    // (task GP1, GP1-R8) with no painted shade the sun's own light stands as it is: only the court's two old circles are undone
+    const hook = !lit ? begin : !S.shade.falls.length ? begin.replace(atLit, atLit + ' float gpLit = vlLit;').replace(atFlat, 'vlLit = gpLit; ' + atFlat) : begin.replace(atLit, atLit + ' float gpLit = vlLit;')
       // the ground's own leaves in place of the court's: one broken shade, by the sun's own slant
       .replace(atFlat, `{ vec3 gpSun = vlStyle(2.).xyz; vec2 gpP = vlWorldPos.xz + gpSun.xz * (${f(S.shade.high)} / max(.25, gpSun.y));
           float cover = 0., gpB = (texture2D(vlStrokeTex, vlWorldPos.xz * .07).r - .5) * .7; for (int j = 0; j < ${MAXF}; j++) cover = max(cover, uGpFalls[j].z > 0. ? 1. - smoothstep(.62, 1., length(vlWorldPos.xz - uGpFalls[j].xy) / uGpFalls[j].z + gpB) : 0.);
@@ -207,7 +208,7 @@ export function buildGroundPaint(S: GroundSpec, tier: 'high' | 'medium' | 'low' 
         ` + atFlat);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform sampler2D uGpA, uGpB, uGpBough; uniform vec3 uGpS0, uGpS1, uGpS2, uGpThread, uGpTL, uGpTD, uGpWall, uGpWallD, uGpSky, uGpSkyL, uGpFalls[${MAXF}]; uniform vec4 uGpDark, uGpTree; uniform float uGpT, uGpHeld; uniform vec3 uGpLift, uGpLiftW, uGpSun, uGpSunW;
+uniform sampler2D uGpA, uGpB, uGpBough; uniform vec3 uGpS0, uGpS1, uGpS2, uGpThread, uGpTL, uGpTD, uGpWall, uGpWallD, uGpSky, uGpSkyL, uGpFalls[${MAXF}]; uniform vec4 uGpDark, uGpTree; uniform vec3 uGpLimb; uniform float uGpT, uGpHeld; uniform vec3 uGpLift, uGpLiftW, uGpSun, uGpSunW;
 float gpWet = 0., gpHold = 0., gpSeam = 0., gpOn = 0.;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 w = vlWorldPos.xz, guv = (asinh((w - vec2(${f(F[0])}, ${f(F[1])})) / vec2(${f(F[2])}, ${f(F[3])})) - vec2(${f(ends[0])}, ${f(ends[1])})) / vec2(${f(ends[2] - ends[0])}, ${f(ends[3] - ends[1])});
@@ -221,8 +222,12 @@ float gpWet = 0., gpHold = 0., gpSeam = 0., gpOn = 0.;`)
     g *= mix(1., uGpDark.w * 1.45, damp * .7); g *= mix(1., uGpDark.w, gpWet);
     gpSeam = b.b * (1. - .7 * damp); diffuseColor.rgb = g; }`)
       .replace('#include <lights_fragment_begin>', hook)
-      .replace('#include <opaque_fragment>', `outgoingLight *= mix(vec3(1.), mix(uGpSun, uGpSunW, gpOn), ${lit ? 'vlLit' : '1.'} * (1. - gpWet));   // (where the sun reaches, stone turns to peach and cream)
-  outgoingLight += diffuseColor.rgb * mix(uGpLift, uGpLiftW, gpOn);   // (shade is a colour, never black; the sweep stays the lightest paint in it)
+      .replace('#include <opaque_fragment>', `float gpDay = 1.;   // (task GP1, GP1-R2) how much of the morning's sun there is: what shade gives back, the held sky and the thread go down with it
+  #if NUM_DIR_LIGHTS > 0
+    gpDay = mix(1., min(1., dot(directionalLights[0].color, vec3(.2126, .7152, .0722)) / ${f(K.day[0])}), ${f(K.day[1])});
+  #endif
+  outgoingLight *= mix(vec3(1.), mix(uGpSun, uGpSunW, gpOn), ${lit ? 'vlLit' : '1.'} * (1. - .5 * gpWet));   // (where the sun reaches, stone turns to peach and cream)
+  outgoingLight += diffuseColor.rgb * mix(uGpLift, uGpLiftW, gpOn) * gpDay;   // (shade is a colour, never black; the sweep stays the lightest paint in it)
   { // the wet places hold what stands over them, by where one stands: the crimson crown, the wall of water, the sky
     if (gpHold > .01) { vec3 vd = normalize(vlWorldPos - cameraPosition), r = vec3(vd.x, max(-vd.y, .02), vd.z);
       float rip = (texture2D(vlStrokeTex, vlWorldPos.xz * .8 + vec2(uGpT * .013, uGpT * .009)).r - .5) * .05; r.xz += rip;
@@ -230,22 +235,24 @@ float gpWet = 0., gpHold = 0., gpSeam = 0., gpOn = 0.;`)
       float t = (${f(O.wallX)} - vlWorldPos.x) / max(r.x, 1e-3), top = t * r.y; float wl = step(0., r.x) * (1. - smoothstep(.8, 1., top / ${f(O.wallTop)}));
       vec2 at = vec2((vlWorldPos.z + t * r.z) * .05 + top * .02, top * .006); float fall = texture2D(vlStrokeTex, at.yx).r * .5 + texture2D(vlStrokeTex, at.yx * 2.3 + .4).r * .5;   // (its long falling strokes)
       h = mix(h, mix(uGpWallD, uGpWall, smoothstep(.0, .7, top / ${f(O.wallTop)})) * mix(.75, 1.45, smoothstep(.38, .62, fall)), wl);
-      vec2 q = vlWorldPos.xz + r.xz * (uGpTree.w / r.y); float cr = length(q - uGpTree.xy) / uGpTree.z, lf = texture2D(uGpBough, q * .11).r;
+      vec2 q = vlWorldPos.xz + r.xz * (uGpTree.w / r.y); vec2 lb = uGpLimb.xy - uGpTree.xy, lq = q - uGpTree.xy; float cr = min(length(lq) / uGpTree.z, length(lq - lb * clamp(dot(lq, lb) / dot(lb, lb), 0., 1.)) / uGpLimb.z), lf = texture2D(uGpBough, q * .11).r;
       float crown = 1. - smoothstep(.0, .12, cr - 1. + lf * .18); h = mix(h, mix(uGpTD, uGpTL, smoothstep(.3, .7, texture2D(vlStrokeTex, q * .05).r)), crown);
-      float fr = mix(.6, 1., pow(1. - r.y / length(r), 2.)); outgoingLight = mix(outgoingLight, h * uGpHeld, gpHold * fr * .9); }
+      float fr = mix(.6, 1., pow(1. - r.y / length(r), 2.)); outgoingLight = mix(outgoingLight, h * uGpHeld * gpDay, gpHold * fr * .9); }
     float pulse = exp(-pow((fract(-vlWorldPos.z * .06 - uGpT * .1) - .5) * 6., 2.)), lead = mix(.35, 1., clamp((10. - vlWorldPos.z) / 22., 0., 1.));
-    outgoingLight += uGpThread * gpSeam * lead * (.8 + .9 * pulse); }
+    outgoingLight += uGpThread * gpDay * gpSeam * lead * (.8 + .9 * pulse); }
   #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'court-ground-' + MAXF + JSON.stringify([S.focus, S.shade.bough, S.shade.high, S.holds.wallX, S.holds.wallTop, S.sweep.cover, S.area]);
+  m.customProgramCacheKey = () => 'court-ground-' + MAXF + JSON.stringify([S.focus, S.shade.bough, S.shade.high, S.holds.wallX, S.holds.wallTop, S.sweep.cover, S.area, K.day, S.shade.falls.length > 0]);   // (task GP1)
   const mesh = new T.Mesh(new T.PlaneGeometry(W, D).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, S.y, (z0 + z1) / 2), m);
   mesh.name = 'court-ground-paint'; mesh.receiveShadow = true; mesh.castShadow = false; group.add(mesh);
+  mesh.userData.oaPave = [S.y, S.y, Math.round(W * D)];   // (task GP1, GP1-R1: the film finds the paving by this mark, for the plates that rise as he lands)
   let heard = false;   // (after a lost context the maps are blank: painted again at the next picture)
   mesh.onBeforeRender = r => { if (!heard) { heard = true; r.domElement.addEventListener('webglcontextrestored', () => { painted = false; }); } if (!painted) paint(r); };
 
   // ── the fallen leaves ──
   const r = rand(907), L = S.leaves, share = tier === 'low' ? .6 : 1, at: { x: number; y: number; z: number; yaw: number; tip: number; s: number; vx: number; vy: number; vz: number; w: number; up: boolean }[] = [];
   const [cl, clr] = L.clear, inWater = (x: number, z: number) => cl.some(([ax, az], i) => { if (!i) return false; const [bx, bz] = cl[i - 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < clr; });
-  const dryGround = (x: number, z: number) => !inWater(x, z) && x > x0 + .4 && x < x1 - .4 && z > z0 + .4 && z < z1 - .4;
+  const inBed = (x: number, z: number) => L.off.some(b => x > b.x[0] - .08 && x < b.x[1] + .08 && z > b.z[0] - .08 && z < b.z[1] + .08);   // (task GP1, GP1-R5)
+  const dryGround = (x: number, z: number) => !inWater(x, z) && !inBed(x, z) && x > x0 + .4 && x < x1 - .4 && z > z0 + .4 && z < z1 - .4;
   for (const [cx, cz, cr, k] of L.drifts) for (let i = 0; i < Math.round(k * share); i++) { const a = r() * 6.28, d = Math.pow(r(), .75) * cr, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!dryGround(x, z)) continue;
     at.push({ x, y: S.y + .009 + r() * .006, z, yaw: r() * 6.28, tip: (r() - .5) * .16, s: (L.size[0] + r() * (L.size[1] - L.size[0])), vx: 0, vy: 0, vz: 0, w: 0, up: false }); }
   const leafM = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); leafM.name = 'court-ground-leaf';
@@ -254,17 +261,21 @@ float gpWet = 0., gpHold = 0., gpSeam = 0., gpOn = 0.;`)
   const put = (i: number) => { const l = at[i]; eu.set(l.tip, l.yaw, l.up ? l.tip * 3 : 0, 'YXZ'); leaves.setMatrixAt(i, m4.compose(p.set(l.x, l.y, l.z), q.setFromEuler(eu), sc.setScalar(l.s))); };
   at.forEach((_, i) => { put(i); leaves.setColorAt(i, tint.set(L.colors[Math.floor(r() * L.colors.length)]).multiplyScalar(.85 + r() * .3)); });
 
-  let flying = 0;
+  let flying = 0, last: { x: number; z: number } | null = null;   // (task GP1, GP1-R4)
   return { group, mesh, paint,
     color(name) { const h = hues(name); (U.uGpS0.value as T.Color).set(h.deep); (U.uGpS1.value as T.Color).set(h.body); (U.uGpS2.value as T.Color).set(h.lit); },
-    tick(t, dt, who) { U.uGpT.value = t; const run = !!who && who.speed > L.stir.from; if ((!run && !flying) || dt <= 0) return; flying = 0; const h = Math.min(dt, .05); let moved = false;
+    tick(t, dt, who) { U.uGpT.value = t; if (dt <= 0) return;
+      // (task GP1, GP1-R4) his speed from where he was; a jump of place (the first tick, a new start) is no run, nor does he stir leaves from the air
+      const step = who && last ? Math.hypot(who.x - last.x, who.z - last.z) : 0, sp = !who || (who.y ?? S.y) > S.y + .5 ? 0 : who.speed ?? (step > 1.2 ? 0 : Math.min(9, step / dt)), run = sp > L.stir.from; last = who ? { x: who.x, z: who.z } : null;
+      if (!run && !flying) return; flying = 0; const h = Math.min(dt, .05); let moved = false;
       at.forEach((l, i) => {
-        if (run && !l.up) { const dx = l.x - who!.x, dz = l.z - who!.z, d = Math.hypot(dx, dz); if (d < L.stir.r) { const k = (1 - d / L.stir.r) * Math.min(1.6, who!.speed / 3), o = 1 / Math.max(.15, d); l.up = true; l.vx = dx * o * k * .9; l.vz = dz * o * k * .9; l.vy = .7 + k * 1.1; l.w = (i % 2 ? 1 : -1) * (3 + k * 5); } }
+        if (run && !l.up) { const dx = l.x - who!.x, dz = l.z - who!.z, d = Math.hypot(dx, dz); if (d < L.stir.r) { const k = (1 - d / L.stir.r) * Math.min(1.6, sp / 3), o = 1 / Math.max(.15, d); l.up = true; l.vx = dx * o * k * .9; l.vz = dz * o * k * .9; l.vy = .7 + k * 1.1; l.w = (i % 2 ? 1 : -1) * (3 + k * 5); } }
         if (!l.up) return; flying++; moved = true; l.vy -= 2.6 * h; l.vy *= 1 - 1.4 * h; l.vx *= 1 - 1.8 * h; l.vz *= 1 - 1.8 * h;   // light: it hangs, then slips down sideways
-        l.x += (l.vx + Math.sin(t * 5 + i) * .12) * h; l.z += (l.vz + Math.cos(t * 4 + i) * .12) * h; l.y += l.vy * h; l.yaw += l.w * h; l.w *= 1 - h; l.tip = Math.sin(t * 6 + i) * .35;
+        const nx = l.x + (l.vx + Math.sin(t * 5 + i) * .12) * h, nz = l.z + (l.vz + Math.cos(t * 4 + i) * .12) * h; if (dryGround(nx, nz)) { l.x = nx; l.z = nz; } else { l.vx *= -.3; l.vz *= -.3; }   // (task GP1, GP1-R5: it never goes over water or a bed, so it cannot land there)
+        l.y += l.vy * h; l.yaw += l.w * h; l.w *= 1 - h; l.tip = Math.sin(t * 6 + i) * .35;
         const floor = S.y + .009 + (i % 7) * .001; if (l.y <= floor && l.vy < 0) { l.y = floor; l.up = false; l.tip = Math.sin(i * 3.1) * .08; } put(i); });
       if (moved) leaves.instanceMatrix.needsUpdate = true; },
-    cover(root, lo = .1, hi = .14) { let k = 0; const b = new T.Box3(); root?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || me.userData.gpCovered) return; const mk = me.userData.oaPave as number[] | false | undefined; if (!mk || mk[0] < lo - .001 || mk[1] > hi) return;
+    cover(root, lo = .1, hi = .14) { let k = 0; const b = new T.Box3(); root?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || me === mesh || !me.visible || me.userData.gpCovered) return; const mk = me.userData.oaPave as number[] | false | undefined; if (!mk || mk[0] < lo - .001 || mk[1] > hi) return;
       b.setFromObject(me); if (b.min.x < x0 - .3 || b.max.x > x1 + .3 || b.min.z < z0 - .5 || b.max.z > z1 + .5) return; me.userData.gpCovered = 1; me.visible = false; k++; }); return k; },
     facts: { draws: 2, triangles: 2 + at.length * (leaves.geometry.index!.count / 3), mapBytes: Math.round(Wd * H * 4 * 2 * 4 / 3) } };
 }

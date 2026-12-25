@@ -19,6 +19,8 @@ export const POOL = {   // (task IN1)
   lily: { top: .95, pads: [[0, 0, .46, .3], [.52, .34, .3, 2.1], [-.44, .42, .26, 4.0], [.3, -.5, .22, 5.2], [-.55, -.24, .19, 1.2]] as [number, number, number, number][],
     blooms: [[0, 0, .34], [.5, .36, .15], [-.42, .4, .11]] as [number, number, number][] },
   lodge: { top: 2.62, sway: .05 },
+  /** the frog: its own letters (kit/letter-creature.ts), so high off the ground that they stand on it */
+  frog: { plan: 'worm', colour: '#ff8a3d', scale: .7, up: .12, top: 1.15 },   // (task IN1, IN1-R2)
   /** more pads, out on the water, and reeds standing in its far edge (from the pool's centre: x, z, size, turn) */
   pads: [[-1.9, 1.05, .24, 1], [-2.15, .55, .17, 3], [1.35, 1.75, .2, 2.4], [-.3, -2.2, .22, .4], [.25, -2.05, .15, 5]] as [number, number, number, number][],
   reeds: [[-.95, -2.42, 1.0], [-.6, -2.5, .8], [-1.3, -2.25, .72], [2.42, -.62, .7]] as [number, number, number][],
@@ -48,16 +50,22 @@ export const POOL_OWN = { heron: [17, 31] as [number, number], leap: [38, 70] as
 /** somebody at the seal before he has been to the water: within `near` m of it for `after` s; the sleeper answers with his eyes
  *  shut and one arm out toward the pool; again only once he has gone and come back, or after `again` s */
 export const TOO_SOON = { near: 7.2, after: 2.2, again: 38, who: 'sleeper',   // (task IN1)
-  lines: ['You’re early. It only argues with people who’ve been to the water.', 'Still early.'] };
+  /** the first is only for somebody who has heard nobody at the water yet (he always walks past it): afterwards it would be untrue (IN1-R9) */
+  lines: ['You’re early. It only argues with people who’ve listened to the water.', 'Still early.'] };   // (task IN1)
 
 /** (TRIAL until a person has played it) nobody is left stuck at a lock. After this many words that did not open it, or this many lines heard at it, Zip helps
  *  (src/kit/inward-help.ts): he turns to whoever would help and at last to the lock, starts the word under his breath, and says it over to himself until it is
- *  the likeliest on his own ring. Again every `every` s. 0: never by that count. `breath` is only the start of the word, never the word */
-export const POOL_HELP = { misses: 3, heard: 10, every: 9, breath: { frog: 'fr…', home: 'ho…', dawn: 'da…' } as Record<string, string> };   // (task IN1)
+ *  the likeliest on his own ring. Aloud `breaths` times at a lock, `every` s apart; after that he only looks. 0: never by that count. `breath` is only the start of the word, never the word */
+export const POOL_HELP = { misses: 3, heard: 10, every: 9, breaths: 3, breath: { frog: 'fr…', home: 'ho…', dawn: 'da…' } as Record<string, string> };   // (task IN1)
 /** the way with one guess at a lock, behind `?guesses=1`: the lines as they were before two of them got a second guess in */
 export const POOL_ONE_GUESS: Record<string, string[]> = { lily: ['Lily holds a frog, a…'], reed: ['Reeds lean to the boat.'] };   // (task IN1)
 
 export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = [   // (task IN1)
   { speaker: 'inward-sleeper', text: TOO_SOON.lines[0], direction: 'to the newcomer, eyes shut, not lifting the head: dry, helpful by accident' },
   { speaker: 'inward-sleeper', text: TOO_SOON.lines[1], direction: 'the same, a minute later: hardly awake, certain' },
+  { speaker: 'inward-lily', text: 'At night, a bee, a frog, a frog, a…', direction: 'a flower counting its visitors, slowly; it loses the thread on the last word and does not mind' },   // (task IN1, IN1-R5)
+  { speaker: 'inward-reed', text: 'Boat rocks. Reeds lean to the boat.', direction: 'two dry whispers, the second a little longer, like wind going through' },   // (task IN1, IN1-R5)
+  { speaker: 'Zip', text: POOL_HELP.breath.frog, direction: 'under his breath, to himself: the start of a word he nearly has; not to anybody' },   // (task IN1, IN1-R5)
+  { speaker: 'Zip', text: POOL_HELP.breath.home, direction: 'the same' },   // (task IN1, IN1-R5)
+  { speaker: 'Zip', text: POOL_HELP.breath.dawn, direction: 'the same' },   // (task IN1, IN1-R5)
 ];

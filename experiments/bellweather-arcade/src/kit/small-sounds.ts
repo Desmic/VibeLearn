@@ -48,6 +48,8 @@ export function createSmallSounds(ctx: AudioContext, to: AudioNode) {
       /** (task SD1) let it go early: what has not begun never does */ stop(secs = .15) { const t = ctx.currentTime; g.gain.setTargetAtTime(0, t, secs / 5); for (const x of srcs) x.stop(t + secs); } };
   };
   type Group = ReturnType<typeof group>;
+  /** (task SD1) which of `n` shapes a sound takes this time: never the one it had last. Its pitch, level and spacing are drawn afresh on top of that */
+  const last1 = new Map<string, number>(), shape = <X>(who: string, all: readonly X[]): X => { const was = last1.get(who) ?? -1; let i = Math.floor(Math.random() * (was < 0 ? all.length : all.length - 1)); if (was >= 0 && i >= was) i++; last1.set(who, i); return all[i]; };
   /** up in `a`, then down to nothing by `d` */
   const env = (g: AudioParam, t: number, v: number, a: number, d: number) => { g.value = 0; g.setValueAtTime(0, t); g.linearRampToValueAtTime(v, t + a); g.exponentialRampToValueAtTime(Math.max(1e-5, v * .001), t + Math.max(a + .012, d)); g.linearRampToValueAtTime(0, t + Math.max(a + .012, d) + .008); };
   const ping = (G: Group, at: number, f: number, v: number, a: number, d: number, slide = 0, type: OscillatorType = 'sine') => {
@@ -57,6 +59,11 @@ export function createSmallSounds(ctx: AudioContext, to: AudioNode) {
   const puff = (G: Group, at: number, type: BiquadFilterType, from: number, till: number, v: number, a: number, d: number, q = .8) => {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = G.t + at; s.buffer = hiss(); s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(till, t + d);
     env(g.gain, t, v, a, d); s.connect(f); f.connect(g); g.connect(G.in); s.start(t, Math.random() * 2.5); s.stop(t + Math.max(a + .012, d) + .02); G.hold(s, [s, f, g]);
+  };
+  /** (task SD1) folds of cloth one after another, inside a sound that has more to it */
+  const folds = (G: Group, at: number, n: number, quick: number, v = 1) => {
+    let t = at; for (let i = 0; i < n; i++) { const k = v / (1 + .55 * i), d = (.2 - .09 * quick + .05 * i) * near1(.2), f = (1050 + 950 * quick) * near1(.15) * (1 - .1 * i);
+      puff(G, t, 'bandpass', f * .55, f, .2 * k, d * .45, d, .55); puff(G, t + d * .3, 'lowpass', 460 + 240 * quick, 190, .22 * k, d * .3, d * 1.1, .5); t += d * rnd(.62, .95); }
   };
   /** motes finding their places: a few very small high grains */
   const motes = (G: Group, at: number, n: number, v: number, over: number) => { for (let i = 0; i < n; i++) ping(G, at + rnd(0, over), rnd(2300, 4300), v * rnd(.4, 1), .002, rnd(.02, .05), rnd(-300, 200)); };
@@ -86,17 +93,36 @@ export function createSmallSounds(ctx: AudioContext, to: AudioNode) {
     /** he comes down from a height, both feet: `hard` 0 (off a letter) … 1 (from as high as he can bear). The knees take it, then the cloth */
     land(g: Ground, hard: number, s: Spot = {}, tune = 1) {
       const G = group(s), h = clamp(hard, 0, 1), k = .8 + .9 * h;
-      ping(G, 0, g.thump[0] * .8 * tune, g.thump[1] * 1.5 * k, .003, g.thump[2] * (1.6 + h), -g.thump[0] * .38); puff(G, 0, 'bandpass', g.click[0], g.click[0] * .45, g.click[1] * 1.3 * k, .0012, .03, .7);
+      ping(G, 0, g.thump[0] * .8 * near1(.05) * tune, g.thump[1] * 1.5 * k * near1(.1), .003, g.thump[2] * (1.6 + h), -g.thump[0] * .38); puff(G, 0, 'bandpass', g.click[0], g.click[0] * .45, g.click[1] * 1.3 * k, .0012, .03, .7);
       for (const [f, v, d] of g.modes) ping(G, 0, f * .94 * tune, v * 1.3 * k, .0015, d * 1.35, -f * .06);
-      const two = .026 + .018 * Math.random(); ping(G, two, g.thump[0] * 1.05 * tune, g.thump[1] * .8 * k, .003, g.thump[2], -g.thump[0] * .3); puff(G, two, 'lowpass', g.sole[0] * 1.2, g.sole[0] * .3, g.sole[1] * 1.5 * k, .004, g.sole[2] * (1.5 + h), .5);
+      const [gap, share] = shape('land', [[.014, 1], [.03, .8], [.048, .62], [.066, .75]] as const), two = gap * near1(.15) /* (task SD1) how his two feet share it */; ping(G, two, g.thump[0] * 1.05 * near1(.05) * tune, g.thump[1] * share * k, .003, g.thump[2], -g.thump[0] * .3); puff(G, two, 'lowpass', g.sole[0] * 1.2, g.sole[0] * .3, g.sole[1] * 1.5 * k, .004, g.sole[2] * (1.5 + h), .5);
       if (g.gives) for (const x of [.7, 1.4]) for (const [f, v, d] of g.modes.slice(0, 1)) ping(G, g.gives[0] * x * near1(.2), f * tune * rnd(1.1, 1.35), v * g.gives[1] * k, .002, d);
       puff(G, .07, 'lowpass', 1500, 380, .06 * (.5 + h), .05, .3 + .16 * h, .5); if (g.motes) motes(G, .03, 8 + Math.round(8 * h), g.motes * 1.2, .34);
     },
     /** cloth: folds one after another, each softer and slower than the last. `quick` 0 (lazy) … 1 (snapped round) */
-    cloth(folds: number, quick: number, s: Spot = {}) {
-      const G = group(s); let t = 0;
-      for (let i = 0; i < folds; i++) { const k = 1 / (1 + .55 * i), d = (.2 - .09 * quick + .05 * i) * near1(.2), f = (1050 + 950 * quick) * near1(.15) * (1 - .1 * i);
-        puff(G, t, 'bandpass', f * .55, f, .2 * k, d * .45, d, .55); puff(G, t + d * .3, 'lowpass', 460 + 240 * quick, 190, .22 * k, d * .3, d * 1.1, .5); t += d * rnd(.62, .95); }
+    cloth(n: number, quick: number, s: Spot = {}) { folds(group(s), 0, n, quick); },
+    // (task SD1, JG1) off the ground, open, folded again, turned by the wind. Four, four, three and four shapes: [..] says what differs, and no shape comes twice running
+    /** he pushes off: the ball of the foot leaves the ground (a sole's noise that rises, where a step's falls), then the cloth is pulled up after him. `pace` 0 (standing) … 1 (at a run) */
+    leap(g: Ground, pace: number, s: Spot = {}, tune = 1) {
+      const G = group(s), k = .8 + .3 * clamp(pace, 0, 1), [push, n, quick, after] = shape('leap', [[.07, 1, .6, .05], [.05, 2, .35, .085], [.1, 1, .9, .035], [.06, 2, .7, .12]] as const), p = tune * near1(.08);
+      ping(G, 0, g.thump[0] * 1.1 * p, g.thump[1] * .7 * k, .006, g.thump[2] * .8, g.thump[0] * .3); puff(G, 0, 'bandpass', g.sole[0] * near1(.15), g.click[0] * 1.15 * near1(.12), g.sole[1] * .95 * k, push * .6, push + .05, .6);
+      for (const [f, v, d] of g.modes.slice(0, 2)) ping(G, push * .5, f * 1.05 * p, v * .5 * k, .004, d * .8, f * .04); folds(G, after, n, quick, .8 * k); if (g.motes) motes(G, push, 6, g.motes, .22);
+    },
+    /** the flakes of his back lift into two wings, one row after another, and take the air */
+    open(s: Spot = {}) {
+      const G = group(s), [n, secs, bend, catches] = shape('open', [[11, .2, 1.5, .1], [8, .15, 1, .06], [14, .27, 1.9, .15], [10, .22, .7, .12]] as const);
+      for (let i = 0; i < n; i++) { const u = i / n; ping(G, secs * u ** bend + rnd(0, .012), (900 + 1100 * u) * near1(.1), .03 * (1 - .4 * u) * near1(.35), .0015, rnd(.02, .045), 120); }
+      puff(G, 0, 'bandpass', 700, 1900 * near1(.15), .1, secs * .8, secs + .08, .7); puff(G, catches, 'lowpass', 620 * near1(.12), 210, .4 * near1(.15), .07, .34, .6); folds(G, catches + .06, 1, .3, .5);
+    },
+    /** and lie down again: the same flakes, fewer and falling */
+    fold(s: Spot = {}) {
+      const G = group(s), [n, secs, bend] = shape('fold', [[7, .15, .8], [5, .1, 1], [8, .2, .6]] as const);
+      for (let i = 0; i < n; i++) { const u = i / n; ping(G, secs * u ** bend + rnd(0, .012), (1700 - 800 * u) * near1(.1), .024 * near1(.35), .0015, rnd(.02, .04), -160); } puff(G, 0, 'lowpass', 900 * near1(.12), 260, .2, .03, secs + .08, .5);
+    },
+    /** the wind has him and swings him round: it swells under him, his cloth cracks once and streams, and it lets go */
+    gust(s: Spot = {}) {
+      const G = group(s), [up, secs, n, crack] = shape('gust', [[.34, 1.3, 3, .2], [.22, 1.05, 2, .12], [.48, 1.5, 3, .34], [.3, 1.4, 4, .1]] as const);
+      puff(G, 0, 'bandpass', 230 * near1(.12), 640 * near1(.12), .42, up, secs, .7); puff(G, up * .5, 'lowpass', 520, 170, .3, up * .7, secs * .8, .5); folds(G, crack, n, .95, 1.1); folds(G, crack + secs * .45, 1, .2, .5);
     },
     /** the downstroke of one wing, or of a pair: `size` 0 (a moth) … 1 (a dragon) */
     wing(size: number, s: Spot = {}) {

@@ -15,9 +15,9 @@ const W = GATE_TIMES.wake;
 const MIRA_PAGE = true;
 
 export const GATE_FACE: GateFaceData = {
-  files: { face: 'way/gate-face', arch: 'way/gate-arch-grown' },
-  /** ?gateface=r5: AS2's round five (stronger paint), once the file is there */
-  others: { r5: 'way/gate-face-r5' },
+  files: { face: 'way/gate-face-r5', arch: 'way/gate-arch-grown' },
+  /** round five is the Gate's face (supervisor, 24 Dec). Round four comes if five is not there or lacks a part; ?gateface=r4 asks for it */
+  others: { r4: 'way/gate-face' }, spare: 'way/gate-face',
   names: { sheet: 'GateFace', eyes: ['GateEyeL', 'GateEyeR'], irises: ['GateIrisL', 'GateIrisR'], line: 'Glow', arch: 'Prop_gate_arch' },
   /** the eyes' reach (degrees; + is toward +x, and down) and what a lid's key is worth, so that no lid cuts a pupil */
   eyes: { yaw: 31, up: -15, down: 25, perX: 32, perY: 25, quick: .042, still: 1.3 },

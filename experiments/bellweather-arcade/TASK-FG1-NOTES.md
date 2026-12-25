@@ -4,7 +4,7 @@ Worker model: claude-opus-5-6 (Opus 5.6). Brief: `docs/briefs/task-FG1.md`, firs
 
 ## Done (step one: no window, no timing)
 
-- `src/kit/live-shadow.ts`: `standInLight(root, { own })` and `liveShadow(renderer, sun)`. **Never run: not seen in a window, not timed.**
+- `src/kit/live-shadow.ts`: `standInLight(root, { own })` and `liveShadow(renderer, sun)`. Ran in JB1's joined build b-0d357857aa24 and in my own two looks, 24 December ("Seen", below). Not timed.
 - `tools/probes/fg1-wire.py`, `tools/probes/fg1-build.sh`: the owners' lines put into a build copy only. The wire script was tried on loose copies of the
   three files (every text found once). The wired lines themselves have not been through the type checker; the step-two build does that first.
 - Nothing in anybody else's file was edited.
@@ -52,6 +52,7 @@ At the hand-over LT1's sun is ahead and to the left, 46 round and 30 up, so whoe
 - One program each for his skinned, morphing and plain pieces is built at his first shadow: may cost one long frame at the start. Look for it; if seen, warm it.
 
 **Known limits**
+- For the same reason Zip's own moving shadow is not seen on a standing person when he is within 1 m of them along the sun's ray, as in a close talk (FG1-R6; left so).
 - Shade thrown from nearer than 1 m is missed on a standing person: somebody leaning against a wall's dark side reads as lit.
 - A standing person who has moved leaves the old print until the map is redrawn; it can shade others more than 1 m behind it.
 - While Zip comes together his scarf's wrap is lowered in the picture but not in the shadow.
@@ -109,11 +110,34 @@ If it does not, neither his shadow nor a wall's falls on it.
    the map is redrawn; the shadow after a lost picture card; the long first frame.
 3. `src/main.ts` at my turn only. Timing on High (both off, shade only, both on) only when the supervisor names it.
 
+## Seen, 24 December 03:01 to 03:10 (my build b-5f8aa805c636, body v5, OLD ground, look runs: no speed number)
+
+Sheets `quality/fg1/<sheet>-844x390.jpg` and `-1920x1080.jpg`. I opened the seven at 1920x1080 and four stills at full size; of 844x390 only the log.
+- **Works:** his shadow on High under the place's own sun, standing, walking, an arm raised, over paving, kerb and water (`shadow`); under the plan's sun at the gate (`gate`, z -6.8).
+  Shade reaches people: the old man by the bed was lit as if no wall stood there, and is in shade now, his face still readable (`court`). No stripes on that pair.
+  Three frames round a redraw of the map look alike (`redraw`). No WebGL error in the High and Medium windows.
+- **Not shown, my probe's fault:** `faces` has NO face in any still (the game thins out whoever is near a lens unless they are marked as its subject). So `hold` is still a guess.
+  `near` under the plan's sun is hidden by a pillar; `climb` shows no readable shadow on a wall; `gate` had no "before". The probe is mended for all but `climb`, and not run since.
+- At the hand-over under the plan's sun no shadow of his can be seen: he stands in the tree's shade there.
+- The 1 m limit: one usable pair (the elder bent at the planter, the place's own sun): I see no difference from the true shade. 2 of 26 people are near enough under the plan's sun, 3 or 4 under the old one.
+- **Not explained:** (a) after the graphics were lost and came back the paving has dapples it did not have (`redraw`, last); (b) at the gate his legs are bright teal at four of
+  six places and near black at the first and last, under both suns; (c) in the Low window, before the level had loaded, `glBlitFramebuffer: Depth/stencil buffer format
+  combination not allowed`, both sizes. My shadow is not made on Low, so probably not mine; not proved.
+
+## Mended after the review (24 December; by reading, NOT SEEN; the strengths are guesses)
+
+- R1: the soft spot is thinned in its own shader, only where the sun reaches the ground and his shadow was drawn (`liveShadow().spot`).
+- R2: light on faces asks the kept map whether the ground 1.2 m before the feet, toward the lens, has sun; without it .3 is left. The painted leaf shade is not in the map, so it is not asked.
+- R3: a turn of the sun is noted before `tickMood` leaves for a flight. R5: `fg1-run.sh` builds by itself.
+- R7: `walkedOff`: somebody in the map who has gone .7 m is taken out of it, and put back once they have stood for a second. Two redraws a walk.
+- R8: `apart` (.05 people, .035 Zip): an edge of the sky's colour round a figure in shade, ADDED instead of multiplied by the cloth's colour. Same on every tier. `apart=0` in the address, `__vlFigureLight.apart.value`.
+
 ## Shots for the joined run (JB1's build, on GP1's new ground, with LT1's light; the final `hold` is set from these, not from my own copy)
 
 Address: `film=0&quality=high` (body v5, the default since 23 December 23:53). Both sizes, one window a size. Order of the scripts: LT1's before `fg1-wire.py`.
 Switches in the running page: `__vlFigureLight.stand.value`, `.hold.value`, `.live.on`; suns: `__vlLight.hold(null)` the plan, `'gate'` the Gate, `''` the place's own.
 The steps and lenses are in `tools/probes/fg1-look.mjs`, parts by name:
+0. `group` and the morning's right-hand group (the woman in dark violet) with `apart` 0, 1, 2: does dark cloth stand off the violet ground, without a drawn outline?
 1. `faces` with `hold` 0, 1, 2 under the plan's sun: darkest and lightest skin. Is the face read against the pale stone and the vermilion sweep, without looking lit by a lamp?
 2. `first`: Zip at (-1.2, 5.6), before and after. His left side edged, his back still in shade.
 3. `shadow`, plan's sun: standing and walking, his shadow across the join of pale stone and vermilion.

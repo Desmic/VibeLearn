@@ -7,6 +7,11 @@ import { festivalLetter } from './festival';
 import { sayGround } from '../kit/say-line';   // (task MI1) where his open line stands
 import { couldNotLoad } from '../lost-screen';   // (task MI1)
 import { sfx } from '../sfx';
+import { cameraSolids } from '../facade';   // (task MI1, MI1-R17)
+import { figureGap } from '../kit/framing';   // (task MI1, MI1-R16)
+import { meshFirstHit } from '../kit/tri-bvh';   // (task MI1, MI1-R17)
+import { isBlocked } from '../kit/utter';   // (task MI1, MI1-R24)
+import { DREAM_WORDS } from '../worlds/first-words-dream-words';   // (task MI1, MI1-R24)
 import { PLAY_ACTS } from '../worlds/first-words-play';
 import { MIRA_LOOK, MIRA_PAGE, MIRA_SAYS as SAY, MIRA_TIMES as TM, MIRA_WRITES as WR } from '../worlds/first-words-mira';
 
@@ -165,18 +170,35 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   for (const [n, f] of LISTENS) window.addEventListener(n, f as EventListener, true);
 
   // ── the lens: leans in while he stands still, lets go as he walks ──
-  const lens: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number, rate: 2.2, raw: true, shake: 0 }; let shot: 'hang' | 'face' | 'toPage' | 'page' | 'quiet' | null = null, still = 9, side = 1;   // (task MI1)
+  const lens: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number, rate: 2.2, raw: true, shake: 0 }; let shot: 'hang' | 'face' | 'toPage' | 'page' | 'quiet' | 'rest' | null = null, still = 9, side = 1;   // (task MI1)
   const was = new T.Vector3(1e9, 0, 0), fwd = new T.Vector3(), right = new T.Vector3();
   let lensOn = false;
+  // (task MI1, MI1-R16, R17) nothing stands between a lens and her: not he, not a made thing, a person or a wall. A shot has a few ways to be taken; it keeps the one it has until that one is shut
+  type Stands = { x: number; z: number; r: number; y0: number; y1: number }; let walls: { o: T.Mesh | null; b: T.Box3 }[] | null = null; const sRay = new T.Ray(), sHit = new T.Vector3(), eye = new T.Vector3(), her = new T.Vector3();
+  const standing = (): Stands[] => [...play.world.bodies.filter(b => b !== pet?.b && b.obj.visible).map(b => ({ x: b.obj.position.x, z: b.obj.position.z, r: b.radius * .7 + .05, y0: b.obj.position.y - .1, y1: b.obj.position.y + Math.max(.2, b.height) })), ...folk().map(f => ({ x: f.x, z: f.z, r: .3, y0: f.y, y1: f.y + 1.7 }))];   // (task MI1)
+  function shut(p: T.Vector3, q: T.Vector3, S: Stands[]): boolean {   // (task MI1) from what is to be seen to the lens
+    if (S.some(s => figureGap(p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.z, s.y0, s.y1, .02, 1.01) < s.r || (Math.hypot(q.x - s.x, q.z - s.z) < s.r + .15 && q.y > s.y0 && q.y < s.y1))) return true;
+    walls ??= cameraSolids.map(c => ({ o: (c as T.Mesh).isMesh ? c as T.Mesh : null, b: new T.Box3().setFromObject(c) })).filter(w => !w.b.isEmpty());
+    const L = p.distanceTo(q); sRay.origin.copy(p); sRay.direction.copy(q).sub(p).normalize();
+    return walls.some(({ o: w, b }) => { if (!w && b.containsPoint(p)) return false; const h = sRay.intersectBox(b, sHit); if (!h || (!b.containsPoint(p) && h.distanceTo(p) > L)) return false; if (!w) return true; const d = meshFirstHit(w, sRay, 0, L, .02); return typeof d === 'number' && d < L; });
+  }
+  /** m by which the line from a lens to her passes him (he covers her under about half a metre) */
+  const pastHim = (q: T.Vector3, x = m.position.x, z = m.position.z) => { const h = o.zip(); return figureGap(q.x, q.y, q.z, x, m.position.y + 1.2, z, h.x, h.z, h.y, h.y + 1.85, .02, .98); };   // (task MI1)
+  const WAYS: [number, number][] = [[1, 0], [1, .45], [1, .9], [-1, 0], [-1, .45], [-1, .9], [1, 1.5], [-1, 1.5]]; let way = 0, wayOf: 'hang' | 'face' | 'toPage' | 'page' | 'quiet' | 'rest' | null = null, wayT = 0;   // (task MI1) (mend 25 Dec) which side of him; m further out
+  function aimWay(i: number) {   // (task MI1) (mend 25 Dec) the shot, taken the i-th way
+    const z = o.zip(), y = m.position.y, S = side * WAYS[i][0], w = WAYS[i][1]; fwd.set(m.position.x - z.x, 0, m.position.z - z.z).normalize(); right.set(-fwd.z, 0, fwd.x);
+    if (shot === 'hang') { lens.pos.copy(z).addScaledVector(fwd, -1.45 - w * .2).addScaledVector(right, S * (.95 + w)).setY(y + 1.8); lens.look.lerpVectors(z, m.position, .86).setY(y + 1.72); lens.rate = 2; }
+    else if (shot === 'face') { lens.pos.copy(m.position).addScaledVector(fwd, -1.55).addScaledVector(right, S * (.75 + w)).setY(y + 1.52); lens.look.copy(m.position).addScaledVector(right, S * .1).setY(y + 1.42); lens.rate = 2.4; }
+    else if (shot === 'toPage') { lens.pos.copy(m.position).addScaledVector(fwd, -.35 - w * .3).addScaledVector(right, S * (1.25 + w * .3)).setY(y + 1.78); lens.look.copy(m.position).addScaledVector(fwd, -.25).setY(y + 1.25); lens.rate = 2; }
+    else if (shot === 'page') { lens.pos.copy(m.position).addScaledVector(fwd, 1.0).addScaledVector(right, S * (.74 + w * .3)).setY(y + 1.72); lens.look.copy(sheet.position).addScaledVector(right, -S * .04).setY(sheet.position.y + .08); lens.rate = 1.8; }
+    else { const c = WAYS[i][0], out = .7 + w * 1.9; v.lerpVectors(z, m.position, .5); lens.pos.set(v.x - 3, y + 1.75, v.z + c * out); lens.look.set(v.x + 6, y + 2.6, v.z + (c > 0 ? -1.2 : .2) - c * (out - .7) * .8); lens.rate = 1.1; }   // (the lake behind the two of them)
+  }
+  /** what is wrong with taking it that way (0: nothing) */
+  function wrong(i: number, S: Stands[]): number { aimWay(i); const p = lens.pos; let n = i * .05; if (pastHim(p) < .5) n += 3; if (shut(her.copy(m.position).setY(m.position.y + 1.5), p, S)) n += 1.5; if (shut(shot === 'page' || shot === 'toPage' ? her.copy(sheet.position) : her.setY(m.position.y + 1), p, S)) n++; if (shot === 'quiet' && shut(her.copy(o.zip()).setY(o.zip().y + 1.2), p, S)) n++; return n; }   // (task MI1) (mend 25 Dec)
+  function takeIt(dt: number) { if (shot !== wayOf || (wayT += dt) > .5) { wayOf = shot; wayT = 0; const S = standing(), all = WAYS.map((_, i) => wrong(i, S)), best = all.indexOf(Math.min(...all)); if (all[way] - all[best] > .6) way = best; } aimWay(way); }   // (task MI1) (mend 25 Dec)
   function tickLens(dt: number) {   // (task MI1)
-    const z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z); still = speed > .6 ? 0 : still + dt; looked = [...downs.values()].some(d => d.drag) ? 0 : looked + dt;
-    lensOn = !!shot && still > .7 && looked > TM.looks /* (task MI1: the look is his) */ && !play.makingShot && near() < 6.5; m.userData.shotSubject = lensOn || undefined; /* (she is what it looks at: never thinned out before it) */ if (!lensOn) return;
-    fwd.set(m.position.x - z.x, 0, m.position.z - z.z).normalize(); right.set(-fwd.z, 0, fwd.x); const y = m.position.y, S = side;
-    if (shot === 'hang') { lens.pos.copy(z).addScaledVector(fwd, -1.45).addScaledVector(right, S * .95).setY(y + 1.8); lens.look.lerpVectors(z, m.position, .86).setY(y + 1.72); lens.rate = 2; }
-    else if (shot === 'face') { lens.pos.copy(m.position).addScaledVector(fwd, -1.55).addScaledVector(right, S * .75).setY(y + 1.52); lens.look.copy(m.position).addScaledVector(right, S * .1).setY(y + 1.42); lens.rate = 2.4; }
-    else if (shot === 'toPage') { lens.pos.copy(m.position).addScaledVector(fwd, -.35).addScaledVector(right, S * 1.25).setY(y + 1.78); lens.look.copy(m.position).addScaledVector(fwd, -.25).setY(y + 1.25); lens.rate = 2; }
-    else if (shot === 'page') { lens.pos.copy(m.position).addScaledVector(fwd, 1.0).addScaledVector(right, S * .74).setY(y + 1.72); lens.look.copy(sheet.position).addScaledVector(right, -S * .04).setY(sheet.position.y + .08); lens.rate = 1.8; }
-    else { v.lerpVectors(z, m.position, .5); lens.pos.set(v.x - 3, y + 1.75, v.z + .7); lens.look.set(v.x + 6, y + 2.6, v.z - 1.2); lens.rate = 1.1; }
+    const z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z); still = speed > .6 ? 0 : still + dt; looked = [...downs.values()].some(d => d.drag) ? 0 : looked + dt; if (shot === 'rest' && (!still || !looked)) shot = null;
+    lensOn = !!shot && !api.aloft /* (her shots are taken from the paving) */ && still > .7 && looked > TM.looks /* (task MI1: the look is his) */ && !play.makingShot && near() < (last === 'none' ? 6.5 : TM.far) /* (MI1-R15: while her last line hangs, from further off too) */; m.userData.shotSubject = lensOn || undefined; /* (she is what it looks at: never thinned out before it) */ if (lensOn && shot !== 'rest') takeIt(dt);   // ('rest': it stays where it is, while she steps aside)
   }
 
   // ── the routine's words ──
@@ -186,10 +208,11 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   const act = (n: string, opts?: Parameters<RealPerson['play']>[1]) => who?.play(n, opts);
   const body = (n: string | null) => { act(n as string, n ? { blend: .35 } : undefined); };
   let people: T.Object3D[] | null = null; const folk = () => { if (!people) { people = []; o.scene.traverse(x => { if (x.userData.person && x !== m) people!.push(x); }); } return people.filter(x => x.visible).map(x => x.getWorldPosition(new T.Vector3())); };   // (task MI1)
-  /** a place to stand by him, in the player's own view, clear of the town's people */
+  /** a place to stand by him, in the player's own view, clear of the town's people; one a step off (`off` over 1) is also where he does not cover her, and nothing else does (MI1-R16) */
   function placeBy(ahead: number, off: number): XZ {   // (task MI1)
     const z = o.zip(); cam.getWorldDirection(fwd).setY(0).normalize(); right.set(-fwd.z, 0, fwd.x); const taken = play.world.bodies.filter(b => b !== pet?.b && b.mode !== 'hover' && b.mode !== 'float');
-    for (const [a, s] of [[1, 1], [1, -1], [1.15, .4], [1.15, -.4], [.7, 1.4], [.7, -1.4], [.2, 1.8], [.2, -1.8], [1.5, 0], [.6, .9], [.6, -.9]]) { const x = z.x + fwd.x * ahead * a + right.x * off * s, q = z.z + fwd.z * ahead * a + right.z * off * s; if (o.walkable(x, q) && !taken.some(b => Math.hypot(b.obj.position.x - x, b.obj.position.z - q) < b.radius * .7 + .45) && !folk().some(f => Math.hypot(f.x - x, f.z - q) < 1.5)) { side = s > 0 ? -1 : 1; return [x, q]; } }
+    const own = v2.copy(z).addScaledVector(fwd, -4).setY(z.y + 2).clone(), S = off > 1 ? standing() : [], open = (x: number, q: number) => off <= 1 || (pastHim(own, x, q) > .6 && !shut(her.set(x, m.position.y + 1.4, q), own, S));   // (task MI1) `own`: about where his own lens stands
+    for (const seen of [true, false]) for (const [a, s] of [[1, 1], [1, -1], [1.15, .4], [1.15, -.4], [.7, 1.4], [.7, -1.4], [.2, 1.8], [.2, -1.8], [1.5, 0], [.6, .9], [.6, -.9]]) { const x = z.x + fwd.x * ahead * a + right.x * off * s, q = z.z + fwd.z * ahead * a + right.z * off * s; if (o.walkable(x, q) && (!seen || open(x, q)) && !taken.some(b => Math.hypot(b.obj.position.x - x, b.obj.position.z - q) < b.radius * .7 + .45) && !folk().some(f => Math.hypot(f.x - x, f.z - q) < 1.5)) { side = s > 0 ? -1 : 1; return [x, q]; } }
     return [m.position.x, m.position.z];
   }
   function* comeBy(ahead: number, off: number, max = 26): Step {   // (task MI1)
@@ -274,10 +297,13 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   }
   /** the page is given: the floor is his. She stays near and wants nothing, until the clock lets her last line hang; it may come down once (his first word lands whole) */
   function* stay(): Step {   // (task MI1)
-    given = true; floor = false; hush = false; shot = null; o.zipLook?.(null); feel = 'eased'; look = null; let t = 0, turn = 3;
+    given = true; floor = false; hush = false; o.zipLook?.(null); feel = 'eased'; look = null; let t = 0, turn = 3, hid = 0, since = 0;
+    if (lensOn) { shot = 'rest'; yield* comeBy(2.2, 1.35, 5); } shot = null;   // (task MI1, MI1-R16) she steps out from before him while the lens waits; the way it looks becomes his own view (main.ts, viewFromShot)
     for (;;) {
-      stage = 'near'; while (!hangs) { const dt: number = yield; t += dt; if (near() > 3.6 && near() < 14 && still > 1.4) { yield* comeBy(2.2, 1.35, 9); } else if (still > 1) faceAt = o.zip(); if ((turn -= dt) < 0) { turn = 5; const b = play.world.bodies[play.world.bodies.length - 1]; look = look || !b ? null : b.obj.position; } }
-      stage = 'last'; look = null; if (near() > 4) yield* comeBy(2.2, 1.35, 7); yield* until(() => clock >= townUntil, TM.manners); if (!hangs) continue;
+      stage = 'near'; while (!hangs) { const dt: number = yield; t += dt; if (near() > 3.6 && near() < 14 && still > 1.4 && !api.aloft) { yield* comeBy(2.2, 1.35, 9); } else if (still > 1) faceAt = o.zip();
+        since += dt; hid = still > 1.2 && !api.aloft && looked > 1.2 && !play.makingShot && near() <= 3.6 && pastHim(eye.copy(cam.position)) < .4 ? hid + dt : 0; if (hid > .6 && since > 6) { hid = since = 0; yield* comeBy(2.2, 1.35, 6); }   // (task MI1, MI1-R16) he has come to stand before her in the player's own view: she steps aside
+        if ((turn -= dt) < 0) { turn = 5; const b = play.world.bodies[play.world.bodies.length - 1]; look = look || !b ? null : b.obj.position; } }
+      stage = 'last'; look = null; if (near() > 4 && !api.aloft) yield* comeBy(2.2, 1.35, 7); yield* until(() => clock >= townUntil, TM.manners); if (!hangs) continue;
       shutEmpty(); faceAt = o.zip(); handR = hold.R; toR = 1; writes = true; last = 'writing'; shot = 'hang'; /* (as her first line was seen) */ air.write([{ text: WR.last, color: HERS }], true); look = air.at; yield* wait(.4); yield* until(() => air.written, 4); look = null; feel = 'curious'; toR = 0; writes = false; last = 'whole';
       while (hangs) yield;   // (it waits for him, however long: Desmic, 23 Dec)
       last = 'none'; shot = null; air.fade(.9); feel = 'happy'; yield* wait(1);
@@ -285,7 +311,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   }
   let held = false;   // (task MI1)
   const boxAt = (p: T.Vector3) => { v.copy(p).project(cam); if (v.z >= 1) return null; const H = innerHeight, x = (v.x * .5 + .5) * innerWidth, y = (.5 - v.y * .5) * H, k = H / (2 * Math.max(.5, cam.position.distanceTo(p)) * Math.tan(cam.fov * Math.PI / 360)), s = air.size; return { x0: x - s.w * k / 2, y0: y - s.h * k / 2, x1: x + s.w * k / 2, y1: y + s.h * k / 2, k }; };   // (task MI1)
-  let lift = 0, told = false;
+  let lift = 0; const base = new T.Vector3();   // (task MI1) `base`: her line's place before it is lifted
   /** her writing stands over his open line, never on it */
   function clearOfHis(dt: number) {   // (task MI1)
     const B = sayGround.box, A = air.root.visible ? boxAt(air.at) : null; let to = 0;
@@ -315,16 +341,18 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     get reads() { return !dead && (stage === 'reads' || (stage === 'back' && openTo > 0)); },   // (task MI1)
     /** letters he struck himself on the line that is open */
     get hand() { return struck; },   // (task MI1)
+    /** he is off the paving: on a stone, a rail or a bed, or in the air (city/leap-place.ts); the clock is told */
+    get aloft() { const p = (window as unknown as { __vlLeap?: { pose?: { up?: boolean; stand?: number } } }).__vlLeap?.pose; return !!p && (!!p.up || (p.stand ?? 0) > .3); },   // (task MI1, HP1-R2)
     /** (the run says it each frame) what he makes now calls the Warden */
     armed: false,   // (task MI1)
     /** what is made under her last line stands beside her, on the open side of the picture (made far off, the people hid it) */
-    get beside(): { x: number; y: number; z: number } | null { if (last !== 'whole' || dead || !lensOn || !api.armed) return null; const p = m.position, dx = lens.look.x - lens.pos.x, dz = lens.look.z - lens.pos.z, d = Math.hypot(dx, dz) || 1; return { x: p.x + (dz * 1.35 + dx * 1.1) / d, y: p.y + 1, z: p.z + (-dx * 1.35 + dz * 1.1) / d }; },   // (task MI1)
+    get beside(): { x: number; y: number; z: number } | null { if (last !== 'whole' || dead || !lensOn || !api.armed || near() > 6.5 /* (too far off to see it) */) return null; const p = m.position, dx = lens.look.x - lens.pos.x, dz = lens.look.z - lens.pos.z, d = Math.hypot(dx, dz) || 1; return { x: p.x + (dz * 1.35 + dx * 1.1) / d, y: p.y + 1, z: p.z + (-dx * 1.35 + dz * 1.1) / d }; },   // (task MI1)
     // ── what the morning's clock says (task MI1) ──
     setOut() { if (on || dead) return; on = true; run = scene(); run.next(); },
     hang() { hangs = true; }, down() { hangs = false; },
     tick(dt: number) {   // (task MI1)
       if (dead) { if (going >= 0 && dt > 0) { going += dt; if (last !== 'none') inPicture(); /* (MI1-D12: the lens may still move) */ air.tick(dt, cam); } return; }   // (the scene's first moments: her line stands white)
-      if (!told && (window as unknown as { __vlPeopleLost?: Set<string> }).__vlPeopleLost?.has('mira')) { told = true; couldNotLoad(); }   // (task MI1) (the morning cannot go on without her)
+      if ((window as unknown as { __vlPeopleLost?: Set<string> }).__vlPeopleLost?.has('mira') && !document.getElementById('loading')?.dataset.held) couldNotLoad();   // (task MI1, MI1-R21: put up again when a lost picture came back and took it down) (the morning cannot go on without her)
       if (dt <= 0) return; if (!line()?.isOpen || !line()!.text.trim()) struck = 0; dt = Math.min(dt, .1); openFor = line()?.isOpen ? openFor + dt : 0; clock += dt; { const s = line()?.isOpen ? line()!.text : ''; if (s !== lineWas) { lineWas = s; lineT = 0; } else lineT += dt; }
       if (floor && !refused && near() > TM.follow) { away += dt; if (away > TM.away) refused = true; } else if (!refused) away = 0;
       if (stage === 'comes' && near() < 3) hush = true;   // (no new voice starts as she reaches him)
@@ -334,24 +362,24 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       if (run && run.next(dt).done) run = null;
       const keep = look, f = feel; if (nameT > 0 && asks !== 'gap') { look = null; feel = 'curious'; if (!path.length && stage !== 'reads' && stage !== 'quiet') faceAt = o.zip(); }
       tickHer(dt); if (nameT > 0 && asks !== 'gap') { look = keep; feel = f; }
-      if (stage !== 'near' && stage !== 'last') { const z = o.zip(), k = stage === 'comes' ? 1 : .8; air.at.set(z.x + (m.position.x - z.x) * k, m.position.y + 2.72, z.z + (m.position.z - z.z) * k); clearOfHis(dt); } else air.at.lerp(v.copy(m.position).setY(m.position.y + 2.72), Math.min(1, dt * 3));
-      if (stage === 'last') inPicture();
+      if (stage !== 'near' && stage !== 'last') { const z = o.zip(), k = stage === 'comes' ? 1 : .8; air.at.set(z.x + (m.position.x - z.x) * k, m.position.y + 2.72, z.z + (m.position.z - z.z) * k); } else air.at.copy(base).lerp(v.copy(m.position).setY(m.position.y + 2.72), Math.min(1, dt * 3));
+      if (stage === 'last') inPicture(); base.copy(air.at); clearOfHis(dt);   // (task MI1, MI1-R25) her last line too
       tickPaper(dt); tickThings(dt); tickLens(dt); air.tick(dt, cam);
     },
     /** he has come (or the run is over): everything of hers is let go where it is. `half`: the letters he had on his line: they stand on the end of hers, and all of it is white
      *  until `cut()`. Returns the word that was cut (his, or the one she had begun herself) */
     release(half = ''): string {   // (task MI1)
-      if (dead) return ''; const cutWord = half.trim(); dead = true; floor = false; run = null; path = []; hush = false; asks = null;
+      if (dead) return ''; const end = half.trim().split(/\s+/).pop()!.slice(0, 14), cutWord = isBlocked(DREAM_WORDS, half) || isBlocked(DREAM_WORDS, end) ? '' : half.trim(); /* (MI1-R24: a word the guard stops is never lettered on her line) */ dead = true; floor = false; run = null; path = []; hush = false; asks = null;
       if (play.say === mySay) play.say = say0; if (play.onSaid === mySaid) play.onSaid = said0; if (play.onPageCaught === myCaught) play.onPageCaught = caught0; if (guide.bark === myBark) guide.bark = bark0;
       for (const [n, f] of LISTENS) window.removeEventListener(n, f as EventListener, true); delete m.userData.shotSubject;   // (task MI1)
       m.userData.stepping = false; m.userData.welcoming = false; delete m.userData.directed; if (who) { if (wasAct0) who.act = wasAct; if (on) { who.play(null); who.over(null); } } o.zipLook?.(null);
       if (pet) { pet.b.obj.visible = true; pet.b.mode = 'ground'; pet = null; } if (drift >= 0) for (const b of [...mother, ...child, ...brood]) if (b.mode === 'owned' && play.world.bodies.includes(b)) { b.mode = 'float'; b.home.copy(b.obj.position); }
-      tray.visible = sheet.visible = false; going = 0; held = lensOn && last !== 'none';   // (the lens stays where it was until the cut)
-      if (last !== 'none' && air.root.visible) { if (half.trim()) air.add({ text: half.trim().split(/\s+/).pop()!.slice(0, 14), color: HIS }); air.finish(); air.whiten(); } else air.fade(.5);
+      tray.visible = sheet.visible = false; going = 0; if (last !== 'none' && !lensOn) { shot = 'hang'; wayOf = null; takeIt(0); lensOn = true; } /* (MI1-R15: she is in the picture as he comes, wherever he stood or looked) */ held = lensOn && last !== 'none';   // (the lens stays where it was until the cut)
+      if (last !== 'none' && air.root.visible) { if (cutWord) air.add({ text: end, color: HIS }); air.finish(); air.whiten(); } else air.fade(.5);
       return cutWord;
     },
     /** the scene's first cut: her line is gone with it */
-    cut() { held = false; if (going < 0) return; going = -1; air.dispose(); group.removeFromParent(); },   // (task MI1)
+    cut() { held = false; if (going < 0) return; going = -1; air.root.visible = false; air.dispose(); group.removeFromParent(); },   // (task MI1)
   };
   (window as unknown as { __vlMira?: unknown }).__vlMira = api;   // (task MI1) (probes)
   return api;

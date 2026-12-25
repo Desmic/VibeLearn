@@ -17,7 +17,7 @@ The one line stands in `walk()` of `src/city/ride-place.ts`: while `window.__vlL
 
 ### For HP1
 - The floor: `addExtraFloor((x, z) => high.ground.top(x, z, y) !== null)`; keep what it gives back.
-- The second landing spot is NOT built. It needs more than a rectangle: a mount knows one ground height, from where it lands to where he gets on again. I build it when your stone is in the joined copy and I can try it: `MOUNT_DECKS` in `src/worlds/first-words-rides.ts`, x 10.75 to 12.75, z -2.7 to -.7, y 5.95. Until then a dragon held back over the stone carries him on to the court. The stone is not in my height map either: until the map is made again a mount can fly through it.
+- The second landing spot is NOT built. It needs more than a rectangle: a mount knows one ground height, from where it lands to where he gets on again. I build it when your stone is in the joined copy and I can try it: `MOUNT_DECKS` in `src/worlds/first-words-rides.ts`, round HP1's floor at (12.3, 5.95, -1.75); the stone starts at x 7.6 now (HP1's Round 2: read `HIGH_FORM` again when building; my older numbers, x 10.75 to 12.75, are out of date). Until then a dragon held back over the stone carries him on to the court. The stone is not in my height map either: until the map is made again a mount can fly through it.
 
 ### AS1's third boat
 Nothing to change in my files: the seat is read from the model's `Seat`, and I name no moving part. `Stand` is LW1's. The moving names are AS1's `MADE_MOVES`. To look at: with wings the boat is wider, so the lens stands farther off.
@@ -125,3 +125,30 @@ RD1-D7 (mended in src/kit/mount-ride.ts, sims only): a mount that set out where 
   Its share of the table's "inside" column: that column was mostly runs begun in a shut place. Read the column again after the next table run.
 Left: moon, one wild run of five, 10 % of a minute with its top in stone overhead (3.3 s at the longest). All flyers clip an edge 0.1-2.7 % of the time.
 Table: _scratch_review/rd1/l2/table.json (18 words: size, seat, picture share).
+
+## The supervisor's decision on the wall way, and the review's rows (24 Dec, after 03:00; task RD1; model claude-opus-5-6)
+Written, type-checked ("tsc 0", types5.log) and built (_scratch_review/rd1/game-a, b-a059544bb2d2). NOT yet seen in the game: log st1.log, ends "ALL OK" or "WRONG: n".
+- JB1-D11, R1: no walk by his own feet, no last thing sent out by the clock. Only a word said since his voice came back sends a thing out; only the stick pushed toward it, within 4.3 m, gets him on.
+- R8: nothing goes out, cuts or takes him while his say line is open.
+- While it waits: it sways, tugs toward the wall every 6.5 s, turns to face him. After 60 s of nothing it comes a little way in to him every 15 s and Zip wonders at it. No line, no card.
+- He has said nothing and walks on past z -55.2: the Gate comes there by its own rule, as before (my choice: else he would stand at a dead end).
+- R9: the quiet shot comes once, never over an open line, and gives way to Enter or a tap on his chest at once. Lines for first-run.ts and dream.ts are in the wire's `wall` part.
+- R2: a steered ride begins only in the court; elsewhere the play's own loop round him, as today.
+- R3: what carries him is gone: he comes down where he is, not at 0, 0, 0.
+- R4: his bridge is never the thing the limit clears away. R10: it is never lent to the wall.
+- R7: the menu's way back starts the Gate's wait afresh. R6: the comment names the right tool. R5 (a new bridge takes the floor for a second): left.
+- `know:` is probe-only: rd1-split-wire.py --land leaves it out. The landing lines are made with --land.
+- The shortcut run=wall now starts him at (.6, -44.6), where the duel leaves him; (2.5, -50.6) hid JB1-D11.
+RD1-D6, without a window: l2's timeline also has stops of 14.2 s (page 72.1, before his line was even opened, nothing made yet) and 10.2 s (page 50.8, at the start), each with no long work on the page or in the shaders it timed.
+  So the stops are not tied to "bridge" and "steps". The shaders for "steps" were built 1.5 s before its stop, and wall and tower built as many without one. It looks like the browser or the busy chip, not proven.
+
+## Shots for JB1's next joined walk (task RD1, 24 Dec, for the wall decision; both sizes where the walk does both)
+The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
+1. After the seal's own picture: one Enter. Is the line open? Note the game time since the seal gave.
+2. Say "red kite" by keys. Still as it goes out; still 4 s later as it waits. Can one see it against the red roofs? (the review: a thin red shape)
+3. Hands off for 70 s. Stills at 10 s and as it leans in to him (log word `restless`). His place must not change.
+4. To it by the stick, along the narrowing stone. Note any place he sticks. Still as it comes under him.
+5. Over the edge, the touch, a hard lean, high on the wall, at rest, set down, the Gate. Film if the walk films.
+6. In the court: "dragon", ride by stick: getting on, a bank, a dive, held back to land, off. Film.
+7. "bridge" at the gap, walked: at the near end, halfway, across. Then "steps": walked up. Do frames keep coming (RD1-D6)?
+8. By the seal: "dragon", then "ride" within 5 s: the old loop round him; he stays there.

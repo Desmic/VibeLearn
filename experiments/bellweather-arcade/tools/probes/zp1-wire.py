@@ -67,6 +67,8 @@ edit('city/play-problems.ts', [ imp(),
   before("P.solved = true; P.how = how; solvedCount++;", "tell('solved', { place: P.p.id, how, thing: t });"),
   after("meet(PLAY_PAGE.pageWord, $.groundPage.position.clone().setY($.g() + .3));", "tell('pageRead');"),
 ])
+edit('city/seal-place.ts', [ ("import * as T from 'three';", "import * as T from 'three'; import { tell } from '../zp1-tells';   // (task ZP1)"),
+  after("say(SEAL_LINES.meet, 4); set('meet'); o.inward.settle();", "tell('sealMeets', { at: mouth() });") ])
 edit('city/play-guesses.ts', [ imp(), after("  function crossed() {", "tell('crossed');") ])
 edit('city/play.ts', [ imp(),
   after("phase = 'all'; regained = true;", "tell('regained');"),
@@ -78,7 +80,7 @@ edit('dream/dream.ts', [
   after("get riding() { return !!riding; },", "get listening() { return !!stopMic; },"),
 ])
 edit('main.ts', [
-  ("(window as any).__vlGuide=guide;", "import('./city/zip-notices').then(({buildZipNotices})=>import('./zp1-tells').then(({on})=>{if(dream&&zipRig&&zipV3&&paintedParams.get('zp1')!=='0')buildZipNotices({on,scene,camera,rig:zipRig,body:zipV3.v3,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,typed:()=>dream!.line.isOpen?dream!.line.text.trim().length:0,listening:()=>!!(dream as any).listening,busy:()=>['scene','end'].includes((window as any).__vlRun?.phase)||!!(window as any).__vlFilm?.playing||!!title?.active||(court?.k??0)>.0005||!!(window as any).__vlPlay?.inward?.open})}));/* (task ZP1) */(window as any).__vlGuide=guide;"),
+  ("(window as any).__vlGuide=guide;", "import('./city/zip-notices').then(({buildZipNotices})=>import('./zp1-tells').then(({on})=>{if(dream&&zipRig&&zipV3&&paintedParams.get('zp1')!=='0')buildZipNotices({on,scene,camera,rig:zipRig,body:zipV3.v3,zip:()=>zip.position,zipYaw:()=>zip.rotation.y,typed:()=>dream!.line.isOpen?dream!.line.text.trim().length:-1,lone:()=>/^[wasd]$/i.test(dream!.line.text.trim()),ring:()=>!!(window as any).__vlPlay?.inward?.open,listening:()=>!!(dream as any).listening,busy:()=>['scene','end'].includes((window as any).__vlRun?.phase)||!!(window as any).__vlFilm?.playing||!!title?.active||(court?.k??0)>.0005})}));/* (task ZP1) */(window as any).__vlGuide=guide;"),
 ])
 if bad:
     print('zp1-wire: nothing was written:')

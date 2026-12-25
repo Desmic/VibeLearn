@@ -114,10 +114,10 @@ Load the face while the level plays, not in the first wait. No page touches the 
 ## Where they fall short, honestly
 
 - Blender stills only. Not seen in the game, not in motion, not with the voice.
-- The face is one painted canvas since the fourth round (`face_canvas.py`): strokes along the folds, laid by rule and not by a hand. It is calmer than Painting 34 and sheet 58, and plainer on the jaw than on the forehead. At 844x390 the strokes mostly melt together, so there it sits closer to plain brass than the face Desmic was shown.
-- A thin line still shows close up where the mouth's skin meets the cheeks, at the two outer corners.
+- (Round four, `gate-face.glb`.) The face is one painted canvas since the fourth round (`face_canvas.py`): strokes along the folds, laid by rule and not by a hand. It is calmer than Painting 34 and sheet 58, and plainer on the jaw than on the forehead. At 844x390 the strokes mostly melt together, so there it sits closer to plain brass than the face Desmic was shown.
+- (Round four only; gone in r5.) A thin line still shows close up where the mouth's skin meets the cheeks, at the two outer corners.
 - The books read as open books at 844 wide. The turning leaves are clear close up and small at 844: the smile and brows carry "let through" there, not the pages.
-- From beyond the open door, the leaf on the left of the picture still stands outside the stone. From the player's side it does not.
+- From beyond the open door, the leaf on the left of the picture still stands outside the stone. From the player's side it does too, as JB1's walk showed (s-65, 24 December): the camera comes at the door from its side, and I had only looked from the front.
 - The lodge's leaves leave a slit about a hand wide or less between them at 128 degrees.
 - The door and lodge did not get the new broken strokes.
 - `gate-arch-grown.glb`'s back is streaked and plain, with a dark gap under the eave (part of the face's own cowl).
@@ -136,7 +136,7 @@ Planting: one dense crimson-leaf cluster (about 600 triangles) to repeat on all 
 
 ### GT2: the face and the arch
 
-- **Load** the face with `loadProp('way/gate-face')` while the level plays, not in the first wait.
+- **Load** the face with `loadProp('way/gate-face-r5')` (the accepted face; `way/gate-face` is round four) while the level plays, not in the first wait.
 - **Place** it on `gate-arch-grown.glb`, under the group named `Prop_gate_arch`: `src/city/court-place.ts` lines 165-173 hide any mesh within 1.6 m of the old face unless it is inside that group.
 - **Lids** follow the eyes always: `eyeY` = -a / 25 when the eyes turn `a` degrees down. A blink sets `blink` to 1. The deeper blink has landed, so `browR` and `eyeY` need no fading.
 - **The last picture** (`gate.last` in `src/worlds/first-words-run.ts`) opens below the eyes today. Raise the look point by about 1 m at the start, easing to about .5 m at the end, or pull back; check it with the game's name on (AS2-R2).
@@ -230,7 +230,7 @@ The cowl, the books, the brows and the eyes keep their design and colours; they 
 
 ## Fifth round, 23 December: stronger paint, in a file of its own
 
-`public/props/way/gate-face-r5.glb` (1,778,452 bytes, 22,314 triangles). `gate-face.glb` stays round four, byte for byte.
+`public/props/way/gate-face-r5.glb` (1,778,772 bytes, 22,314 triangles, md5 `61656c38105c66e7c54d33e9b633a2d5`). `gate-face.glb` stays round four, byte for byte.
 Same names, 16 keys in the same order, eyes, blink and books. Build: `build_gate_face.py -- full r5`; `sheets5.py` makes the `f5-` sheets.
 
 - Paint (`planes()` in `face_canvas.py`): ten planes on each half, each a solid shape of light, orange or deep colour that stops at the folds, with a few broad drags inside it. Light: forehead middle, nose ridge, upper cheeks. Deep: violet-brown above the eyes; red-orange, crimson and a little violet on the jaw's sides and under the chin. Round the mouth it stays plain orange.
@@ -242,3 +242,40 @@ Same names, 16 keys in the same order, eyes, blink and books. Build: `build_gate
 ### For GT2
 
 Load `public/props/way/gate-face-r5.glb`, with the switch `gateface=r5` on the address. Names, the 16 keys and their order, the eyes' places, the blink and the books are those of `gate-face.glb`. Look at two things: that the brows stand clear of the violet-brown under them, and that nothing red is left beside the nose.
+
+## 24 December: from the review of round five and JB1's first joined walk
+
+Run as Claude Opus 5.6 (`claude-opus-5-6`). No model file was changed.
+
+| Row | State |
+|---|---|
+| R31 provenance | mended: `gate-face.glb` also names `face_canvas.py`; the r5 line says the mouth's join is closer. `-- r5` alone builds the same file as `-- full r5` |
+| R32 r5 is not the default | GT2's, see below |
+| R33 the mended paint seen in no picture | Blender stills queued (run r13); the game still has to show it |
+| R34 `face_canvas.py` alone showed round four | mended: it shows round five, `r4` after the file name shows round four |
+| R35, R36 bytes, file to load | mended above |
+| R37 `check_way.py` on the mended file | queued (run r13) |
+| R20 open leaf past the stone | open again: it shows from the player's side too (s-65) |
+
+Run r13: logs `_scratch_review/as2/log-r13-*.txt`, end mark `done-r13.txt`; then `python -B authoring/props/way/sheets5.py E:/Projects/VibeLearn/_scratch_review/as2` lays the `f5-` sheets.
+
+### To make round five the default (GT2, `src/worlds/first-words-gate-face.ts`)
+
+Line 18: `face: 'way/gate-face-r5'`. Line 20: `others: { r4: 'way/gate-face' }`, so that `gateface=r4` still compares. `src/city/gate-face.ts` needs no change.
+
+### The three things against painting 34, from JB1's full-size stills
+
+- **The Gate's face** (844x390, rest/gate s-01): eyes, brows, mouth and books read at once. The still shows round four: one brass brown, no clear split of light and shade, a plain jaw. Round five is the answer to that and is not in the picture.
+- **The lodge** (1920x1080, s-71, s-72): the window, the lit room and the open door read well. The roof is one long flat grey slope, the front wall one flat violet-grey, and the eave ends in a plain straight edge. Painting 34 has cream planes against deep violet, coral drags and long pointed eaves there. The planting is a few small tufts.
+- **The door** (1920x1080, s-64 to s-66): seen from its side it is a peach stone post; the leaves hardly show until it opens. Open, the left leaf stands well outside the stone and the raised latch sticks up over the top like a loose plank (s-65). Close (s-66) the leaves and gold lip are good; the stone is soft and blotchy with no crisp strokes.
+
+**Next round: the lodge.** It is on screen for the whole exchange at the seal, up to a third of the width, and is the plainest of the three. Work: roof and walls in solid planes like round five's face (cream light, deep violet shade, coral drags), a longer swept eave with a point, three or four large crimson clumps. Same file and node names.
+The door second: a smaller turn or tighter curl for the left leaf, a lower latch when open, and the same paint on the stone. Its turn and latch angles are WL2's data (`WAY_DOOR.leaf`, `latch`).
+
+## Shots for the joined run
+
+For JB1. Both sizes, 844x390 and 1920x1080.
+
+1. **The Gate's face, round five.** Address `film=0&run=gate&gt2hold=1&gateface=r5`; `gt2-look.mjs <size> <name> gateface=r5`. Stills: asleep, eyes just open, at rest close, asking, puzzled, a blink, pages turning, the last picture. Check `__vlGateFace.now.face` says `way/gate-face-r5`. Look for: brows clear of the violet-brown under them; nothing red beside the nose; the jaw's red reading as shade and not a beard; no yellow lamp discs round the head (GT2-D4).
+2. **The door.** `wl2-look.mjs <build>/out <folder> <size> door`. Stills: `shut`, `opening-*`, `open`, `from-beyond`, `looking-back`. Also one from where the walk's own camera stood in s-65, door open: the left leaf and the latch.
+3. **The lodge at the seal.** In the whole walk, `the-seal` and every `exchange-*`; also one from the pool's rim before the seal, one close to its door and window, and one with no floating words over it.

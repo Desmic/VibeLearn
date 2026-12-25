@@ -23,7 +23,7 @@ export function createIdleTurns<B extends TurnBeat>(turns: Turn<B>[], N: TurnTim
   /** `told`: it does not come again; `reached`: its point was seen, so what builds on it may come */
   const told = new Set<string>(), reached = new Set<string>(), cuts = new Map<string, number>();
   let now: Now | null = null, quiet = 0, asked: string | null = null;
-  const over = (b: B | undefined, t: number, F: TurnFacts<B>) => !b || !!b.along || (b.say ? t >= lineSecs(b.say, N) : b.to && b.to !== 'home' ? t >= N.walkMost || F.arrived(b) : true);
+  const over = (b: B | undefined, t: number, F: TurnFacts<B>) => !b || !!b.along || (b.say ? t >= lineSecs(b.say, N) : b.to && b.to !== 'home' ? t >= N.walkMost || (t > 0 && F.arrived(b)) : true);   // (task IM1) (`t > 0`: never asked in the tick that sends them, before they have gone)
   function run(n: Now, dt: number, F: TurnFacts<B>, out: TurnCue<B>[]) {   // (task IM1)
     let step = dt; n.t += dt;
     while (over(n.beats[n.i - 1], n.t, F)) {

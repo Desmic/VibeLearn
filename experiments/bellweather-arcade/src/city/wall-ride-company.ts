@@ -53,17 +53,19 @@ export function buildRiders(S: WallSurface, parent: T.Object3D, D: (typeof RIDE_
         const ta = P.a + c * (r.d.ahead + 24 + sway * 16) - n * (r.d.side + sway * 14), tb = P.b + n * (r.d.ahead + 24 + sway * 16) + c * (r.d.side + sway * 14) + 10 * Math.sin(S.time.value * .6 + r.ph); let da = ta - R.a, db = tb - R.b; const far = Math.hypot(da, db);
         const ax = R.a - P.a, ab = R.b - P.b, near = Math.hypot(ax, ab); if (near < 15) { const push = (15 - near) * 5; da += ax / (near || 1) * push; db += ab / (near || 1) * push; }
         if (far > 210) { R.a = clampTo(P.a - c * 60 + (r.i % 2 ? 30 : -30), S.surface.ends[0], S.surface.ends[1]); R.b = clampTo(P.b - n * 60, S.surface.ends[2], S.surface.ends[3]); r.wake.clear(); r.k = 0; }
+        // (task LW1, round 3, LW1-R35) nobody rides through the lens: he steers off along the water himself, so his wake and his height go with him
+        off.subVectors(r.g.position, eye); const gap = off.length(); if (r.k > 0 && gap < 19) { S.surface.frame(R.a, R.b, ea, eb, eu); const oa = off.dot(ea), ob = off.dot(eb), l = Math.hypot(oa, ob) || 1, go = (19 - gap) * 3.4 * dt; R.a += oa / l * go; R.b += ob / l * go; }
         r.k = Math.min(1, r.k + dt * .8); R.t = S.time.value - dt;
         r.seat.tick(dt, { x: r.seat.toward(Math.atan2(db, da), .8), y: clampTo((far - 26) / 40, -.8, 1) }, phase === 'rest' || phase === 'calm' ? 15 : null);
         r.g.position.copy(r.seat.pos).addScaledVector(r.seat.up, .16);
-        off.subVectors(r.g.position, eye); const gap = off.length(); if (gap < 11) { off.addScaledVector(r.seat.up, -off.dot(r.seat.up)); if (off.lengthSq() > 1e-6) r.g.position.addScaledVector(off.normalize(), 11 - gap); }   // (task LW1, round 2: nobody rides through the lens)
-         r.g.quaternion.copy(r.seat.quat); r.g.scale.setScalar(1.12 * r.k + .001); r.wake.tick(S.time.value, R.a, R.b, R.off ? 0 : .8 * r.k, .8);
+        r.g.visible = r.g.position.distanceTo(eye) > 4.5;   // (the last yard, should he not have got away)
+        r.g.quaternion.copy(r.seat.quat); r.g.scale.setScalar(1.12 * r.k + .001); r.wake.tick(S.time.value, R.a, R.b, R.off ? 0 : .8 * r.k, .8);
       }
     },
     dispose() { for (const r of all) { r.wake.dispose(); r.body.geometry.dispose(); r.sc.geometry.dispose(); (r.sc.material as T.Material).dispose(); r.g.removeFromParent(); } skin.dispose(); },
   };
 }
-const off = new T.Vector3();   // (task LW1, round 2)
+const off = new T.Vector3(), ea = new T.Vector3(), eb = new T.Vector3(), eu = new T.Vector3();   // (task LW1, round 2, 3)
 const clampTo = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 /** herons in a loose line low over the water, slow wings, legs behind */

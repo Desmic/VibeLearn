@@ -16,7 +16,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFil
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { offlineChromeArgs } from '../lib/offline-chrome.mjs';
-import { LEVEL, logicRun, takeLock } from './lib/player.mjs';
+import { LEVEL, logicRun, ORIGIN, takeLock } from './lib/player.mjs';   // (task FS1: VL_ORIGIN)
 const [root, out, size, ...scenes] = process.argv.slice(2), folder = path.resolve(root), [width, height] = size.split('x').map(Number), touch = width < 1200;
 // FS1_SRC=<folder>: the compiled sources served from there instead (the build before the task, kept without its models)
 const logic = logicRun(), slow = logic ? 4 : 1; if (logic && width > 1000) throw Error('VL_CHIP=intel is for 844x390 only');
@@ -43,7 +43,7 @@ const run = async scene => {
   const browser = await chromium.launch({ headless: false, channel: 'chrome', args: [logic ? '--force_low_power_gpu' : '--force_high_performance_gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check', ...offlineChromeArgs] });
   try {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, ...(process.env.VL_VIDEO ? { recordVideo: { dir: process.env.VL_VIDEO, size: { width, height } } } : {}) }); await ctx.setOffline(true);
-    await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://gpu.test') return r.abort(); const n = decodeURIComponent(u.pathname), f = SRC && n.startsWith('/src/') ? path.join(SRC, n.slice(5)) : path.resolve(folder, '.' + (n === '/' ? '/index.html' : n)); return (f.startsWith(folder + path.sep) || (SRC && f.startsWith(SRC + path.sep))) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
+    await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== ORIGIN) return r.abort(); const n = decodeURIComponent(u.pathname), f = SRC && n.startsWith('/src/') ? path.join(SRC, n.slice(5)) : path.resolve(folder, '.' + (n === '/' ? '/index.html' : n)); return (f.startsWith(folder + path.sep) || (SRC && f.startsWith(SRC + path.sep))) && existsSync(f) && statSync(f).isFile() ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
     // FS1_HOLD=<s>: the city's models are kept back until so long after Start or Continue (a slow line), so that the wait is met inside the game at a size whose load is short
     const hold = +(process.env.FS1_HOLD ?? 0) * 1000; let pressed = 0; if (hold) { log('THE CITY IS HELD BACK', hold / 1000, 's after the press'); await ctx.route(/\.glb/, async r => { while (!pressed || Date.now() - pressed < hold) await sleep(100); await r.fallback().catch(() => {}); }); }
     const page = await ctx.newPage(); page.setDefaultTimeout(60000); let now = {}, loads = 0;
@@ -54,7 +54,7 @@ const run = async scene => {
       const r = spawn('python', ['tools/probes/fs1-window.py', String(pid), `${S0}/video/win-${scene}-${width}.avi`, '960', '12', '170'], { stdio: ['ignore', 'pipe', 'pipe'] }); for (const s of [r.stdout, r.stderr]) s.on('data', d => log('window:', String(d).trim())); log('the browser is process', pid);
       await Promise.race([new Promise(ok => r.stdout.on('data', d => /rows/.test(d) && ok())), sleep(120000)]); }   // (it takes its time to begin on a busy PC)
     if (scene === 'skip') await page.addInitScript(() => { delete AudioParam.prototype.cancelAndHoldAtTime; });
-    log('open', size, scene, readFileSync(folder + '/build.json', 'utf8').trim()); await page.goto('http://gpu.test/?' + q, { waitUntil: 'commit', timeout: 120000 });
+    log('open', size, scene, readFileSync(folder + '/build.json', 'utf8').trim()); await page.goto(ORIGIN + '/?' + q, { waitUntil: 'commit', timeout: 120000 });
     const till = async (what, f, max = 120000) => { for (const t0 = Date.now(); Date.now() - t0 < max * slow;) { if (await f()) return true; await sleep(50); } log('TIMEOUT', what); return false; };
     const ev = (f, a) => page.evaluate(f, a), still = async n => { await page.screenshot({ path: `${dir}/${n}.jpg`, type: 'jpeg', quality: 80 }); log('still', n); };
     const press = async p => touch ? page.touchscreen.tap(...p) : page.mouse.click(...p);

@@ -9,9 +9,8 @@ const back = await takeLock('in1'); let g;
 const shut = async g => { if (await g.ev(() => !!window.__vlDream?.line?.isOpen)) { await g.page.keyboard.press('Escape'); await g.wait(400); } };
 const go = async (g, x, z, max) => { for (let i = 0; i < 3; i++) { await shut(g); if (await g.goTo(x, z, max)) return true; } console.log('NEVER THERE', x, z); return false; };
 const boxes = async () => {
-  // the plain boxes (the board of 23 Dec): what stands for the boat and the heron as the way opens, and 25 s after their models are in; `pool: 0` is the old maker, then the
-  // living pool; both with the four models held back 12 s, as on a slow line
-  if (DO.includes('boxes')) for (const [name, extra] of DO.includes('old') ? [['old', { pool: 0 }], ['new', {}]] : [['new', {}]]) {
+  // the plain boxes (the board of 23 Dec): what stands for the boat and the heron as the way opens, and 25 s after their models are in, with the four models held back 12 s, as on a slow line
+  if (DO.includes('boxes')) for (const [name, extra] of [['new', {}]]) {
     const b = await openGame({ root, out: `${out}/boxes-${name}`, size, query: { film: 0, pf3: 'inward', ...extra }, prep: async page => { await page.route(u => /props\/(made\/(boat|bird)|life\/(boat|heron))\.glb/.test(u.pathname), async r => { await new Promise(s => setTimeout(s, 12000)); await r.fallback().catch(() => {}); }); } });
     const look = () => b.ev(() => Object.fromEntries(['boat', 'heron'].map(id => { const S = window.__vlPlay.inward.srcs.find(x => x.s.id === id), m = []; S.obj.traverse(o => { if (o.isMesh) m.push(o.geometry.type + (o.geometry.type === 'BoxGeometry' ? ' ' + Object.values(o.geometry.parameters).slice(0, 3).map(v => +v.toFixed(2)).join('x') + ' #' + (o.material.color?.getHexString() ?? '') : ' ' + (o.name || o.geometry.attributes.position.count))); }); return [id, m]; })));
     await b.until('the way is on', () => window.__vlPlay.inward?.active, 90000); b.log(name, 'as the way opens', await look()); await b.wait(25000); b.log(name, '25 s later', await look());

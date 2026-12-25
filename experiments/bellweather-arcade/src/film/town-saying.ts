@@ -31,7 +31,7 @@ const MOUTH: Record<Syllable['v'], [number, number]> = { ee: [.3, .35], eh: [.5,
 
 /** birds: one small shape, its wings beaten by turning it inside out */
 function flock(count: number, color: string, size = 1) {
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.16, 0, 0, .14, .52, .26, .06, 0, 0, .14, 0, 0, -.16, -.52, .26, .06], 3)); g.computeVertexNormals();
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.13, 0, 0, .09, .6, .2, .2, 0, 0, .09, 0, 0, -.13, -.6, .2, .2], 3)); g.computeVertexNormals();
   const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ color, side: T.DoubleSide }), count); m.frustumCulled = false; m.visible = false; m.name = 'saying-birds';
   const at = new T.Vector3(), ahead = new T.Vector3(), M = new T.Matrix4(), S = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), O = new T.Vector3();
   return { m, set(t: number, B: { at: number; from: readonly number[]; to: readonly number[]; count: number; secs: number; wide: number }) {
@@ -47,7 +47,7 @@ function longCloth(long: number, wide: number, color: string) {
   const N = 16, g = new T.PlaneGeometry(wide, 1, 4, N), pos = g.getAttribute('position') as T.BufferAttribute, c = new T.Color(color), pale = c.clone().lerp(new T.Color('#fff6e6'), .72), col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) { const v = .5 - pos.getY(i), band = (v > .8 && v < .87) || (v > .91 && v < .94); (band ? pale : c).toArray(col, i * 3); }
   g.setAttribute('color', new T.BufferAttribute(col, 3)); const x0 = Array.from({ length: pos.count }, (_, i) => [pos.getX(i), .5 - pos.getY(i)] as V2);
-  const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); m.frustumCulled = false; m.name = 'saying-cloth';
+  const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); m.frustumCulled = false; m.visible = false; /* (task FM1, FM1-R2) */ m.name = 'saying-cloth';
   return { m, set(q: number, t: number) { m.visible = q > 0; if (!m.visible) return; const down = Math.min(1, q / .85), len = long * (1 - (1 - down) ** 2.4) * (1 + .05 * Math.sin(Math.min(1, Math.max(0, q - .85) / .5) * Math.PI));
     x0.forEach(([x, v], i) => { const w = v * (.16 + .5 * Math.exp(-Math.max(0, q - .5) * 1.1)); pos.setXYZ(i, x * (1 - .1 * v), -v * len, Math.sin(v * 5.2 - t * 3.4 + long) * w + Math.sin(x * 4 + t * 2.1) * .05 * v); }); pos.needsUpdate = true; g.computeVertexNormals(); } };
 }
@@ -78,10 +78,17 @@ export function buildTownSaying(o: SayingStage) {
 
   // ── she comes back to him: her hand goes to his arm ──
   const her = get(D.back.who), arm = { k: 0 }, spot = new T.Object3D(); let hisArm: [T.Object3D, T.Object3D] | null = null, hand: HandShape | null = null; group.add(spot);
-  /** (FM1-D2) on the side of his arm that is on her right, the fingers going on past it (the spot's own axes: -z from her to him, +x her right) */
-  const HOLD: HandHold = { on: '', at: [0, 0, 0], fingers: [-.15, .3, -1], palm: [-1, 0, 0], elbow: [.25, -1, .3] };
+  /** (FM1-D2, FM1-R5) flat on the outside of his arm, the side that is toward her, the fingers up (the spot's own axes: -z from her to him, +x her right) */
+  const HOLD: HandHold = { on: '', at: [0, 0, 0], fingers: [-.25, .8, -.5], palm: [-.2, -.35, -.9], elbow: [.25, -1, .3] };
   if (her) { const was = her.p.act; her.p.act = (bones, dt) => { was?.(bones, dt); if (arm.k <= 0 || !hisArm || !bones.HandR) return;
     hand ??= { fingers: (bones.FingersR?.position.clone() ?? new T.Vector3(0, -1, 0)).add(bones.FingerTipsR?.position ?? new T.Vector3()).normalize(), palm: new T.Vector3(-1, 0, 0), reach: .062 }; layHand(bones.UpperArmR, bones.LowerArmR, bones.HandR, spot, HOLD, hand, arm.k); }; }
+
+  // ── (task FM1, FM1-R7) the backs of the terrace's signs: dark blank boards behind him, behind the faces and in the middle of the bells ──
+  let away: T.Object3D[] | null = null;
+  const boards = (off: boolean) => { if (off === !!away) return; if (!off) { for (const b of away!) b.visible = true; away = null; return; } away = [];
+    o.scene.traverse(x => { const m = x as T.Mesh; if (!m.isMesh || !m.visible) return; const mt = (Array.isArray(m.material) ? m.material[0] : m.material) as T.MeshBasicMaterial; if (!((mt?.map?.image as unknown) instanceof HTMLCanvasElement)) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const p = m.getWorldPosition(tmp), r = (m.geometry.boundingSphere?.radius ?? 9) * m.matrixWorld.getMaxScaleOnAxis(); if (r < 1.8 && p.x > -9 && p.x < 6 && p.z > -20 && p.z < 0 && p.y > .4 && p.y < 5 && !/balustrade|rail/i.test(m.name + (m.parent?.name ?? ''))) away!.push(m); });
+    for (const b of away) b.visible = false; };
 
   // ── the bells ──
   const bells = new Map<string, T.Object3D | null>();
@@ -93,7 +100,7 @@ export function buildTownSaying(o: SayingStage) {
   const birdsUp = flock(A.birds.count, '#fff8ea', A.birds.big), birdsOff = flock(D.birds.count, '#fff3e2'); group.add(birdsUp.m, birdsOff.m);
   /** where the walking ends, going out from the court's middle */
   const rim = (b: number) => { const walk = W.__arcade?.walkable as ((x: number, z: number) => boolean) | undefined, dx = -Math.sin(b), dz = -Math.cos(b); let r = 8.6; if (walk) { r = 0; for (let d = 2; d < 13.5; d += .15) if (walk(dx * d, dz * d)) r = d; if (r < 4) r = 8.6; } return { x: dx * r, z: dz * r, dx, dz, r }; };
-  const haulAt = rim(A.haul.bearing), hoist = new T.Group(); group.add(hoist); hoist.position.set(haulAt.x, .13, haulAt.z); hoist.rotation.y = o.yawTo(haulAt.dx, haulAt.dz);   // (its -z is outward)
+  const haulAt = rim(A.haul.bearing), hoist = new T.Group(); hoist.visible = false; /* (task FM1, FM1-R2: passed before 11 s, nothing ever hid it) */ group.add(hoist); hoist.position.set(haulAt.x, .13, haulAt.z); hoist.rotation.y = o.yawTo(haulAt.dx, haulAt.dz);   // (its -z is outward)
   const ropeM = new T.MeshLambertMaterial({ color: '#f3dcae' }), wood = new T.MeshLambertMaterial({ color: '#b98a55' });
   const boom = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, .1], [0, 1.4, 0], [0, 2.5, -.45], [0, 2.75, -1.25], [0, 2.55, -1.7]].map(p => new T.Vector3(...(p as [number, number, number])))), 18, .06, 7), wood); hoist.add(boom);
   const rope = new T.Mesh(new T.CylinderGeometry(.022, .022, 1, 5).translate(0, -.5, 0), ropeM); rope.position.set(0, 2.55, -1.7); hoist.add(rope);
@@ -149,7 +156,7 @@ export function buildTownSaying(o: SayingStage) {
       m.pose = { Head: [-.12 * (1 - turned) + .07 * s.lean * into, 0, .14 * (1 - heard) - .05 * turned], Chest: [-.06 * (1 - into) + .05 * into + .04 * s.lean * into, 0, 0], Spine: [-.04 * (1 - turned), 0, 0] }; m.poseK = t < H.hears ? smooth(G.alone, G.alone + 2, t) : 1;
       // her hand on the arm that is nearer
       if (her && arm.k > 0) { if (!hisArm) { const by = (X: string): [T.Object3D, T.Object3D] | null => { const u = m.p.root.getObjectByName('UpperArm' + X), l = m.p.root.getObjectByName('LowerArm' + X); return u && l ? [u, l] : null; }, d = (p: [T.Object3D, T.Object3D] | null) => p ? p[1].getWorldPosition(tmp).distanceToSquared(her.p.root.position) : 1e9, L = by('L'), R = by('R'); hisArm = d(L) < d(R) ? L : R; }
-        if (hisArm) { hisArm[0].getWorldPosition(spot.position).lerp(hisArm[1].getWorldPosition(tmp), .72); const dx = M[0] - D.back.at[0], dz = M[1] - D.back.at[1], n = Math.hypot(dx, dz); spot.rotation.y = o.yawTo(dx, dz); spot.position.x -= dz / n * .075; spot.position.z += dx / n * .075; } } }
+        if (hisArm) { hisArm[0].getWorldPosition(spot.position).lerp(hisArm[1].getWorldPosition(tmp), .6); const dx = M[0] - D.back.at[0], dz = M[1] - D.back.at[1], n = Math.hypot(dx, dz); spot.rotation.y = o.yawTo(dx, dz); spot.position.x -= dx / n * .075; spot.position.z -= dz / n * .075; } } }
     // the court's own people, whoever is in sight: they say it too
     const own = (W.__vlCourtScene as { actors?: { id: string; p: { face?: Face | null } }[] } | undefined)?.actors ?? []; own.forEach((a, i) => { const f = a.p.face; if (!f) return; const s = say(t, (noise(i + 90) - .5) * .08); if (s.i < 0) { if (faces.delete(f)) f.pose(null); return; } f.pose({ open: s.open, smile: .5 + s.wide * .4, browUp: .3 + .3 * s.lean, browSad: 0, blink: lid(t, i + 12), eyeX: 0, eyeY: 0 }); faces.add(f); });
     birdsOff.set(t, D.birds);
@@ -160,13 +167,13 @@ export function buildTownSaying(o: SayingStage) {
 
   return {
     tick(t: number, _dt = 0, jumped = false) {
-      last = t; if (jumped) arm.k = 0; sound.tick(t); awake(t);
+      last = t; if (jumped) arm.k = 0; sound.tick(t); awake(t); boards(t >= G.speak - .8 && t < END);   // (task FM1, FM1-R7: all of board 4)
       if (t >= first && t < first + 9) { swing(t); swung = true; } else if (swung) { still(); swung = false; }
       if (t >= first && t < END) { talking = true; saying(t); } else leave();
     },
     /** a seek, or the film passed on purpose: nothing of it stays */
-    jump(t: number) { last = t; done.clear(); leave(); sound.jump(); awake(t); },
-    end() { leave(); still(); sound.end(); if (her) arm.k = 0; group.visible = false; group.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as T.Material).dispose(); } }); },
+    jump(t: number) { last = t; done.clear(); leave(); boards(false); sound.jump(); awake(t); },
+    end() { leave(); boards(false); still(); sound.end(); if (her) arm.k = 0; group.visible = false; group.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as T.Material).dispose(); } }); },
     /** probes */
     state: () => ({ talking, waking, sound: sound.ready, bells: [...bells].map(([k, b]) => [k, !!b]), who: o.crowd.map(a => (a.p as { who?: string }).who ?? '?') }),
   };

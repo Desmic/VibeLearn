@@ -19,7 +19,7 @@ export const CLIP_FILES = { core: '/characters/zip-ual-clips.json', acting: '/ch
   mixamoStory: '/characters/mixamo-story.json', ual2Life: '/characters/ual2-life.json',
   // (task MV3) a body motion made from a written description (Meshy text-to-motion; tools/bonemaps/meshy-motion.json), only with `mine=meshy`
   meshyStory: '/characters/meshy-story.json',   // (task ZM1)
-  // (task ZM1) Zip v5's own four (tools/bonemaps/zip-v5.json, authoring/characters/zip-v5/clips_v5.py), only with `zip=v5`
+  // (task ZM1) Zip v5's own four (tools/bonemaps/zip-v5.json, authoring/characters/zip-v5/clips_v5.py): loaded with him, the default body since 23 Dec
   zipIdle: '/characters/zip-idle-clips.json',   // (task ZM1, for IM1) when nobody asks anything of him: IdleNod, IdleHands, IdleStatue, IdleSit, IdleSitLoop, IdleSitUp (authoring/characters/zip-v5/idle_clips.py)
   zipLeap: '/characters/zip-leap-clips.json',   // (task ZM1, for JG1) in the air: LeapUp, LeapGlide (and L, R), LeapFall, LeapLand, LeapLandRun (authoring/characters/zip-v5/leap_clips.py)
   zipRide: '/characters/zip-ride-clips.json',   // (task ZM1, LW1-R19) on a board: SurfRide, SurfToes, SurfHeels, SurfTuck, SurfJoy, each + L or R for the side ahead (authoring/characters/zip-v5/ride_clips.py)

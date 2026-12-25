@@ -9,7 +9,7 @@ export interface MorningNumbers {   // (task MI1)
   mira: { lull: number; lullFrom: number; after: number; breath: number; latest: number }; amid: number; stale: number;
   chase: { idle: number; most: number }; own: number; acts: number; rest: number; want: number;
 }
-export interface ComeNumbers { typed: number; half: number; free: number; /** the keys he walks with: a line of nothing but these is not yet writing */ walk: string }   // (task MI1)
+export interface ComeNumbers { typed: number; half: number; free: number; /** the letters that are keys of the game: a line of nothing but these is not yet writing */ keys: string; /** he waits for the player to stand on the paving, so long (s) */ land: number }   // (task MI1)
 
 export interface MorningFacts {   // (task MI1)
   /** s of play so far; it stands while the pause card is up or the tab is hidden */
@@ -25,6 +25,8 @@ export interface MorningFacts {   // (task MI1)
   /** pictures gathered */
   gathered: number;
   wheel: boolean; riding: boolean; still: boolean;
+  /** he is off the paving: on the high stone, a rail or a bed, or in the air. Not told: he is on it */
+  aloft?: boolean;   // (task MI1, HP1-R2)
   /** the first making's shot is on; a townsperson's close lens is on */
   shot: boolean; townLens: boolean;
   /** when the last row, ask, answer and townsperson's turn were (s of play), or null */
@@ -58,21 +60,21 @@ export interface MorningSays {   // (task MI1)
 export function morningClock(N: MorningNumbers, C: ComeNumbers) {   // (task MI1)
   const never = -1e9; let t0 = 0, text = '', textAt = never, madeAt = never, stirAt = 0, made = 0, acts = 0, said = 0, gathered = 0, wheelAt = never;
   let own = 0, his = 0, done = 0, looseAt = never, tryAt = never, givenAt = never, idle = 0, floor = false, hangAt = never;
-  let leaves: Leaves | null = null, hung = false, whole = false, virgin = false, carry = false, arrived = false, growAt = never, sentAt = never, downAt = never, comes: Comes | null = null;
+  let leaves: Leaves | null = null, hung = false, whole = false, virgin = false, carry = false, arrived = false, growAt = never, sentAt = never, downAt = never, comes: Comes | null = null, owed: Comes | null = null, upAt = never, up = false;   // (task MI1, HP1-R2) `owed`: he was called while the player was off the paving
   const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
   const out: MorningSays = { mira: null, hang: false, down: false, bring: false, comes: null, held: '' };
 
   return {   // (task MI1)
     get says() { return out; },
     /** what he makes now would call the Warden (her line stands whole, and it is neither his first word nor the sentence he was already in) */
-    get armed() { return whole && !virgin && !carry && !comes; },   // (task MI1)
+    get armed() { return whole && !virgin && !carry && !comes && !up; },   // (task MI1)
     get counts() { return { own: +own.toFixed(1), his, done, leaves, virgin, carry, ...this.facts }; },
     /** for whoever fills the time while he does nothing (the idle morning, IM1); reading them changes nothing. `idle`: s in which he truly did
      *  nothing (stood still, wheel shut, not riding, no letter changed, nothing made, acted or gathered); `floor`: Mira has the floor;
      *  `hanging`: s her last line has stood whole and waited, or null */
     get facts() { return { idle: +idle.toFixed(1), floor, hanging: hangAt === never ? null : +(t0 - hangAt).toFixed(1) }; },   // (task MI1)
     tick(f: MorningFacts): MorningSays {   // (task MI1)
-      const t = f.t, dt = Math.max(0, t - t0); t0 = t; out.down = false; out.bring = false; out.held = '';
+      const t = f.t, dt = Math.max(0, t - t0); t0 = t; up = !!f.aloft || f.riding; if (up) upAt = t; out.down = false; out.bring = false; out.held = '';
       // ── what stirred ──
       const changed = f.text !== text, before = letters(text), now = letters(f.text), newMade = f.made > made, newAct = f.acts > acts, newSaid = f.said > said, mine = newMade || newAct || newSaid;
       if (changed) textAt = t; if (f.wheel) wheelAt = t; if (newMade) madeAt = t;
@@ -114,9 +116,11 @@ export function morningClock(N: MorningNumbers, C: ComeNumbers) {   // (task MI1
       if (carry && !now) { carry = false; sentAt = t; }
       if (newMade) { if (!f.offWheel && t - sentAt < 1.5) sentAt = never; else if (growAt === never) growAt = t; }   // (task MI1) (a making only: a tap on "bigger", or a ride, is not one)
       if (before === 0 && now >= C.typed) arrived = true; else if (!now) arrived = false;   // (a word that comes whole goes by its growing)
-      const wrote = Math.min(now, f.hand ?? now) >= C.typed && [...f.text.toLowerCase()].some(c => /[\p{L}\p{N}]/u.test(c) && !C.walk.includes(c));   // (task MI1) (he meant to walk, and the line had the keys: W, A, S and D alone call nobody)
-      if (changed && !virgin && !carry && !arrived && wrote) comes = 'letters';
-      else if (!virgin && growAt !== never && t - growAt >= C.half) comes = 'growing';
+      const wrote = Math.min(now, f.hand ?? now) >= C.typed && [...f.text.toLowerCase()].some(c => /[\p{L}\p{N}]/u.test(c) && !C.keys.includes(c));   // (task MI1, MI1-R14) (he meant to walk, or to hold his chest, and the line had the keys: they alone call nobody. "red" does once it is sent, or at its next word)
+      if (changed && !virgin && !carry && !arrived && wrote) owed ??= 'letters';
+      else if (!virgin && growAt !== never && t - growAt >= C.half) owed ??= 'growing';
+      // (task MI1, HP1-R2; the supervisor, 24 Dec) nobody comes to a player who is up on something, in the air or riding: it is remembered, and he comes once the player stands on the paving
+      if (owed) { if (t - upAt >= C.land) comes = owed; else out.held = 'aloft'; }
       out.comes = comes; return out;
     },
   };

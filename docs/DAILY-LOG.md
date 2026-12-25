@@ -1,6 +1,14 @@
 # Daily log
 
-This log covers the VibeLearn project from 7 September 2026 to 24 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+This log covers the VibeLearn project from 7 September 2026 to 25 December 2026 (today). The newest day comes first, and each day is a summary; details are in docs/STATE.md, the play-test log and git. Days follow the commits' dates (UTC), so late-evening work in India can fall on the next day. Add a new day at the top at the end of each working day.
+
+## Friday 25 December 2026
+
+- Written at 12:05, with the day still running. The usage limit reset at 07:30; the weekly allowance stands at 0 percent used and resets on 1 January.
+- Desmic at about 11:50: meet the targets first and stop over-engineering upfront (his example: what happens when a player types a self-harm line, with no player yet); look at every bottleneck in how we develop; look at the frontier briefs; explain voice to text. His words are in `docs/DECISIONS-20261210.md`.
+- The working checkout did not compile after the cut-off: one syntax error that would have broken the play build (a backtick in a shader comment in `src/city/wall-ride.ts`, mended) and four half-made edits (`mira-welcome.ts`, `said.ts`, `ground-animal.ts`, `way-out.ts`), given to one worker to mend. With no swarm running a whole type check takes 7 seconds; during the swarm it took minutes.
+- Voice to text explained to him from the code: the browser's own speech recognition, one phrase per tap, British English fixed, audio to Google in Chrome's default mode; hold-to-talk is written and not switched on; no test has used a real voice.
+- A measurement of where the time goes (integration, landing, the machine, scope, papers) and a digest of the frontier briefs were started as one workflow of seven agents.
 
 ## Thursday 24 December 2026
 
@@ -9,6 +17,9 @@ This log covers the VibeLearn project from 7 September 2026 to 24 December 2026 
 - The first joined build (27 tasks' wire scripts on one copy) did not start at first although its type check was clean (a value read before it was made); mended, then walked at 844x390 on the RTX in stretches: film, morning, Mira, the Warden, the shell, the dark, the door, the gap, the pool, the seal, the Gate, the lab. The wall of water was not reached in any walk. Faults found are rows JB1-D1 to D10 and five more in the ledger. A second joined build is being made.
 - WK1's word guard stayed out of B8: its review found plain lines of self-harm passing. Its mend was read by three readers and a verifier who ran both guards, and failed again (129 lines through one list of exceptions; `experiments/bellweather-arcade/qa/reviews/review-WK1-3.md`). The supervisor's decision: the list is empty for this landing.
 - A second review wave over 28 tasks started about 02:20. Waiting on Desmic: the other three townspeople, the idea "the letters are hers", and the stuck Dropbox updater processes.
+- Added on 25 December: the second wave landed at 03:30 as one commit of 486 files (`9d600eb`, batch B9a, 27 reviewed tasks) and was pushed to both branches by 03:39. Nearly all of it is new source that nothing calls yet; in the game itself: calmer cloth on the townspeople, the speech puzzle's file, two removals in the court. One fault is in the committed game: a skip just after the Warden's strike leaves the town ducking (HA1-R29, mended in the checkout, not landed).
+- The joined build was walked at 1920x1080 on the RTX from the unskipped film to the seal, and from the wall of water through the ride to the Gate and the lab. The ride and the ring of lanterns among the isles are the level's high point. It stops after the seal (JB1-D11).
+- At about 03:50 every Opus worker stopped on the weekly usage limit, most in the middle of an edit. Nothing ran for the rest of the day.
 
 ## Wednesday 23 December 2026
 

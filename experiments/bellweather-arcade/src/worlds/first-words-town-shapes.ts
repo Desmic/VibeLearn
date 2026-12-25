@@ -5,6 +5,9 @@
 export const TOWN_GATE = {
   file: 'town/court-gate', /** the same gate drawn cheaper, for phones */ low: 'town/court-gate-low',
   at: [1.1, .13, -4.4] as [number, number, number],
+  /** (task TN1, TN1-R3) the two walls as boxes, world metres: a thing made is not put where one of them hides it from the lens (city/play.ts hidden()).
+   *  Never among the camera's solids: the lens passes through this stone, which thins for it */
+  piers: [{ x: [-2.20, -1.31], z: [-5.47, -3.17], h: 3 }, { x: [3.22, 4.34], z: [-5.45, -3.35], h: 3 }] as { x: [number, number]; z: [number, number]; h: number }[],
   /** the stone thins right by the lens and on the line from the lens to him (canopy.ts clearSight), as the old arcade's did */
   near: [1.0, 1.5] as [number, number], side: [.25, .8] as [number, number],
   /** the shade the dark lays on the stone round it: how much light is left while the way is dark, and after; `soft` m to fade out in, up to `top` m */

@@ -11,7 +11,7 @@ try {
   await g.until('past the pool', () => window.__vlPlay.phase === 'words' && window.__arcade.snapshot().position[2] < -30, 90000);
   const shut = () => g.ev(() => { if (window.__vlDream.line.isOpen) window.__vlPlay.closeLine(); }); await shut();
   await g.goTo(2.5, -42.6, 40000); await shut(); await g.face(2.5, -47); await g.wait(1500); await g.note('on the paving');
-  const files = [], parts = [['gather', .45], ['gather', 1], ['run', .5]];
+  await g.ev(() => { window.__vlPlay.contest.byHand = true; }); const files = [], parts = [['gather', .45], ['gather', 1], ['run', .5]];   // (task DU1)
   for (const [id, height] of [['low', 0], ['high', 2.5], ['pull', 0]]) for (const [part, k] of parts) {
     g.log('REMOTE the tide is put at', id, part, k); await g.ev(a => window.__vlPlay.contest.tide.set(a), { id, part, k, height }); await g.wait(900); const s = await g.still(`${id}-${part}-${k}`); files.push([`${id}: ${part === 'gather' ? k < 1 ? 'the tell begins' : 'the tell is whole' : 'it comes'}`, s.file]); }
   await g.ev(() => window.__vlPlay.contest.tide.set(null));

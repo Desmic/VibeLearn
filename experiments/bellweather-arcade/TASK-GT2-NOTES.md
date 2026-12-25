@@ -162,4 +162,21 @@ When the three logs end: the two sheets, look, tune; then build (never before th
 | GT2-D2 | b-48a97a882f44 | `answered` 1.0 s: Zip's own gesture (his answer's, still playing) crosses the Gate's left book just as it matters | lens of `reply` moved right and up in the wire script, by projection; not seen |
 | GT2-D3 | b-48a97a882f44 | Mira's page is too small and too near the head to be noticed at 844 | her own page's size (.5 x .62 m), a wider way round in front, 3.4 s; not seen |
 | GT2-D4 | b-48a97a882f44 | bright yellow discs beside and above the head in every shot (the old game's lamps), two flag poles beside it | OR1's isle takes the lantern posts and poles away; look again then |
+| GT2-D6 | JB1's wall run b0d3578 | the old arch at the end of the ride: the face was only asked for by the Warden's scene | mended in the wire (above); not seen |
 | GT2-D5 | b-48a97a882f44 | the look to the books is small at 844: the eyes go aside but the head hardly turns | judge on the RTX stills first |
+
+## 24 December, after the review (`qa/reviews/review-GT2-1.md`) and the supervisor's answer
+
+**The old arch at the end of the ride was my wire's fault, not JB1's join (GT2-D6).** The face was asked for only when the Warden's scene reached its step `free`. Now `first-run.ts` asks for it every
+frame the run is in phase `after` (it loads once), whatever way it got there: his scene, the wall and the ride, a saved game, `?run=gate`. And `toGate()` asks again and keeps the white up
+until it stands, 8 s at most; if it fails, the old arch comes as before. The line in `run/warden.ts` is gone. **JB1 must take the new `gt2-wire.py`.** Not run yet: to be seen from `?wall`.
+
+| Review row | What I did |
+|---|---|
+| D1 round five the default | done: `way/gate-face-r5`; `?gateface=r4` is round four |
+| "Missed": round five loads but lacks a part | done: a face without all its nodes and keys is passed over for round four |
+| D4 the monitor's six words | done: his own engine's next words after "after", bars by their share; the rest of the six are words he has, with no bar (never read there). One line in `city/play.ts`, `nextFor` |
+| D6 OR1's lens | done: opens at (.85, 1.85, 51.7), look (0, 2.9, 46), in place of my own numbers. The great tree in the arch's middle (OR1's (b), lens at x .1) is not answered: judge on the joined still |
+| D7 an asked blink dropped | done: it takes over from its own |
+| D8 the sheet's folder | done |
+| D2 credits, D3 the end comes with no input, D5 no way to pass | NOT done: the second part. D3's cause is `first-run.ts` 383 (time alone calls `toGate`), LW1's and the core's; D5 needs `passGate` here and `pass` in `lab-scene.ts`, and SV1's hold |

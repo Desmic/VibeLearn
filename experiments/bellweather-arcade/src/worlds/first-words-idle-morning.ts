@@ -38,6 +38,10 @@ export const IDLE_TIMES = {   // (task IM1) seconds
   again: 1,
 };   // (task IM1)
 
+/** WHICH ARE IN (24 Dec, on Desmic's leave; his to overrule): the twelve that need nothing new. The rest stay written and are never told; his first
+ *  sleep (`nap`) stays out. To put one in, write its id here; the order is the order of IDLE_TURNS. What one needs before it (`after`) must be in too */
+export const IDLE_PICK = ['stopped', 'eleven', 'boo', 'nine', 'gate', 'twelve', 'roses', 'up', 'after-you', 'left-at-him', 'arms', 'can'];   // (task IM1)
+
 /** where they stand, in metres from Zip: [toward Mira, toward the open side of the picture]. The lens of her last line is behind his shoulder on the
  *  open side, 1.45 m back and .95 m out, so nobody may stand close by him on that side; and it sees no ground nearer than about 4 m (a sum: not seen yet) */
 export const IDLE_SPOTS: Record<string, [number, number]> = {   // (task IM1)
@@ -193,9 +197,9 @@ export const IDLE_TURNS: IdleTurn[] = [   // (task IM1)
 
   { id: 'left-at-him', kind: 'he is a landmark', point: 4, quiet: 40, beats: [
       { who: 'stroll2', to: 'open2', along: true, act: { feel: 'asking', look: 'stroll3', seen: 'stops on the open ground; is lost' } }, { who: 'stroll3', to: 'open', act: { over: 'PointFwd', feel: 'warm', look: 'zip', seen: 'points: there; then there' } },
-      { who: 'stroll3', wait: .4, say: 'Past the pool, and left at him.', how: 'someone who gives good directions' }, { who: 'stroll2', wait: 1.6, say: 'What if he moves?', how: 'reasonable' }, { who: 'stroll3', wait: 3.2, say: '…Then it’s right.', how: 'having walked it through in their head' },
+      { who: 'stroll3', wait: .4, say: 'Past the pool, and left at him.', how: 'someone who gives good directions' }, { who: 'stroll2', wait: 1.6, say: 'And coming back?', how: 'reasonable' }, { who: 'stroll3', wait: 3.2, say: '…Right at him.', how: 'having walked it through in their head' },
       { who: 'zip', wait: .6, along: true, act: { feel: 'fear', look: 'feet', seen: 'looks at his feet: he had not known they were holding up a street' } }, { who: 'stroll2', wait: .8, act: { over: 'NodYes', feel: 'plain', look: 'zip', seen: 'nods, fixing him in memory' } }, go('stroll2', 'goes past the pool', 1), go('stroll3'), { who: 'zip', wait: 3, act: { feel: 'courage', look: null, seen: 'stands as a landmark should' } } ],
-    stir: [{ who: 'stroll2', from: 4, say: 'Right, then.', how: 'not surprised' }, go('stroll2', 'turns right'), go('stroll3')], stirSeen: 'He moves; the lost one turns right.', bare: 'Somebody is given directions, and he is in them.' },
+    stir: [{ who: 'stroll2', from: 4, say: 'Right, then.', how: 'picking one; not surprised' }, go('stroll2', 'turns right'), go('stroll3')], stirSeen: 'The landmark leaves; the lost one makes do.', bare: 'Somebody is given directions, and he is in them.' },
 
   { id: 'breath', kind: 'Zip by himself', point: 2, quiet: 38, beats: [
       { who: 'zip', act: { clip: 'BreatheLook', feel: 'calm', look: null, seen: 'one great breath: the shoulders go up, and come down', needs: '`IdleBreath`: two breaths big enough to see from behind, then none; 6 s and hold' } }, { who: 'zip', wait: 7, act: { feel: 'curiosity', look: 'hands', seen: 'and then no breath. Nothing whatever happens to him' } },
@@ -241,6 +245,6 @@ export const IDLE_TURNS: IdleTurn[] = [   // (task IM1)
     stir: [go('littlekid', 'goes too, two steps behind him, walking as he walks'), go('bigkid')], stirSeen: 'The small one goes with him.', bare: 'Two children stand next to him the way he stands.' },
 ];   // (task IM1)
 
-/** for the voice worker. The baker's "No." and the gardener's "Can." are in first-words-town.ts already */
-export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = IDLE_TURNS.flatMap(t => [...t.beats, ...t.stir]).filter(b => b.say && !(b.who === 'baker' && b.say === 'No.') && !(b.who === 'bed' && b.say === 'Can.'))   // (task IM1)
+/** for the voice worker: only what is picked. The baker's "No." and the gardener's "Can." are in first-words-town.ts already */
+export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = IDLE_TURNS.filter(t => IDLE_PICK.includes(t.id)).flatMap(t => [...t.beats, ...t.stir]).filter(b => b.say && !(b.who === 'baker' && b.say === 'No.') && !(b.who === 'bed' && b.say === 'Can.'))   // (task IM1)
   .map(b => ({ speaker: IDLE_SPEAKERS[b.who], text: b.say!, direction: b.how ?? '' }));   // (task IM1)

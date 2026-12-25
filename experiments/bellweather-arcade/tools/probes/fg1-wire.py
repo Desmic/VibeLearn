@@ -19,27 +19,28 @@ def edit(name, pairs):
 FLAGS = "      m.castShadow = !eyes && variant.shadow !== false; m.receiveShadow = false;"
 edit('people/real-people.ts', [
   ("import type { Townsperson } from '../townsfolk-rig';", "import type { Townsperson } from '../townsfolk-rig';\nimport { standInLight } from '../kit/live-shadow';   // (task FG1)"),
-  (FLAGS, FLAGS + "\n      standInLight(m, { own: variant.shadow === false ? .1 : 1, hold: .2, face: [rig.height * .74, rig.height * .84] });   // (task FG1) shade falls on them. 1 m: past their own old shadow in the kept map (a walker is not in it)"),
+  (FLAGS, FLAGS + "\n      standInLight(m, { own: variant.shadow === false ? .1 : 1, hold: .2, apart: .05, face: [rig.height * .74, rig.height * .84] });   // (task FG1) shade falls on them. 1 m: past their own old shadow in the kept map (a walker is not in it)"),
 ])
 edit('zip/zip-v3.ts', [
   ("import { loaderFor } from '../kit/kit';", "import { loaderFor } from '../kit/kit';\nimport { standInLight } from '../kit/live-shadow';   // (task FG1)"),
   ("  // ---------------------------------------------------------------- clips, turned into his A-pose rest",
-   "  standInLight(root, { own: .1, hold: .08 });   // (task FG1: all of him, his scarf's tails and motes too; he is not in the kept map)\n\n  // ---------------------------------------------------------------- clips, turned into his A-pose rest"),
+   "  standInLight(root, { own: .1, hold: .08, apart: .035 });   // (task FG1: all of him, his scarf's tails and motes too; he is not in the kept map)\n\n  // ---------------------------------------------------------------- clips, turned into his A-pose rest"),
 ])
 MOOD = "(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;"
 main = [
-  ("import { warmUp } from './kit/warm';", "import { liveShadow, standInLight, STAND_IN_LIGHT, HOLD_FACES } from './kit/live-shadow';   // (task FG1)\nimport { warmUp } from './kit/warm';"),
+  ("import { warmUp } from './kit/warm';", "import { liveShadow, standInLight, walkedOff, STAND_IN_LIGHT, HOLD_FACES, SET_APART } from './kit/live-shadow';   // (task FG1)\nimport { warmUp } from './kit/warm';"),
   ("// (late=0: N8AO's own transparency-aware path instead of the late layer;",
-   "// (task FG1) High: his own shadow walks with him, laid into the kept map each frame (kit/live-shadow.ts). liveshadow=0: the soft spot alone; standlight=0: figures out of the shade, as before; hold=0: faces not held against the light\n"
-   "if(paintedParams.get('standlight')==='0')STAND_IN_LIGHT.value=0;if(paintedParams.get('hold')==='0')HOLD_FACES.value=0;   // (task FG1)\n"
-   "const zipShadow=paintedStudy&&zipRig&&!ZIP_OLD&&gfx.tier==='high'&&paintedParams.get('liveshadow')!=='0'?liveShadow(renderer,sun):null;(window as any).__vlFigureLight={stand:STAND_IN_LIGHT,hold:HOLD_FACES,set:standInLight,live:zipShadow};   // (task FG1)\n"
-   "zipShadow?.add({root:zip,middle:.8,radius:1.9,height:ZIP_FORM.height,casts:m=>!/^(ZipEyes|ZipMouth|ZipRing|cell-motes)$/.test(m.name),whole:()=>zipV3?.v3.body?.skin.state.form??1});   // (task FG1)\n"
+   "// (task FG1) High: his own shadow walks with him, laid into the kept map each frame (kit/live-shadow.ts). liveshadow=0: the soft spot alone; standlight=0: figures out of the shade, as before; hold=0: faces not held against the light; apart=0: no edge that sets figures off a dark ground\n"
+   "if(paintedParams.get('standlight')==='0')STAND_IN_LIGHT.value=0;if(paintedParams.get('hold')==='0')HOLD_FACES.value=0;if(paintedParams.get('apart')==='0')SET_APART.value=0;const prints=walkedOff(()=>people);   // (task FG1)\n"
+   "const zipShadow=paintedStudy&&zipRig&&!ZIP_OLD&&gfx.tier==='high'&&paintedParams.get('liveshadow')!=='0'?liveShadow(renderer,sun):null;(window as any).__vlFigureLight={stand:STAND_IN_LIGHT,hold:HOLD_FACES,apart:SET_APART,set:standInLight,live:zipShadow};   // (task FG1)\n"
+   "zipShadow?.add({root:zip,middle:.8,radius:1.9,height:ZIP_FORM.height,casts:m=>!/^(ZipEyes|ZipMouth|ZipRing|cell-motes)$/.test(m.name),whole:()=>zipV3?.v3.body?.skin.state.form??1});zipShadow?.spot(contact.material,.38);   // (task FG1)\n"
    "// (late=0: N8AO's own transparency-aware path instead of the late layer;"),
   ("  const passes=()=>{promenade?.beforeRender();",
-   "  if(zipShadow){zipShadow.tick();contact.material.opacity=zipShadow.on?.16:.42}   // (task FG1)\n  const passes=()=>{promenade?.beforeRender();"),
+   "  zipShadow?.tick();   // (task FG1)\n  const passes=()=>{promenade?.beforeRender();"),
   # a sun that turned within half a second of the last redraw was forgotten: after a cut of the light the old shadows stayed
   ("function tickMood(){\n", "let sunTurned=false;   // (task FG1) a turn of the sun not yet in the kept shadow map\nfunction tickMood(){\n"),
-  ("  if(far||(turned&&elapsed-moodShadowAt>.5)){if(far)", "  sunTurned=sunTurned||turned;if(far||(sunTurned&&elapsed-moodShadowAt>.5)){sunTurned=false;/* (task FG1) */if(far)"),
+  ("  if((window as any).__vlFlight?.active)return;\n  const far=", "  if(turned||prints.tick(elapsed))sunTurned=true;   // (task FG1) noted before the flight leaves; and somebody in the map has walked off\n  if((window as any).__vlFlight?.active)return;\n  const far="),
+  ("  if(far||(turned&&elapsed-moodShadowAt>.5)){if(far)", "  if(far||(sunTurned&&elapsed-moodShadowAt>.5)){sunTurned=false;/* (task FG1) */if(far)"),
 ]
 if 'buildLightPlan' not in (src / 'main.ts').read_bytes().decode('utf-8'):   # LT1's lines, from _scratch_review/lt1/report-1.txt, as they stand there
     main += [

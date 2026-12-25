@@ -3,7 +3,10 @@
 import sys, io, os
 #   python fm1-wire.py <game folder> --check    writes nothing: does every edit still find its place? (any folder, the checkout too)
 D = sys.argv[1]; CHECK = '--check' in sys.argv[2:]
-if not CHECK and 'fm1' not in D.replace('\\', '/').split('/'): sys.exit('only into the FM1 copy: ' + D)
+#   --only hold | lens | saying     one part alone (they do not need one another): the hold that passes the film; the rise out of the cloud; the town
+ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+_at = os.path.realpath(D).replace('\\', '/').split('/')   # (FM1-R11: any copy under _scratch_review, never the game itself)
+if not CHECK and ('_scratch_review' not in _at or 'experiments' in _at): sys.exit('only into a copy under _scratch_review: ' + D)
 
 FILM, CAST, OPEN = 'src/worlds/first-words-film.ts', 'src/film/cast.ts', 'src/opening-film.ts'
 EDITS = [
@@ -18,6 +21,8 @@ EDITS = [
          'part 3: the line, and the jump of the sky'),
   (FILM, "/** the lab's last shot (src/lab-scene.ts)", "roomForSaying(FILM);   // (task FM1)\n\n/** the lab's last shot (src/lab-scene.ts)",
          'the saying\'s shots go in, and what follows moves by its seconds'),
+  # (FM1-R12: he looks at the tower as if asking it something for 1.3 s before the first bell, not half a second)
+  (FILM, "alone: 40.0, ask: 41.2,", "alone: 40.0, ask: 40.4 /* (task FM1, FM1-R12: was 41.2; the first bell is at 41.7) */,", 'his question before the bells'),
   # ── the cast ──
   (CAST, "import type { FilmSound } from './film-sound';\n", "import type { FilmSound } from './film-sound';\nimport { buildTownSaying } from './town-saying';   // (task FM1)\n", 'the entry'),
   (CAST, "t < 34 ? 3 : t < 44 ? 4 : 5;", "t < 34 ? 3 : t < C.birth.start /* (task FM1: was 44) */ ? 4 : 5;", 'board 5 begins where the data says'),
@@ -45,6 +50,13 @@ EDITS = [
   (OPEN, "  if (handed) return; handed = true; playing = false;\n", "  if (handed) return; handed = true; playing = false; pass?.end();   // (task FM1)\n", 'part 4'),
 ]
 
+# (FM1-R13) the two comments that say a tap skips
+EDITS += [
+  (FILM, "/** a tap (or a key) skips to the hand-over, once `skipAfter` s have played */", "/** a hold (a finger, a button or a key kept down: kit/hold-to-pass.ts) passes to the hand-over, once `skipAfter` s have played (task FM1) */", 'part 4: the comment'),
+  (OPEN, "holds the player's input, and a tap\n// after FILM.skipAfter s skips to the hand-over.", "holds the player's input, and a hold\n// (task FM1: not a tap) begun after FILM.skipAfter s passes to the hand-over.", 'part 4: the comment'),
+]
+def part(why): return 'hold' if why.startswith('part 4') else 'lens' if why.startswith('part 3') else 'saying'
+if ONLY: EDITS = [e for e in EDITS if part(e[3]) == ONLY]
 bad = 0
 for name in dict.fromkeys(e[0] for e in EDITS):
     path = os.path.join(D, name); raw = open(path, 'rb').read(); crlf = raw.count(b'\r\n') * 2 > raw.count(b'\n')

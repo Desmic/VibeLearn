@@ -23,7 +23,7 @@ export const FAR_SHORE = {
   towns: [[-930, 125, .9], [-330, 120, 1], [350, 135, 1], [880, 140, .95]] as [number, number, number][],
   /** where there is nothing but the water's edge: middle (x), half length (m) */
   bare: [[-1240, 90], [-610, 75], [85, 70], [600, 65], [1130, 95]] as [number, number][],
-  /** what the eye finds: three red sails stacked over lit rooms, one to a village at most (x, terrace, width m) */
+  /** what the eye finds: three red sails stacked over lit rooms, one to a village (x, terrace, width m) */
   halls: [[-930, 1, 90], [-330, 1, 88], [350, 1, 108], [880, 1, 118]] as [number, number, number][],
   /** threads of falling water from the terraces to the lake (x, from terrace, width m) */
   falls: [[268, 2, 5], [-250, 2, 4], [958, 2, 7]] as [number, number, number][],
@@ -50,6 +50,7 @@ export const FAR_SHORE = {
   air: { from: 300, over: 1250, up: [24, 92] as [number, number], tint: [.56, .86, 1.12] as [number, number, number] },
   /** the painted land under it all (in the wall's own sheet): from here to here (m up the land) it thins into the sky */
   sheet: { thin: [6, 66] as [number, number] },
+  /** the same town on every tier: `things` is the share of its trees kept, `bushes` of its bushes, `full` the finer shapes. No house is left out */
   tiers: { high: { things: 1, bushes: 1, full: true }, medium: { things: .8, bushes: .6, full: true }, low: { things: .6, bushes: .3, full: false } } as Record<ShoreTier, { things: number; bushes: number; full: boolean }>,
 };
 export type FarShoreData = typeof FAR_SHORE;

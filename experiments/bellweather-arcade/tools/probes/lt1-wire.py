@@ -54,6 +54,7 @@ for f, steps in WIRE.items():
         if k != 1: bad += 1; print(f'  {f:20} {who}  DOES NOT FIT (found {k} times)  {old[:90].strip()}'); continue
         s = s.replace(old, new); n += 1; print(f'  {f:20} {who}  fits           {sign}')
     out[p] = (s, n)
+if 'sunTurned' not in open(f'{R}/main.ts', encoding='utf8').read(): print('  NOTE main.ts has no `sunTurned` (FG1): run fg1-wire.py too, or a cut of the sun can keep the old shadows (LT1-R2)')
 if bad: sys.exit(f'lt1-wire: {bad} do not fit; nothing was written')
 if not CHECK:
     for p, (s, n) in out.items():

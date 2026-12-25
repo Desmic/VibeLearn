@@ -13,7 +13,7 @@
 import * as T from 'three';
 import { useClipFiles } from '../people/clip-library';
 import type { ActOpts } from '../zip/zip-motion';
-import { NOTICE_FILES, NOTICE_GAP, NOTICE_HANDS, NOTICE_HEARS, NOTICE_MADE, NOTICE_MARK, NOTICE_MOMENTS, NOTICE_PAGE, NOTICE_REST, NOTICE_STILL, type NoticeAct, type NoticeAnswer, type NoticeTurn } from '../worlds/first-words-zip-notices';
+import { NOTICE_FILES, NOTICE_GAP, NOTICE_HANDS, NOTICE_HEARS, NOTICE_MADE, NOTICE_MARK, NOTICE_MOMENTS, NOTICE_OWN, NOTICE_PAGE, NOTICE_POOL, NOTICE_REST, NOTICE_STILL, type NoticeAct, type NoticeAnswer, type NoticeTurn } from '../worlds/first-words-zip-notices';
 import { STRIDE_SPEEDS } from '../worlds/first-words-stride';   // (task FT1 decides how fast he moves)
 
 /** the part of a made thing this reads (play.ts Thing) */
@@ -39,10 +39,12 @@ export interface ZipNoticesOpts {
   on(name: string, hear: (told: any) => void): unknown;
   scene: T.Scene; camera: T.Camera; rig: Rig; body: Body;
   zip(): T.Vector3; zipYaw(): number;
-  /** the letters standing on his open line now (0: shut or empty); and whether the microphone is on */
-  typed(): number; listening?(): boolean;
+  /** the letters standing on his open line now (0: open and empty; -1: shut); whether what stands there is a lone walking key; whether the microphone is on */
+  typed(): number; lone?(): boolean; listening?(): boolean;
   /** a scene, the film or the title has him: nothing here is shown */
   busy(): boolean;
+  /** a ring of words is open round him, and has the lens: only a moment that says so (`ring`) is shown */
+  ring?(): boolean;
 }
 
 export function buildZipNotices(o: ZipNoticesOpts) {
@@ -54,7 +56,7 @@ export function buildZipNotices(o: ZipNoticesOpts) {
   // ── his body, with the others' calls passed through and remembered ──
   let mine = false;
   const raw = { look: o.rig.lookAt.bind(o.rig), feel: o.body.feel.bind(o.body), express: o.body.express.bind(o.body), act: o.body.act.bind(o.body), react: o.body.react.bind(o.body) };
-  const theirs = { look: false, lookAt: -1e9, feel: null as string | null, face: false, bodyTill: -1 }, own = { look: false, feel: false, act: null as string | null, cut: -1 };
+  const theirs = { look: false, lookAt: -1e9, feel: null as string | null, face: false, bodyTill: -1 }, own = { look: false, feel: false, act: null as string | null, then: null as string | null, cut: -1 };
   o.rig.lookAt = w => { if (!mine) { theirs.look = !!w; theirs.lookAt = clock; if (w) own.look = false; } raw.look(w); };
   o.body.feel = (n, s) => { if (!mine) { theirs.feel = n; own.feel = false; } raw.feel(n, s); };
   o.body.express = (n, s) => { if (!mine) theirs.face = !!n; raw.express(n, s); };
@@ -74,25 +76,28 @@ export function buildZipNotices(o: ZipNoticesOpts) {
     if (Math.abs(rel) > turn) { const d = Math.max(1.5, Math.hypot(dx, dz)), a = f + side * turn; v.set(z.x + Math.sin(a) * d, p.y, z.z + Math.cos(a) * d); } else v.copy(p);
     own.look = true; by(() => o.rig.lookAt(v));
   }
-  function feel(n: string | null, s = .5) { if (theirs.face) return; own.feel = !!n; by(() => o.body.feel(n ?? theirs.feel, s)); }
+  /** (let go of even while somebody else holds his face: they keep the face, and get back the feeling that was under it) */
+  function feel(n: string | null, s = .5) { if (theirs.face && n) return; own.feel = !!n; by(() => o.body.feel(n ?? theirs.feel, s)); }
   function doAct(a: NoticeAct) {
     if (riding || speed > STRIDE_SPEEDS.walk / 3 || clock < theirs.bodyTill || (a.rise && !own.act)) return;
-    own.act = a.clip; own.cut = a.secs ? clock + a.secs : -1;
+    own.act = a.clip; own.then = a.then ?? null; own.cut = a.secs ? clock + a.secs : -1;
     by(() => o.body.act(a.clip, { speed: a.speed, from: a.from, loop: a.loop, blend: .3, ...(a.then ? { then: a.then, thenOpts: { loop: true, blend: .3 } } : {}) }));
   }
-  const endAct = (blend = .45) => { if (own.act) { own.act = null; own.cut = -1; by(() => o.body.act(null, { blend })); } };
+  /** (only what is his to end: a making starts his casting hand without passing through here, and that one was cut) */
+  const endAct = (blend = .45) => { if (own.act) { const on = o.body.state().acting; const his = on === own.act || on === own.then; own.act = null; own.cut = -1; if (his) by(() => o.body.act(null, { blend })); } };
 
   // ── one thing at a time ──
   type At = () => T.Vector3 | null;
-  let now: { id: string; turn: NoticeTurn; at: At; t: number; shift: number; k: number; eyes: 'thing' | 'player' | 'down' | 'up' | 'free'; maker?: At } | null = null, listens = -1, heardOut = false, typedWas = 0, typedAt = -1e9;
+  let now: { id: string; turn: NoticeTurn; at: At; t: number; shift: number; k: number; held: number; eyes: 'thing' | 'player' | 'down' | 'up' | 'free' | 'behind'; maker?: At } | null = null, listens = -1, heardOut = false, typedWas = 0, typedAt = -1e9;
   // (the player's letters: `heeds` his face is his listening one; `burst` its bright first moment; `besideTill` a look round in the middle of an answer)
   let talked = false, heeds = false, burst = false, burstAt = -1e9, litAt = -1e9, besideTill = -1; const keyLight = new T.Color(H.light);
+  let owed: { id: string; at: At; till: number } | null = null, lostAt = 1e9, read = false, loneAt = -1e9;
   let rest: { id: string; at: At; till: number } | null = null, restNext = 0, restN = 0;
   const lens = () => o.camera.getWorldPosition(spot).setY(spot.y + H.up);
   function placeOf(t: NoticedThing): At { const at = new T.Vector3(); let has = false; return () => { const m = t.members?.[0]; if (m && !t.gone) { m.holder.getWorldPosition(at); at.y += Math.max(.15, Math.min(3, (m.s?.hi ?? 1) * m.holder.scale.y * .6)); has = true; } return has ? at : null; }; }
   /** everything of his is let go: his eyes, his face, his body as they were */
   function letGo() { now = null; rest = null; listens = -1; heeds = false; besideTill = -1; eyesTo(null); if (own.feel) feel(null, .6); endAct(.3); }
-  function show(id: string, turn: NoticeTurn, at: At, shift = 0, maker?: At) { rest = null; listens = -1; besideTill = -1; if (heeds) { heeds = false; if (own.feel) feel(null, .3); } if (now) { endAct(.3); if (own.feel) feel(null, .3); } now = { id, turn, at, t: 0, shift, k: 0, eyes: 'thing', maker }; note(`show ${id}`); }
+  function show(id: string, turn: NoticeTurn, at: At, shift = 0, maker?: At) { rest = null; listens = -1; besideTill = -1; if (heeds) { heeds = false; if (own.feel) feel(null, .3); } if (now) { endAct(.3); if (own.feel) feel(null, .3); } now = { id, turn, at, t: 0, shift, k: 0, held: 0, eyes: 'thing', maker }; note(`show ${id}`); }
   /** a letter reaches him: light goes out from his ring over the whole of him, large for the first of a line, a ripple for each after it */
   function felt(first: boolean) {
     if (clock < hushTill || (!first && clock - litAt < H.letterEvery)) return; litAt = clock; const w = first ? H.key : H.letter;
@@ -125,27 +130,31 @@ export function buildZipNotices(o: ZipNoticesOpts) {
     if (!free() || act === 'ride') return; if (thing.natures?.includes(NOTICE_STILL.nature)) { show('still', { secs: 3, beats: [] }, placeOf(thing)); return; }
     const c = chooseNotice(thing, given, { act, low: low() }); show(`${c.id} ${c.time} ${thing.word}`, c.turn ?? { secs: 2.4, beats: [] }, placeOf(thing), NOTICE_HANDS.act);
   });
-  on('lost', () => { letGo(); hurt = true; given.clear(); });
+  on('lost', () => { letGo(); owed = null; hurt = true; lostAt = clock; given.clear(); });
   on('regained', () => { hurt = false; });
   on('voiceBack', () => { hurt = false; });
   on('firstAloud', () => { o.body.unlock(NOTICE_MARK); });
   on('met', () => { if (!now) moment('given'); });
   on('heard', () => { moment('given'); });
-  on('step', () => { if (!wasBusy) letGo(); wasBusy = true; });   // (a scene: the play's clock stands, so it is told here; the first tick after it finds him free)
+  on('step', () => { if (!wasBusy) letGo(); owed = null; wasBusy = true; });   // (a scene: the play's clock stands, so it is told here; the first tick after it finds him free)
   on('pageLoose', () => { letGo(); pageLoose = true; });   // (his eyes are on the page: the play moves them each tick; his face and body may still answer what they make to catch it)
   on('pageCaught', () => { pageLoose = false; moment('caught'); });
-  on('pageRead', () => { pageLoose = false; letGo(); pageTill = clock + NOTICE_PAGE; });
+  on('sealMeets', ({ at }: { at: T.Vector3 }) => { const p = at.clone(); if (now && !now.turn.ring) letGo(); moment('again', () => p); });   // (the Warden's stone has spoken to him)
+  on('pageRead', () => { pageLoose = false; owed = null; read = true; letGo(); pageTill = clock + NOTICE_PAGE; });
   on('tried', ({ thing }: { thing?: NoticedThing }) => { moment('tried', thing ? placeOf(thing) : undefined); });
   on('solved', ({ thing }: { thing?: NoticedThing }) => { sharedAt = -1e9; moment('solved', thing ? placeOf(thing) : undefined); });
   on('crossed', () => { moment('crossed'); });
-  on('rideBegan', () => { letGo(); riding = true; moment(rides++ ? 'ride' : 'rideFirst'); });
+  on('rideBegan', () => { letGo(); riding = true; if (o.body.state().acting && clock >= theirs.bodyTill - 2.7) by(() => o.body.act(null, { blend: .25 }));   // (what was still going on on the ground: he jumped for joy all the way round on the cloud, afraid)
+    moment(rides++ ? 'ride' : 'rideFirst'); });
   on('rideEnded', ({ why }: { why?: string }) => { riding = false; letGo(); if (why !== 'scene') moment('rideDone'); });
-  on('leaving', () => { letGo(); });
+  on('leaving', () => { owed = null; letGo(); });
   on('playTick', ({ dt }: { dt: number }) => tick(dt));
 
+  /** how far off his nose a place is (rad) */
+  const offNose = (x: number, q: number) => { const z = o.zip(), y = o.zipYaw(), a = Math.atan2(x - z.x, q - z.z) - Math.atan2(-Math.sin(y), -Math.cos(y)); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
   /** a real place to rest his eyes on, that he can see from where he stands and how he faces */
   function restOn(): { id: string; at: At } | null {
-    const z = o.zip(), y = o.zipYaw(), f = Math.atan2(-Math.sin(y), -Math.cos(y)), off = (x: number, q: number) => { const a = Math.atan2(x - z.x, q - z.z) - f; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+    const z = o.zip(), off = offNose;
     for (let i = 0; i < R.order.length; i++) { const id = R.order[(restN + i) % R.order.length];
       if (id === 'wall') { let best = 9, bz = 0; for (let q = -R.wall.spread; q <= R.wall.spread; q += 20) { const d = Math.abs(off(R.wall.x, z.z + q) - .35); if (d < best) { best = d; bz = z.z + q; } } if (best < R.reach - .35) { restN += i + 1; const at = new T.Vector3(R.wall.x, R.wall.up, bz); return { id, at: () => at }; } }
       if (id === 'made' && lastMade && !lastMade.gone) { const at = placeOf(lastMade), p = at(); if (p && off(p.x, p.z) < R.reach) { restN += i + 1; return { id, at }; } }
@@ -156,22 +165,25 @@ export function buildZipNotices(o: ZipNoticesOpts) {
 
   function tick(dt: number) {
     if (!(dt > 0)) return; clock += dt; const z = o.zip(), step = Math.hypot(z.x - was.x, z.z - was.z); speed += (step / dt - speed) * Math.min(1, dt * 12); was.copy(z); still = speed < .2 || riding ? still + dt : 0;
-    const busy = o.busy(); if (busy && !wasBusy) letGo(); wasBusy = busy; if (busy) return;
+    const busy = o.busy() || (!!o.ring?.() && !now?.turn.ring); if (busy && !wasBusy) { if (now?.turn.owed && !own.act) owed = { id: now.id, at: now.at, till: clock + now.turn.owed }; letGo(); } wasBusy = busy; if (busy) return;
     if (holders.size || clock < pageTill) return;
-    if (own.cut > 0 && clock >= own.cut && !(now && now.k < now.turn.beats.length && now.turn.beats[now.k].act && now.turn.beats[now.k].at + now.shift - now.t < .1)) endAct();
+    if (own.cut > 0 && clock >= own.cut && !(now && now.k < now.turn.beats.length && now.turn.beats[now.k].act && now.turn.beats[now.k].at + now.shift - now.t < .1 + dt)) endAct();
     if (own.act && speed > STRIDE_SPEEDS.walk * .4) { own.act = null; own.cut = -1; }   // (his feet have taken his body back)
     // the player speaks: he turns his head and waits
-    const n = o.typed(); let letter = false; if (n !== typedWas) { if (Math.abs(n - typedWas) <= H.step) { typedAt = clock; letter = n > typedWas; } typedWas = n; }   // (a line that opens with words already on it is nobody typing)
-    const talking = (n >= H.letters && clock - typedAt < H.pause) || !!o.listening?.(); if (!talking || pageLoose) { listens = -1; heardOut = false; }
+    const n = o.typed(); let letter = false; if (n !== typedWas) { if (typedWas >= 0 && n >= 0) { typedAt = clock; letter = n > typedWas; if (!typedWas && n === 1) loneAt = clock; } typedWas = n; }   // (a letter, a tapped word, a swipe, a paste: all are the player. A line that opens with words already on it is nobody)
+    const stepKey = n === 1 && clock - loneAt < H.lone && !!o.lone?.(); if (stepKey) letter = false;
+    const talking = (n >= H.letters && !stepKey && clock - typedAt < H.pause) || !!o.listening?.(); if (!talking || pageLoose) { listens = -1; heardOut = false; }
     const began = talking && !talked; talked = talking; if (began || letter) felt(began);
     // he is in the middle of showing something: a mere glance is dropped for the player; anything more goes on, and he looks round at them out of it
     if (began && now && clock >= hushTill) { if (now.turn.beats.length) besideTill = clock + H.beside; else { note(`cut ${now.id}`); now = null; if (own.feel) feel(null, .3); } note('feels a key'); }
+    if (owed && !now) { const w = owed; if (clock > w.till) owed = null; else if (still > .3 && !talking) { owed = null; show(w.id, NOTICE_MOMENTS[w.id], w.at); } }
+    if (now?.turn.leave && speed > STRIDE_SPEEDS.walk * .4) { note(`left ${now.id}`); now = null; eyesTo(null); if (own.feel) feel(null, .6); }
     if (now) {
-      const N = now, S = STRIDE_SPEEDS; N.t += dt * (N.turn.beats.length ? 1 : 1 + Math.max(0, Math.min(1, (speed - S.walk) / (S.run - S.walk))));   // (a plain glance is half as long at a run)
-      while (now === N && N.k < N.turn.beats.length && N.t >= N.turn.beats[N.k].at + (N.turn.beats[N.k].act || N.k ? N.shift : Math.min(N.shift, .5))) { const b = N.turn.beats[N.k++];
+      const N = now, S = STRIDE_SPEEDS, next = N.turn.beats[N.k], waits = !!N.turn.waits && !!next?.act && N.t >= next.at + N.shift && speed > S.walk / 3 && N.held < N.turn.waits; if (waits) N.held += dt; else N.t += dt * (N.turn.beats.length ? 1 : 1 + Math.max(0, Math.min(1, (speed - S.walk) / (S.run - S.walk))));   // (a plain glance is half as long at a run)
+      while (!waits && now === N && N.k < N.turn.beats.length && N.t >= N.turn.beats[N.k].at + (N.turn.beats[N.k].act || N.k ? N.shift : Math.min(N.shift, .5))) { const b = N.turn.beats[N.k++];
         if (b.feel) feel(b.feel, .45); if (b.act) doAct(b.act); if (b.eyes === 'player') { if (N.maker) { /* (to whoever made it, as often as they do) */ } else if (clock - sharedAt < H.share && N.id !== 'first') continue; else sharedAt = clock; } if (b.eyes) N.eyes = b.eyes; }
       const p = N.at(), y = o.zipYaw();
-      if (clock < besideTill) eyesTo(lens(), H.round); else eyesTo(N.eyes === 'player' ? (N.maker ? N.maker() ?? p : lens()) : N.eyes === 'free' ? null : N.eyes === 'down' ? spot.set(z.x - Math.sin(y) * .9, z.y + (riding ? -2 : .1), z.z - Math.cos(y) * .9) : p && N.eyes === 'up' ? spot.copy(p).setY(p.y + 1.2) : p);
+      if (clock < besideTill) eyesTo(lens(), H.round); else eyesTo(N.eyes === 'player' ? (N.maker ? N.maker() ?? p : lens()) : N.eyes === 'free' ? null : N.eyes === 'down' ? spot.set(z.x - Math.sin(y) * .9, z.y + (riding ? -2 : .1), z.z - Math.cos(y) * .9) : N.eyes === 'behind' ? spot.set(z.x + Math.sin(y) * 3, z.y + 1.4, z.z + Math.cos(y) * 3) : p && N.eyes === 'up' ? spot.copy(p).setY(p.y + 1.2) : p);
       if (N.t > N.turn.secs + N.shift) { note(`done ${N.id}`); now = null; eyesTo(null); if (own.feel) feel(null, 1); endAct(); restNext = clock + R.between[0]; }
       return;
     }
@@ -179,6 +191,10 @@ export function buildZipNotices(o: ZipNoticesOpts) {
       if (burst && clock - listens > H.burst) { burst = false; feel('curiosity', .35); }
       if (clock - listens < H.most) { eyesTo(lens(), H.round); return; } heardOut = true; }
     if (heeds) { heeds = false; burst = false; if (own.feel) feel(null, .6); }
+    // himself, given back by the pool; and, after the loss, his own hands
+    if (!pageLoose && !riding && !looked() && still > NOTICE_POOL.after && !low()) { const P = NOTICE_POOL, x = Math.max(P.x[0], Math.min(P.x[1], z.x)), q = Math.max(P.z[0], Math.min(P.z[1], z.z)), d = Math.hypot(x - z.x, q - z.z);
+      if (d > .05 && d < P.near && offNose(x, q) < P.off) { const w = new T.Vector3(x + (x - z.x) / d * .35, P.y, q + (q - z.z) / d * .35); if (moment('mirror', () => w)) return; } }
+    if (hurt && read && !pageLoose && !riding && !looked() && still > NOTICE_OWN.after && clock - lostAt > NOTICE_OWN.since && moment('hands')) return;
     // an ordinary pause
     if (rest) { if (clock > rest.till || still === 0) { rest = null; eyesTo(null); restNext = clock + R.between[0] + Math.random() * (R.between[1] - R.between[0]); } else eyesTo(rest.at()); return; }
     if (own.look) eyesTo(null);
@@ -192,7 +208,7 @@ export function buildZipNotices(o: ZipNoticesOpts) {
     notice(what: string, at?: T.Vector3 | null) { const p = at ? at.clone() : null; return moment(what, () => p); },
     hold(who: string) { const h = Symbol(who); letGo(); holders.add(h); note(`held by ${who}`); return () => { if (holders.delete(h)) note(`let go by ${who}`); }; },
     /** (probes) */
-    get state() { return { clock: +clock.toFixed(2), showing: now?.id ?? null, eyes: now && clock < besideTill ? 'player' : now?.eyes ?? (listens >= 0 && !heardOut ? 'player' : rest?.id ?? null), look: own.look, feel: own.feel, act: own.act, held: [...holders].map(h => h.description), theirs: { ...theirs, look: looked() }, hurt, still: +still.toFixed(1) }; },
+    get state() { return { clock: +clock.toFixed(2), showing: now?.id ?? null, eyes: now && clock < besideTill ? 'player' : now?.eyes ?? (listens >= 0 && !heardOut ? 'player' : rest?.id ?? null), look: own.look, feel: own.feel, act: own.act, held: [...holders].map(h => h.description), theirs: { ...theirs, look: looked() }, hurt, still: +still.toFixed(1), owed: owed?.id ?? null }; },
     get log() { return log.slice(); },
     dispose() { letGo(); Object.assign(o.rig, { lookAt: raw.look }); Object.assign(o.body, { feel: raw.feel, express: raw.express, act: raw.act, react: raw.react }); },
   };

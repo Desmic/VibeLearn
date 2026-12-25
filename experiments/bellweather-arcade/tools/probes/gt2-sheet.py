@@ -1,9 +1,9 @@
 """(task GT2) lays the stills of gt2-look.mjs out by what the Gate was doing.   python gt2-sheet.py <name>-<width> [all]
 One picture for each moment below (the still nearest to it), two or three across, as quality/gt2/<name>-<width>-<part>.jpg.  all: every still, small."""
-import json, sys
+import json, os, sys
 from PIL import Image, ImageDraw, ImageFont
 N = sys.argv[1]; S = f'E:/Projects/VibeLearn/_scratch_review/gt2/frames/{N}'; Q = 'E:/Projects/VibeLearn/experiments/bellweather-arcade/quality/gt2'
-R = json.load(open(S + '/shots.json', encoding='utf8')); big = N.endswith('1920')
+R = json.load(open(S + '/shots.json', encoding='utf8')); big = N.endswith('1920'); os.makedirs(Q, exist_ok=True)
 FT = ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 15)
 
 
@@ -16,7 +16,6 @@ def sheet(cells, cols, w, out):
 
 if 'all' in sys.argv:
     sheet([(r, f"{r['i']} {r['shot']} {r['gate']['act']} {r['gate']['t']}") for r in R], 10, 260, 'all'); sys.exit()
-import os
 if os.path.exists(S + '/lab-a.jpg') and os.path.exists(S + '/lab-b.jpg'): sheet([({'f': 'lab-a.jpg'}, 'the lab today: the ring'), ({'f': 'lab-b.jpg'}, 'the lab, proposed: the question he has just been asked, in both runs')], 2 if big else 1, 960 if big else 844, 'lab')
 if os.path.exists(S + '/lab-withheld.jpg') and os.path.exists(S + '/lab-word.jpg'): sheet([({'f': 'lab-withheld.jpg'}, 'the lab: his word withheld (as built)'), ({'f': 'lab-word.jpg'}, 'the lab, wardenword=1: for Desmic to say')], 2 if big else 1, 960 if big else 844, 'lab')
 # (act, seconds into it, words)

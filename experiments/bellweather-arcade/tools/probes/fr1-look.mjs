@@ -1,10 +1,10 @@
 // Task FR1: the far shore in the game. A look run, everything in one (never a number of speed from it):
-//   VL_LOOK=1 node tools/probes/fr1-look.mjs <build>/out <out dir> 844x390 [high,low,old]
-// high: what the shader says on the card first; fixed views; dusk and drained; which cloud stands before the shore; the walk; the ride, high and under the crest
+//   VL_LOOK=1 node tools/probes/fr1-look.mjs <build>/out <out dir> 844x390 [high,ride,low,old]
+// high: what the shader says on the card first; fixed views; dusk and drained; which cloud stands before the shore; the walk     ride: the wall ridden the way a player gets there
 // low, old: the fixed views and the counts only (old = ?shore=old, the shore as it was)
 import { openGame, takeLock } from './lib/player.mjs';
 import { mkdirSync } from 'node:fs';
-const [root, out, size = '844x390', todo = 'high,low'] = process.argv.slice(2), back = await takeLock('fr1');
+const [root, out, size = '844x390', todo = 'high,ride,low'] = process.argv.slice(2), back = await takeLock('fr1');
 const HIDE = '.goal-line,.context-act,.tap-prompt,.thought,.speech,.toast,.world-label,.control-hint,.brand,.hint,.stick-zone,.stick-base,.stick-knob{visibility:hidden!important}';
 const VIEWS = { court: [[-1.2, 5.6, 0], null], courtwide: [[-1.2, 5.6, 0], [[-3.5, 4.2, 12.5], [2.5, 1.6, -8]]], wide: [[-1.2, 5.6, 0], [[-9, 11, 24], [4, 0, -14]]], south: [[-1.2, 5.6, Math.PI], null], tiles: [[-1.2, 5.6, 0], [[-2, 2.6, -6], [60, 40, 90]]], pool: [[2.5, -26.4, 0], null], shoretop: [[-1.2, 5.6, 0], [[150, 170, -40], [260, 215, 60]]] };
 /** what the card says of the shore's program and the wall's */
@@ -24,7 +24,7 @@ async function run(name, query, play) {
   } catch (e) { console.error(name, e); process.exitCode = 1; } finally { if (g) await g.close().catch(() => {}); } }
 try {
   const DO = todo.split(',');
-  if (DO.includes('high')) await run('high', { wallride: 1, ride: 'wait' }, async g => {
+  if (DO.includes('high')) await run('high', {}, async g => {
     await part(g, 'views', () => views(g));
     await part(g, 'clouds', async () => {
       // each kind of cloud taken away in turn, in the wide view; then what a ray meets through the puffs' place
@@ -33,19 +33,25 @@ try {
         for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const x = .5 + i * .017, y = .12 + j * .028; R.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), D.camera); let h = null; try { h = R.intersectObjects(all, false)[0]; } catch { /* a mesh a ray cannot ask */ } if (!h) continue; const n = []; for (let q = h.object; q && n.length < 4; q = q.parent) n.push(q.name || q.type); L.push([x.toFixed(3), y.toFixed(3), Math.round(h.distance) + ' m', h.point.toArray().map(Math.round).join('/'), n.join('<'), [].concat(h.object.material)[0]?.name, h.instanceId ?? ''].join(' | ')); } return L; })) g.log('ray', r);
     });
     await part(g, 'light', async () => {
-      const u = v => g.ev(v => window.__vlDebug.scene.traverse(o => { if (o.name === 'lake-wall-sheet') o.material.uniforms.uLight.value = v; }), v);
-      await stand(g, VIEWS.courtwide); await u(.15); await redraw(g); await pic(g, 'drained-courtwide'); await u(1);
+      // (review FR1-R4) court-place.ts writes the wall's light before every draw: while the still is taken, that write is not listened to
+      const u = v => g.ev(v => window.__vlDebug.scene.traverse(o => { if (o.name !== 'lake-wall-sheet') return; const L = o.material.uniforms.uLight; delete L.value; if (v === null) L.value = 1; else Object.defineProperty(L, 'value', { configurable: true, get: () => v, set() {} }); }), v);
+      await stand(g, VIEWS.courtwide); await u(.15); await redraw(g); await pic(g, 'drained-courtwide'); g.log('drained: the wall drew with', await g.ev(() => { let v = null; window.__vlDebug.scene.traverse(o => { if (o.name === 'lake-wall-sheet') v = o.material.uniforms.uLight.value; }); return v; })); await u(null);
       await g.ev(() => window.__vlMood.force('dusk')); for (const n of ['court', 'courtwide']) { await stand(g, VIEWS[n]); await g.ev(() => window.__arcade.simulate(6)); if (VIEWS[n][1]) await g.ev(l => window.__arcade.frame(l[0], l[1]), VIEWS[n][1]); await redraw(g); await pic(g, 'dusk-' + n); } await g.ev(() => window.__vlMood.force(null));
     });
+    // (review FR1-R5: it ends at z -7.5; past that the first gap is shut in a fresh game)
     await part(g, 'walk', async () => { await g.ev(() => { const A = window.__arcade; A.frame(null); A.pose(-1.2, 5.6, 0, .2, 3.4, 0); A.hold(false); }); await g.wait(1500);
-      let on = true; const film = (async () => { for (let i = 0; on && i < 24; i++) { await pic(g, 'walk-' + String(i).padStart(2, '0')).catch(() => {}); await g.wait(900); } })(); for (const [x, z] of [[1.25, -.8], [1.25, -4], [1.7, -7.5], [2.5, -26.4]]) await g.goTo(x, z, 20000).catch(e => g.log('goTo', String(e))); on = false; await film; });
-    await part(g, 'ride', async () => {
-      await g.ev(() => { window.__arcade.frame(null); window.__arcade.hold(false); }); if (!await g.until('ride ready', () => !!window.__vlRide, 60000)) return;
-      g.log('go', await g.ev(() => window.__vlRide.go('red kite'))); await g.ev(() => window.__vlRide.stick({ x: 0, y: 0 })); await g.until('on the water', () => window.__vlRide.ride?.phase === 'ride', 40000);
-      for (const [n, a, b, way] of [['low', 60, 40, .5], ['high', 80, 215, .4], ['high2', 230, 215, .4], ['crest', 60, 255, .1], ['crest2', 180, 255, .1], ['crest3', 290, 255, .1]]) { await g.ev(([a, b, w]) => { window.__vlRide.ride.seat.set(a, b, w, 20); window.__vlRide.stick({ x: 0, y: .3 }); }, [a, b, way]);
-        for (let i = 0; i < 4; i++) { await g.wait(i ? 350 : 900); await pic(g, `ride-${n}-${i}`); } g.log(n, await g.ev(() => { const s = window.__vlRide.ride.seat.state; return { a: +s.a.toFixed(0), b: +s.b.toFixed(0), zip: window.__vlDebug.zipRig.root.position.toArray().map(Math.round), cam: window.__vlDebug.camera.position.toArray().map(Math.round) }; })); }
-    });
+      let on = true; const film = (async () => { for (let i = 0; on && i < 24; i++) { await pic(g, 'walk-' + String(i).padStart(2, '0')).catch(() => {}); await g.wait(900); } })(); for (const [x, z] of [[1.25, -.8], [1.25, -4], [1.7, -7.5]]) await g.goTo(x, z, 20000).catch(e => g.log('goTo', String(e))); on = false; await film; });
   });
+  // (FR1-D1) the ride by the way a player takes it (task RD1): the seal has given, he says a word, walks to it, it takes him. The workbench
+  // (?wallride=1) flew the kite without him: the leap held his height
+  if (DO.includes('ride')) await run('ride', { run: 'wall' }, g => part(g, 'ride', async () => {
+    const has = w => g.ev(w => window.__vlRun.wall.log.some(x => x.what === w), w), till = (w, max) => g.until(w, w => window.__vlRun.wall.log.some(x => x.what === w), max, w);
+    await g.ev(() => { window.__arcade.frame(null); window.__arcade.hold(false); }); await till('armed', 60000); await g.until('his words are back', () => window.__vlPlay.regained, 15000); await g.say('red kite'); await till('waits', 40000);
+    for (let i = 0; i < 60 && !(await has('comes')); i++) { await g.steer(3.2, -53.8); await g.wait(120); } await till('rides', 20000); await till('touch', 12000);
+    const where = () => g.ev(() => { const c = window.__vlDebug.camera.position, z = window.__vlDebug.zipRig.root.position; return { zip: z.toArray().map(Math.round), lens: c.toArray().map(Math.round), apart: +c.distanceTo(z).toFixed(1), along: Math.round(-(z.z + 120)) }; });
+    // up the wall, then along under the crest one way and the other: `apart` says in every still whether he is with the lens
+    for (const [n, keys, shots] of [['up', ['w'], 8], ['right', ['w', 'd'], 8], ['along', ['w'], 8], ['left', ['w', 'a'], 10], ['back', ['w'], 8]]) { for (const k of keys) await g.page.keyboard.down(k); for (let i = 0; i < shots; i++) { await g.wait(700); await pic(g, `ride-${n}-${i}`); g.log(`ride-${n}-${i}`, await where()); } for (const k of keys) await g.page.keyboard.up(k); }
+  }));
   if (DO.includes('low')) await run('low', { quality: 'low' }, g => part(g, 'views', () => views(g, ['court', 'courtwide', 'wide', 'shoretop'])));
   if (DO.includes('old')) await run('old', { shore: 'old' }, g => part(g, 'views', () => views(g)));
 } finally { back(); console.log('FR1 LOOK ENDED', size, process.exitCode ?? 0); process.exit(process.exitCode ?? 0); }

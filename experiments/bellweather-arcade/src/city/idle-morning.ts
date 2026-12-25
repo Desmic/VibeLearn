@@ -10,7 +10,7 @@ import { loadProp, propNow } from '../kit/kit';
 import { useClipFiles } from '../people/clip-library';
 import { ZIP_FORM } from '../zip-rig';
 import type { Deed } from '../worlds/first-words-town';
-import { IDLE_SPEAKERS, IDLE_SPOTS, IDLE_TIMES, IDLE_TURNS, type IdleAct, type IdleBeat, type IdleTurn } from '../worlds/first-words-idle-morning';
+import { IDLE_PICK, IDLE_SPEAKERS, IDLE_SPOTS, IDLE_TIMES, IDLE_TURNS, type IdleAct, type IdleBeat, type IdleTurn } from '../worlds/first-words-idle-morning';
 
 /** what the town's life lends (src/city/town-life.ts, `idle`: asked of its owner in TASK-IM1-NOTES.md) */
 export interface IdleTown {   // (task IM1)
@@ -40,19 +40,32 @@ interface Page {   // (task IM1)
   __vlZipV3?: { feel(n: string | null, s?: number): void; act(n: string | null, o?: object): void } | null;
   __vlZipLook?: (w: T.Vector3 | null) => void;
   __vlZipNotices?: { hold?(who: string): () => void };
+  __vlLeap?: { readonly up: boolean } | null;   // (task IM1) (JG1)
   __vlIdle?: unknown;
 }
 
 export function buildIdleMorning(o: IdleMorningOpts) {   // (task IM1)
-  const W = window as unknown as Page, turns = createIdleTurns<IdleBeat>(IDLE_TURNS, IDLE_TIMES), walk = o.walkable as Walk;
+  const IN = IDLE_TURNS.filter(t => IDLE_PICK.includes(t.id));   // (task IM1) (only what is picked is ever told, or fetched for)
+  const W = window as unknown as Page, turns = createIdleTurns<IdleBeat>(IN, IDLE_TIMES), walk = o.walkable as Walk;
   const out = new Set<string>(), fwd = new T.Vector3(), right = new T.Vector3(), v = new T.Vector3(), eye = new T.Vector3(), zipEye = new T.Vector3(), log: { t: number; turn: string; who?: string; say?: string; did: string }[] = [];
   const person = (id: string) => id !== 'zip' && id !== 'mira' && id !== 'animal';
-  let clock = 0, asked = false, animalAt: T.Vector3 | null = null, loaf: T.Object3D | null = null, stopped = false;
+  let clock = 0, asked = false, animalAt: T.Vector3 | null = null, loaf: T.Object3D | null = null, stopped = false, begun = false;
+
+  // ── what stirs that the morning's clock does not count: a jump on the spot, and looking round (a drag, the wheel). A jump ends a turn. Looking
+  // round only puts the next one off: he may well be looking at whoever has just walked up ──   (task IM1)
+  let own = Infinity, held: { id: number; x: number; y: number } | null = null; const looked = () => { if (!turns.playing) own = 0; };   // (task IM1) `own`: s since then
+  const down = (e: PointerEvent) => { held = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, up = (e: PointerEvent) => { if (held?.id === e.pointerId) held = null; };   // (task IM1)
+  const move = (e: PointerEvent) => { if (held?.id === e.pointerId && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 8) { held.x = e.clientX; held.y = e.clientY; looked(); } };   // (task IM1)
+  function listen(on: boolean) {   // (task IM1) (it only watches: capture, passive)
+    const f = on ? window.addEventListener : window.removeEventListener, c = { capture: true, passive: true };
+    f.call(window, 'pointerdown', down as EventListener, c); f.call(window, 'pointermove', move as EventListener, c); f.call(window, 'pointerup', up as EventListener, c); f.call(window, 'pointercancel', up as EventListener, c); f.call(window, 'wheel', looked, c);
+  }
+  listen(true);   // (task IM1)
 
   // ── the picture: ahead is toward her; the open side is the lens's ──
   function frame() {   // (task IM1)
     const z = o.zip(); fwd.subVectors(o.mira.position, z).setY(0); if (fwd.lengthSq() < .01) fwd.set(0, 0, -1); fwd.normalize(); right.set(-fwd.z, 0, fwd.x);
-    if (v.subVectors(o.camera.position, z).dot(right) < 0) right.negate();
+    if ((o.camera.position.x - z.x) * right.x + (o.camera.position.z - z.z) * right.z < 0) right.negate();   // (task IM1) (no shared vector: a caller may be holding one)
   }
   const spot = (name: string) => { frame(); const [a, s] = IDLE_SPOTS[name], z = o.zip(); return new T.Vector3(z.x + fwd.x * a + right.x * s, z.y, z.z + fwd.z * a + right.z * s); };   // (task IM1)
   /** a name of the data as a place in the world */
@@ -100,7 +113,7 @@ export function buildIdleMorning(o: IdleMorningOpts) {   // (task IM1)
     else if (b.who === 'animal') { if (b.to === 'home') { o.animal?.home(); out.delete('animal'); } else if (b.to) { animalAt = spot(b.to); o.animal?.visit(animalAt); out.add('animal'); } }
     else if (b.to === 'home') { if (out.delete(b.who)) o.town?.home(b.who); }
     else if (b.to || b.act) {
-      const from = b.to ? o.town?.eyes(b.who, v) : null, to = b.to ? spot(b.to) : null, path = from && to ? findPath(walk, [from.x, from.z], [to.x, to.z]) ?? [[to.x, to.z] as XZ] : [];
+      const head = b.to ? o.town?.eyes(b.who, v) : null, from: XZ | null = head ? [head.x, head.z] : null, to = b.to ? spot(b.to) : null, path = from && to ? findPath(walk, from, [to.x, to.z]) ?? [[to.x, to.z] as XZ] : [];
       // (as they let go only those who are out have anything to do)
       if (turns.letting && !out.has(b.who)) return; if (o.town?.send(b.who, deed(b.act), path)) out.add(b.who);
     }
@@ -120,10 +133,10 @@ export function buildIdleMorning(o: IdleMorningOpts) {   // (task IM1)
   };
   const api = {   // (task IM1)
     tick(dt: number) {
-      const R = W.__vlRun; if (stopped || dt <= 0 || !R) return; if (R.phase !== 'play') { api.stop(); return; }
-      clock += dt; const c = R.clock; facts.idle = c?.idle ?? 0; facts.hanging = c?.hanging ?? null; facts.free = !c?.floor && !W.__vlMira?.hush; facts.voice = !!W.__vlGuide?.barking;
+      const R = W.__vlRun; if (stopped || dt <= 0 || !R) return; if (R.phase !== 'play') { if (begun) api.stop(); return; } begun = true;   // (task IM1) (ticked before the play begins: nothing yet)
+      clock += dt; const c = R.clock; own = W.__vlLeap?.up ? 0 : own + dt; facts.idle = Math.min(c?.idle ?? 0, own); facts.hanging = c?.hanging ?? null; facts.free = !c?.floor && !W.__vlMira?.hush; facts.voice = !!W.__vlGuide?.barking;
       // (their movements and the loaf are fetched while nothing is happening yet)
-      if (!asked && (facts.hanging !== null || turns.playing)) { asked = true; void useClipFiles('feel', 'cmuOther', 'cmuCrowd', 'cmuStory', 'mixamoStory', 'meshyLife', 'ual2Life'); loadProp('loaf', '/props/life/').catch(() => {}); }
+      if (!asked && (facts.hanging !== null || turns.playing)) { asked = true; void useClipFiles('feel', 'cmuOther', 'cmuCrowd', 'cmuStory', 'mixamoStory', 'meshyLife', 'ual2Life'); if (IN.some(t => t.beats.some(b => b.prop === 'loaf-on-head'))) loadProp('loaf', '/props/life/').catch(() => {}); }
       const was = turns.letting, cues = turns.tick(dt, facts); if (turns.letting && !was) zipFree();
       for (const q of cues) {
         if (q.do === 'beat') { does(q.beat); log.push({ t: +clock.toFixed(1), turn: q.turn.id, who: q.beat.who, say: q.beat.say, did: q.beat.act?.seen ?? q.beat.to ?? '' }); }
@@ -133,7 +146,7 @@ export function buildIdleMorning(o: IdleMorningOpts) {   // (task IM1)
       if (loaf) { const z = o.zip(); frame(); loaf.position.set(z.x, z.y + ZIP_FORM.headTop - .03, z.z); loaf.rotation.set(0, Math.atan2(fwd.x, fwd.z), 0); }
     },
     /** the Warden is coming, or the morning is over: everybody is their owner's again, now */
-    stop() { if (stopped) return; stopped = true; turns.stop(); allBack(true); if (o.town) o.town.looks = null; },
+    stop() { if (stopped) return; stopped = true; listen(false); turns.stop(); allBack(true); if (o.town) o.town.looks = null; },
     /** (a probe) this turn now; `stirs()`: from here his stirring cuts it as it would in play */
     start(id: string) { allBack(true); turns.start(id); }, stirs() { turns.stirs(); },
     /** a turn is on: the town starts nothing of its own (`ask: false`) */ get playing() { return turns.playing; },

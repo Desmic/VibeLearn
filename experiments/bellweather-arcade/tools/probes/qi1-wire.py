@@ -33,6 +33,8 @@ edit('city/inward-place.ts', [
   ("root.add(pond.mesh); let ringAt = 0;", "/* (task QI1: it is in the islands' own group) */ let ringAt = 0;"),
   ("clock += dt; pond.tick(dt); /* (task WL1) */", "clock += dt; pond.tick(dt); /* (task WL1) */ quiet.tick(dt); /* (task QI1) */"),
   ("ring.dispose(); root.removeFromParent();", "ring.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent();"),
+  # (QI1-R3) whoever opens the way gives the ground its colour back: a win has begun it already and it goes on fading; a saved game or a shortcut has it at once
+  ("openBeyond() { beyond.visible = true;", "openBeyond() { quiet.thaw(1, !quiet.told); /* (task QI1) */ beyond.visible = true;"),
   ("    root, ribbon, srcs, locks, pool: pc, life,", "    root, ribbon, srcs, locks, pool: pc, life, quiet, /* (task QI1) */"),
 ])
 edit('city/seal-place.ts', [

@@ -19,24 +19,25 @@ export function buildHighPlace(parent: T.Object3D, o: { him?: () => { x: number;
   for (const [p, q] of [['l', 'r'], ['k', 'l'], ['r', 'k']] as const) {   // three strips that share no corner, so each is smooth in itself and meets the next at a sharp edge
     const g = new T.BufferGeometry(), ids: number[] = []; g.setAttribute('position', new T.Float32BufferAttribute(cross.flatMap(c => [...c[p], ...c[q]]), 3)); for (let i = 0; i < N; i++) { const a = i * 2; ids.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     g.setIndex(ids); g.computeVertexNormals(); const face = new T.Mesh(g, stone); face.name = 'high-sheet'; face.castShadow = face.receiveShadow = true; root.add(face); }
-  // a lip: its flat top, and an under side that runs to one edge (a small fold of the same sheet)
-  const lipOf = (s: Slab): V3[] => { const [x, y, z] = s.at, [a, b] = s.half, d = s.thick * 1.6, p: V3[] = [[x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b]], e: V3 = [x - a * .3, y - d, z - b * .5], f: V3 = [x - a * .3, y - d, z + b * .5]; return [...quad(p[0], p[3], p[2], p[1]), ...quad(p[0], p[1], e, e), ...quad(p[1], p[2], f, e), ...quad(p[2], p[3], f, f), ...quad(p[3], p[0], e, f)]; };
+  // a step: its flat top, a front that leans back under its own edge, and sides that go down into the sheet, so that it is a cut in the blade and no loose wedge
+  const lipOf = (s: Slab): V3[] => { const [x, y, z] = s.at, [a, b] = s.half, d = s.thick, p: V3[] = [[x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b]], e: V3 = [x - a * .55, y - d, z - b * .8], f: V3 = [x - a * .55, y - d, z + b * .8], g: V3 = [x + a, y - d * .4, z + b * .9], h: V3 = [x + a, y - d * .4, z - b * .9]; return [...quad(p[0], p[3], p[2], p[1]), ...quad(p[3], p[0], e, f), ...quad(p[0], p[1], h, e), ...quad(p[2], p[3], f, g), ...quad(p[1], p[2], g, h), ...quad(e, h, g, f)]; };
   mesh([...F.lips, F.floor].flatMap(lipOf), mat(F.look.lip)).name = 'high-lips';
   // the bell on its short arm
   const B = F.bell, arm = new T.Vector3(...B.arm), from = new T.Vector3(...B.from), up = new T.Vector3(0, 1, 0), rod = new T.Mesh(new T.CylinderGeometry(.03, .05, arm.distanceTo(from), 5), stone); rod.position.copy(arm).add(from).multiplyScalar(.5); rod.quaternion.setFromUnitVectors(up, from.clone().sub(arm).normalize()); root.add(rod);
   const pts = Array.from({ length: 11 }, (_, i) => { const t = i / 10; return new T.Vector2((.18 + .82 * t ** 1.6 * (1 + .12 * Math.sin(t * 3))) * B.r, -t * B.r * 1.7 - B.rope); }), swing = new T.Group(); swing.position.copy(from); root.add(swing);
   const bell = new T.Mesh(new T.LatheGeometry(pts, 9), mat(F.look.brass, { metalness: .4, roughness: .25, emissive: '#7a4c10', emissiveIntensity: .4 })); bell.name = 'high-bell'; bell.castShadow = true; swing.add(bell);
-  // whoever sings here: a stand-in, no more than a size (CT1's to settle)
-  const who = new T.Mesh(new T.CapsuleGeometry(F.who.r, F.who.tall - 2 * F.who.r, 3, 7), mat(F.look.who)); who.name = 'high-who-standin'; who.position.set(F.who.at[0], F.who.at[1] + F.who.tall / 2, F.who.at[2]); who.castShadow = true; root.add(who);
+  // whoever sings here: their body comes with the art (CT1: `tuner`). The grey stand-in is only for measuring and must be asked for: highwho=1 (HP1-R4)
+  const there = new URLSearchParams(location.search).get('highwho') === '1';
+  if (there) { const who = new T.Mesh(new T.CapsuleGeometry(F.who.r, F.who.tall - 2 * F.who.r, 3, 7), mat(F.look.who)); who.name = 'high-who-standin'; who.position.set(F.who.at[0], F.who.at[1] + F.who.tall / 2, F.who.at[2]); who.castShadow = true; root.add(who); }
 
   const mouth = new T.Vector3(B.from[0], B.from[1] - B.rope - B.r * .9, B.from[2]), last = new T.Vector3(), now = new T.Vector3(); let t = 0, ax = 0, az = 0, vx = 0, vz = 0, had = false, inIt = false;
   const api = {
-    root, form: F, ground: highGround(F), rings: 0,
+    root, form: F, ground: highGround(F, .3, 1.5, .1, () => there), rings: 0,
     tick(dt: number) {
       if (dt <= 0) return; t += dt; const h = o.him?.() ?? null;
-      if (h) { now.set(h.x, h.y, h.z); const d = Math.hypot(h.x - mouth.x, h.z - mouth.z), hit = d < B.r + .3 && h.y < mouth.y + .2 && h.y + 1.5 > mouth.y - B.r;
+      if (h) { now.set(h.x, h.y, h.z); const d = Math.hypot(h.x - mouth.x, h.z - mouth.z), hit = d < B.r + (inIt ? .5 : .2) /* once in, he has to go well clear before it rings again (HP1-R5) */ && h.y < mouth.y + .2 && h.y + 1.5 > mouth.y - B.r;
         if (hit && !inIt) { const s = had ? Math.min(6, Math.hypot(now.x - last.x, now.z - last.z) / dt) : 1; if (s > .3) { const k = Math.min(1, .25 + s / 5), l = Math.max(d, .05); vx += (mouth.x - h.x) / l * k * 4.2; vz += (mouth.z - h.z) / l * k * 4.2; api.rings++; o.onRing?.(k, mouth.clone()); } }
-        inIt = d < B.r + .42 && hit || hit; last.copy(now); had = true; }
+        inIt = hit; last.copy(now); had = true; }
       // a pendulum that takes its time; still, it only turns a little on its rope, and that is the glint seen from the court
       vx += (-ax * 18 - vx * .55) * dt; vz += (-az * 18 - vz * .55) * dt; ax += vx * dt; az += vz * dt; swing.rotation.set(-az, 0, ax); bell.rotation.y = Math.sin(t * .4) * 1.4;
     },

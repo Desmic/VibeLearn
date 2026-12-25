@@ -106,3 +106,19 @@ and open from the cut at 55.0, not from 54. F12 was only partly mended until the
 - The split (3e49015f): nothing of this task is in `play.ts`, `first-run.ts`, `first-words-play.ts`, `first-words-run.ts`, or in the files cut from them. Files that land with this task: `src/film/cast.ts`, `src/kit/sash.ts`,
   `src/kit/ground-ripple.ts`, `src/worlds/first-words-film.ts`; `tools/probes/ha1-film.mjs`, `ha1-skip.mjs`, `ha1-stage.mjs`, `ha1-low.mjs`, `ha1-sound.mjs`; this file; `quality/ha1/f3-*.jpg`.
 - Runs waiting: `_scratch_review/ha1/i1920.log`, `iskip.log`, `isound.log`; over when `_scratch_review/ha1/card2.done` exists.
+
+## Fourth round (24 Dec, about 02:50 to 03:10, claude-opus-5-6)
+Round 3 landed in 24140b5. The three queued runs (build b-e14af1c5d869) have been looked at:
+- i1920 (1920x1080, High, default Zip): the strike, the scarf and the hand-over read as at 844x390 (`f3-1920-strike.jpg`, `-scarf.jpg`, `-handover.jpg`). Shows: olive plate sides at 50.65 (R30); a few raised open palms
+  among the court's people; faint broken joints; the child's hair and Zip's face almost touching from 58.5 to 59.75. Closes R36's condition. Stills, not motion; not v5.
+- iskip (58.9, 1920x1080): two stills AFTER control: whole, scarf on, standing (`f3-1920-skip-58.9.jpg`). Does not show the hand-over shot itself.
+- isound: **a recording exists**: `quality/ha1/f3-sound-arrival.wav` (42.5 s, mono, 48 kHz; film time = second + 13.49), table beside it. No gaps, no clipping. Measured: about -40 dB, -60 for the hush (50.29), strike -22 at
+  50.39 (peak -15), falling to -50 by 51.7 and -60 to -72 at 53.5 to 53.9, back at -50 from 54.4. NOBODY HAS HEARD IT.
+Mended (marked), tsc 0, build b-5a55606ce6d1 in game-a, seen only on the stage probe (software GL, bare floor; `f4-stage-strike-and-skip.jpg`, old over new):
+- R29: `jump` takes the cower off the crowd. Reproduced on the old build (skip at 51.3: they duck behind him to at least 62.6), gone on the new.
+- R30 (D5): plate sides rosy stone, and the glow on them too (a dim yellow read as olive). Low's own path has the same mend, NOT seen.
+- R34: they duck at full pace for about half a second, then stay down. R32: the child uses `brace` (not seen: she is not in the strike's frame). R33: comment moved.
+- R31: the ends are plainly .60 and .48 m for both bodies, the lengths the sheets were judged at; the measuring that never ran is taken out. Nothing changes in the picture.
+- `ha1-stage.mjs` takes `61.1j` among its times: a skip to there.
+R25: cause not known to me. hmed and hlow stop before the hand-over shot, so they cannot say whether the post draws the dashes. GP1's single painted surface takes the stack away.
+Not seen on the card: everything in this round. Still coded, not checked: R15, R27. R18's `ease5` is seen in stills only.

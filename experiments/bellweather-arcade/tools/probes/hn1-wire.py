@@ -22,12 +22,7 @@ LINES = {
  'city/wall-ride-try.ts': [
   ("if (forced) return forced; ", "if (forced) return forced; { const h = (window as unknown as { __vlHands?: { stick(): { x: number; y: number } } }).__vlHands?.stick(); if (h && (h.x || h.y)) return h; } /* (task HN1) */ "),
  ],
- 'kit/input-mode.ts': [
-  ("let mode: InputMode =", "/** (task HN1) a pad is in use: kept beside the two, since what is drawn for 'touch' or 'desktop' stays right for the screen the pad is beside */\nlet padNow = false; const setPad = (on: boolean) => { if (on === padNow) return; padNow = on; if (on) document.documentElement.dataset.pad = '1'; else delete document.documentElement.dataset.pad; for (const f of listeners) f(mode); };   // (task HN1)\nlet mode: InputMode ="),
-  ("window.addEventListener('pointerdown', e => set(", "window.addEventListener('pointerdown', e => { if (e.isTrusted) setPad(false); }, { capture: true, passive: true });   // (task HN1)\n  window.addEventListener('pointerdown', e => set("),
-  ("window.addEventListener('keydown', e => { if (!e.repeat", "window.addEventListener('keydown', e => { if (!e.isTrusted) return; setPad(false); /* (task HN1: a key a pad sent is not a keyboard) */ if (!e.repeat"),
-  ("  get touch() { return mode === 'touch'; },", "  get touch() { return mode === 'touch'; },\n  /** (task HN1) */ get pad() { return padNow; }, usePad() { setPad(true); },"),
- ],
+ # (kit/input-mode.ts is HN1's since 24 Dec and has its lines in the checkout: nothing to wire there)
 }
 if __name__ == '__main__':
     check = '--check' in sys.argv; src = pathlib.Path([a for a in sys.argv[1:] if a != '--check'][0]).resolve(); bad = 0; done = {}
