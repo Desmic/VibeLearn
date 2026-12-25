@@ -43,7 +43,8 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
         float z = d + H * .24 * smoothstep(.5, .88, u) * (1. - smoothstep(.95, 1., u));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(along, y, z, 1.); up = y; d = f - d; }`,
     fragmentShader: `uniform float t, H, a; varying float d, up, along, crest, side; ${NOISE} ${SEEN}
-      void main(){ float wave = step(.3, H), h = clamp(up / max(.4, H), 0., 1.);
+      void main(){ float sd = abs(side) + .2 * (n1(d * 1.9 + t * .35 + step(0., side) * 17.) - .5) + .07 * (n1(d * 6.3 - t * .6) - .5);   // (task ST3, J4) its sides are a shore, not a cut
+        float wave = step(.3, H), h = clamp(up / max(.4, H), 0., 1.);
         vec3 deep = vec3(.02, .30, .36), mid = vec3(.05, .55, .60), pale = vec3(.46, .90, .82), foam = vec3(.96, .99, .98);   // (task ST3) the wall of water's own colours
         // (task ST3) the sheet: clear and turquoise over the stone, slow nets of light in it, and lace where it ends: a bright edge, holes behind it
         float net = abs(n1(along * 1.7 + 2.2 * n1(d * 1.3 - t * .5)) - n1(d * 2.3 - t * .7 + 2. * n1(along * 1.4))), light = smoothstep(.09, .0, net);
@@ -52,8 +53,8 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
         float lace = clamp(smoothstep(.13, .05, e) + smoothstep(.5, .16, e) * (1. - hole) * .85 + smoothstep(1.4, .5, e) * smoothstep(.45, .1, hole) * .4, 0., 1.); c = mix(c, foam, lace); float clear = mix(.6, .97, lace);
         // the wave: dark at its foot, light through its top, combed upward, a white crest
         float comb = n1(along * 6.5 + n1(up * 2. - t * 1.5) * 1.3); vec3 q = mix(deep, mid, smoothstep(.05, .62, h + comb * .18)); q = mix(q, pale, smoothstep(.6, .9, h + comb * .12) * .75); q = mix(q, foam, smoothstep(.84, .93, h + .08 * comb));
-        c = mix(c, q, wave * smoothstep(.02, .2, crest)); float rim = 1. - smoothstep(.86, .98, abs(side) + .08 * (n1(d * 5. + t) - .5)); c = mix(foam, c, mix(rim, 1., wave * .6)); clear = max(clear, 1. - rim);
-        gl_FragColor = vec4(seen(c), a * mix(clear, .86, wave) * (1. - smoothstep(.96, 1., abs(side)))); }` });
+        c = mix(c, q, wave * smoothstep(.02, .2, crest)); float rim = 1. - smoothstep(.72, .84, sd); c = mix(foam, c, mix(rim, 1., wave * .6)); clear = max(clear, 1. - rim);
+        gl_FragColor = vec4(seen(c), a * mix(clear, .86, wave) * (1. - smoothstep(.84, .87, sd))); }` });
   const sheet = new T.Mesh(new T.PlaneGeometry(1, 1, 56, 110), water); sheet.frustumCulled = false; sheet.renderOrder = 3; root.add(sheet);
   const wave = breaker(PLACE.side + .25); root.add(wave.mesh); wave.set(0, 0, 0);   // (task ST3) the high one is a wave that stands up and curls (kit/breaker.ts); the grid above is the low sheet's only
   // the stone: the wave's shadow, the film the pull draws back, and what it leaves
@@ -135,7 +136,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
   const typing = () => o.line.isOpen || !!win().__vlWheel?.busy;   // (task DU1)
   /** how long a thing takes to arrive (s): a number from outside (MW1's `arrivalOf`), so that a heavy answer is not beaten by its own arrival */   // (task DU1)
   let arrival = (_: Thing) => 1.1;   // (task DU1)
-  const still = (x: Thing) => !!x.natures?.includes('still'), here = (x: Thing) => !x.gone && x.members.length > 0 && onStone(x.members[0].holder.position, 1.6);   // (task DU1)
+  const still = (x: Thing) => !!x.natures?.includes('still'), /** (task ST3) what floats or flies drifts about: a boat he had just said lay a hand past the seal's foot as the wave came, and was not counted */ by = (x: Thing) => { const h = x.members[0].holder.position, d = dOf(h); return ['hover', 'float'].includes($.modeOf(x)) ? d > -4 && d < PLACE.south + 3 && Math.abs(h.x - midX) < 6.5 : onStone(h, 1.6); }, here = (x: Thing) => !x.gone && x.members.length > 0 && by(x);   // (task DU1)
   const standing = () => $.things.filter(x => here(x) && !still(x) && x.t >= arrival(x)), cardOf = (x: Thing): Card => ({ word: x.word, kind: x.kind, props: x.props, facts: { ...x.facts, count: Math.max(x.facts.count ?? 1, x.members.length) } });   // (task DU1)
 
   // ── the writing on its face, in the ink its words come up in (kit/inward-ring.ts litWord) ── (task DU1)
@@ -191,22 +192,25 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     else if (D.him === 'flag') { zp.lerp(at(D.at.x + .15 * S(clock * 9) * up, dOf(D.at) + (pull ? -1 : 1) * Math.min(1.1, D.r + .5)), on); zp.y = g + .5 * up; yaw = pull ? Math.PI : north; }   // (task DU1)
     else if (D.him === 'swept') { zp.lerpVectors(D.z0, dry(), ease(u)); zp.y = g + (shape === 'high' ? H * .55 : .22) * S(Math.PI * u); yaw = D.yaw + (Math.PI * 2 + wrapTo(north - D.yaw)) * ease(u); }   // (task DU1)
     else if (D.him === 'seal') { zp.lerpVectors(D.z0, at(midX, .95), toSeal); zp.lerp(dry(), back); zp.y = g + .18 * S(Math.PI * back); yaw = D.yaw + wrapTo(north - D.yaw) * toSeal; if (!D.hit && u > .42) { D.hit = true; sfx.boing(); } }   // (task DU1)
+    if (D.v.won && bands + 1 < TIDE.bands && D.him !== 'stay') { const d = dry(), k = step01(.7, 1, u); zp.x = mix(zp.x, d.x, k); zp.z = mix(zp.z, d.z, k); }   // (task ST3, J1) the first tide sets him down on dry stone: the high one comes for something he does, never by itself
     if (D.him !== 'stay') o.ride(zp, yaw);   // (task DU1)
     if (live && D.v.won && (D.it === 'up' || D.it === 'float')) { lead.x = mix(lead.x, midX - 3.3, off); lead.z = mix(lead.z, foot + 3.2, off); }   // (task ST3) what carried him waits at the side: the seal's face is free to be read
     if (live) { if (D.it === 'head') lead.copy(zp).setY(mix(g, zp.y + 1.62, on)); if (D.it === 'up' && D.him !== 'under' && D.him !== 'stay') { lead.x = zp.x; lead.z = zp.z + .3; }   // (task DU1)
       live.members.forEach((m, i) => { const f = D.from[i] ?? D.from[0]; m.holder.position.lerpVectors(f, i ? r2.copy(f).sub(D.from[0]).add(lead) : lead, Math.min(1, on * 1.2)); m.holder.rotation.z = (D.rot[i] ?? 0) + turn; if (spin) m.holder.rotation.y += Math.PI * 1.5 * dt / DEED_SECS; }); }   // (task DU1)
     if (u >= 1) endDeed();   // (task DU1)
   }   // (task DU1)
-  // (task ST3) the round over, what flies waits behind him, by the bridge: the seal's face is to be read, and then to be seen opening. And then it goes through
-  // first: what he made is what opened the way, and it waits for him on the other side
+  // (task ST3) while the seal's face is written on, what flies keeps to its left; the round over, it goes up over the keeper's house and waits on the far side, to the
+  // left of the bridge, and stays there (J6: the things of the contest do not follow him out of the seal's place): clear of the face, of him and of the lens (J3: a boat went by right before it), and out of the picture of the wall ride, which looks the other way
   const parked = new Map<Thing, number>(); let openT = 0;
   function park(dt: number) {
-    if (seal.root.userData.opening) openT += dt; const over = done || part === 'last', on = (over || (!!ink && !deed)) /* (and while anything is being written on its face, they keep to the side) */ && openT < 6 && !$.riding && Math.hypot(o.zip().x - seal.at.x, o.zip().z - seal.at.z) < SEAL.near + 1;
-    if (on) for (const x of $.things) if (!parked.has(x) && here(x) && $.modeOf(x) !== 'ground') { parked.set(x, parked.size); for (const m of x.members) m.body.mode = 'owned'; }
+    if (seal.root.userData.opening) openT += dt; const over = done || part === 'last' || !deed && !!result?.won && bands + 1 >= TIDE.bands, on = !$.riding && (over /* (task ST3, J6) for good: let go, they came back to him, and the boat's hull hung over him at the edge */ || !!ink && !deed /* (and while anything is being written on its face, they keep to the side) */ && Math.hypot(o.zip().x - seal.at.x, o.zip().z - seal.at.z) < SEAL.near + 1);
+    if (on && !openT /* (task ST3, J2) what he says once it opens is his at once: it was taken along with the others */) for (const x of $.things) if (!parked.has(x) && here(x) && ['hover', 'float'].includes($.modeOf(x)) /* (task ST3, C6) what walks with him stays on its feet */) { parked.set(x, parked.size); for (const m of x.members) m.body.mode = 'owned'; }
     for (const [x, i] of [...parked]) { if (x.gone || deed?.thing === x) { parked.delete(x); continue; }
       if (!on) { for (const m of x.members) { m.body.home.copy(m.holder.position).setY($.g()); m.body.vel.set(0, 0, 0); m.body.mode = $.modeOf(x); } parked.delete(x); continue; }
-      x.members.forEach((m, j) => { r2.set(midX + (i % 2 ? 4.6 : -4.6) + j * .5, $.g() + 1.7 + .7 * (i >> 1) + .08 * Math.sin(clock * 1.6 + i), -37.6 - (i >> 1)); if (!over) r2.set(midX - 3.9 - .5 * i, $.g() + 1.5 + .8 * i, foot + 2.2); const at0 = 1.1 + i * .5; if (openT > at0 + 1.3) r2.set(midX + (i % 2 ? 1.6 : -1.6), $.g() + 2.1, seal.at.z - 8 - (i >> 1) * 2); else if (openT > at0) r2.set(midX, $.g() + 2.3, seal.at.z + .6);
-        m.holder.position.lerp(r2, Math.min(1, dt * (openT > at0 ? 2.6 : 1.5))); }); }
+      x.members.forEach((m, j) => { const col = (j % 3) * .55, row = (j / 3 | 0) * .5; /* (task ST3, C5) many of a kind keep together, away from the middle: they were a row across the seal's face */
+        if (over) { r2.set(midX - 8.6 - 1.4 * (i % 2) - col, 0, seal.at.z - 5.5 - 1.8 * (i >> 1)); const h = m.holder.position; r2.y = $.g() + 2.8 + row + .9 * (i % 2) + .08 * Math.sin(clock * 1.6 + i) + Math.min(3.6, .7 * Math.hypot(h.x - r2.x, h.z - r2.z)); }   // (up first, then over the roof)
+        else r2.set(midX - Math.min(4.9, 3.9 + .5 * i + col + Math.max(0, $.sizeAt(m).r - 1)), $.g() + 1.5 + .8 * i + row, foot + 2.2);
+        m.holder.position.lerp(r2, Math.min(1, dt * 1.5)); }); }
   }
   const r2 = new T.Vector3(), wrapTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));   // (task DU1)
   /** nothing he made goes: it stands where the water left it, as itself */   // (task DU1)
@@ -225,7 +229,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     if (v.won) {   // (task DU1)
       const r = rings[rings.length - 1 - bands]; bands++; losses = 0; if (r) $.fx.burst(seal.at.clone().setY($.g() + 2.4), 30, 2.4, '#eef0f3'); sfx.fracture(bands - 1); win().__vlZipV3?.express?.('delight', .4); $.later(2, () => win().__vlZipV3?.express?.(null, .6)); note('band out', { bands });   // (task DU1)
       if (bands >= TIDE.bands) { say(VOICE_LINES[2].text, 3.6); go('last'); endAt = clock + 4.4; return; }   // (task DU1)
-      say(VOICE_LINES[1].text, 3); ({ tide: shape, height } = nextTide(v.rule)); ask = ask || wet(o.zip()); note('next', { tide: shape, height: +height.toFixed(2) });   // (task DU1)
+      say(VOICE_LINES[1].text, 3); ({ tide: shape, height } = nextTide(v.rule)); /* (task ST3, J1: it came by itself where he stood) */ note('next', { tide: shape, height: +height.toFixed(2) });   // (task DU1)
     } else { losses++; lost++; win().__vlZipV3?.express?.(null, .8); say(VOICE_LINES[1].text, 3.4, v.wrote); note('set down', { at: o.zip().toArray().map(x => +x.toFixed(2)), losses }); }   // (task DU1)
     go('gather');   // (task DU1)
   }   // (task DU1)
@@ -242,16 +246,19 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
   const gatherSecs = () => TIDE.gather * Math.min(TIDE.kindest, Math.pow(TIDE.kinder, losses));   // (task DU1)
 
   /** what he does: a thing made, a word fallen, a walk down into its reach */   // (task DU1)
+  let fromFar = false; const far = () => { fromFar = !onStone(o.zip(), 1); };   // (task ST3, C2) his last word was said from off the paving
+  const was0 = new Map<number, string>();   // (task ST3, C3, C7) how each thing stood when it was last looked at: how many, and how big
   function listen() {   // (task DU1)
-    for (const x of $.things) if (!x.gone && !seen.has(x.id) && x.members.length && onStone(x.members[0].holder.position, 1.6)) { seen.add(x.id); if (still(x)) { ask = false; continue; } fresh = x; letters = null; note('made', { word: x.word, on: shape }); }   // (task DU1)
-    if ($.newest && $.newest.at > lettersAt) { lettersAt = $.newest.at; const b = $.newest.bs[0]; if (b && onStone(b.m.position, 1)) { letters = { bs: $.newest.bs, at: clock }; fresh = null; ask = true; note('letters', { word: letters.bs.map(x => x.ch).join('') }); } }   // (task DU1)
+    for (const x of $.things) if (seen.has(x.id) && here(x) && !still(x)) { const now = [x.members.length, x.facts.scale ?? 1, x.facts.big ?? 0, x.facts.tiny ?? 0].join(), old = was0.get(x.id); if (old !== undefined && old !== now) { ask = true; far(); note('changed', { word: x.word, on: shape }); } was0.set(x.id, now); }   // (task ST3, C3, C7) a thing made many or bigger is something he did: the tide answers it too
+    for (const x of $.things) if (!x.gone && !seen.has(x.id) && x.members.length && by(x)) { seen.add(x.id); if (still(x)) { ask = false; continue; } fresh = x; letters = null; far(); note('made', { word: x.word, on: shape }); }   // (task DU1)
+    if ($.newest && $.newest.at > lettersAt) { lettersAt = $.newest.at; const b = $.newest.bs[0]; if (b && onStone(b.m.position, 1)) { letters = { bs: $.newest.bs, at: clock }; fresh = null; ask = true; far(); note('letters', { word: letters.bs.map(x => x.ch).join('') }); } }   // (task DU1)
     if (fresh && (fresh.gone || fresh.t >= arrival(fresh))) { if (!fresh.gone) ask = true; fresh = null; }   // (task DU1)
     const w = wet(o.zip()); if (w && !wasWet && !$.riding) { ask = true; note('walks in'); } wasWet = w;   // (task DU1)
   }   // (task DU1)
   /** a word he only stands beside (death, grief): no tide comes near it */   // (task DU1)
   const quiet = () => { const x = $.things.filter(here).pop(); return !!x && still(x); };   // (task DU1)
   function meet() {   // (task DU1)
-    judged = true; ask = false; /* (what he does from here on calls the next one) */ const all = standing(), best = all.length ? judgeAll(shape, all.map(cardOf), height) : null;   // (task DU1)
+    judged = true; ask = false; /* (what he does from here on calls the next one) */ if (!onStone(o.zip(), 1) && !fromFar) { letters = null; return; } /* (task ST3, C2) he has walked off to the bridge since: it finds nobody, whatever stands there. But a word said from where he stands there is met */ const all = standing(), best = all.length ? judgeAll(shape, all.map(cardOf), height) : null;   // (task DU1)
     if (best?.v.won || (best && !letters)) { begin(best!.v, all.find(x => x.word === best!.c.word && x.props === best!.c.props) ?? null); return; }   // (task DU1)
     if (letters) { begin(judgeLetters(shape, letters.bs.map(x => x.ch).join(''), $.standY !== null && $.standY > $.g() + .2), null); letters = null; return; }   // (task DU1)
     if (!wet(o.zip())) return;   // (nobody there: it goes home, and nothing is counted) (task DU1)
@@ -273,19 +280,19 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)
       const may = $.phase === 'words' && near && $.inwardPlace.active && (was?.() ?? true) && !scene && !quiet();   // (task DU1)
-      if (!may && !deed && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = false; tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
+      if (!may && !deed && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = judged = false; result = null; heldFor = restFor = 0; /* (task ST3, C4) the next tide is a new one */ tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
       if (part === 'away') { go('gather'); wasWet = false; if (!met) { met = true; say(VOICE_LINES[0].text, 3.6); note('first tide'); } }   // (task DU1)
       if (!deed) listen(); const arriving = !!fresh, slow = !deed && (typing() || arriving) ? TIDE.slow : 1;   // (task DU1)
       if (part === 'last') { t += dt; if (clock >= endAt) { done = true; tide.set(null); win().__vlZipLook?.(null); note('done'); } tide.tick(dt); return; }   // (task DU1)
       if (part === 'gather') { t += dt * slow; const k = Math.min(1, t / gatherSecs()); tide.set({ id: shape, part: 'gather', k, height }); if (k >= 1 && ask && !arriving) { go('run'); sfx.whoosh(); note('comes', { tide: shape, height: +height.toFixed(2) }); } }   // (task DU1)
       else if (part === 'run') {   // (task DU1)
         const inWet = wet(z), reach = inWet ? dOf(z) : PLACE.out, stop = Math.max(1, reach - .35), k0 = t / TIDE.run, front = shape === 'pull' ? 9 * k0 : tide.front; let hold = false;   // (task DU1)
+        const all = standing(), first = Math.min(reach, ...all.map(x => Math.max(2.4 /* (task ST3: the wave is under way before it meets him; was 1.2) */, dOf(x.members[0].holder.position)))), waits = shape === 'pull' ? 2.4 : Math.min(stop, first - .2);   // (task ST3, C1) it waits short of whichever it would reach first, him or a thing that stands there
         if (!judged && !deed) {   // (task DU1)
-          if ((typing() || arriving) && front >= (shape === 'pull' ? 2.4 : stop) && heldFor < TIDE.hold) { hold = true; heldFor += dt; }   // (it waits before his feet while he writes) (task DU1)
-          else if (losses >= OFFER.rest && front >= (shape === 'pull' ? 2.4 : stop) && restFor < OFFER.restSecs) { hold = true; restFor += dt; }   // (the fourth time it stops by itself, and only then comes on) (task DU1)
+          if ((typing() || arriving) && front >= waits /* (task ST3, C1) */ && heldFor < TIDE.hold) { hold = true; heldFor += dt; }   // (it waits before his feet while he writes) (task DU1)
+          else if (losses >= OFFER.rest && front >= waits /* (task ST3, C1) */ && restFor < OFFER.restSecs) { hold = true; restFor += dt; }   // (the fourth time it stops by itself, and only then comes on) (task DU1)
         }   // (task DU1)
         if (!hold) t += dt * slow; const k = Math.min(1, t / TIDE.run); tide.set({ id: shape, part: 'run', k, height });   // (task DU1)
-        const all = standing(), first = Math.min(reach, ...all.map(x => Math.max(2.4 /* (task ST3: the wave is under way before it meets him; was 1.2) */, dOf(x.members[0].holder.position))));   // (task DU1)
         if (!judged && !hold && (shape === 'pull' ? k > .35 : tide.front >= first - .1 || k >= 1)) meet();   // (task DU1)
         if (k >= 1 && !hold) go('home');   // (task DU1)
       } else if (part === 'home') { t += dt; const k = Math.min(1, t / TIDE.home); tide.set({ id: shape, part: 'home', k, height }); if (k >= 1 && !deed) settle(); }   // (task DU1)

@@ -60,7 +60,7 @@ export const INWARD_WAY = {
   /** (task CM1) the isles' own tops are dunes: under the walk they are level at this height (just under his soles), `ease` m outside it they are
    *  themselves again; `ends`: walked places the lists here do not hold (the landing, the bridges' ends) */
   level: { y: .118, ease: .9, most: 1.2, fill: .4, ends: [[2.5, -19.6, 2.1], [2.5, -36.4, 1.4], [2.5, -41.2, 1.3]] as [number, number, number][] },
-  beyond: [[2.5, -48.6, 1.2], [2.5, -50, 1.4], [2.5, -51.6, 1.4], [2.5, -53.2, 1.3], [2.5, -54.8, 1.1], [2.5, -56.4, 1.1], [2.5, -58, 1.1], [2.5, -59.6, 1.1]] as [number, number, number][],
+  beyond: [[2.5, -48.6, 1.2], [2.5, -50, 1.4], [2.5, -51.6, 1.4], [2.5, -53.2, 1.3], [2.5, -54.8, 1.1], [2.5, -56.4, 1.1]] as [number, number, number][],   // (task ST3, C8) no farther than the bridge's light: it thins out to nothing past z -58
 };
 
 /** the inward place (task PL4: a puzzle of foresight). Every speaker says one line, the same each time, and its words hang

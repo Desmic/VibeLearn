@@ -59,10 +59,18 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - The new wave, High, 1920, alone, b-bf94b2b7db4f, processor 70 % busy at the end: frames 20.8 / 27.8 ms (median / 90 of 100) with it down, 20.8 / 27.7 with it up, 20.8 / 21.0 down again; card 8.3, 9.9, 8.7 ms median. Held still at its full height (2.5 m).
 - Not checked: sound, Medium and Low, a newcomer.
 
+## The review's rows mended (25 and 26 Dec, last build b-65d2ae34cc45; seen from saved games at the pool, run "after", and pf3=seal)
+- C1 the tide waits short of whatever it would reach first. C2 off the paving (north of z -41.5) nobody is found, unless his last word was said from there: my first line, z -42.2, left a player just past it with a tide that never answered. C3, C7 many, bigger, smaller call the tide. C4 a walk away starts a new tide. C5 a flock keeps together. C6 what walks with him is not parked. C8 the last two walk regions past the bridge's light are gone (`first-words-inward.ts`).
+- J1 the first win sets him on the dry stone; the high wave waits for something he does. J2b nothing said after the opening is parked. J3 what flies goes over the house and waits behind it, left of the bridge. J6 it stays there for good: the contest's things do not follow him to the wall or the Gate. J4 the sheet's sides are ragged. J5 Enter while the seal gives: it opens about 5 s after the last word (was 7.3) and his line is there. Only for a key; without a press, or by touch, it is 7.3 s as before.
+- What floats or flies counts wherever it drifts round the stone (6.5 m to a side, 4 m past the seal): a boat said against the high wave had drifted past the seal's foot, was not counted, and he was swept (seen once, 26 Dec).
+- What wins is unchanged.
+- C9 stays (Mira's page on the seal names the kite, which wins the low tide): the supervisor's call of 25 Dec, and Desmic's to overrule. C10 (the wave's cost on Medium and Low) waits for the tier pass.
+
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
 
 ## Asked for
+- first-run.ts:333 / run/return.ts (WO1, CS2): the close shot of his first word aloud frames him alone. The thing he said now stays 2 to 3 m before him, but out of the picture. `aloud` already takes `bg`, what is to stand behind him: the new thing could be given there. Not tried.
 - ST4: `opened.aim` about 1.6 (was .2), so the wall of water is in the frame as the seal opens. Not tried.
 - JB1: at the `pf3=inward` start the say line stands open and W types; does it on the real way across the gap?
 
