@@ -62,3 +62,9 @@ The Warden and Mira leave south over the lake; the way out leads north. Only her
 ## Tools
 
 `tools/probes/st2-look.mjs` (stills and a per-frame lens record), `tools/probes/st2-sheet.py` (sheets), `_scratch_review/st2/st2-build.sh`.
+
+## 25 December, 17:00: the Warden's entrance and the taking of Mira (first, by the supervisor's word)
+- Committed as 5cbd79e: the emptied court and the lens.
+- `src/run/warden.ts`, `src/worlds/first-words-run-warden.ts` (saved, waiting to be seen): the round bed is not drawn in the shots `low`, `either`, `wide`, `back`, `walk`; `back` is taken from behind Zip (`over`), so Mira is seen from the waist and the Warden whole; `walk` is further back; `crown` tilts the lens until the Warden's hood is in the picture; `clear` (m): at a cut nobody but Zip and Mira stands in the picture nearer to the lens than that.
+- The pale arches round the court (ST4's still) are not the shell. They are the smoke walls beside the gate, which `restyleVeil` (court-paint.ts) took for the old flat veil. `src/city/way-out.ts`: they carry the mark it asks for. `src/first-run.ts`: `run=wall` puts the way back as walked (`putBack(whatStands({ at: 'seal' }))`). Waiting to be seen.
+- Looks: `_scratch_review/st2/queue.sh` (build out-p5): f-1920, f-844 (the scene), q-starts-1920 (the late starts and the crossing with hop=0), q-reach-844.

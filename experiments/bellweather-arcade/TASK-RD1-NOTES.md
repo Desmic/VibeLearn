@@ -34,6 +34,8 @@ Stills: `_scratch_review/rd1/land-844x390/`, `land-1920x1080/`, `land-1920x1080-
 
 Seen at 1920x1080 (build `b-c99983599541`, RTX, look run): 14.2 game seconds of walking into the kite, 0.13 m at the nearest, no ride; E gets him on; the line opens on its back; the dragon rests 4.3 to 4.7 m up, off the court, 2 to 14 s after.
 
+Seen at 844x390 too (18:17): 14.1 s of walking into it, 0.01 m at the nearest, no ride; a finger's tap on the ring gets him on; the line opens on its back; the dragon rests 4.2 to 4.7 m up, off the court. Before, same sources: at 1920x1080 a ride began after 1.5 s and carried him 17.8 s, Enter refused; at 844x390 no ride began in that run, but the kite came down and hung between the lens and Zip for the rest of the 14 s (`walkbefore-844x390/walk/s-01-…png`): the picture of V2-21. The ring showed the letter E at 844 because the probe had used keys; its look for a finger was not seen.
+
 Open: a thing said from its back can land off the court. V2-21 (the kite before the lens as he meets the old man) is probably the same cause; not seen. Probe: `tools/probes/rd1-walkin.mjs`. Stills: `_scratch_review/rd1/walkafter-<size>/`, `walkbefore-<size>/`.
 
 ## 25 December, 15:35: held back, it goes down (task RD1)

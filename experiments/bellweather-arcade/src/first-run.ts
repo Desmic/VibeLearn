@@ -11,6 +11,7 @@ import { buildReturn, type RunReturn } from './run/return';   // (task SP1)
 import { buildEarly, type RunEarly } from './run/early';   // (task SP1)
 import { buildMorning, type RunMorning } from './run/morning';   // (task SP1)
 import { buildComingBack, type RunResume } from './run/resume';   // (task SV1)
+import { whatStands, type Standing } from './run/keeping';   // (task ST2)
 import { buildWall, type RunWall } from './run/wall-way';   // (task RD1)
 import { buildTownLife, type TownLife, type TownThing } from './city/town-life';   // (task CT1)
 import type { FirstRunOpts, RunCore, RunCtx, Shot, V3 } from './run/run-ctx';   // (task SP1)
@@ -339,7 +340,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       }
       if (p && !from) $.openWelcome();   // (task MI1) run/morning.ts
       if (from === 'warden') later(2, $.come);
-      if (from === 'wall') { phase = 'after'; const q = play() as unknown as { regain(): void; lose(): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.lose(); later(.6, () => { o.teleport(.6, -44.6, 0); /* (where the duel leaves him: 2.5, -50.6 hid JB1-D11) */ q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening
+      if (from === 'wall') { phase = 'after'; const q = play() as unknown as { putBack(s: Standing): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.putBack(whatStands({ at: 'seal' })); /* (task ST2) the way behind him stands as he left it, the shell gone and the dark, the door and the gap open: with the loss alone the dark still stood across the court */ later(.6, () => { o.teleport(.6, -44.6, 0); /* (where the duel leaves him: 2.5, -50.6 hid JB1-D11) */ q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening
       // (task WO1) the shortcut delivers the Gate as the run does: his words back, the place holding its breath for his answer
       if (from === 'gate') { phase = 'after'; $.regainSpeech(); void $.gateFace?.load(); const go = () => { if ((new URLSearchParams(location.search).has('gt2hold') && !(window as any).__gt2go) || $.gateFace?.state === 'loading') later(.2, go); else $.toGate(); }; later(1, go); }   // (task GT2: the start ?run=gate waits for the face; gt2hold is the probe's)
       $.keepFrom(from);   // (task SV1) ('back': Continue)

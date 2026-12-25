@@ -126,7 +126,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     return new T.Vector3(z.x + fx0 * d, $.g(), z.z + fz0 * d);
   }
   function wrap(obj: T.Object3D, at: T.Vector3, yaw: number, base: number) {
-    const holder = new T.Group(), inner = new T.Group(); holder.add(inner); inner.add(obj); holder.position.copy(at); holder.rotation.y = yaw; holder.scale.setScalar(.01); $.root.add(holder);
+    const holder = new T.Group(), inner = new T.Group(); holder.add(inner); inner.add(obj); holder.position.copy(at); holder.rotation.y = yaw; holder.scale.setScalar(.01); holder.userData.saidThing = true; /* (task ST2) the Warden's scene keeps it out of the near pictures */ $.root.add(holder);
     return { holder, inner };
   }
   function addThing(word: string, kind: string, props: Props, facts: Record<string, number>, painted: boolean, label: string): Thing {

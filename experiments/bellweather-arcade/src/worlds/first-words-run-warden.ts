@@ -27,12 +27,15 @@ export const RUN_WARDEN = {
   glyphs: { per: 3, near: 13, words: ['and', 'so', 'yes', 'oh', 'we', 'look', 'why', 'home', 'here', 'you', 'now', 'mine'] },
   /** the shots: fixed (`pos`, `look` in the world) or about Zip (`zip`: offsets from him, turned so +z points at the Warden) */
   shots: {
-    low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3 },
+    low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3, clear: 2.4, edge: 5 /* (task ST2) a cut face hung at its edge */ },
     him: { pos: [1.4, 1.0, 7.4] as V3, look: [.6, 6.6, 17.5] as V3 },
-    faces: { pos: [3.15, 1.4, 6.9] as V3, look: [2.3, 1.3, 4.4] as V3 },
+    faces: { pos: [3.15, 1.4, 6.9] as V3, look: [2.3, 1.3, 4.4] as V3, clear: 0 /* (task ST2) (they are the picture) */ },
     joke: { zip: [.2, 1.1, 3.1] as V3, pair: .85 },
     either: { zip: [-.75, 1.05, -1.7] as V3, toWarden: true },
-    wide: { zip: [-1.6, 1.45, -3.4] as V3, toWarden: true },
+    // (task ST2) was zip [-1.6, 1.45, -3.4], toWarden: Zip and Mira were two tufts of hair at its foot. Now from further back and tilted (`crown`), all three whole: the small two in her dome, and him over them
+    wide: { over: [-1.3, 1.1, -4] as V3, crown: .8, lens: 60, push: .04, clear: 3.9 },
+    /** (task ST2) the words are taken: from his side, the two in her dome and the street behind them, their words lifting off (it was `faces`, a fixed place without Zip or Mira in it) */
+    take: { face: [.2, 1.5, 4.3] as V3, aim: [.4, 1.12, 0] as V3, lens: 38, push: .05, clear: 3.6, things: 5.6 },
     mira: { mira: [.15, 1.35, 1.7] as V3, at: [0, 1.32, 0] as V3 },
     goes: { zip: [.35, .7, -2.4] as V3, toWarden: true },
     /** (round 2) the reverse on her decision: over Zip's shoulder to her face; held while she steps out, the empty place in frame */
@@ -48,28 +51,31 @@ export const RUN_WARDEN = {
      *  eyes; from the crown to under the hand she holds low. `push` m/s nearer all through it */
     // (task MF2) she stands between them now, so the lens comes round nearly before her: her face as he sees it, and Zip small behind her, kept in the
     // picture (`beside`: the look this far, m, to Zip's side of her). Was own [1.25, 1.2, 1.5], at [.09, 1.23, 0]
-    own: { own: [.62, 1.22, 1.9] as V3, at: [0, 1.27, 0] as V3, beside: .2 /* (R6) */, lens: 30, push: .03 },   // (task MF2)
+    own: { own: [.62, 1.22, 1.9] as V3, at: [0, 1.27, 0] as V3, beside: .2 /* (R6) */, lens: 30, push: .03, things: 4.6 /* (task ST2) */ },   // (task MF2)
     /** (task MF2, D1222-46) she steps between them and stands: low, before the two of them, from the paving under her feet to over their heads (`face`, `aim`: m from
      *  Zip: to Mira's side, up, toward the Warden) */
-    between: { face: [-.35, .5, 4.7] as V3, aim: [.36, .92, 0] as V3, lens: 34, push: .05 },   // (task MF2)
+    between: { face: [-.35, .5, 4.7] as V3, aim: [.36, .92, 0] as V3, lens: 34, push: .05, clear: 3.6, things: 6 /* (task ST2) */ },   // (task MF2)
     /** (task MF2) her look back at him, from where he stands: her face over her shoulder, the Warden over her (`pov`: m from his eyes' place toward her, up, aside; `at` m up on her) */
     // (task MF2, R21) from Zip's other side of the line to her: she looks to the left of the picture and he, in `seen`, to the right, so the look is answered; his open hand is over her on the right
-    back: { pov: [-.2, 1.4, -.5] as V3, at: [-.2, 1.6, 0] as V3, lens: 33, push: .03 },   // (task MF2, R9, R21)
+    // (task ST2) from behind Zip and to his far side (`over`: to Mira's side, up, toward the Warden, m from him): her face turned back to him, from the waist up, he at the edge of the picture and the Warden
+    // whole over her (`crown`: how high in the picture the top of his hood stands). It was so near that she was a head at the foot of the picture and he half out of it
+    back: { over: [-1.6, .6, -1.0] as V3, crown: .8, lens: 58, push: .03, clear: 2.8 },   // (task MF2, R9, R21)
     /** (task MR1, W13) his face once it has been said to him: near, a little off the Warden's line, on Mira's side (as `seen`) */
     stung: { turn: .76, dist: 1.6, up: 1.28, eye: 1.36, lens: 24, push: .03 },
     /** (task MR1, W07) she goes: from behind where she stood (`behind`: away from Zip's side, up, back, m), fixed: she walks away into
      *  the picture, he over her; looking `ahead` [m, height] along her way */
     // (task MF2, R24, R28) further back, lower and wider: all of him from the mask down, she small before him, and Zip whole on a wide screen too (was behind [.75, 1.25, 2.5], ahead [9, 2.9], lens 46)
-    walk: { behind: [.65, 1.05, 3.45] as V3, ahead: [9, 4.25] as [number, number], lens: 54 },   // (task MF2)
+    // (task ST2) further back and lower, and tilted to him: she is whole from her first step to her last. `clear`: nobody else between the lens and them (m)
+    walk: { behind: [.75, 1.0, 4.3] as V3, ahead: [9, 4.25] as [number, number], crown: .8, lens: 60, clear: 4.6 },   // (task MF2)
     /** (task MR1, W07) his face as the light takes her: near, from under it, since he bows (`face`: to the side, up, out, m; `at` m up) */
-    loss: AFTERMATH.reach.shot, old: { lens: AFTERMATH.old.fov }, leaves: { lens: AFTERMATH.exits[AFTERMATH.exit].lens.fov },   // (task AF1)
+    loss: { ...AFTERMATH.reach.shot, things: 4 }, old: { lens: AFTERMATH.old.fov }, leaves: { lens: AFTERMATH.exits[AFTERMATH.exit].lens.fov, clear: 3.2 } /* (task ST2) */,   // (task AF1)
     /** (task ZF1) a cut to Zip's face, three-quarter, as he sees her give her words away (task MR1: after her line and her
      *  look, not across them). The lens stands `turn` of the way from her toward the
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
      *  him, the lens `up` m above his feet looking at `eye` m (his eyes), `lens` vertical degrees (head and shoulders) */
     // (task MF2, R6) she stands nearer the line between them now, and her head filled a third of this picture: the lens is on the Warden's other side of him (was turn .6, dist 1.65, up 1.42, eye 1.38)
     // (R22) nearer his front: the Gate's bells and their sign stand beside him, not on his hair (and the writing is not drawn here: first-run.ts)
-    seen: { face: [-.3, 1.42, 1.65] as V3, aim: [0, 1.38, 0] as V3, lens: 24 },   // (task MF2)   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
+    seen: { face: [-.3, 1.42, 1.65] as V3, aim: [0, 1.38, 0] as V3, lens: 24, clear: 3, things: 4 /* (task ST2) a bird flew at his eye, and a red dress stood out round his neck */ },   // (task MF2)   // (dist: past 1.45 m the game no longer dithers him out as a lens too near)
   },
   /** the scene, step by step: `at` (s from the interruption), what happens, the shot that starts there, a line */
   steps: [
@@ -84,7 +90,7 @@ export const RUN_WARDEN = {
     { at: 22.4, id: 'either', shot: 'either', line: ['warden', 'either'], sec: 2.4 },
     { at: 25.2, id: 'stung', shot: 'stung' },            // (task MR1) his face, near, once it has been said (was 1.2 s in, under the line)
     { at: 27.0, id: 'dome', shot: 'wide' },              // Mira makes her dome over the two of them
-    { at: 28.2, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
+    { at: 28.2, id: 'take', shot: 'take' /* (task ST2) */ },             // the words lift off them as pale glyphs; their faces ease and empty
     { at: 33.0, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's speech goes (not his words)
     { at: 36.8, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
     // (task MR1) her line whole in one shot: her hand sets out, lands on `mine`, stays; it lands, and then she looks at him

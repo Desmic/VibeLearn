@@ -24,9 +24,20 @@ which hand, when, sizes), `src/hand-signs.ts` (the moment, the place, what count
 - Shared files: `src/city/pieces-place.ts` and `src/city/play-guesses.ts` were each written only after a check that the checkout file was the one the
   change was made from (`_scratch_review/hn1/tmp/land-pieces.py`, `land-guesses.py`).
 - Seen on the RTX, 25 Dec: builds b-fd27973fef49 (all but the last changes) and b-748dfd68944c (finger, pool, waiting, refused hold), both sizes.
-  Not seen: the glide sign for keys and pad (the probe did not get him onto the rail), the finger's glide sign since it was moved .2 m lower, the finger's
+  The pad's jump sign (Y) was seen at both sizes, 18:15, with a pretend pad.
+  Not seen: the glide sign for keys and pad (the probe did not get him onto the rail, last tried 18:15), the finger's glide sign since it was moved .2 m lower, the finger's
   jump sign drawn by a real thumb, and any of it on a real phone or with a real pad.
 - Probe: `tools/probes/hn1-signs.mjs`. Stills: `quality/hn1/signs/`.
+
+## For SB3
+
+The pale ring (`chestRing`, `src/kit/piece-wheel.ts`) and my gold marks can show at once. Read in the code, 25 Dec; `wheel.glow(...)` in `src/city/pieces-place.ts`
+takes the largest of five causes, and none of them asks whether a mark of mine is up:
+- **Shut in the shell:** always both. `signK` lights the ring and shows my F (or finger, or X). My mark has its own hoop, so the `signK` part of the ring can go.
+- **`gather.holdK` (a moment that can be held):** the ring can lie under my Enter, finger or X on his body, and under the waiting hoop after Mira's last line.
+  Seen in the morning beside my Tab sign (`_scratch_review/hn1/signs-2/1920x1080-talk.jpg`): white ring on his body, Tab by the microphone.
+- To ask: `window.__vlSigns.state.breath` (the waiting hoop, 0 to 1) and `.now` ('say' or 'send' for a mark on his body, else null).
+- Heights: mine are at 1.1 m (hoop) and .85 m (marks, where a tap on him counts); the ring uses the wheel's own `c0`.
 
 ## Answers of 24 and 25 Dec
 

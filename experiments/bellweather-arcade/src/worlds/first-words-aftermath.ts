@@ -41,7 +41,7 @@ export const AFTERMATH = {
   /** the old man: his hand has hung in the air all morning. The town's words come home round him; his do not. He sets out toward the rest he
    *  was offered, and the hand comes down. `lens` and `look` are from him (x east, z toward the lake); the hand is up until `hold` s and
    *  down over `secs`; `arm`: the turns of the raised arm (over the walk) */
-  old: { id: 'glass', lens: [1.55, 1.28, 3.5] as V3, look: [-.12, 1.18, .5] as V3, fov: 28, push: .05, hold: .95, secs: 1.7,
+  old: { id: 'glass', lens: [1.55, 1.28, 3.5] as V3, look: [.6, 1.18, .5] as V3 /* (task ST2) was -.12: a bare planter's wall took the left half of his picture */, fov: 28, push: .05, hold: .95, secs: 1.7,
     arm: { UpperArmR: [1.0, 0, -.18] as V3, LowerArmR: [.3, 0, 0] as V3 } },
 
   /** as his ring stands behind Zip's own: how much light goes through both, once, at `at` s, for `secs` */
@@ -57,7 +57,7 @@ export const AFTERMATH = {
       shell: { from: 1.45, start: .5, shut: 4.9 }, page: { lift: 1.9, rest: 5.1, high: 1.35 }, fade: 6.1,
     },
     lake: {
-      lens: { from: [-1.7, 1.25, -3.3], look: [.5, 2.7, 4], lookEnd: [.4, 2.9, 4], fov: 50 },
+      lens: { from: [-1.7, 1.25, -3.3], look: [.5, 3.2, 4], lookEnd: [.4, 3, 4], fov: 54 }, // (task ST2) his hood was cut off as he stood (was 2.7, 2.9, 50)
       /** (task ST2) first he stands, quite still, and looks at Zip's face as one reads a page; nothing in him answers, and he goes */ way: [{ at: 0, to: [.9, -3.2, 17] }, { at: 1.8, to: [.9, -3.2, 17.04] }, { at: 4.7, to: [1.6, -3.4, 21.8] }, { at: 5.9, to: [1.7, -3.4, 22.6] }, { at: 8, to: [2.4, -3.6, 36] }],
       faces: 'court', hand: { side: 'R', up: .1, down: 5.7 },
       shell: { from: 2.34, start: .5, shut: 4.9 }, page: { lift: 1.9, rest: 5.1, high: 1.35 }, fade: 6.1,
