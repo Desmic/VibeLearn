@@ -112,10 +112,11 @@ export function buildDream(o: DreamOpts) {
     send: text => send(text),
     cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
-  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free(!!play?.makingShot /* (task PL1, P09: Enter did nothing for the four seconds his first making was shown) */) && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
+  const canOpen = () => !line.isOpen && !riding && !play?.riding && o.free(!!(window as any).__vlRun?.quiet /* (task RD1, RD1-R9) a quiet picture is no reason to refuse him */ || !!play?.makingShot /* (task PL1, P09: Enter did nothing for the four seconds his first making was shown) */) && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
   function openLine(touch = false) {
     if (!canOpen()) return false;
     play?.leaveShot();   // (task PL1, P09)
+    (window as any).__vlRun?.yieldQuiet?.();   // (task RD1, RD1-R9)
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
     line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();

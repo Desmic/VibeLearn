@@ -712,7 +712,7 @@ export function buildPlay(o: PlayOpts) {
     /** (task TS4) the letters of the word that fell last loosen upward, together, and are gone: what they spelled is about to stand */
     takeUp() { const last = Math.max(...blocks.blocks.map(b => b.row ?? 0)), bs = blocks.blocks.filter(b => (b.row ?? 0) === last); if (!bs.length) return false; const mid = bs.reduce((v, b) => v.add(b.m.position), new T.Vector3()).divideScalar(bs.length);   // (task TS4)
       blocks.lay(bs, bs.map(b => b.m.position.clone().lerp(mid, .3).setY(b.m.position.y + 1.05))); bs.forEach((b, i) => { b.life = Math.min(b.life, b.age + 1 + i * .08); }); return true; },   // (task TS4)
-    get riding() { return !!$.riding; }, endRide: $.endRide, /* (task PL1) */
+    get riding() { return !!$.riding; }, endRide: $.endRide, /* (task PL1) */ newestThing: $.newestThing, takeThing: $.takeThing, /* (task RD1) */
     get blocks() { return blocks.blocks.map(b => [b.ch, +b.m.position.x.toFixed(2), +b.m.position.y.toFixed(2), +b.m.position.z.toFixed(2)]); }, get standing() { return $.standY; }, get hopping() { return !!$.hop; },
     get fan() { return [...$.fanGlyphs.keys()]; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = $.fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); $.pv.copy(m.position).project(o.camera); $.onDown({ clientX: r.left + ($.pv.x * .5 + .5) * r.width, clientY: r.top + (-$.pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     /** (task LN1) keep the words he could say back for `s` seconds, or until a letter is typed */ holdFan(s: number) { $.fanHold = clock + s; },
@@ -776,7 +776,8 @@ export function buildPlay(o: PlayOpts) {
       $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
-      if (phase === 'all' && $.pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) $.loosePage(); }
+      { const w = !!(window as any).__vlRun?.wall?.riding; if (w !== wallQuiet) wallQuiet = hushed = w; }   // (task LW1, LW1-D5) on the wall of water the court's tags and marks stand down
+      if (phase === 'all' && !wallQuiet /* (task LW1) */ && $.pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) $.loosePage(); }
       // (round 2) while the story holds a close lens on people, the play's tags and marks stand down
       if (hushed !== hushShown) { hushShown = hushed; for (const S of $.sources) if (S.word) S.word.visible = !hushed; for (const q of $.puzzled.values()) q.visible = !hushed; for (const m of $.fanGlyphs.values()) m.visible = !hushed; }
       if (hushed) for (const d of $.drifts) d.m.visible = false;
@@ -786,7 +787,8 @@ export function buildPlay(o: PlayOpts) {
     dispose() { window.removeEventListener('pointerdown', $.onDown, true); window.removeEventListener('keydown', $.onKey); root.removeFromParent(); },
   };
   const lastZ = o.zip().clone();
-  let hushed = false, hushShown = false;
+  let hushed = false, hushShown = false, wallQuiet = false;   // (task LW1: the last)
+  Object.assign(api, { nextFor: (said: string[], n = 6) => engine.suggest(said, n, n) });   // (task GT2) what his engine has next after these words, read only: the lab's monitor
   (window as any).__vlPlay = api;
   (window as any).__vlFilm?.attachPlayCamera?.();
   return api;

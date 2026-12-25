@@ -51,7 +51,25 @@ function screenPainter() {
   const order: { w: string; own: boolean }[] = [];
   const build = () => { order.length = 0; const n = Math.max(ws.own.length, ws.borrowed.length); for (let i = 0; i < n; i++) { if (ws.own[i]) order.push({ w: ws.own[i], own: true }); if (ws.borrowed[i]) order.push({ w: ws.borrowed[i], own: false }); } };
   build();
+  // (task GT2) the Gate's question as each run's engine has it, in the ghosts the player knows from the water: Zip's next word is
+  // many faint ones, none of them bright; the Warden's was one, and certain
+  // Zip's six: what his own engine has read after "after", likeliest first, with its share as the bar; then words he has, which it has never read there: no bar
+  let six: [string, number][] | null = null;
+  const nextSix = () => { if (six) return six; const p = W.__vlPlay as { nextFor?: (said: string[], n: number) => { word: string; count: number }[] } | undefined, got = p?.nextFor?.(['after'], 6) ?? [], sum = got.reduce((a, g) => a + g.count, 0) || 1;
+    six = got.slice(0, 6).map(g => [g.word, g.count / sum] as [string, number]); const w = words(); for (const x of [...w.own, ...w.borrowed]) if (six.length < 6 && !six.some(y => y[0] === x)) six.push([x, 0]); return six; };
+  const other = (t: number) => {
+    const word = /[?&]wardenword=1\b/.test(location.search) || (window as any).__gt2word; c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640); c.textBaseline = 'middle'; const mono = 'ui-monospace, Consolas, monospace';
+    c.strokeStyle = S.grid; c.lineWidth = 2; c.beginPath(); c.moveTo(512, 70); c.lineTo(512, 570); c.stroke();
+    ([['ZIP', 'run 15', nextSix().map(x => x[0])], ['WARDEN', 'run 14', [word ? 'nothing' : '']]] as [string, string, string[]][]).forEach(([nm, sub, next], i) => { const x = 256 + i * 512;
+      c.textAlign = 'center'; c.fillStyle = i ? S.sub : S.name; c.font = '600 44px ' + mono; c.fillText(nm, x, 84); c.fillStyle = S.sub; c.font = '26px ' + mono; c.fillText(sub, x, 126);
+      ['what', 'are', 'you', 'after'].forEach((w, k) => { const y = 196 + k * 44; c.save(); c.shadowColor = S.own; c.shadowBlur = 14; c.fillStyle = S.own; c.beginPath(); c.arc(x - 74, y, 9, 0, Math.PI * 2); c.fill(); c.restore(); c.textAlign = 'left'; c.fillStyle = S.name; c.font = '32px ' + mono; c.fillText(w, x - 50, y); });
+      next.forEach((w, k) => { const one = i === 1, a = one ? 1 : .2 + .2 * Math.max(0, Math.sin(t * .9 + k * 2.1)), gx = one ? x : x + (k % 2 ? 105 : -105), gy = one ? 460 : 418 + Math.floor(k / 2) * 52;
+        c.save(); c.globalAlpha = a; c.shadowColor = one ? '#ffffff' : S.borrowed; c.shadowBlur = one ? 26 : 10; c.textAlign = 'center'; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.font = (one ? '600 50px ' : '36px ') + mono; if (w) c.fillText(w, gx, gy); c.restore();
+        // how likely: six short bars, or one full one. A word withheld is a dark block on its line, as in a struck log
+        const bw = one ? 340 : 170; c.save(); c.globalAlpha = .22; c.fillStyle = S.sub; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw, one ? 12 : 5); c.globalAlpha = one ? 1 : .75; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw * (one ? 1 : nextSix()[k][1]), one ? 12 : 5); if (!w) { c.globalAlpha = .3; c.fillStyle = S.sub; c.fillRect(gx - 170, gy - 34, 340, 62); c.globalAlpha = 1; c.fillStyle = '#04050a'; c.fillRect(gx - 118, gy - 25, 236, 44); } c.restore(); }); });
+    tex.needsUpdate = true; };
   const paint = (t: number) => {
+    if (!/[?&]labring=1\b/.test(location.search)) return other(t);
     c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640);
     // a faint grid, the screen's own
     c.strokeStyle = S.grid; c.lineWidth = 1; c.beginPath(); for (let x = 32; x < 1024; x += 32) { c.moveTo(x, 0); c.lineTo(x, 640); } for (let y = 32; y < 640; y += 32) { c.moveTo(0, y); c.lineTo(1024, y); } c.stroke();
@@ -89,7 +107,7 @@ function screenPainter() {
     if (Math.floor(t * 1.6) % 2 === 0) { c.fillStyle = S.name; c.fillRect(784, 228, 16, 34); }
     tex.needsUpdate = true;
   };
-  return { tex, paint, refresh() { ws = words(); build(); } };
+  return { tex, paint, refresh() { six = null; /* (task GT2) */ ws = words(); build(); } };
 }
 
 // ── the room: dim, closed; a desk, the monitor, a keyboard, a mug, a dark second screen, a blind with night behind ──

@@ -21,6 +21,7 @@ import { GATE_HINTS, gateFacts, gateMissLine, gateMissing } from './worlds/first
 import { FIRST_WORDS_L1 } from './worlds/first-words-story';
 import { mergeStatic } from './kit/merge';
 import { gateView } from './gate-view';
+import { GATE_ISLE_SOLIDS, gateIsleIsNew } from './worlds/first-words-gate-isle';   // (task OR1)
 import { buildPetalTrail } from './kit/petal-trail';
 import { authored, gateArch, landingPad, lanternPost, noticeBoard, relayTower, satchelPedestal, stone } from './worlds/bellweather-props';
 
@@ -40,6 +41,7 @@ interface Note { id: NoteId; short: string; text: string; at: T.Vector3; /** its
 // comes from the Gate station's content
 const at = (id: string) => { const [x, z] = entityAt(BLOSSOM_ISLE, id); return new T.Vector3(x, .13, z); };
 const NOTES: Note[] = (station('blossom-gate').content!.notes as Omit<Note, 'at' | 'reach'>[]).map(n => ({ ...n, at: at('note-' + n.id), reach: +(BLOSSOM_ISLE.entities?.find(e => e.id === 'note-' + n.id)?.params?.reach ?? 2.2) }));
+const GATE_WORDS = new T.Vector3(2.55, 3.35, .5);   // (task GT2)
 const LANDING = at('landing'), CLASP = at('satchel'), GATE = at('gate'), GATE_STONE = at('gate-stone'), RELAY = at('relay');
 
 interface Opts {
@@ -60,13 +62,16 @@ interface Opts {
 
 export function buildIsland(scene: T.Scene, opts: Opts) {
   const g = opts.guide;
+  // (task OR1) in the first level the isle is another place: what stood here for the old game stops nobody, what is seen now does
+  const newIsle = gateIsleIsNew(), oldSolid: Opts['solid'] = (x, z, r) => { if (!newIsle) opts.solid(x, z, r); };
+  if (newIsle) { for (const [x, z, r] of GATE_ISLE_SOLIDS.circles) opts.solid(x, z, r); for (const [x0, x1, z0, z1] of GATE_ISLE_SOLIDS.boxes) opts.addBox(x0, x1, z0, z1); }
   const root = new T.Group(); root.name = 'blossom-isle-greybox'; scene.add(root);
   const std = (color: string, emissive = '#000000', e = 0) => new T.MeshLambertMaterial({ color, emissive, emissiveIntensity: e });
   // ground: a grassy disc on a rock cone
   const top = new T.Mesh(new T.CylinderGeometry(10, 9.4, .6, 48), std('#8fb87a')); top.position.set(ISLE.x, -.17, ISLE.z); root.add(top);
   const rock = new T.Mesh(new T.ConeGeometry(9.4, 9, 12), std('#8a7f9e')); rock.rotation.x = Math.PI; rock.position.set(ISLE.x, -4.9, ISLE.z); root.add(rock);
   const pad = landingPad(1.25); mergeStatic(pad); pad.position.copy(LANDING).setY(.1); pad.userData.noCameraBlock = true; root.add(pad);
-  for (const s of [-1, 1]) { const l = lanternPost(1.8); mergeStatic(l); l.position.set(LANDING.x + s * 1.75, .1, LANDING.z - 1.1); l.rotation.y = s < 0 ? Math.PI : 0; root.add(l); opts.solid(l.position.x, l.position.z, .15); }
+  for (const s of newIsle ? [] : [-1, 1]) { /* (task OR1) */ const l = lanternPost(1.8); mergeStatic(l); l.position.set(LANDING.x + s * 1.75, .1, LANDING.z - 1.1); l.rotation.y = s < 0 ? Math.PI : 0; root.add(l); oldSolid(/* (task OR1) */ l.position.x, l.position.z, .15); }
   const greyTrees: T.Object3D[] = [];
   for (const [x, z, s] of [[-6.5, 5.5, 1.1], [6.8, -3.5, 1.3], [-7, -4, 1]] as const) {
     const tree = new T.Group(); tree.position.set(ISLE.x + x, 0, ISLE.z + z); tree.userData.fade = { halfW: 1.3 * s, y0: 0, y1: 3.2 }; tree.userData.noCameraBlock = true; root.add(tree);
@@ -77,8 +82,8 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // hedge wall with an arch; the Warden's seal fills the arch
   const hedgeMat = std('#4f7a52');
   const hedges: T.Mesh[] = [];
-  for (const side of [-1, 1]) { const h = new T.Mesh(new T.BoxGeometry(8, 1.0, .6), hedgeMat); h.position.set(ISLE.x + side * 5.7, .6, GATE.z); root.add(h); hedges.push(h); opts.addBox(ISLE.x + side * 1.7 - (side < 0 ? 8 : 0), ISLE.x + side * 1.7 + (side > 0 ? 8 : 0), GATE.z - .3, GATE.z + .3); }
-  const gateGrp = new T.Group(); gateGrp.position.set(GATE.x, 0, GATE.z); gateGrp.userData.fade = { halfW: 1.9, y0: 0, y1: 3.5 }; gateGrp.userData.noCameraBlock = true; root.add(gateGrp);
+  for (const side of [-1, 1]) { const h = new T.Mesh(new T.BoxGeometry(8, 1.0, .6), hedgeMat); h.position.set(ISLE.x + side * 5.7, .6, GATE.z); root.add(h); hedges.push(h); if (!newIsle) /* (task OR1) */ opts.addBox(ISLE.x + side * 1.7 - (side < 0 ? 8 : 0), ISLE.x + side * 1.7 + (side > 0 ? 8 : 0), GATE.z - .3, GATE.z + .3); }
+  const gateGrp = new T.Group(); gateGrp.position.set(GATE.x, 0, GATE.z); gateGrp.userData.fade = { halfW: 1.9, y0: 0, y1: 4.9 /* (task GT2: the new face's top) */ }; gateGrp.userData.noCameraBlock = true; root.add(gateGrp);
   const archArt = gateArch(1.7, 1.4); mergeStatic(archArt);
   gateGrp.add(authored(archArt, 'gate-arch', m => m.traverse(o => { const g = o as T.Mesh; if (g.isMesh && /^(Ivy|Flowers)/.test(g.name)) (g.material as T.Material).side = T.DoubleSide; })));
   const sealMat = new T.MeshBasicMaterial({ color: '#7b4fd6', transparent: true, opacity: .6, side: T.DoubleSide, depthWrite: false });
@@ -91,7 +96,7 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   // keystone. It opens exactly where the notes in your satchel say. Rules are rules.
   const face = new T.Group(); face.position.set(0, 3.05, .32); gateGrp.add(face);
   // the Gate talks in a bubble over its carved face; Mira's voice comes out of the relay
-  const faceAt = new T.Vector3(); g.anchor('Gate', () => root.visible ? face.getWorldPosition(faceAt).setY(faceAt.y + .55) : null, { drop: .55, r: .5 });   // (its carved mask: its card keeps clear of it, task P1-W)
+  const faceAt = new T.Vector3(); g.anchor('Gate', () => root.visible ? gateGrp.getWorldPosition(faceAt).add(GATE_WORDS) : null, { drop: .2, r: .2 }); /* (task GT2: beside its cheek, off the face) */   // (its carved mask: its card keeps clear of it, task P1-W)
   const relayAt = new T.Vector3(); g.anchor('Relay', () => root.visible ? relayAt.copy(RELAY).setY(RELAY.y + 3.6) : null);
   // (7 Nov, with the Gate remade in brass and stone: a carved stone mask whose eyes are lit glass lenses in
   // brass bezels, carved brows and a smile of light; same parts, so the moods and lip-sync are unchanged)
@@ -162,11 +167,11 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   const view = gateView(); view.mesh.position.set(GATE.x, view.mesh.geometry.parameters.height / 2, GATE.z + .04); root.add(view.mesh);
   // walking: the disc, minus trees, pedestal, stone, posts, tower
   opts.addWalk(ISLE.x, ISLE.z, 9.4);
-  for (const n of NOTES) opts.solid(n.at.x, n.at.z, .25);
-  opts.solid(CLASP.x, CLASP.z, .35); opts.solid(RELAY.x, RELAY.z, .35);
+  for (const n of NOTES) oldSolid(/* (task OR1) */ n.at.x, n.at.z, .25);
+  oldSolid(/* (task OR1) */ CLASP.x, CLASP.z, .35); oldSolid(/* (task OR1) */ RELAY.x, RELAY.z, .35);
   // fill the body-wide gaps between the edge trees and the island's rim (a narrow-strip scan, 10 Oct:
   // somewhere to get wedged, nowhere to go)
-  for (const [x, z, r] of [[-8.0, -4.0, .7], [7.6, -4.6, .5], [-7.4, -2.9, .45]]) opts.solid(ISLE.x + x, ISLE.z + z, r);
+  for (const [x, z, r] of [[-8.0, -4.0, .7], [7.6, -4.6, .5], [-7.4, -2.9, .45]]) oldSolid(/* (task OR1) */ ISLE.x + x, ISLE.z + z, r);
 
   // Art: the island is dressed from its world spec with the meadow kit. The
   // greybox stays until the kit arrives (and remains the fallback). Hedge
@@ -175,14 +180,14 @@ export function buildIsland(scene: T.Scene, opts: Opts) {
   loadKit('nature-meadow').then(kit => {
     const d = dressIsland(BLOSSOM_ISLE, kit, { density: opts.density ?? 1, grass: opts.grass });
     scene.add(d.root); detail = d.detail; d.detail.visible = false;
-    for (const s of d.solids) opts.solid(s.x, s.z, s.r);
+    for (const s of d.solids) oldSolid(/* (task OR1) */ s.x, s.z, s.r);
     top.visible = rock.visible = false; for (const t of greyTrees) t.visible = false; for (const h of hedges) h.material = new T.MeshBasicMaterial({ visible: false });
     const blockers = d.cameraBlockers.filter(o => o.name !== 'island-rock'); cameraBlockers.push(...blockers);
     opts.adopt?.(d.root, blockers);
     console.info('[kit] blossom isle dressed', JSON.stringify(d.stats));
   }).catch(e => {
     console.warn('[kit] meadow kit unavailable; keeping the greybox', e);
-    for (const t of greyTrees) opts.solid(t.position.x, t.position.z, .4);
+    for (const t of greyTrees) oldSolid(/* (task OR1) */ t.position.x, t.position.z, .4);
   });
 
   // satchel strip on screen once Zip has it

@@ -10,6 +10,7 @@ import type { RunGate } from './gate';   // (task SP1)
 import type { RunReturn } from './return';   // (task SP1)
 import type { RunEarly } from './early';   // (task SP1)
 import type { RunMorning } from './morning';   // (task SP1)
+import type { RunWall } from './wall-way';   // (task RD1)
 
 export type V3 = [number, number, number];
 export interface FirstRunOpts {
@@ -26,6 +27,8 @@ export interface FirstRunOpts {
   music?: { hold?: (level: number, secs: number) => void };
   /** (task WO1) a pulse of light through his ring */
   zipPulse?: (k: number) => void;
+  /** (task RD1) the one stick (x right, y forward), less motion wanted, compile what is named before it is first seen */
+  input?: () => { x: number; y: number }; reduced?: () => boolean; warm?: (names: string[]) => void;
   isle: { landing: T.Vector3; gateAt: T.Vector3; cameraBlockers: T.Object3D[] }; enterIsland: (b: T.Object3D[]) => void;
 }
 export type Shot = { pos: T.Vector3; look: T.Vector3; cut: number; rate: number; raw: true; shake: number };
@@ -69,4 +72,4 @@ export interface RunCore {
 }
 
 /** everything, whatever file it lives in: `$.name` */
-export interface RunCtx extends RunCore, RunWarden, RunGate, RunReturn, RunEarly, RunMorning {}
+export interface RunCtx extends RunCore, RunWarden, RunGate, RunReturn, RunEarly, RunMorning, RunWall /* (task RD1) */ {}

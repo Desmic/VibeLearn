@@ -160,7 +160,9 @@ const WAY = {
     if (from === 'wall' || g.atWall) { await g.wait(6000); await g.say('kite'); }
     if (!(await until('his thing waits over the edge', () => window.__vlRun.wall.riding || window.__vlRun.wall.log.some(x => x.what === 'waits'), 45000))) { g.log('the way on to the wall so far', await g.ev(() => window.__vlRun.wall.log)); return false; }
     // he has to go to it himself (its lens first: 4.6 s). By keys, as a player would; if he is left standing his own feet should take him after 15 s
-    await shot('his thing waits over the edge'); await g.wait(3000); if (!(await has(() => window.__vlRun.wall.riding))) for (const [x, z] of [[2.5, -46.4], [2.5, -49.5], [3, -53.4]]) { const ok = await g.goTo(x, z, 9000); g.log('toward the edge', x, z, ok); if (await has(() => window.__vlRun.wall.riding)) break; }
+    await shot('his thing waits over the edge'); await g.wait(3000);
+    if (process.argv.includes('--idle')) { for (let i = 0; i < 5; i++) { await g.wait(9000); await shot('standing-still-' + i); g.log('STANDS STILL', (i + 1) * 9 + 3, 's', await g.ev(() => ({ at: window.__arcade.snapshot().position.map(v => +v.toFixed(1)), riding: window.__vlRun.wall.riding, last: window.__vlRun.wall.log.slice(-2), held: window.__vlDebug.held() }))); if (await has(() => window.__vlRun.wall.riding)) break; } }   // (JB1-D11: a player who does nothing after the seal)
+    if (!(await has(() => window.__vlRun.wall.riding))) for (const [x, z] of [[2.5, -46.4], [2.5, -49.5], [3, -53.4]]) { const ok = await g.goTo(x, z, 9000); g.log('toward the edge', x, z, ok); if (await has(() => window.__vlRun.wall.riding)) break; }
     if (!(await until('on the wall', () => window.__vlRun.wall.riding, 30000))) { g.log('the way on to the wall so far', await g.ev(() => window.__vlRun.wall.log)); return false; } await label('the wall of water'); return snaps('wall', () => !window.__vlRun.wall.riding, 180000, 2500);
   },
   async gate() {
@@ -180,6 +182,7 @@ try {
 } catch (e) { console.error(e); passed = false; stops.push('it did not start, or broke: ' + String(e).slice(0, 200)); }
 finally {
   if (!passed) process.exitCode = 1; const F = g ? await g.ev(() => window.__ff?.F ?? []).catch(() => []) : [];
+  if (LOOK) { const w = F.filter(f => f[1] > 1500); console.log('STILL PICTURE (no frame for over 1.5 s):', w.length ? w.map(f => `${(f[1] / 1000).toFixed(1)} s in "${f[0]}" at page second ${(f[2] / 1000).toFixed(0)}`).join('; ') : 'never', `(of ${F.length} frames, the last page only)`); }
   if (LOOK) writeFileSync(out + '/STOPS.txt', passed ? 'played through\n' : 'it did not play through in one go:\n' + stops.join('\n') + '\n'); if (g) await g.close().catch(e => console.error(e.message)); const cardAfter = card();
   const stretch = [...new Set(F.map(f => f[0]))].map(s => ({ stretch: s, ...stats(F.filter(f => f[0] === s).map(f => f[1])) })), build = (() => { try { return readFileSync(arg('root', 'out') + '/build.json', 'utf8').trim(); } catch { return '?'; } })();
   const key = k => Array.isArray(k) ? k.map(d => `${d.ms} (${d.frames})`).join(', ') : k.why, fr = f => f ? `${f.median} | ${f.p90} | ${f.p99} | ${f.worst} | ${f.over33} | ${f.over50} of ${f.frames}` : '| | | | |', L = [`feel-frames, ${new Date().toISOString()}, ${build}, ${size}, from ${from} to ${to}, address ${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== null))}`, `way: ${passed ? 'played through' : 'STOPPED, see log.txt'}`, `card before: ${cardBefore}`, `card after:  ${cardAfter}`, 'processor: the two lines the lock prints (start and end) belong to this table'];

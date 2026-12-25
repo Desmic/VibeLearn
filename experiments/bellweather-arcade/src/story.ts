@@ -1948,7 +1948,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   if (runMode) run = buildFirstRun({ scene, camera: o.camera, host: o.host, zip: o.zip, zipYaw: () => o.zipYaw?.() ?? 0, teleport: o.teleport, walkable: o.walkable,
     bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
     life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
-    feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music,
+    feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music, input: o.input, reduced: o.reduced, warm: o.warm, /* (task RD1) */
     isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland });
   return {
     /** (task SC2) the run's state for main.ts (the court under the Warden, the play held); null off the run */
@@ -1992,6 +1992,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
     get guiding() { return beat === 'spark' && guiding && spark.visible; },
     get introducingWords() { return beat === 'meet' && wakeT >= 0 && !zipGot && t - wakeT < morningCallAt; },
     get frozen() { return isFrozen(); },
+    /** (task RD1) he is on the wall of water */
+    get wallRiding() { return !!run?.wallRiding; },
     get shot() {
       if (run) { const rs = run.shot ?? run.lean; if (rs) return rs; }   // (task PL4: the camera leans in while his ring is open)
       if (duel?.active) {
@@ -2038,7 +2040,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     /** where "restart" from the pause menu should put Zip right now:
      *  a point, 'stay' (mid-flight: nothing to restart), or null (town entrance) */
     /** the pause menu's Restart: leave any open puzzle console first */
-    interrupt() { if (miraEngine.active) miraEngine.close(); if (loomRing.active) loomRing.close(); if (lockRing.active) lockRing.close(); if (bardRing.active) bardRing.close(); if (knot.active) knot.close(); if (knot3.active) knot3.close(); if (loom.active) { loom.close(); if (beat === 'loom-puzzle') beat = 'loom'; } if (chime.active) { chime.close(); if (beat === 'chime-puzzle') beat = 'chime'; } if (engine.active) engine.close(); },
+    interrupt() { run?.leaveWall(); /* (task RD1, LW1-R6) before he is placed */ if (miraEngine.active) miraEngine.close(); if (loomRing.active) loomRing.close(); if (lockRing.active) lockRing.close(); if (bardRing.active) bardRing.close(); if (knot.active) knot.close(); if (knot3.active) knot3.close(); if (loom.active) { loom.close(); if (beat === 'loom-puzzle') beat = 'loom'; } if (chime.active) { chime.close(); if (beat === 'chime-puzzle') beat = 'chime'; } if (engine.active) engine.close(); },
     safeSpot(): [number, number, number] | 'stay' | null {
       if (duel?.active || beat === 'fly') return 'stay';
       if (beat === 'isle' || beat === 'to-loom') return [isle.landing.x - 1.2, isle.landing.z - 1.4, 0];

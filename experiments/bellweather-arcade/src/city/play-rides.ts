@@ -4,7 +4,7 @@ import * as T from 'three';
 import { sfx } from '../sfx';
 import { addWalkRegion } from '../facade';
 import { PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES } from '../worlds/first-words-play';
-import { seatOf } from '../kit/made-things';
+import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)
 import type { Member, PlayCtx, Problem, Thing } from './play-ctx';   // (task SP1)
 
 export interface PlayRides {
@@ -26,6 +26,10 @@ export interface PlayRides {
   readonly ensureLanding: () => void;
   readonly crossGap: (t: Thing, how: string) => void;
   standY: number | null;
+  /** (task RD1) the newest thing he made that is there to be ridden, and s since it was made */
+  readonly newestThing: () => { id: number; age: number } | null;
+  /** (task RD1) the play lets go of it fully: it is in none of its lists, so nothing here writes its place, turn or size, hides it or blows it about (LW1-D3) */
+  readonly takeThing: (id: number) => { id: number; obj: T.Object3D; props: Record<string, number>; radius: number; height: number; word: string; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void } | null;
 }
 
 export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
@@ -140,7 +144,23 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     $.later(1.2, () => startRide(t, k => { const p = from.clone().lerp(far, k * k * (3 - 2 * k)); p.y = $.g() + (how === 'span' ? 0 : Math.sin(k * Math.PI) * 2.2); return p; }, 3.4, () => { $.crossed(); $.api.onCrossed?.(); }));
   }
   let standY: number | null = null;
+  // ── (task RD1) a thing lent to a ride that is not the play's (the wall of water) ──
+  const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t;
+  const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
+  function takeThing(id: number) {   // (never his bridge: canGo)
+    const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
+    if ($.chaser?.m === m) $.chaser = null; if (setDown === m) setDown = null; const V = moves.findIndex(x => x.m === m); if (V >= 0) moves.splice(V, 1);
+    if (m.grow) { m.holder.scale.setScalar(m.grow.to); m.grow = null; m.slide = null; } if (!b.squashed) m.inner.scale.setScalar(1); m.inner.visible = m.holder.visible = true; m.holder.rotation.x = m.holder.rotation.z = 0;
+    $.world.remove(b); b.lifting = b.liftedBy = null; const mode = modeOf(t); b.mode = 'owned'; b.speed = 0; if (only) $.things.splice($.things.indexOf(t), 1); else t.members.shift(); let back = false; const size = m.holder.scale.clone();
+    return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, radius: b.radius, height: b.height, word: t.word,
+      stir(dt: number, speed: number) { if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
+      giveBack(at?: T.Vector3) {
+        if (back) return; back = true; const p = m.holder.position; if (at) p.copy(at); m.holder.scale.copy(size); m.holder.rotation.x = m.holder.rotation.z = 0; m.inner.visible = m.holder.visible = true;
+        if (only) $.things.push(t); else t.members.unshift(m); $.world.bodies.push(b); b.mode = mode; b.vel.set(0, 0, 0); b.landed = false; b.home.copy(p); if (m.place) m.place.copy(p); if (mode === 'hover') b.hoverH = Math.max(1, p.y - $.g()); else if (mode === 'float') b.offset = new T.Vector3(0, p.y - $.g() - 1.6, 0); setDown = m;
+      } };
+  }
   return {   // (task SP1)
+    newestThing, takeThing,   // (task RD1)
     get hop() { return hop; }, stones, get crossing() { return crossing; }, frameCrossing, tickHop,
     get riding() { return riding; }, set riding(v) { riding = v; }, get setDown() { return setDown; }, set setDown(v) { setDown = v; }, startRide,
     endRide, tickRide, modeOf, reached, moves, tickMoves, sag, ensureLanding, crossGap, get standY() { return standY; }, set standY(v) { standY = v; },

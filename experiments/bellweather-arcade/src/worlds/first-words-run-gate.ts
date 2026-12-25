@@ -15,16 +15,20 @@ export const RUN_GATE = {
    *  the Gate speaks; after the near shot of his answer the lens goes back (over `out` s) to the wide of the two, held until `dark` s after the answer began */ // (task GT1)
   gate: {   // (task GT1)
     cross: { to: [2.5, -63] as [number, number], speed: 1.35, glide: 1.6, at: .9, white: 1.5, back: 2.3, side: .6, up: 1.4, lookUp: 1.75, lens: 46 },   // (task GT1)
-    walk: { from: [-.3, 57.2] as [number, number], to: [-.3, 49.7] as [number, number], speed: 1.25, pace: .8 },   // (task GT1)
-    light: { at: .2, down: 2.6 }, ask: 7.2, out: 2.2, dark: 7.4,   // (task GT1)
+    walk: { from: [-.3, 57.2] as [number, number], to: [-.3, 50.3] as [number, number], speed: 1.02, pace: .8 },   // (task GT1)
+    light: { at: .2, down: 2.2 }, ask: 11.1, out: 2.2, dark: 13.6,   // (task GT1)
     shots: [   // (task GT1)
-      { id: 'behind', at: 0, by: 'zip', pos: [1.0, .7, 3.4] as V3, end: [.75, 1.25, 2.6] as V3, look: [0, 2.0, 46] as V3, lookEnd: [0, 2.3, 46] as V3, lens: 46, secs: 3.4 },   // (task GT1)
-      { id: 'face', at: 3.4, by: 'zip', pos: [-.95, 1.2, -2.5] as V3, end: [-.7, 1.28, -1.9] as V3, lookZip: [.12, 1.3, 0] as V3, lens: 32, secs: 2.9 },   // (task GT1)
-      { id: 'two', at: 6.3, by: 'zip', pos: [1.25, .95, 2.5] as V3, end: [1.05, 1.05, 2.1] as V3, look: [.1, 2.15, 46.3] as V3, lens: 48, secs: 5 },   // (task GT1)
+      { id: 'behind', at: 0, by: 'zip', pos: [1.0, .7, 3.4] as V3, end: [.75, 1.25, 2.6] as V3, look: [0, 2.0, 46] as V3, lookEnd: [0, 2.3, 46] as V3, lens: 46, secs: 3.6 },   // (task GT1)
+      /* (task GT2) near, at its own height: asleep in the stone, and its eyes open */
+      { id: 'wake', at: 3.6, by: 'world', pos: [.62, 2.75, 50.0] as V3, end: [.42, 2.86, 49.55] as V3, look: [0, 3.22, 46.4] as V3, lookEnd: [0, 3.2, 46.4] as V3, lens: 40, secs: 4 },
+      { id: 'face', at: 7.6, by: 'zip', pos: [-.95, 1.2, -2.5] as V3, end: [-.7, 1.28, -1.9] as V3, lookZip: [.12, 1.3, 0] as V3, lens: 32, secs: 2.3 },   // (task GT1)
+      { id: 'two', at: 9.9, by: 'zip', pos: [1.25, .95, 2.5] as V3, end: [1.05, 1.05, 2.1] as V3, look: [.1, 2.4, 46.3] as V3, lens: 48, secs: 5 },   // (task GT1)
     ] as { id: string; at: number; by: 'zip' | 'world'; pos: V3; end: V3; look?: V3; lookEnd?: V3; lookZip?: V3; lens: number; secs: number }[],   // (task GT1)
-    wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 1.9, 46] as V3, lens: 36, secs: 6 },   // (task GT1)
+    /** (task GT2) over his shoulder, the Gate alone with an answer it has nothing written for (acted: worlds/first-words-gate-face.ts `answered`) */
+    reply: { pos: [1.0, 1.3, 1.85] as V3, end: [0.95, 1.33, 1.7] as V3, look: [-.15, 2.95, 46.5] as V3, lookEnd: [-.15, 3.0, 46.5] as V3, lens: 37, secs: 6.6 },
+    wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 2.3, 46] as V3, lens: 36, secs: 6, speed: 1.0 },   // (task GT1)
     /** the last picture, after the lab: he has gone through the Gate and goes on; the lens rises behind him in its arch; then the game's name */ // (task GT1)
-    last: { up: .9, from: [0, 46.4] as [number, number], to: [0, 43.7] as [number, number], speed: .75, pos: [.75, .85, 50.6] as V3, end: [.3, 1.35, 51.4] as V3, look: [0, 1.75, 43] as V3, lookEnd: [0, 1.95, 43] as V3, lens: 40, secs: 14,   // (task GT1)
-      name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 4.2, nameIn: 1.8 },   // (task GT1)
+    last: { up: .9, from: [0, 46.4] as [number, number], to: [0, 43.7] as [number, number], speed: .75, pos: [.85, 1.85, 51.7] as V3, end: [.3, 1.75, 55.6] as V3, look: [0, 2.9, 46] as V3, lookEnd: [0, 2.0, 46] as V3, lens: 40, secs: 14,   // (task GT1)
+      name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 5.4, nameIn: 1.8 },   // (task GT1)
   },   // (task GT1)
 };

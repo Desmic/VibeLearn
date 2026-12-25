@@ -11,6 +11,8 @@ import { quality } from '../quality';   // (task PT1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
 import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath, hideLooseBanners, hideRedPath /* (task LN1) */ } from './way-dress';
 import { buildTownGate, whenTownGateStands } from './town-shapes';   // (task TN1)
+import { buildGateIsle as buildNewGateIsle } from './gate-isle';   // (task OR1)
+import { gateIsleIsNew } from '../worlds/first-words-gate-isle';   // (task OR1)
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
   OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
@@ -77,7 +79,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const body = buildCourtBody(root);
   let veilLook = 0;
   // (eighth pass) the Gate isle as a place, the dark way's arcade round the play's dark box, the play's two doors (way-dress.ts)
-  const gateIsle = buildGateIsle(root);
+  const gateIsle = gateIsleIsNew() ? buildNewGateIsle(root) : buildGateIsle(root); W.__vlGateIsle = gateIsle;   // (task OR1)
   const ground = buildGroundPaint(COURT_GROUND, o.tier); root.add(ground.group); W.__vlGround = ground;   // (task GP1) one painted surface in place of the old floor's layers
   let courtLights: { tick(t: number): void } | null = null, courtPath: { mesh: T.Mesh; tick(t: number): void } | null = null;
   const gateBody = buildCourtBody(root, OA_GATE_BODY, 'oa-gate-body');

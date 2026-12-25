@@ -81,3 +81,8 @@ None.
 - Seen at both sizes: film runs through, first word and lantern make their things, no page error. Stills `quality/jb1/step-2/`. Open, in the report: identical townspeople side by side in the first view; Zip all blue at the runnel (cause not found, `tools/probes/jb1-blue.mjs`); thin curved slivers at the gate's feet; the strip of cloth before the tree ends in a square dark cut.
 - The green square top right of the stills is the game's pause button.
 - Not looked at: Medium and Low (tq1 tiers), the loss and after, the way out, any frame time.
+- **Step 3, the wall and the Gate (25 December, 12:47 to 13:05): all four wires in** (rd1 wall --land, lw1-split, gt2, or1; or1 fits over step 2's court-place.ts). 13 files (`_scratch_review/jb1/steps/step-3-files.txt`, `src/run/wall-way.ts` is new), tsc 0 in copy and checkout, build b-8c2edb9b03c0. `wall-ride.ts` kept its mended line 142. Not committed by me.
+- Walked in one go each, no page error: 1920x1080 film to lab (walks to the kite), 844x390 scene to lab (`feel-frames.mjs --idle`: 48 s standing still after the kite waits, then walks). JB1-D11: he is no longer stuck, but nothing takes a player who stands still; he must walk to the kite. GT2-D6: the face is there after the ride. RD1-D6: no picture stood over 1.5 s from the seal to the lab on the RTX.
+- `feel-frames.mjs` new: `--idle`, and with `--look` it says where no frame came for over 1.5 s. Stills `quality/jb1/step-3/`.
+- Zip's blue is not only the tree's shade: his legs are as blue in full sun at the seal.
+- Not looked at: `run=gate` by itself, Medium and Low, sound, a player who steers the ride for long, the moment his feet touch the ground.
