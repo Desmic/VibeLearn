@@ -232,9 +232,13 @@ of 19 December that was superseded on 20 December by section 0 of this page and 
   playing in the sand … they draw a line in the sand … the line becomes a boundary … different nations attacking
   each other", shown as animation, and "the Zip's response to that is humorous"
   ([the scene](STORY-UNDERCURRENT.md#the-line-in-the-sand)).
-- **Other worlds [16]** are the researchers' other simulations ("they have run multiple simulations"); a portal is
-  how a mind crosses from one run to another. The line in the sand happens in one of them: a world whose history
-  stopped earlier, where the wall still stands. The year 4000 has no such wall.
+- **Other worlds [16]** (rewritten 25 December 2026) are places in the one year-4000 civilisation. Desmic, 25
+  December: "the game aims to explore different kinds of worlds that humans or AIs inhabit in the year 4000".
+  Portals join them ([YEAR-4000](YEAR-4000.md), "Going places"). The rest of this bullet is the supervisor's
+  reading, his to overrule: each world is different because the people and made minds who live there wanted it so;
+  the lab stays outside, and its "multiple simulations" are its training runs, the Warden's and then Zip's. This
+  replaces the earlier choice that a portal crosses from one run to another. Which world holds the line in the sand
+  is open until that world is designed; the scene is Desmic's and does not change.
 - **Why he flies after her when the town has portals [25].** The Warden closes the doors behind him. And in that
   world nobody travels to arrive; the going is the fun.
 - **Where Bellweather is [17]:** where the agreed paintings put it (34 "was agreed upon"; of 35 to 37, "All three
@@ -257,7 +261,7 @@ purpose; the limits are his alone. 5. One spine for the Warden's reasons. 6. The
 7. Why he argues instead of removing Zip. 8. Why the System does not stop him. 9. Surpassing him means he is
 archived. 10. Who knows what. 11. The closing question. 12. Nothing scores goodness; the lab's scoreboard is a
 joke. 13. Why the town is delighted by his words. 14. The test (play) and the case (film) are two things in one visit, and the test proves nothing about the case (section 6). 15. The first case is "What
-is it for?". 16. Other worlds are other simulations. 17. The geography of the agreed paintings (the lake up the sky); the cause is left unsaid. 18. One rule for survival; the anomaly flags
+is it for?". 16. Other worlds are places in the one year-4000 civilisation (25 December; before that, other simulations). 17. The geography of the agreed paintings (the lake up the sky); the cause is left unsaid. 18. One rule for survival; the anomaly flags
 count what v14 never did. 19. Zip is newly made; the greetings are a welcome. 20. Not the only thinking machine.
 21. What is particular about Mira. 22. Researchers, not founders. 23. The Warden knows the town by heart; Zip is the
 voice he has not read. 24. The new costs more and is what works. 25. The Warden closes the doors. 26. Ranks are a

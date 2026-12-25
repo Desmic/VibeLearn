@@ -27,7 +27,7 @@ private password entry and a successful learner sign-in remain user-dependent.
 ## Current status — LIVE at 08:55 UTC
 
 Account setup follow-up: the user created the pilot Auth account privately. SQL
-inspection confirms `eatisshashank@gmail.com` exists with confirmed email. The
+inspection confirms the pilot account's address (not written in this public repo since 25 December 2026) exists with confirmed email. The
 VibeLearn form has the email filled; the user must enter their chosen password.
 Authenticated acceptance remains pending; the earlier zero-account observation
 below is historical.

@@ -738,3 +738,66 @@ On setting those puzzles inside Zip's own engine, and whether that makes his inn
 **Creativity on top; no rules made out of his remarks; bring him creative decisions (Desmic, typed or dictated to the supervisor, 25 December 2026, about 12:25).** His words: "And one more thing is we keep inventing rules out of things that are silly. So it should not happen. There are guidelines and stories and the gameplay in the world we want to show. So we should keep our creativity on top, both you and me. And we should not restrict ourselves by inventing certain rules which you did in the past. And you can also come to me with some creative decisions that you think would make sense for our game." How the supervisor applies it (a reading, not his rule): what he says is direction and taste to work from, never a list of bans or a gate; the year-4000 question of the entry above is asked as a question of taste at the moment of making, with no list of forbidden things and no check script; and creative proposals for the game go to him worked out, with the supervisor's own pick, a few at a time.
 
 **Skydive's hour may be used today, before the level is whole (Desmic, typed, 25 December, about 13:27).** "a side job if you want to use openAI skydive it's 58 minutes are left and today is the last day, make docs for that like how to open game, what questions to ask after play (our interview), this is a suggestion cause skydive has excellent visual and audio understanding, ideally our game should make it clear on how to play along with tutorials and hints, if those are not there then it may struggle". This lifts his 21 December hold ("reserved for when we have a game near completion") for this one sitting, because the hour ends today. What was made for it (the supervisor's choices, not his): a prebuilt copy of the committed level in `_scratch_review/skydive/game` with its own launcher (`experiments/bellweather-arcade/tools/playtest/skydive-play.cmd`, nothing to build, sound on, the RTX), so none of the hour goes on building; the page it reads (`tools/playtest/tester-skydive.md`), which still tells it nothing about the controls, so that where the game fails to teach shows; a way on when it is truly stuck (after three minutes with nothing left to try it writes down where and what it tried, then starts later with `skydive-play.cmd 2` or `3`), so one blocked place does not cost the hour; and the questions for after the play (`tools/playtest/skydive-questions.md`: the ten neutral ones, then eight on the picture, the sound, the feel of moving and what told it what to do), which it opens itself only after it has stopped, so no time is lost waiting for an interviewer. Its files go to `experiments/bellweather-arcade/quality/playtests/skydive-first-level/`.
+
+**Decide what his feedback already answers; keep only what must be his (Desmic, typed, 25 December, about 14:10).** "Also, for all the decisions that are hanging with me, think about it deeply based on what feedbacks I have given so far, and make those decisions which are, do you think, easy to make for you. Keep only those small subset of decisions or no decisions which you think is absolutely necessary for me to make." Earlier the same afternoon, also typed: "yes end the dropbox updaters" (about 13:40; Windows refused the supervisor, they were gone by 13:46) and "Also, my email is verified on GitHub." (about 14:00; eleven commits were pushed at 14:02). How it was done: two readers listed everything recorded as waiting for him (79 entries, many twice), three judged each from his words and taste, from what the playable level needs, and as an adversary guarding what must stay his, and one settled; the supervisor then applied it at 14:28. Every decision below is the supervisor's on his leave and his to overrule when he plays; the full reasoning with his quoted words is in `_scratch_review/sup/decisions-settled-20261225.json`.
+
+*Left with him (2), neither blocking:*
+- If you want to use Skydive's hour, start it today: ask it to follow experiments\bellweather-arcade\tools\playtest\tester-skydive.md, or tell me to let it go.
+- If you no longer need Citrix Workspace, uninstall it and restart the laptop whenever it suits you; if you do need it, leave it.
+
+*Decided (35):*
+- backstory-field: The backstory of where made things come from is written into `docs/YEAR-4000.md`, section 3, "Energy and matter", as one bullet in the supervisor's wording of 25 December (not the longer draft, and with no pointer from THE-STORY); nothing on screen changes.
+- other-worlds: The other worlds are places in the one year-4000 civilisation, joined by portals. The lab stays outside, and its "multiple simulations" are its training runs.
+- thistle: Thistle is not used. Her files stay where they are.
+- old-person-by-choice: The man of the glass flowers keeps his white hair, on a straight, strong and able body. The rider stays as he is. Nobody in the town is frail.
+- god-heaven-gun: God, heaven and gun stay playful.
+- list-A1-hibernation: Closed: hibernation was turned off on 23 December.
+- list-A2-first-townsperson: Closed: the one order he allowed was made. It gives no leave for the other three.
+- list-C-taste: The supervisor's picks stand: Zip grows restless after a minute in the shell, by gestures only; twelve idle turns first; ranks stay as loud as they are; grave words stand as still lettering with Zip near; the simulation jokes stay out of the first level.
+- old-ai-jokes: They stay out of Zip's lines in the first level. The title screen's lab chat keeps its jokes, because the two researchers stand outside Zip's world.
+- defender-exclusion: Drop the request. Windows' virus scanner stays exactly as it is.
+- address-in-render-page: Commit the correction already sitting in the checkout. Public history is not rewritten.
+- music-into-git: The seven music files stay out of git.
+- cloud-compute: Closed: no job needs it now.
+- dropbox: Closed: the updaters are gone. The leftover folders and the stopped service stay untouched.
+- github-email: Closed: his email is verified and pushes go through.
+- bare-isle: Build the taste of his bare isle straight after ST4's seven parts. The whole level is not held back for it, and he judges it by standing on it.
+- seal-contest: ST3 builds the seal as a contest of made things, under the brief's own stop rule: if a made kite is not fun after two days, it comes out.
+- credits-wording: Build the credits as GT2 wrote them, his joke first. If any town voice made with Gemini is still heard in the level, the small print says so.
+- mf2-r18: Closed: Mira's look back stays calm, as built.
+- gate-face-choice: Closed: the painted face.
+- mi1-r23: Keep it as joined: Mira comes to a player who does nothing, reads and gives her page. Then her last line waits for the player for as long as it takes, and the Warden does not come.
+- gt2-second-part: ST4 builds it: credits, then free play. The ending must stop starting by time alone; it waits for something the player does.
+- new-story-facts: What is already built stays: "We are here because we say so.", Mira's page over the arch, the Gate's last look, the Warden's word withheld on the lab monitor. The old bell and the Bell-singer's home stay out of the story pages, the far answer to the bell is not built, and the first-sleep turn stays out.
+- supervisor-picks-to-overrule: They stand: Space leaps and F holds Zip's chest; Mira's lens from further off without her following; steps sound only when he moves; two real guesses at each pool lock with quiet help; the jump prompt and glide as built.
+- contradicting-voiced-lines: Closed: the three old lines stay out and are not recorded again.
+- thumb-microphone: A resting thumb never starts the microphone. Talking starts from its own mark or key.
+- accent-test: Make the accent change now instead of waiting for him. His own voice proves it later, as part of his play of the whole level.
+- zip-voice-anchor: Keep a second copy on drive C, not in the public repo.
+- meshy7-retire: Not a question for him: the supervisor checks the name before the next order.
+- painting-34: Closed: painting 34 is the agreed direction and the pages say so.
+- year4000-section7: Record what is already answered (death, the lab frame, what helping means, who knows what) and stop listing it as open. In the first level everybody is recognisably human. How far bodies go elsewhere, and people who choose not to be enhanced, are settled when a world or a person needs them.
+- storyboard: Closed: he judges the film, not its drawings. The two lantern panels are not redrawn.
+- zip-face-and-motion: Zip's v5 stays with no new head. Mira's refusal keeps the motion the game plays now.
+- motion-capture-old: Closed: no filming session, Adobe account or extra downloads are asked of him.
+- lab-cold-open: Closed: the film's opening in the lab stays as built, and that review's leftover questions are settled.
+
+*Parked (18), each with the moment it comes back; nobody asks him before then:*
+- play-and-verdict: until the joined level has been walked whole, film to lab and uncut, with its worst faults mended.
+- letters-are-hers: until he has played the whole level, or wants to talk about it sooner.
+- three-townspeople: until Meshy's credits renew (about 20 January 2027) and the three drawings pass the year-4000 question.
+- self-harm-line: until there is a playable build to show people, and in any case before anyone outside plays.
+- wk1-guard: until a playable build has players.
+- list-B-before-outsiders: until a playable build that can be shown to people.
+- evidence-cloud: until drive E falls to about 30 GB free, or he names a cloud.
+- drive-c-caches: until drive C falls to about 10 GB free.
+- meshy-training: until the next Meshy order, about 20 January 2027.
+- hear-the-score: until one recorded walk of the joined level with its music exists.
+- gemini-setup: until he says it is set up.
+- looks-later: until the whole level stands.
+- speech-google: until before the first outside player uses the microphone.
+- front-publish: until he says so.
+- frontier-saving: until he comes back with what he found.
+- claude-md: until CLAUDE.md has to change for a real reason.
+- whole-game-section6: until the first level is whole and work on a second world begins.
+- unlicensed-code-and-licence-names: until publishing is near.
