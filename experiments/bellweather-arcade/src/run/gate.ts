@@ -40,7 +40,7 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
   // lens goes with him, comes round to his face, and stands behind him for the two of them when it speaks
   const P = new URLSearchParams(location.search);   // (task GT2)
   // (task GT2) the Gate's face, in the old arch's place; asked for once the Warden's scene is over, or the old arch stands
-  const gateFace = P.get('gateface') === '0' ? null : buildGateFace({ data: GATE_FACE, face: GATE_FACE.others?.[P.get('gateface') ?? ''], speaker: 'Gate', him: o.zip, himUp: () => ZIP_FORM.head > .5 ? ZIP_FORM.head : 1.38, lens: () => o.camera.position,
+  const gateFace = P.get('gateface') === '0' ? null : buildGateFace({ data: GATE_FACE, face: GATE_FACE.others?.[P.get('gateface') ?? ''], speaker: 'Gate', him: o.zip, himUp: () => ZIP_FORM.head > .5 ? ZIP_FORM.head : 1.38, lens: () => o.camera.position, inView: () => { const c = o.camera; return gA.copy(o.isle.gateAt).sub(c.position).normalize().dot(c.getWorldDirection(gB)) > .3; } /* (task ST4) */,
     group: () => o.scene.getObjectByName('blossom-isle-greybox')?.children.find(c => c.userData.fade?.halfW === 1.9) ?? null,
     warm: x => { const d = (window as any).__vlDebug; try { void d?.renderer.compileAsync(x, d.camera, d.scene); } catch { /* it is built when first drawn */ } } });
   const gateHeard: string[] = []; (window as any).__vlGateFace = { get now() { return gateFace?.debug ?? null; }, heard: gateHeard };   // (main.ts has a __vlGate of its own)
@@ -101,7 +101,7 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
   };
   /** (task ST4) white, and he stands in the court again, the evening he rode home in, every word his */
   const goHome = (n: HTMLElement) => { const H = GW.last.home; $.setVeil(1, H.white, '#fff');
-    $.later(H.white + .1, () => { n.remove(); labLines.length = 0; endT = answerT = gateT = crossT = -1; gateId = ''; stroll.on = false; legs(false); giveBack(); o.leaveIsland?.(); gateFace?.rest(); /* (task ST4, the black court) */ passed = true; $.sealOpenAt = -1; $.phase = 'after'; $.quietTo = 0; o.music?.hold?.(1, 2.5);
+    $.later(H.white + .1, () => { n.remove(); labLines.length = 0; endT = answerT = gateT = crossT = -1; gateId = ''; stroll.on = false; legs(false); giveBack(); o.leaveIsland?.(); gateFace?.rest(); /* (task ST4) */ passed = true; $.sealOpenAt = -1; $.phase = 'after'; $.quietTo = 0; o.music?.hold?.(1, 2.5);
       o.teleport(H.at[0], H.at[1], H.yaw); $.setLens(null); gateHeld = false; o.host.classList.remove('cutscene'); $.sayCanvas(true); o.zipLook?.(null); $.wallAgain(); $.setVeil(0, H.down); }); };   // (task GT1)
   /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
    *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */

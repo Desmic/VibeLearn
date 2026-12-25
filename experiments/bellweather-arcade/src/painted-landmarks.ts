@@ -111,7 +111,7 @@ function flushTrees(root: T.Object3D) {
   const mats = { pink: clearSight(new T.MeshStandardMaterial({ color: '#ffa9c8', roughness: 1 }), 'shrink'), green: clearSight(new T.MeshStandardMaterial({ color: '#86ad6f', roughness: 1 }), 'shrink') };
   for (const k of ['pink', 'green'] as const) {
     const list = canopy[k]; if (!list.length) continue;
-    const m = new T.InstancedMesh(lobeGeo, mats[k], list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); root.add(m); list.length = 0;
+    const m = new T.InstancedMesh(lobeGeo, mats[k], list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.name = 'far-isle-crowns'; /* (task ST4) */ root.add(m); list.length = 0;
   }
   if (trunks.length) {
     // one merged draw for every trunk and branch
@@ -119,7 +119,7 @@ function flushTrees(root: T.Object3D) {
     const merged = new T.BufferGeometry(), pos: number[] = [], nor: number[] = [], idx: number[] = []; let off = 0;
     for (const g of trunks) { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); } const I = g.index!; for (let i = 0; i < I.count; i++) idx.push(I.getX(i) + off); off += P.count; g.dispose(); }
     merged.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); merged.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); merged.setIndex(idx);
-    root.add(new T.Mesh(merged, bark)); trunks.length = 0;
+    const wood = new T.Mesh(merged, bark); wood.name = 'far-isle-wood'; /* (task ST4) */ root.add(wood); trunks.length = 0;
   }
 }
 
@@ -223,7 +223,7 @@ export async function buildPaintedLandmarks(scene: T.Scene, opts: { islands?: nu
   ];
   const cloudClusters: { x: number, y: number, z: number, s: number }[] = [];
   sats.slice(0, opts.islands ?? sats.length).forEach(([a, d, y, rad], i) => {
-    const g = new T.Group(); g.position.set(Math.sin(a) * d, y, -4 - Math.cos(a) * d); root.add(g);
+    const g = new T.Group(); g.name = 'far-isle'; /* (task ST4) */ g.position.set(Math.sin(a) * d, y, -4 - Math.cos(a) * d); root.add(g);
     bobbers.push({ g, y, ph: i * 1.7, amp: 1.2 + (i % 3) * .8 });
     g.add(new T.Mesh(rockGeometry(100 + i, rad, rad * 1.7), rockMat()));
     const t = new T.Mesh(new T.CylinderGeometry(rad * 1.02, rad * .96, rad * .1, 14), grassMat); t.position.y = rad * .04; g.add(t);

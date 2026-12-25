@@ -45,7 +45,7 @@ try {
   const step = async (x, y, name) => { await push(x, y); await g.ev(p => { window.__st4push = p; }, `${name} ${x.toFixed(1)},${y.toFixed(1)}`); if (Date.now() > nextStill) { nextStill = Date.now() + every; await g.still(name); } else await g.wait(70); };
   await g.still('comes'); for (let i = 0; i < 60 && !(await S()).on; i++) await g.wait(100); while ((await S()).phase === 'leap') await step(0, 0, 'leap'); await g.still('touch'); await rays('touch');
   const W = x => Math.atan2(Math.sin(x), Math.cos(x));
-  for (const act of PLAN) { const [k, p1, p2] = act.split(':'), t0 = Date.now(), s0 = await S(); if (!s0.on || k === 'letgo') break; let dir = Math.cos(s0.w) >= 0 ? 1 : -1; const secs = k === 'to' || k === 'drop' ? +p2 : +p1;
+  for (const act of PLAN) { const [k, p1, p2] = act.split(':'), t0 = Date.now(), s0 = await S(); if (!s0.on || k === 'letgo' || /rest|ashore/.test(s0.phase)) break; let dir = Math.cos(s0.w) >= 0 ? 1 : -1; const secs = k === 'to' || k === 'drop' ? +p2 : +p1;
     while (Date.now() - t0 < secs * 1000) { const s = await S(); if (!s.on) break; if (s.phase === 'rest') { g.log('REST CAUGHT HIM in', act); }
       if (k === 'ease') { await step(0, 1, k); continue; } if (k === 'let') { await step(0, 0, k); continue; } if (k === 'cut') { await step(+p2, 0, k); continue; }
       const h = k === 'along' ? (dir > 0 ? 0 : Math.PI) : (k === 'to' ? 1 : -1) * (dir > 0 ? 1 : Math.PI - 1) , off = W((k === 'drop' ? (dir > 0 ? -1.1 : Math.PI + 1.1) : h) - s.nose);
@@ -53,7 +53,8 @@ try {
   let rayed = 0;
   await push(0, 0); let lit = 0; const end = arg('to', 'down'), t1 = Date.now(); g.log('HANDS OFF', await S());
   const over = { rest: () => window.__vlWall.phase === 'rest', down: () => !window.__vlWall.active, gate: () => window.__vlRun.phase === 'gate', lab: () => window.__vlRun.phase === 'end' }[end];
-  while (Date.now() - t1 < 150000 && !(await g.ev(over))) { await step(arg('glide') && (await S()).phase === 'ashore' ? Math.sin(Date.now() / 900) : 0, 0, 'home'); if (Date.now() - lit > 2500) { lit = Date.now(); g.log('LIGHT', (await S()).phase, JSON.stringify(await light())); } if ((await S()).phase === 'ashore' && rayed < 3 && Date.now() > (rays.next ?? 0)) { rayed++; rays.next = Date.now() + 2500; await rays('ashore' + rayed, true); } } if (end !== 'rest') for (let i = 0; i < 5; i++) { await g.wait(700); await g.still('after' + i); }
+  let up0 = 0;   // (as he lifts off: a still every quarter second for four seconds)
+  while (Date.now() - t1 < 150000 && !(await g.ev(over))) { if ((await S()).phase === 'ashore') { up0 ||= Date.now(); if (Date.now() - up0 < 4000) nextStill = 0; } await step(arg('glide') && (await S()).phase === 'ashore' ? Math.sin(Date.now() / 900) : 0, 0, 'home'); if (Date.now() - lit > 2500) { lit = Date.now(); g.log('LIGHT', (await S()).phase, JSON.stringify(await light())); } if ((await S()).phase === 'ashore' && rayed < 3 && Date.now() > (rays.next ?? 0)) { rayed++; rays.next = Date.now() + 2500; await rays('ashore' + rayed, true); } } if (end !== 'rest') for (let i = 0; i < 5; i++) { await g.wait(700); await g.still('after' + i); }
   // --onward walk|word: he stands; nothing may take him; then his own feet, or a word, bring the Gate
   if (arg('onward')) { const ph = () => g.ev(() => ({ phase: window.__vlRun.phase, shot: window.__vlRun.gateShot?.shot, z: +window.__arcade.snapshot().position[2].toFixed(1) })), t2 = Date.now(); await g.wait(16000); g.log('STOOD 16 s', await ph()); await g.still('stood');
     if (arg('onward') === 'walk') { for (let i = 0; i < 80 && (await ph()).phase === 'after'; i++) { await g.steer(2.5, -64); if (i % 5 === 0) await g.still('onward'); } } else { await g.say('a lantern'); await g.still('word'); }

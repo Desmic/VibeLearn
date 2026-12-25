@@ -113,13 +113,16 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
     }`;
   const decl = /* glsl */`
     varying vec2 vAB, vCr; varying vec3 vUpN; varying float vRim, vH, vSteep;
-    uniform float uT; uniform vec4 uHull; uniform vec3 uNSun, uNSunCol, uNSky, nDeep, nBody, nLight, nThin, nFoam, nLake, nCoral, nGold, uCalm, uSrEa, uSrTw;
+    uniform float uT; uniform vec2 uAt; /* (task ST4) */ uniform vec4 uHull; uniform vec3 uNSun, uNSunCol, uNSky, nDeep, nBody, nLight, nThin, nFoam, nLake, nCoral, nGold, uCalm, uSrEa, uSrTw;
     float nv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
     float nf(vec2 p){ vec2 d = fwidth(p); return mix(nv(p), .5, smoothstep(.22, .62, max(d.x, d.y))); }   // (task LW1, round 2: a stroke thinner than a pixel melts to its mean, where it broke into dots and steps)
   `;
   // near him: strokes of a broad knife lying along the swell, light coming through the crests, the sky and the sun in it
   const near = /* glsl */`
     {
+      // (task ST4, W1225-09) this patch is a square that goes with him, and where no lake lies under it its edge and corner stood over the clouds in ruled lines: out over the lake it ends in tongues with foam on them, by the lake's own end (b -100) at the latest
+      vec2 outP = vAB - uAt; float outN = 16. * nv(vAB * vec2(.03, .012) + 3.) + 7. * nv(vAB * vec2(.1, .04) + 11.) + 3. * nv(vAB * vec2(.34, .1)); float outK = min(vAB.y + 118., .96 * 150. - length(outP)) - outN; if (outK < 0.) discard;
+      float outF = 1. - smoothstep(-20., 5., vAB.y);   // (up the wall its own sheet lies under it, and there is no shore)
       float lakeK = 1. - smoothstep(-4., 26., vAB.y), up1 = clamp(vAB.y / 270., 0., 1.);
       float calm = 1. - smoothstep(uCalm.z * .5, uCalm.z * 1.25, length(vAB - uCalm.xy));
       vec2 fl = vAB + vec2(0., uT * ${f3(C.flow)} * (1. - lakeK) + uT * .8 * lakeK);
@@ -177,6 +180,7 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       // the shade of what rides over it
       float hd = length(vAB - uHull.xy); n1 *= 1. - uHull.w * .5 * exp(-hd * hd / (uHull.z * uHull.z));
       float k = vRim * (1. - smoothstep(60., 135., vDist)); c = mix(mix(c, lakeC * (.75 + .4 * lit), lakeK), n1, k);
+      c = mix(c, nFoam * .92, (1. - smoothstep(.6, 3. + 6. * s2, outK)) * .8 * outF);   // (task ST4)
     }
 `;
   const AT = '    // haze: with distance, toward the edges and up into the sky', DECL_AT = '  void main(){';
@@ -546,7 +550,7 @@ export function buildWallRide(o: WallRideOpts) {
         gK = Math.min(1, gK + dt / D.ashore * (1 + (sy > 0 ? sy * Q.quick : sy * Q.slow))); gvx += (sx * Q.push - gx * Q.back - gvx * Q.drag) * dt; gx = clamp(gx + gvx * dt, -Q.wide, Q.wide); if (Math.abs(gx) === Q.wide) gvx = 0; gy += ((sy > 0 ? -sy * Q.dive : -sy * Q.float) - gy) * (1 - Math.exp(-dt * Q.ease));
         const k = sm(gK, 0, 1), hold = 1 - sm(gK, Q.free[2], Q.free[3]); bez(k, from, c1, c2, hit, v2); bez(Math.min(1, k + .02), from, c1, c2, hit, v).sub(v2).setY(0); if (v.lengthSq() > 1e-6) v.normalize(); else v.copy(fwd).setY(0).normalize();
         v2.x -= v.z * gx * hold; v2.z += v.x * gx * hold; const low = from.y + Q.skim; v2.y = Math.max(Math.min(v2.y, low), v2.y + gy * hold); const skim = gy < -3 && v2.y < low + .4 && gK > .1; if (skim && !skims) { splash(60, .8); if (loud()) sfx.surf(true); say('skim'); } skims = skim;
-        carry(v2, dt, .25 * Math.sin(k * Math.PI) * (1 - Math.min(1, Math.abs(gvx) * .2)) + clamp(gvx * Q.bank, -.9, .9) * hold); s.turning = clamp(gvx * .08, -1, 1); pose(dt); sound(true, 12 + 22 * Math.sin(k * Math.PI) * (1 + .4 * sy), skim ? 1 : .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); const ys = yaw + (o.ashore!.seen ?? 0); round(p, v2.set(Math.sin(ys) * 4.2, 1.7, Math.cos(ys) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
+        carry(v2, dt, .25 * Math.sin(k * Math.PI) * (1 - Math.min(1, Math.abs(gvx) * .2)) + clamp(gvx * Q.bank, -.9, .9) * hold); s.turning = clamp(gvx * .08, -1, 1); pose(dt); sound(true, 12 + 22 * Math.sin(k * Math.PI) * (1 + .4 * sy), skim ? 1 : .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); const ys = yaw + (o.ashore!.seen ?? 0); round(p, v2.set(Math.sin(ys) * 4.2, 1.7, Math.cos(ys) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.pos.y = Math.max(shot.pos.y, from.y + 1.4 + 2.1 * sm(t, .1, 1.3)); /* (task ST4, W1225-JB1-02) clear of the swell he leaves: the lens lay in it */ shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
         if (gK >= 1) { const yaw = o.ashore!.yaw, at = o.ashore!.at.clone(); api.leave(); o.zip.root.position.copy(at); o.zip.root.rotation.set(0, yaw, 0, 'XYZ'); o.onDown?.(); return; }
       }
       const wet = (phase === 'ride' || phase === 'calm' || phase === 'rest') && !s.off ? clamp(s.speed / 14, 0, 1) : 0; wake.tick(S.time.value, s.a, s.b, wet * (.7 + .3 * s.slide), fit.wide * (1 + s.slide * .5));

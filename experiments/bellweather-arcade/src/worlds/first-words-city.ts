@@ -400,7 +400,7 @@ export const CITY_COURT_ISLE: CityFreeIsle = { isle: 'isle-l', at: [0, -4.2, -1]
 /** (C4) the court's scenery's own last scripted rock in the wide view (V4): the painted landmarks' hero island (src/painted-
  *  landmarks.ts: one mesh of green-topped rock and its great tree at -26, 30, -150, x1.3, and its falls), hidden with the
  *  generated rock on (names, as CITY_RETIRE) and stood again as a generated large isle with its blossom trees (CITY_HERO_ISLE) */
-export const CITY_ROCK_RETIRE: string[] = ['HeroIsland', 'HeroFalls'];
+export const CITY_ROCK_RETIRE: string[] = ['HeroIsland', 'HeroFalls', 'far-isle*' /* (task ST4, V7-22, V7-09) the painted landmarks' small far islands and their trees: plain cones and round green lumps beside the generated isles */];
 export const CITY_HERO_ISLE: CityFreeIsle = { isle: 'isle-l', at: [-26, 31, -150], yaw: 2.4, scale: [1.6, 1.3, 1.6], district: 'hero-isle' };
 
 /** each piece's height (m, at scale 1), for a lot's maxTop */
