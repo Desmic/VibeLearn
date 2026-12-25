@@ -89,7 +89,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
     vertexShader: `uniform float a0, a1, r, w, t, tail; varying vec2 q; void main(){ q = position.xy; float a = mix(a0, a1, q.x), ww = w * mix(1., .35, q.x * tail);
       float rr = r + q.y * ww + tail * w * .35 * sin(a * 5. - t * 1.3); gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(a) * rr, sin(a) * rr, 0., 1.); }`,
     fragmentShader: `uniform float k, tail, t; varying vec2 q; void main(){ float edge = 1. - q.y * q.y; float along = mix(1., pow(1. - q.x, .8), tail) * (1. + tail * .25 * sin(q.x * 40. + t * 2.2));
-      vec3 c = mix(vec3(1., .86, .5), vec3(.78, .64, 1.), q.x * tail); gl_FragColor = vec4(c, edge * along * k); }` });
+      vec3 c = mix(vec3(1., .86, .5), vec3(.78, .64, 1.), q.x * tail); gl_FragColor = vec4(c, edge * along * k * mix(1., smoothstep(0., .07, q.x), tail)); /* (task ST3) its head comes up softly: with no pearl on it yet it ended in a square */ }` });
   const hair = new T.Mesh(band(96), arcMat(0)), ribbonM = new T.Mesh(band(96), arcMat(1)); hair.renderOrder = 29; ribbonM.renderOrder = 30; hair.frustumCulled = ribbonM.frustumCulled = false; board.add(hair, ribbonM);
   interface Rect { x0: number; x1: number; y0: number; y1: number }
   type Bead = { /** (task SB3) its word stands inside the ring now */ inside?: boolean; p: T.Mesh; own: boolean; w: LitWord; a: number; x: number; y: number; f: number; o: number; seen: number };
@@ -103,12 +103,15 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   const litWidth = (w: string) => ghosts.get(w)?.w.widthAt(1) ?? w.length * .5;
   const world = (x: number, y: number) => board.localToWorld(new T.Vector3(x, y, 0));
   let written: Rect | null = null;   // (task SB3)
+  let faces: Rect[] = [];   // (task ST3)
   const headV = new T.Vector3(); let feet: T.Vector3 | null = null; const centreTop = () => feet ? headV.copy(feet).setY(feet.y + 1.9).applyMatrix4(camera.matrixWorldInverse).y / hv : 0;   // (task SB3: his crown, in view heights)
   const api = {
     root,
     /** (task ST3) a keyboard is in use: each word on offer carries the number that says it */ keys: false,
     /** (task SB3) where something else is being read behind the ribbon (a box of the frame, -.5 .. +.5): a spent pearl goes out over it */
     set written(b: Rect | null) { written = b; },
+    /** (task ST3) people's heads behind it (boxes of the frame): no word stands on one, and a pearl over one is faint */
+    set faces(b: Rect[]) { faces = b; },
     /** 0 closed .. 1 open */
     get openness() { return k; },
     /** draw it round `centre` (his feet); `open` fades it in or out */
@@ -126,7 +129,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       const P = L.pearl, rects: Rect[] = [], n = ribbon.length, a0 = .1;
       // the ribbon: newest first, each word outside its pearl, moved on round until it is clear of the ones before it
       let a = a0, last = a0, lettered = true;
-      const read: Rect | null = written && { x0: written.x0 * wv - cx, x1: written.x1 * wv - cx, y0: written.y0 - cy, y1: written.y1 - cy }, him: Rect = { x0: -.055, x1: .055, y0: -1, y1: (centreTop() - cy) };   // (task SB3: what is read behind it, and his own head and body, on the ring's board)
+      const read: Rect | null = written && { x0: written.x0 * wv - cx, x1: written.x1 * wv - cx, y0: written.y0 - cy, y1: written.y1 - cy }, him: Rect = { x0: -.055, x1: .055, y0: -1, y1: (centreTop() - cy) }, heads = faces.map(b => ({ x0: b.x0 * wv - cx, x1: b.x1 * wv - cx, y0: b.y0 - cy, y1: b.y1 - cy })), onHead = (b: Rect) => heads.some(x => hits(b, x)) /* (task ST3) */;   // (task SB3: what is read behind it, and his own head and body, on the ring's board)
       for (let i = n - 1; i >= 0; i--) {
         const r = ribbon[i], age = n - 1 - i, key = String(r.id); let e = beads.get(key);
         if (!e) { const own = r.mine, p = pearl(own ? 'own' : 'heard'); e = { p, own, w: litWord(r.word, own ? 'own' : 'heard'), a: a0 - .22, x: R, y: -.1, f: .001, o: 0, seen: 0 }; board.add(p, e.w.mesh); beads.set(key, e); }
@@ -141,7 +144,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
             // (task SB3, IN1-D1) where his crown stands up through the ring, a word goes over it, not across it, if the frame has the room
             const over = him.y1 + f * .55 + .008; if (!inn && over > ly && hits(rect, him, 0) && over + f * .5 < .485 - cy) { ly = over; rect = { ...rect, y0: ly - f * .5, y1: ly + f * .5 }; } };   // (task SB3)
           put(false); inside = false;
-          if (!words) break; const clear = !rects.some(x => hits(rect!, x));
+          if (!words) break; const clear = !rects.some(x => hits(rect!, x)) && !(a < Math.PI * .8 && onHead(rect!)) /* (task ST3) */;
           if (!read) { if (clear) break; continue; }
           const over = hits(rect!, read, e.inside ? .02 : .006); if (clear) { plain ??= { a, rect: rect!, lx, ly }; if (!over) break; } if (!over) continue;   // (it only goes inside where the other writing is in its way: the row reads on round the outside)
           put(true); if (!hits(rect!, read) && !hits(rect!, him) && !rects.some(x => hits(rect!, x))) { inside = true; break; }
@@ -154,8 +157,8 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         const m = Math.min(1, dt * 6), fade = 1 - .6 * age / o.ribbonLen; e.a += (a - e.a) * m; e.x += (lx - e.x) * m; e.y += (ly - e.y) * m; e.f += (f - e.f) * m; e.o += ((show ? 1 : 0) - e.o) * m;
         e.p.position.set(Math.cos(e.a) * R, Math.sin(e.a) * R, 0); const beat = r.mine ? 1 + .06 * Math.sin(clock * 2.4 + r.id) : 1; e.p.scale.setScalar(P * (e.own ? 2 : 1.7) * (age ? 1 : 1.25) * beat * ease);   // (task UI1, D1222-03: a word that no longer matters goes quieter, not smaller: at 390 px high an old pearl was 12 px)
         const px = (e.p.position.x + cx) / wv, py = e.p.position.y + cy, over = !!written && r.old && px > written.x0 && px < written.x1 && py > written.y0 && py < written.y1;   // (task SB3, AV5 C: the old pearls ran through the seal's last row)
-        (e.p.material as T.MeshBasicMaterial).opacity = ease * (over ? 0 /* (task SB3) */ : r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
-        e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade); e.w.mesh.visible = e.o > .02;
+        (e.p.material as T.MeshBasicMaterial).opacity = ease * (over ? 0 /* (task SB3) */ : age && faces.some(b => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1) ? .16 /* (task ST3) */ : r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
+        e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade) * Math.max(0, 1 - Math.hypot(lx - e.x, ly - e.y) * 9) /* (task ST3, V5-32) a word is read where it stands, not on its way through the others */; e.w.mesh.visible = e.o > .02;
       }
       for (const [key, e] of beads) if (e.seen !== frame) { e.o -= dt * 2.5; (e.p.material as T.MeshBasicMaterial).opacity = Math.max(0, Math.min((e.p.material as T.MeshBasicMaterial).opacity, e.o)); e.w.mat.opacity = Math.max(0, Math.min(e.w.mat.opacity, e.o)); if (e.o <= 0) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.w.dispose(); beads.delete(key); } }
       const U = (ribbonM.material as T.ShaderMaterial).uniforms, H = (hair.material as T.ShaderMaterial).uniforms;

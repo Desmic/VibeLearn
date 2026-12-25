@@ -15,7 +15,7 @@ export const FIRST_RUN = {
    *  the ring is about (0 … 1), how high */
   lean: { back: 2.8, side: 2.6, up: 2.3, toward: .06, lookUp: 1.45, /* (task PS1: he stands mid-frame, what follows his last word has the right of it; was up 2.1, toward .3, lookUp 1.55) */ west: 1, walk: .6, still: .7,
     /** (task PS1, AV4 S01) at the seal the lens stands straight behind him down the way, so the door, the disc and the sleeper are all in the picture from where each is spoken to; from his side it looked past the door, or through it */
-    seal: { back: 4, up: 2.35, toward: .1, lookUp: 1.6 } },
+    seal: { back: 4.9, up: 2.35, toward: .1, lookUp: 1.85 } /* (task ST3, V6-08) the whole disc is in the picture: was 4 and 1.6 */ },
   ...RUN_MORNING,
   ...RUN_WARDEN,
   end: { ...RUN_RETURN.end, ...RUN_GATE.end },   // (task SP1)

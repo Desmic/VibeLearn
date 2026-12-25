@@ -151,6 +151,19 @@ export function buildJoinPlace(h: JoinHost) {
     at(t: unknown, place: string, answers: { how: string; line: string }[]): { how: string; line: string } | null { const q = joined.get(t as JoinThing); if (!q) return null; if (q.solved) wait(() => q.solved!(place), 0); const a = q.word === q.J.join?.makes ? q.J.join.at?.[place] : undefined; return a ? { how: a.how, line: a.line ?? answers.find(x => x.how === a.how)?.line ?? '' } : null; },
     /** one more of it, for `many` */
     another(t: unknown) { const q = joined.get(t as JoinThing)!, b = whole(q.J, PLAIN, []); return { body: b.obj, radius: Math.min(b.radius, 2.2), height: b.height, creature: b.creature }; },
+    /** (task SY1, B2-01) another colour, on the body as it stands (its deed may hold its parts, and may have changed them): each part keeps how light or dark it is */
+    recolour(m: { inner: T.Object3D }, colour: string) {   // (task SY1, B2-01)
+      const to = new T.Color(colour), c = new T.Color(), one = (x: T.Object3D, own: boolean) => {   // (`own`: its paints are its own; the oak's are shared)
+        own &&= x.name !== 'oak'; const me = x as T.Mesh, p = me.material as T.MeshLambertMaterial;
+        if (me.isMesh && !Array.isArray(p) && p.color && p.blending !== T.AdditiveBlending && !p.userData.keep && !me.userData.keep) {
+          const was = (me.geometry.userData.paint ?? me.geometry.attributes.color) as T.BufferAttribute | undefined;
+          if (was) { const g = me.geometry = me.geometry.clone(), a = g.attributes.color as T.BufferAttribute; g.userData = { ...g.userData, paint: was }; for (let i = 0; i < was.count; i++) { c.copy(to).multiplyScalar(Math.max(was.getX(i), was.getY(i), was.getZ(i))); a.setXYZ(i, c.r, c.g, c.b); } if (own) p.color.setScalar(Math.max(p.color.r, p.color.g, p.color.b)); }
+          else if (own) p.color.lerp(to, .75);
+          if (own && p.emissive) p.emissive.copy(c.copy(to).multiplyScalar(Math.max(p.emissive.r, p.emissive.g, p.emissive.b)));
+        }
+        for (const k of x.children) one(k, own);
+      }; one(m.inner, true);
+    },   // (task SY1, B2-01)
     /** ask the places about it: now, or when its deed is done (12 s at the most) */
     ask(t: unknown, ask: () => void) { const q = joined.get(t as JoinThing); if (!q || q.settled) ask(); else q.asks.push(ask); },
     tick(dt: number) {

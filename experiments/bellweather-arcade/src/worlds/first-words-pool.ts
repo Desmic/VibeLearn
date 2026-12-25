@@ -22,10 +22,10 @@ export const POOL = {   // (task IN1)
   /** the frog: its own letters (kit/letter-creature.ts), so high off the ground that they stand on it */
   frog: { plan: 'worm', colour: '#ff8a3d', scale: .7, up: .12, top: 1.15 },   // (task IN1, IN1-R2)
   /** more pads, out on the water, and reeds standing in its far edge (from the pool's centre: x, z, size, turn) */
-  pads: [[-1.9, 1.05, .24, 1], [-2.15, .55, .17, 3], [1.35, 1.75, .2, 2.4], [-.3, -2.2, .22, .4], [.25, -2.05, .15, 5]] as [number, number, number, number][],
+  pads: [[-1.9, 1.05, .24, 1], [-2.15, .55, .17, 3], [-.3, -2.2, .22, .4], [.25, -2.05, .15, 5], /* (task ST3) the frog's own */ [.42, 1.68, .27, 2.2], [.93, 1.62, .3, 4.4], [1.52, 1.52, .26, 1.2]] as [number, number, number, number][],
   reeds: [[-.95, -2.42, 1.0], [-.6, -2.5, .8], [-1.3, -2.25, .72], [2.42, -.62, .7]] as [number, number, number][],
   /** the tree that leans over from behind, and what it lets fall (from the pool's centre) */
-  tree: { at: [-4.9, -3.3] as [number, number], yaw: .5, scale: 1.45 }, petals: 16,
+  tree: { at: [4.45, -3.2] as [number, number], yaw: .5, scale: .9 } /* (task ST3, V6-01) on the wave's side: from the west his lens goes in and out of it (it was at [-4.9, -3.3], 1.45: a red sheet over the seal's first words) */, petals: 16,
   /** the rim: stones laid round, each its own tone */
   rim: { stones: 46, depth: .34, high: .13, colors: ['#f1e4cd', '#e9d6c4', '#d9c6d6', '#f6ecd8', '#cdb9cf'] },
 };

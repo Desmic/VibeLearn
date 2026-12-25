@@ -67,15 +67,18 @@ export function buildPoolLife(o: PoolLifeOpts) {
   // ── the fish: under the water a warm shape that bends as it swims; out of it, itself ──
   const F = { x: pc.x - .6, z: pc.z + .5, a: 0, v: POOL_FISH.wander, goal: new T.Vector2(pc.x + 1, pc.z), then: null as null | (() => void), hurry: 0, stay: null as null | { x: number; z: number; fx: number; fz: number }, leap: null as null | { from: T.Vector3; to: T.Vector3; h: number; t: number; secs: number; end?: () => void; ate?: () => void }, phase: 0, hide: 0 };
   const shade = new T.Group(); shade.name = 'pool-fish'; home.add(shade);
-  const N = 13, L = POOL_FISH.long * 1.25;   // (points along it, nose first)
+  const N = 17 /* (task ST3) was 13 */, L = POOL_FISH.long * 1.25;   // (points along it, nose first)
   const wide = (u: number) => u < .62 ? .17 * Math.pow(Math.sin(Math.PI * Math.min(1, (u + .03) / .72)), .75) : .045 + Math.pow((u - .62) / .38, 1.4) * .23;   // half its width: the body, then the veil of the tail
   const shadeGeo = new T.BufferGeometry();
-  { const idx: number[] = [], col = new Float32Array(N * 9), a = new T.Color(POOL_FISH.color), b = new T.Color(POOL_FISH.pale), c = new T.Color();
-    for (let i = 0; i < N; i++) { const u = i / (N - 1); for (let k = 0; k < 3; k++) { c.copy(a).lerp(b, k === 1 ? .12 + .3 * (Math.sin(u * 19) > .5 ? 1 : 0) : .1 + u * .8); c.toArray(col, (i * 3 + k) * 3); }
+  { const idx: number[] = [], col = new Float32Array(N * 9), dark = new T.Color('#7a2f2c'), a = new T.Color(POOL_FISH.color), b = new T.Color(POOL_FISH.pale), c = new T.Color();
+    for (let i = 0; i < N; i++) { const u = i / (N - 1); for (let k = 0; k < 3; k++) { c.copy(a).lerp(b, k === 1 ? .05 + .8 * T.MathUtils.smoothstep(Math.sin(u * 13 + 1.2), .05, .4) : 0); if (k !== 1) c.lerp(dark, u < .62 ? .75 : .15); /* (task ST3, V6-18) a dark flank, a patched back: it was one pale leaf */ c.toArray(col, (i * 3 + k) * 3); }
       if (i < N - 1) for (let k = 0; k < 2; k++) { const p = i * 3 + k; idx.push(p, p + 1, p + 3, p + 1, p + 4, p + 3); } }
     shadeGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 9), 3)); shadeGeo.setAttribute('color', new T.BufferAttribute(col, 3)); shadeGeo.setIndex(idx); }
   const shadeM = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .74, depthWrite: false, side: T.DoubleSide });
   const shadeMesh = new T.Mesh(shadeGeo, shadeM); shadeMesh.frustumCulled = false; shadeMesh.renderOrder = 2; shade.add(shadeMesh);
+  // (task ST3, V6-18) its two eyes and its side fins: without them it was a scrap of paper on the water
+  const finM = new T.MeshBasicMaterial({ color: '#ffb26a', transparent: true, opacity: .7, depthWrite: false, side: T.DoubleSide }), fins = [-1, 1].map(s => { const m = new T.Mesh(new T.CircleGeometry(.075, 10, -.5, 1).rotateX(-Math.PI / 2), finM); m.scale.x = s * 1.25; m.position.set(s * .06, .001, .1); m.renderOrder = 2; shade.add(m); return m; });
+  for (const s of [-1, 1]) { const e = new T.Mesh(new T.CircleGeometry(.013, 10).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#1c1830' })); e.position.set(s * .042, .004, .17); e.renderOrder = 3; shade.add(e); }
   // its dark on the pool's floor, a little aside: it is what says there is depth under it
   const deep = new T.Mesh(shadeGeo, new T.MeshBasicMaterial({ color: '#0b4a5e', transparent: true, opacity: .32, depthWrite: false, side: T.DoubleSide })); deep.frustumCulled = false; deep.renderOrder = 1; shade.add(deep);
   const jumper = new T.Group(); jumper.visible = false; home.add(jumper); const tails: T.Object3D[] = [];
@@ -106,6 +109,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
     F.phase += dt * (2.4 + F.v * 7);
     const P = shadeGeo.attributes.position as T.BufferAttribute, bend = .05 + Math.min(.07, F.v * .03);
     for (let i = 0; i < N; i++) { const u = i / (N - 1), sx = Math.sin(F.phase - u * 4.2) * bend * u * (.5 + u), z = (.36 - u) * L, hw = wide(u) * L * (u > .62 ? 1 + .12 * Math.sin(F.phase * .5 - 1) : 1); P.setXYZ(i * 3, sx - hw, 0, z); P.setXYZ(i * 3 + 1, sx, 0, z - (u > .97 ? -.07 * L : 0)); P.setXYZ(i * 3 + 2, sx + hw, 0, z); }
+    fins.forEach((m, i) => { m.rotation.y = (i ? 1 : -1) * (.5 + .3 * Math.sin(F.phase * .8)); });   // (task ST3)
     P.needsUpdate = true; shade.position.set(F.x, w + .006, F.z); shade.rotation.y = F.a; deep.position.set(Math.cos(F.a) * .09 - Math.sin(F.a) * .1, -.002, Math.sin(F.a) * .09 + Math.cos(F.a) * .1);
   }
 
@@ -218,7 +222,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
   // ── the frog: its own four letters, alive. (It was a letter creature nobody set in motion: its letters lay on one spot, and with SY1's feet undrawn it was a green half-ball) ──
   function makeFrog(gr: T.Group): PoolThing['anim'] {   // (task IN1, IN1-R2)
     const D = POOL.frog, c = letterCreature({ word: 'frog', plan: D.plan, colour: D.colour, seed: 7 }); c.root.scale.setScalar(D.scale); gr.add(c.root); c.tick(0, o.camera); let last = -1;
-    return (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; const hop = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)); c.root.position.y = D.up + hop * .45; c.tick(dt, o.camera, hop > .05 ? 2 : 0); };
+    return (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; const hop = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)); c.root.position.y = D.up + o.water() - o.ground() /* (task ST3) it sits on pads */ + hop * .45; c.tick(dt, o.camera, hop > .05 ? 2 : 0); };
   }
 
   // ── the keeper's lodge by the seal: its door open, a lit room inside ──

@@ -59,7 +59,7 @@ export const QUIET = {
     paving: { step: .92, rows: [4.12, 4.98, 5.86, 6.32] /* (the courses run round the water; the first begins at the bank) */, out: 5.75, east: .65 /* (less that way: the rock ends) */, missing: .16 },
     fold: {
       at: [2.5, -31.5], arc: [.7, 1.225], seed: 5, r: [6.2, 6.1, 6.0, 5.95, 5.95], creaseY: [.03, .16, .26, .4, .9], lipY: [.05, .36, .46, .5, 1.1], lipIn: [.3, .42, .46, .42, .3],
-      crestY: [.07, .48, .78, 1.2, 2.2] /* (low where he may stand with his back to it: the look comes over it) */, lean: [.6, .74, .86, .8, .5], curl: [0, .05, .2, .42, .5], runs: .74, tip: [1.275, 5.75, 2.2] /* (short of the seal's rings, seen from the bank) */, worn: [.47, .62, .1], his: [0, 0], thick: .13,
+      crestY: [.07, .48, .78, 1, .95] /* (task ST3: was 1.2, 2.2: its tall end stood between the lens and him at the reeds) */ /* (low where he may stand with his back to it: the look comes over it) */, lean: [.6, .74, .86, .8, .5], curl: [0, .05, .2, .42, .5], runs: .74, tip: [1.275, 5.75, .9] /* (task ST3: was 2.2) */ /* (short of the seal's rings, seen from the bank) */, worn: [.47, .62, .1], his: [0, 0], thick: .13,
     } as FoldPlan,
   },
 
@@ -72,13 +72,13 @@ export const QUIET = {
     /** the same fold three times and once more: planted and leaning by the bridge, past the bench a sheet with one sharp crease, then flat, upright and equal beside the seal */
     folds: [
       { at: [2.5, -44.3], arc: [.9, 1.075], seed: 11, r: [3.25, 3.35, 3.5, 3.65, 3.75], creaseY: [.03, .16, .24, .26, .2], lipY: [.05, .33, .42, .44, .4], lipIn: [.28, .4, .42, .36, .24],
-        crestY: [.1, .66, 1.05, 1.32, 1.3], lean: [.4, .52, .55, .5, .4], curl: [0, .1, .24, .34, .3], runs: .8, tip: [1.1, 3.5, 1.5], his: [0, .12], thick: .11 },
-      { at: [2.5, -44.3], arc: [-.125, -.235], seed: 12, sheet: true, r: [3.3, 3.3], creaseY: [.07, .07], lipY: [.2, .34], lipIn: [.5, .42],
-        crestY: [.62, 1.12], lean: [.36, .2], curl: [0, 0], runs: 1, tip: [-.235, 3.3, .5], his: [.4, .75], thick: .07 },
-      { at: [2.5, -44.3], arc: [-.272, -.35], seed: 13, r: [4.15, 4.15], creaseY: [.12, .12], lipY: [.12, .12], lipIn: [.12, .12],
-        crestY: [.78, .78], lean: [0, 0], curl: [0, 0], runs: 1, tip: [-.35, 4.15, .5], his: [1, 1], thick: .12 },
-      { at: [2.5, -44.3], arc: [1.272, 1.35], seed: 14, r: [4.15, 4.15], creaseY: [.12, .12], lipY: [.12, .12], lipIn: [.12, .12],
-        crestY: [.78, .78], lean: [0, 0], curl: [0, 0], runs: 1, tip: [1.35, 4.15, .5], his: [1, 1], thick: .12 },
+        crestY: [.1, .4, .62, .74, .7] /* (task ST3, V6-24) was up to 1.32: it stood in the near corner of the whole meeting and hid the lodge's foot */, lean: [.4, .52, .55, .5, .4], curl: [0, .1, .24, .34, .3], runs: .8, tip: [1.1, 3.5, .8], his: [0, .12], thick: .11 },
+      { at: [2.5, -44.3], arc: [-.125, -.24], seed: 12, r: [3.3, 3.35, 3.4], creaseY: [.04, .12, .1], lipY: [.06, .3, .2], lipIn: [.2, .36, .22],   // (task ST3, V6-07) these three were flat blank slabs, his order said in stone; they read as unfinished pieces. Now the keeper's folds, low, paler toward him
+        crestY: [.2, .62, .78, .6], lean: [.3, .44, .36], curl: [0, .2, .28], runs: .8, tip: [-.25, 3.3, .55], his: [.1, .5], thick: .1 },
+      { at: [2.5, -44.3], arc: [-.272, -.36], seed: 13, r: [4.15, 4.15, 4.15], creaseY: [.05, .12, .1], lipY: [.06, .26, .16], lipIn: [.2, .32, .2],
+        crestY: [.24, .7, .8, .5], lean: [.3, .42, .36], curl: [0, .2, .26], runs: .78, tip: [-.372, 4.05, .5], his: [.1, .6], thick: .1 },
+      { at: [2.5, -44.3], arc: [1.272, 1.36], seed: 14, r: [4.15, 4.15, 4.15], creaseY: [.05, .12, .1], lipY: [.06, .26, .16], lipIn: [.2, .32, .2],
+        crestY: [.24, .7, .8, .5], lean: [.3, .42, .36], curl: [0, .2, .26], runs: .78, tip: [1.372, 4.05, .5], his: [.1, .6], thick: .1 },
     ] as FoldPlan[],
   },
 

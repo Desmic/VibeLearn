@@ -220,7 +220,7 @@ export function buildInward(o: InwardOpts) {
   function helpEnd() { if (!helping) return; helping = false; Z.__vlZipLook?.(null); Z.__vlZipV3?.feel?.(null, .8); letGo?.(); letGo = null; }   // (task IN1)
   function helpTick() {   // (task IN1)
     const want = open && !solved ? INWARD.locks[opened]?.word : undefined; if (want) help.at(want); if (!want || !help.on) { helpEnd(); return; }   // (task IN1)
-    if (!helping) { helping = true; overAt = clock + 1; breathAt = clock + .4; letGo = Z.__vlZipNotices?.hold?.('pool') ?? null; Z.__vlZipV3?.feel?.('curious', .8); }   // (task IN1)
+    if (!helping) { helping = true; overAt = clock + 1; breathAt = clock + .4; letGo ??= /* (task ST3, D1-01) he may be holding already: a second hold over the first was never let go */ Z.__vlZipNotices?.hold?.('pool') ?? null; Z.__vlZipV3?.feel?.('curious', .8); }   // (task IN1)
     const ws = words(), last = ws[ws.length - 1], id = help.next(o.engine, last), S = srcs.find(x => x.s.id === id); if (S) helpLook.copy(S.at).setY(g() + S.top * .6); else helpLook.copy(locks[opened].root.position); Z.__vlZipLook?.(helpLook);   // (task IN1)
     if (flying.length || timers.length || speech.length) { overAt = Math.max(overAt, clock + .7); return; }   // (task IN1)
     if (clock >= breathAt) { breathAt = clock + POOL_HELP.every; if (help.breath()) o.bark(POOL_HELP.breath[want] ?? '', 2); if (S) S.stir = 0; }   // (task IN1)
@@ -259,20 +259,27 @@ export function buildInward(o: InwardOpts) {
   const lockBoxes: Box[] = [], lockSeen = locks.map(() => 0), lockShown: boolean[] = [];
   /** (task ST3) where the one circle floats in the picture, from its place over the water: it drifts aside from whatever else is there */
   const lockOff = { x: 0, y: 0, tx: 0, ty: 0, at: -9 }, sealBox = (): Box[] => { const V = viewAt(o.camera, preAt.set(S.at[0], g() + 2.4, S.at[1]), preV), r = 3.3; return preV.z > -1 ? [] : [{ x0: (preV.x - r) / V.w, x1: (preV.x + r) / V.w, y0: (preV.y - r) / V.h, y1: (preV.y + r) / V.h }]; };
-  const lockR = new T.Vector3(), lockAt = new T.Vector3();   // (task ST3)
+  const lockR = new T.Vector3(), lockAt = new T.Vector3(), boxAt = new T.Vector3();   // (task ST3)
+  /** (task ST3, V6-13) the heads of the people here, as boxes of the frame: no word of his ring is written over a face */
+  const faceBoxes = (): Box[] => srcs.flatMap(q => { if (q.s.kind !== 'person') return []; const V = viewAt(o.camera, boxAt.set(q.at.x, g() + 1.2, q.at.z), preV); if (preV.z > -1) return []; const x = preV.x / V.w, y = preV.y / V.h; return [{ x0: x - .3 / V.w, x1: x + .3 / V.w, y0: y - .3 / V.h, y1: y + .35 / V.h }]; });
+  const frogBox = (): Box[] => { const d = srcs.find(q => q.s.look === 'frog'); if (!d) return []; const V = viewAt(o.camera, boxAt.set(d.at.x, g() + .45, d.at.z), preV); if (preV.z > -1) return []; const x = preV.x / V.w, y = preV.y / V.h; return [{ x0: x - 1 / V.w, x1: x + 1 / V.w, y0: y - .4 / V.h, y1: y + .5 / V.h }]; };   // (task ST3)
+  let lockWas = 0, freshAt = -9;   // (task ST3)
+  /** (task ST3, V5-36) the lodge's roof: the circle was gold on pale gold there */
+  const roofBox = (): Box[] => { const d = srcs.find(q => q.s.look === 'door'); if (!d) return []; const V = viewAt(o.camera, boxAt.set(d.at.x, g() + 3, d.at.z), preV); if (preV.z > -1) return []; const x = preV.x / V.w, y = preV.y / V.h; return [{ x0: x - 1.9 / V.w, x1: x + 1.9 / V.w, y0: y - 1.6 / V.h, y1: y + 1.7 / V.h }]; };
   function tickLocks(dt: number) {
+    if (opened !== lockWas) { lockWas = opened; freshAt = clock; }   // (task ST3) the next circle comes once the last has gone: the two were written over each other
     lockBoxes.length = lockShown.length = 0; const words = open ? ring.words : [], cross = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
     locks.map((_, i) => i).sort((a, b) => Number(b === opened) - Number(a === opened) || a - b).forEach(i => {
       const L = locks[i], A = INWARD.locks[i].at; if (i !== opened || solved) { lockSeen[i] = 0; return; } if (!L.root.visible || L.opened) return;   // (task ST3)
       const V = viewAt(o.camera, lockAt.set(pc.x + A[0], g() + A[1], pc.z + A[2]), preV), x = preV.x / V.w, y = preV.y / V.h, r = L.radius / V.h, rx = L.radius / V.w; if (preV.z > -.5) return;
       // (task ST3) the nearest place to its own where nothing else stands: not the ring, not a line, nobody's head, not the seal behind. It keeps the one it has while that is free
       const box = (dx: number, dy: number, m = 0): Box => ({ x0: x + dx - rx - m, x1: x + dx + rx + m, y0: y + dy - r - m, y1: y + dy + r + m }), arc = open && ring.openness > .2 ? ring.taken.slice(0, 1) : [];
-      const inWay = [...words, ...arc, ...onHim(o.zip()), ...srcs.flatMap(q => q.box ? [q.box] : []), ...sealBox()], free = (dx: number, dy: number, m: number) => { const b = box(dx, dy, m); return b.x0 > -.49 && b.x1 < .49 && b.y1 < .48 && b.y0 > -.12 && !inWay.some(w => cross(b, w)); };
+      const inWay = [...words, ...arc, ...onHim(o.zip()), ...srcs.flatMap(q => q.box ? [q.box] : []), ...sealBox(), ...faceBoxes(), ...roofBox()], free = (dx: number, dy: number, m: number) => { const b = box(dx, dy, m); return b.x0 > -.49 && b.x1 < .49 && b.y1 < .48 && b.y0 > -.12 && !inWay.some(w => cross(b, w)); };
       if (!free(lockOff.tx, lockOff.ty, 0) && clock > lockOff.at + .35) { let best = 1e9, bx = lockOff.tx, by = lockOff.ty; for (let a = -14; a <= 14; a++) for (let b = -6; b <= 8; b++) { const dx = a * .05, dy = b * .045, cost = Math.hypot(dx, dy * 1.3) + .45 * Math.hypot(dx - lockOff.tx, dy - lockOff.ty); if (cost < best && free(dx, dy, .012)) { best = cost; bx = dx; by = dy; } } lockOff.at = clock; lockOff.tx = bx; lockOff.ty = by; }
       { const m = Math.min(1, dt * 4.5); lockOff.x += (lockOff.tx - lockOff.x) * m; lockOff.y += (lockOff.ty - lockOff.y) * m; }
       L.root.position.copy(lockAt).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), lockOff.x * V.w).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 1), lockOff.y * V.h);
       // (on its way there, or with speech gliding past, it is away for that moment: two things written over each other cannot be read)
-      const now = box(lockOff.x, lockOff.y), over = [...words, ...speech, ...sealBox() /* (task ST3) and never over the seal, not for a moment as the lens turns */].some(w => cross(now, w)); lockSeen[i] = Math.max(0, Math.min(1, lockSeen[i] + (over ? -dt * 9 : dt * 3))); lockBoxes.push(now); lockShown.push(lockSeen[i] > .3);
+      const now = box(lockOff.x, lockOff.y), over = [...words, ...speech, ...sealBox() /* (task ST3) and never over the seal, not for a moment as the lens turns */].some(w => cross(now, w)); lockSeen[i] = Math.max(0, Math.min(1, lockSeen[i] + (over || clock < freshAt + 1.2 ? -dt * 9 : dt * 3))); lockBoxes.push(now); lockShown.push(lockSeen[i] > .3);
     });
   }
   const onHim = (z: T.Vector3): Box[] => { const V = viewAt(o.camera, preAt.set(z.x, z.y + .92, z.z), preV); return preV.z > -.5 ? [] : [{ x0: (preV.x - .36) / V.w, x1: (preV.x + .36) / V.w, y0: (preV.y - .92) / V.h, y1: (preV.y + .95) / V.h }]; };   // (task IN1)
@@ -280,13 +287,13 @@ export function buildInward(o: InwardOpts) {
   function tickPres(z: T.Vector3, dt: number) {
     // (task PS1, second round) one thing to read at a time: while anyone speaks by the water the hanging lines are away (the one who
     // speaks was saying the same words twice); at the seal, where he has to read them against its beat, they only keep clear of speech
-    const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech, ...onHim(z)] : [...speech, ...onHim(z)]; let shown = 0;   // (task IN1)
+    const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech, ...onHim(z)] : [...lockBoxes /* (task ST3) */, ...speech, ...onHim(z)]; let shown = 0;   // (task IN1)
     // (task SB3, IN1-D1) nor over his own head and chest, where the lens has him before a speaker
     { const V = viewAt(o.camera, preAt.set(z.x, z.y + 1.5, z.z), preV); if (preV.z < -.6) placed.push({ x0: (preV.x - .2) / V.w, x1: (preV.x + .2) / V.w, y0: (preV.y - .45) / V.h, y1: (preV.y + .5) / V.h }); }   // (task SB3)
     const onRibbon = ` ${words().join(' ')} `;   // (task SB3)
     // (task SM1, SB1-D6) a line that hung just over the ribbon's own words read as one more row of them: by the pool it hangs clear of the whole arc, with air
     // between (higher if need be), and only where the frame has no such room does it come as near as before
-    const arc = open && !api.forceOpen ? ring.arc : null, arcs: Box[] = arc ? [{ ...arc, y1: arc.y1 + PRE.air }] : [];
+    const arc = open && !api.forceOpen ? ring.arc : null, arcs: Box[] = [...(arc ? [{ ...arc, y1: arc.y1 + PRE.air }] : []), ...(api.forceOpen || solved ? [] : [...sealBox(), ...frogBox()]) /* (task ST3) a line at the pool hangs beside the seal and the frog's letters, not on them, where the frame has the room */];
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
@@ -302,9 +309,9 @@ export function buildInward(o: InwardOpts) {
         let wide = 0; rows.forEach((row, ri) => { const ow = row.map(m => m.widthAt(f)), gap = f * .32, total = ow.reduce((a, b) => a + b, 0) + gap * (row.length - 1); wide = Math.max(wide, total); let x = -total / 2;
           row.forEach((m, i) => { m.size(f); m.dress(o.met.has(m.mesh.userData.bare) ? 'own' : 'heard'); m.mesh.position.set(x + ow[i] / 2, (rows.length - 1 - ri) * f * 1.15, 0); x += ow[i] + gap; }); });
         const cx = preV.x / V.w, cy = preV.y / V.h, hw = wide / V.w / 2, up = (rows.length - 1) * f * 1.15 / V.h + f * .6 / V.h, inFront = preV.z < -1.2;
-        const free = (l: number, tight = false) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .462 && b.x0 > -.495 && b.x1 < .495 && !(tight ? placed : [...placed, ...arcs]).some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };   // (task IN1)
+        const free = (l: number, tight = false) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .462 && b.y0 > -.46 /* (task ST3) nor off the foot of the frame */ && b.x0 > -.495 && b.x1 < .495 && !(tight ? placed : [...placed, ...arcs]).some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };   // (task IN1)
         // (where it hung last, if that is still free: it does not hop)
-        for (const [l, tight] of [...[S.preUp, ...PRE.lift, ...(arc ? PRE.over : [])].map(l => [l, false] as const), ...(arc ? [S.preUp, ...PRE.lift].map(l => [l, true] as const) : [])]) { const b = free(l, tight); if (b) {   /* (task SM1) */ if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
+        for (const [l, tight] of [...[S.preUp, ...PRE.lift, ...(arc ? PRE.over : [])].map(l => [l, false] as const), ...(arcs.length ? [S.preUp, ...PRE.lift].map(l => [l, true] as const) : [])]) { const b = free(l, tight); if (b) {   /* (task SM1) */ if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
       }
       S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * (hush ? 10 : 4)))); S.pre.visible = S.preK > .01;
@@ -339,7 +346,7 @@ export function buildInward(o: InwardOpts) {
     push(w, 'said'); sfx.speak(1);
     if (L && w === want) {
       const ok = first(gh); if (!ok) help.miss();   // (task IN1)
-      flyGlyph(w, from, () => L.root.position.clone(), ok ? '#fff6d8' : '#a99cc8', .8, () => { L.hit(ok);
+      flyGlyph(w, from, () => L.root.position.clone(), ok ? '#fff6d8' : '#a99cc8', .8, () => { if (locks[opened] !== L) return; /* (task ST3, D1-05) it was said to this circle and no other */ L.hit(ok);
         if (ok) { const p = L.root.position; pond.ripple(pc.x, pc.z, 1.4); later(.25, () => pond.ripple(pc.x + .5, pc.z - .4, 1)); mind('delight', 'JoyArms', 2.4, p.clone()); { const n = ids; later(1.9, () => { if (!solved && !api.forceOpen && ids === n) ribbon.length = 0; }); } /* (task ST3: answered: his ring folds away, and the next one's voices hang over their speakers again) */ sfx.ripple(opened); o.burst(L.root.position.clone(), 30, 2, '#ffd36b'); opened++; if (opened >= locks.length) { solved = true; later(1.2, () => { o.onGhosts(); o.bark(INWARD_LINES.ghosts, 3.2); }); closeAt = clock + 4.5; } }
         else { mind('loss', 'HeadShake', 1.5); /* (task ST3) */ sfx.hmm(); flyGlyph(w, L.root.position.clone(), () => o.zip().clone().setY(o.zip().y + 1.1), '#a99cc8', .75); o.bark(INWARD_LINES.thin.replace('{w}', w), 2.6); } });   // (task IN1)
     } else if (L) { help.miss(); const hit = L.root.position.clone(); flyGlyph(w, from, () => hit.clone(), '#d8cce8', .55, () => {   // (task IN1)
@@ -355,23 +362,32 @@ export function buildInward(o: InwardOpts) {
   // (task ST3) a thing tapped from a little too far off: the tap walks him to it, and it speaks once he is there
   let want: Src | null = null, wantTill = 0; const FAR = 9;
   const tickWant = () => { if (!want) return; const z = o.zip(); if (clock > wantTill || !api.active) want = null; else if (Math.hypot(z.x - want.at.x, z.z - want.at.z) < tapReach(want) * .9) { const S = want; want = null; touch(S); } };
+  // (task ST3, D1-06) a thumb set down on the walking stick's ground is the stick's; only a short tap there, once it is lifted, is a touch on what is drawn under it
+  let thumb: { id: number; x: number; y: number; t: number } | null = null;
   const onDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' && (e.target as HTMLElement | null)?.closest?.('.stick-zone')) { want = null; thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; return; }
+    tapAt(e, false);
+  };
+  const onUp = (e: PointerEvent) => { const p = thumb; if (!p || p.id !== e.pointerId) return; thumb = null; if (e.type === 'pointerup' && performance.now() - p.t < 260 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 14) tapAt(e, true); };
+  const tapAt = (e: PointerEvent, late: boolean) => {
+    const eat = () => { if (!late) { e.stopPropagation(); e.preventDefault(); } };   // (the stick has to see its own release)
     want = null; if (!api.active) return;
     const hit = open ? ring.pick(e.clientX, e.clientY, o.host) : null;
-    if (hit) { e.stopPropagation(); e.preventDefault(); sayGhost(hit); return; }
+    if (hit) { eat(); sayGhost(hit); return; }
     const r = o.host.getBoundingClientRect(), z = o.zip();
     for (const S of srcs) { const off = Math.hypot(z.x - S.at.x, z.z - S.at.z), far = off > tapReach(S); if (off > FAR) continue;   // (task ST3)
-      { const b = S.box, x = (e.clientX - r.left) / r.width - .5, y = .5 - (e.clientY - r.top) / r.height; if (b && x > b.x0 - .01 && x < b.x1 + .01 && y > b.y0 - .02 && y < b.y1 + .02) { if (far) { want ??= S; wantTill = clock + 5; continue; } want = null; e.stopPropagation(); e.preventDefault(); touch(S); return; } }   // (its hanging line is part of it)
+      { const b = S.box, x = (e.clientX - r.left) / r.width - .5, y = .5 - (e.clientY - r.top) / r.height; if (b && x > b.x0 - .01 && x < b.x1 + .01 && y > b.y0 - .02 && y < b.y1 + .02) { if (far) { want ??= S; wantTill = clock + 5; continue; } want = null; eat(); touch(S); return; } }   // (its hanging line is part of it)
       pv.copy(S.at).setY(g() + S.top * .5).project(o.camera); if (pv.z > 1) continue;
-      const sx = r.left + (pv.x * .5 + .5) * r.width, sy = r.top + (-pv.y * .5 + .5) * r.height; if (Math.hypot(e.clientX - sx, e.clientY - sy) < (far ? 45 : 70)) { if (far) { want ??= S; wantTill = clock + 5; continue; } want = null; e.stopPropagation(); e.preventDefault(); touch(S); return; } }
+      const sx = r.left + (pv.x * .5 + .5) * r.width, sy = r.top + (-pv.y * .5 + .5) * r.height; if (Math.hypot(e.clientX - sx, e.clientY - sy) < (far ? 45 : 70)) { if (far) { want ??= S; wantTill = clock + 5; continue; } want = null; eat(); touch(S); return; } }
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && open && e.isTrusted && !inputMode.touch) typing = clock;   // (task ST3) with a keyboard he may write the word, as he has all level long
     if (!api.active || (document.activeElement as HTMLElement | null)?.matches?.('input,textarea')) return;
+    if (e.repeat) return;   // (task ST3, D1-04) a held key says it once
     if (e.key === 'e' || e.key === 'E') { const S = near(); if (S) { touch(S); e.preventDefault(); } }
-    if (open && /^[1-4]$/.test(e.key)) { const gh = ghosts[+e.key - 1]; if (gh) { sayGhost(gh.word); e.preventDefault(); } }
+    if (open && (api.forceOpen || !flying.length) /* (task ST3, D1-05) only while they are there to be read */ && /^[1-4]$/.test(e.key)) { const gh = ghosts[+e.key - 1]; if (gh) { sayGhost(gh.word); e.preventDefault(); } }
   };
-  window.addEventListener('pointerdown', onDown, true); window.addEventListener('keydown', onKey);
+  window.addEventListener('pointerdown', onDown, true); window.addEventListener('keydown', onKey); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onUp, true);
 
   const api = {
     /** (task ST3) the seal's speakers hang out no lines now */ away: false, /** (task ST3) the seal gives way */ opening: false, trace,
@@ -399,6 +415,7 @@ export function buildInward(o: InwardOpts) {
     enable() {
       if (api.active) return; api.active = true;
       for (const [x, z, r] of quiet.solids) addSolidCircle(x, z, r);   // (task QI1)
+      for (const s of srcs) if (s.s.solid) addSolidCircle(s.at.x, s.at.z, s.s.solid);   // (task ST3, V6-03) he stood in the lap of the one asleep by the seal
       for (const [x, z, r] of [...INWARD_WAY.path, ...INWARD_WAY.path2]) addWalkRegion(x, z, r);
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = (P.r + P.rim) / 2 + .05; addWalkRegion(pc.x + Math.cos(a) * rr, pc.z + Math.sin(a) * rr, (P.rim - P.r) / 2 + .1); }
       addWalkRegion(S.centre[0], S.centre[1], S.r - .2);
@@ -436,7 +453,7 @@ export function buildInward(o: InwardOpts) {
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.keys = !inputMode.touch; ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
+      ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       locks.forEach((L, i) => { L.root.visible = api.active && (L.opened || (i === opened && dPool < PRE.near + 1.5)); L.tick(dt, o.camera, i === opened, L.opened ? 1 : lockSeen[i]); });   // (task ST3) one circle: the next comes when this one is answered
       tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind(); trace.tick(dt, { active: api.active, solved, opening: api.opening, near: dPool });   // (task ST3)
       // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him
@@ -446,7 +463,7 @@ export function buildInward(o: InwardOpts) {
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(Math.max(1, .062 * viewAt(o.camera, f.m.position, preV).h / .28)); /* (task SB3) */
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },
-    dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); trace.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent(); },   // (task IN1)
+    dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onUp, true); /* (task ST3) */ ring.dispose(); trace.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent(); },   // (task IN1)
   };
   void o.fly;
   return api;

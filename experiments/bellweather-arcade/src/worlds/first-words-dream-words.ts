@@ -9,6 +9,7 @@
 // with weights; words that mean alike share a line. 113 lexicon words plus about 230 common nouns, adjectives and number
 // words he may meet (castle, enormous, crimson, dozen...) make about 340 points. A word not in here at all is a word he
 // could never read ("nonsense"), whatever he learns: the table is the outer limit.
+import { SAID_BRIDGE } from './first-words-dream-bridge';   // (task ST2, landed by ST1)
 import type { UtterSpec, WordSpec, ThingSpec, SiteSpec } from '../kit/utter';
 import type { PartSpec, MatLook } from '../kit/made-things';
 import type { WordSpaceSpec } from '../kit/word-space';
@@ -270,7 +271,7 @@ const W = '#b07a4a', Wd = '#7a5232', S = '#a9a39a', Lt = '#ffd36b', Br = '#c99a4
 const P = (s: PartSpec['s'], d: number[], c: string, at?: [number, number, number], x: Partial<PartSpec> = {}): PartSpec => ({ s, d, c, ...(at ? { at } : {}), ...x });
 export const DREAM_LOOKS: Record<string, DreamLook> = {
   // spans: along +x from the speaker's side, deck at the ground
-  bridge: { parts: [P('box', [.28, .08, 1.1], W, [.15, -.04, 0], { main: true, n: 13, step: [.32, 0, 0] }), P('box', [4.1, .06, .06], Wd, [2.05, .45, .55]), P('box', [4.1, .06, .06], Wd, [2.05, .45, -.55]), /* (task WL1, WL1-R3) its rails had no posts: they read as two loose poles */ P('box', [.07, .5, .07], Wd, [.08, .2, .55], { n: 5, step: [.985, 0, 0] }), P('box', [.07, .5, .07], Wd, [.08, .2, -.55], { n: 5, step: [.985, 0, 0] })] },
+  bridge: SAID_BRIDGE,   // (task ST2, landed by ST1) one long folded sheet (first-words-dream-bridge.ts)
   plank: { parts: [P('box', [2.5, .08, .5], W, [1.25, -.04, 0], { main: true })] },
   log: { parts: [P('cyl', [.22, .25, 3, 10], '#8b5e3c', [1.5, .1, 0], { main: true, rot: [0, 0, Math.PI / 2] })] },
   rainbow: { parts: ['#e5484d', '#f28c38', '#f5d33b', '#4fb35a', '#3d7fe0', '#8f5bd6'].map((c, i) => P('torus', [4 - i * .12, .06, .5], c, [4, 0, 0], { lit: true, keep: true })) },
@@ -298,7 +299,8 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   tree: { parts: [P('cyl', [.16, .22, 1.6, 8], '#7a5232', [0, .8, 0], { keep: true }), P('ball', [.85], '#5fae5a', [0, 2, 0], { main: true }), P('ball', [.55], '#6dbd64', [.45, 2.3, .2], { main: true })] },
   stool: { parts: [P('cyl', [.3, .3, .08, 14], W, [0, .58, 0], { main: true }), ...[0, 1, 2].map(i => P('cyl', [.03, .04, .56, 6], Wd, [Math.sin(i * 2.09) * .2, .28, Math.cos(i * 2.09) * .2]))] },
   // that carry
-  cloud: { parts: [P('ball', [.7, .55], '#ffffff', [0, .5, 0], { main: true }), P('ball', [.5, .6], '#ffffff', [.7, .5, .1], { main: true }), P('ball', [.55, .6], '#ffffff', [-.6, .5, -.1], { main: true }), P('ball', [.45, .7], '#ffffff', [.1, .8, .2], { main: true })] },
+  /** (task ST1) one heap on a level foot, big in the middle, curls at the ends and over the crown (it was four eggs: V3-40) */
+  cloud: { parts: [P('ball', [.62, .78], '#ffffff', [0, .58, 0], { main: true }), P('ball', [.5, .74], '#fffaf2', [.52, .5, .08], { main: true }), P('ball', [.52, .74], '#ffffff', [-.5, .49, -.06], { main: true }), P('ball', [.38, .8], '#fff6ea', [.2, .95, .02], { main: true }), P('ball', [.42, .82], '#ffffff', [-.24, .9, .05], { main: true }), P('ball', [.27, .85], '#fff6ea', [-.02, 1.2, -.02]), P('ball', [.34, .72], '#f4ecff', [.98, .38, -.02]), P('ball', [.32, .72], '#f4ecff', [-.96, .37, .06]), P('ball', [.3, .75], '#f0e6ff', [.3, .34, .42]), P('ball', [.33, .75], '#f0e6ff', [-.28, .33, .4]), P('ball', [.3, .75], '#f0e6ff', [0, .36, -.46]), P('ball', [.2, .8], '#ffffff', [1.28, .3, .05]), P('ball', [.19, .8], '#ffffff', [-1.25, .29, -.04]), P('ball', [.24, .85], '#fff6ea', [.62, .86, -.06]), P('ball', [.23, .85], '#ffffff', [-.66, .82, .02])] },
   balloon: { parts: [P('ball', [.6, 1.15], '#e5484d', [0, 2.2, 0], { main: true }), P('cyl', [.01, .01, 1.2, 4], '#fdf6e3', [0, 1.1, 0], { keep: true }), P('box', [.55, .35, .55], W, [0, .2, 0], { keep: true })] },
   // (task LN1) with a bow and a stern
   boat: { parts: [P('box', [1.3, .34, .72], W, [0, .24, 0], { main: true }), P('cone', [.36, .62, 4], W, [.94, .27, 0], { main: true, rot: [0, 0, -Math.PI / 2] }), P('cone', [.36, .4, 4], W, [-.83, .27, 0], { main: true, rot: [0, 0, Math.PI / 2] }), P('box', [1.36, .05, .8], Wd, [0, .43, 0], { keep: true }),

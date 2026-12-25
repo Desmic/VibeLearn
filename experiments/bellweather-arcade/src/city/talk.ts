@@ -10,7 +10,7 @@ import type { ThingWorld, Body } from '../kit/thing-world';
 import { lettersHome, placeFollowers, spellAt, wordBody, type Homing } from '../kit/word-body';
 import { seatOf } from '../kit/made-things';
 import { bodyOf, graveOf, puzzledSort } from '../worlds/first-words-lexicon';
-import { HUSHED, MORE, TAKEN_BACK } from '../worlds/first-words-said';
+import { HUSHED, MORE, STUFF_COLOUR /* (task SY1, B2-01) */, TAKEN_BACK } from '../worlds/first-words-said';
 import { saidReader, type Said, type SaidLine, type SaidMods, type SaidThing } from './said';
 import { buildWordWeather } from './word-weather';
 
@@ -27,6 +27,7 @@ export interface TalkHost {
   makeCreature: (word: string, m: SaidMods, as: SaidThing) => void; makePainted: (r: FreeRead, word: string, m: SaidMods, as: SaidThing) => void;
   /** one more of a thing, in a place of its own */ another: (t: TThing, obj: T.Object3D, creature: LetterCreature | null, size: { radius: number; height: number }) => TMember;
   unmake: (t: TThing, toLetters: boolean) => void; act: (a: 'bigger' | 'smaller' | 'ride') => void;
+  /** (task SY1, B2-01) what was joined out of a row has a body of its own making (city/join-place.ts): its word is not in the catalogue */ joins: () => { is(t: unknown): boolean; another(t: unknown): { body: T.Object3D; radius: number; height: number; creature: any }; recolour(m: { inner: T.Object3D }, colour: string): void };
   buildThing: (r: FreeRead) => { body: T.Object3D; height: number; radius: number }; burst: (at: T.Vector3, n: number, v: number, colour: string) => void;
 }
 const easeUp = (k: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
@@ -102,6 +103,7 @@ export function buildTalk(o: TalkHost) {
       const paint = m.colour ?? '#ffe9b0';
       t.members.forEach((mm, i) => o.later(.12 + i * .06, () => { if (t.gone || mm.body.frozen) return; const p = mm.holder.position;
         if (mm.creature) { if (m.colour) mm.creature.setColour(m.colour); mm.creature.pulse(); }
+        else if (o.joins().is(t)) { const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) o.joins().recolour(mm, c); }   // (task SY1, B2-01)
         else { const b = o.buildThing({ ...reading(t, m), scale: 1 }).body, was = mm.inner.children.slice(); for (const c of was) mm.inner.remove(c); mm.inner.add(b); (mm as { wings?: unknown }).wings = undefined; }
         const now = mm.grow?.to ?? mm.holder.scale.x; mm.grow = { from: now * .8, to: now, t: 0, dur: .45 };
         for (const h of [.25, .75]) o.burst(q.copy(p).setY(p.y + (mm.s.lo + (mm.s.hi - mm.s.lo) * h) * now).clone(), 9, .9, paint); }));
@@ -114,7 +116,8 @@ export function buildTalk(o: TalkHost) {
     const t = byName(s.target); if (!t) return; o.setLast(t); const L = lookOf(t), m = { ...L.mods, colour: s.colour ?? L.mods.colour }, n = Math.min(s.n ?? Math.max(0, 12 - t.members.length), MORE.most - t.members.length);
     if (stands(t)) return;
     for (let i = 0; i < n; i++) o.later(i * .13, () => { if (t.gone || !o.all()) return; const seed = t.id * 13 + t.members.length; let mm: TMember;
-      if (t.painted) { const b = o.buildThing({ ...reading(t, m), scale: 1 }); mm = o.another(t, b.body, null, b); } else { const c = body(t.word, t.kind, m.colour, seed, L.as); mm = o.another(t, c.root, c, c.extent); }
+      if (o.joins().is(t)) { const b = o.joins().another(t); mm = o.another(t, b.body, b.creature, b); const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) { if (b.creature) b.creature.setColour(c); else o.joins().recolour(mm, c); } }   // (task SY1, B2-01)
+      else if (t.painted) { const b = o.buildThing({ ...reading(t, m), scale: 1 }); mm = o.another(t, b.body, null, b); } else { const c = body(t.word, t.kind, m.colour, seed, L.as); mm = o.another(t, c.root, c, c.extent); }
       mm.grow!.dur = .5; const p = mm.holder.position; o.burst(p.clone().setY(p.y + .5), 6, .7, m.colour ?? '#fff2c8'); t.facts.count = t.members.length; sfx.pop(); });
   }
 

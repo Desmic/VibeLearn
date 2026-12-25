@@ -27,13 +27,19 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - With `contest=0` and my other changes the three exchanges still run to the end (844).
 
 ## The page she left (asked for by the supervisor: nothing after the loss carries Mira)
-`src/city/mira-trace.ts`: her unfinished page floats on the pool, lifts off when the pool has answered, is held flat against the shut seal, and is first out through the middle. No line about it. Built and type-checked, not yet seen. For Desmic's review: the page's words are the ones on the page at the loss; the red drop where her line stops is new.
+`src/city/mira-trace.ts`: her unfinished page floats on the pool, lifts off when the pool has answered, is held flat against the shut seal, and is first out through the middle. No line about it. Seen at 1920 in my build copy. For Desmic's review: the page's words are the ones on the page at the loss; the red drop where her line stops is new.
 
-## Land
-`python _scratch_review/st3/patch.py --land` (without `--contest`) once the supervisor frees inward-place.ts, seal-place.ts, play.ts. It stops if one of the files is no longer the text my last build was made from.
+## After the jury (25 Dec, 17:30 on; rows and builds in qa/reviews/walk-jury-20261225-ST3.md)
+- Landed since: a thing tapped from afar speaks when he arrives; the lens stops at the lodge's walls; Mira's page is on.
+- The frog sits on pads in the water, not on the bank: he stood in its letters. The page moved clear of it.
+- The red tree stands on the wave's side of the pool, smaller: from the west his lens went into it.
+- The one asleep by the seal has a circle nobody walks into. He turns to the seal while it speaks and he stands still.
+- The seal's haze, rings and shade go out before the floor. The blank slabs are the keeper's folds. The near fold is half as high. The lens at the seal stands at 4.9 m (was 4) and looks higher.
+- The ring: its words are read where they stand, not on their way; what may follow comes after the line has landed; none stands on a head. A line at the pool hangs beside the seal where there is room.
+- Lodge wall: with the lens box on, two of nine views near the door look steeply down (his feet cut). A lower place would have to be chosen by the camera in main.ts.
 
 ## Next
-- See the bridges; play the pool by hand; the pool as one picture; then the brief's order.
+- The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
 
 ## Asked for
 - ST4: `opened.aim` about 1.6 (was .2), so the wall of water is in the frame as the seal opens. Not tried.

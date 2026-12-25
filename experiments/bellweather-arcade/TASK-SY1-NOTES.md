@@ -125,3 +125,17 @@ gives the sky, the grave word and the sad line a second morning. The first logic
 ## Stills and body
 All my stills, the two queued looks too, show Zip's older body (v4): both builds are from before 23:53:30, when v5 became the default. The queued build also has my own lines at the
 burst, not QM1's, and does not turn his head to a grave word.
+
+## 25 December: fifteen rows of the code review (qa/reviews/code-review-20261225.md; run by claude-opus-5-6)
+All fifteen read against the files as they stood: every one was a real fault. What was mended, and where:
+- **B2-01** `talk.ts` (`change`, `more`), `join-place.ts` (`recolour`), one line in `play.ts` (`joins`): a joined thing is recoloured on the body it has, because its deed may hold or have changed its parts; each part keeps how light or dark it is, so the hole in "darkstar" stays black. One more of it is built from its row.
+- **B1-01** `said.ts` `partsOf`: nothing kept points at a part that was cut off.
+- **B1-02** `said.ts`: "make it go" is the play's own `go` (ride). Only a sky is "made to go" away.
+- **B1-03** `said.ts` (`There`, `moved`), `talk.ts` (`seat`, `letDown`): "a hat on the cat" finds the cat that stands there. "Put the cat on the boat" makes nothing new.
+- **B1-04** `said.ts` `partsOf`: bigger, larger, smaller are sizes when a new thing is named.
+- **B1-05** `play-making.ts` `tickKinds` asks `talk.seated`: food set on something stays there and is not eaten.
+- **B1-06, B2-02** `word-weather.ts`. **B2-05** `joins/hatch.ts`: every egg opens; the more eggs, the fewer birds in each (one egg 3, two 3 each, five 1 each).
+- **B1-07, B2-04** `talk.ts` with `wear` in `play.ts`. **B1-08, B1-10, B2-03** `play-making.ts` `another` and the bridge's resting height (`inner.userData.rest`), read by `talk.ts` and `join-place.ts`.
+- **B1-09** `dream/dream.ts` tick: once the line is shut, however it was shut, the recogniser is stopped.
+How they were tried: `sy1-said.mjs` (its first group), `sy1-dry.mjs` (its last part), `sy1-mends.mjs` (the running game; the rows are made by the play's test hook `rowOf`, not by the wheel).
+Open from 24 December, not touched now: "youre annoying" still makes a creature YOURE.

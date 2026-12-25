@@ -122,7 +122,8 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
       rel = null;
     }
     takeSky(); if (cur >= 0 && mods.length) { out[cur].mods.push(...mods); mods = []; } if (cur >= 0 && group !== null) { out[cur].several = true; out[cur].group = group || null; }
-    return { parts: out.slice(0, 4), mods, sky: sky as { turn: SkyTurn; colour: string | null } | null, lastSeen, lastOn, doing };
+    const parts = out.slice(0, 4), kept = (n: number | 'last' | null) => typeof n === 'number' && n >= parts.length ? null : n; for (const p of parts) p.on = kept(p.on);   // (task SY1, B1-01) four things of a line are made: none of them stands on a fifth
+    return { parts, mods, sky: sky as { turn: SkyTurn; colour: string | null } | null, lastSeen, lastOn: kept(lastOn) as number | null, doing };   // (task SY1, B1-01)
   }
   const say = (text: string, direction: string): SaidLine => ({ text, direction });
   /** a line he has said is not said again: the kind's next one, or nothing */

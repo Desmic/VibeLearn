@@ -99,3 +99,10 @@ The brief's own list. After the loss a lantern stays where it is put (the dark i
 - `engine-holo.ts`: the old game's projector cone is hidden until opened (V3-43). The stream begins under the pool's rim (V2-39). The cloud is one heap (V3-40). Not seen.
 - `st1-open.mjs`: with `film=1` the film waits at 20 to 28 s until the page is ready (HA1's way), so a recording holds the scarf.
 - Next: the reed bed (-7.25, 2.95) and the oval fern bed with its bench (-4.6, 9.05) are registered as boxes though round: a push straight at them stops him.
+
+## 18:00 to 19:02
+- Seen at 1920x1080 (b-07eccef7ea14): the first view after the film, the chase, the reading, the last line, the Warden; the wedge gone; the stream's end. Recording: `quality/st1/film-to-warden-1920-second.webm` and three 960x540 mp4s (cut list: `_scratch_review/st1/cut.sh`). No sound in them.
+- Seen at 1920x1080 (b-59b53a0754f4): the cloud as one heap, the bridge.
+- In the checkout, not seen: her close shot (`mira-welcome.ts`), the floor's wet places weaker and the one by the stream out (`first-words-ground.ts`), far people as figures (`city/city.ts`, V6-19), the long seat's stone and cloths (`city/court-bed.ts`, `first-words-court-bed.ts`, V3-53), the bridge's rails warmer (`first-words-dream-bridge.ts`).
+- Next: a bridge said near the stream lies along it. Written and taken out again (about 18:55: `_scratch_review/st1/p54.py`, `acrossStream` in `city/play.ts`): the supervisor wants the general question first, where a said thing lands relative to what is there.
+- Next: V2-04, flat teal strips outside the south-west parapet: owner not found yet (probe `in17/a0.mjs`, STRIPS).

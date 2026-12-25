@@ -27,6 +27,8 @@ export interface InwardSource {
   /** how close he has to come (m); never less than the place's own least for a tap (3.2) and for the key (2.6) */
   reach?: number;
   yaw?: number;
+  /** (task ST3) nobody walks nearer its middle than this (m) */
+  solid?: number;
 }
 
 /** the walk after the gap (task PL4: on the city's own isles, joined by its ribbon bridges of hard light): the landing (the
@@ -82,7 +84,7 @@ export const INWARD = {
     { word: 'dawn', at: [-.2, 2.5, -1.4] as [number, number, number] },   // (task ST3: one place, one circle at a time; from there it floats clear of what else is in the picture)
   ],
   sources: [
-    { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.6, -28.8], lines: ['Wake me at…'], reach: 1.5 },
+    { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [3.45, -29.85] /* (task ST3) on its pads in the water: on the bank he stood in its letters (V6-16, V5-33) */, lines: ['Wake me at…'], reach: 1.9 },
     { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [1.2, -30.1], lines: ['At night, a bee, a frog, a frog, a…'], reach: 2.4 },   // (task IN1)
     { id: 'boat', kind: 'thing', word: 'boat', look: 'boat', at: [.9, -32.6], lines: ['The tide takes the boat home.'], reach: 2.1, yaw: .4 },
     { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [3.95, -33.05], lines: ['I fish at night, at night, at…'], reach: 1.6 },
@@ -124,7 +126,7 @@ export const SEAL = {
   /** a lost duel (this many exchanges lost) sets him back this far */
   loseAfter: 3, setBack: 4.5,
   sources: [
-    { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.3, -43.8], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 1.6, yaw: -1.4 },
+    { id: 'sleeper', kind: 'person', look: 'sleeper', at: [5.3, -43.8], lines: ['I will rest here.', 'Wake me at dawn.'], reach: 2, yaw: -1.4, solid: .95 /* (task ST3) */ },
     { id: 'door', kind: 'thing', word: 'door', look: 'door', at: [-1.3, -46.6], lines: ['This door stays open. It stays open!'], reach: 4.2, yaw: .8 },   // (task PS1: a keeper's lodge at the rim beside the seal; it stood free on the paving, between the lens and the exchange)
   ] as InwardSource[],
 };

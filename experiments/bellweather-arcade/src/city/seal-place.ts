@@ -31,6 +31,14 @@ export interface SealOpts {
 }
 const VIOLET = '#b9a2ff';
 
+/** (task ST3, V6-05) a soft round of light whose foot goes out above the floor (it stood through the floor and was cut there in a straight line) */
+function risenGlow() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!, r = x.createRadialGradient(128, 128, 0, 128, 128, 126);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.62)'); r.addColorStop(.7, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 256, 256);
+  x.globalCompositeOperation = 'destination-in'; const f = x.createLinearGradient(0, 120, 0, 166); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = f; x.fillRect(0, 0, 256, 256);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+}
+
 export function buildSeal(o: SealOpts) {
   const g = o.ground, at = new T.Vector3(INWARD_WAY.seal.at[0], g(), INWARD_WAY.seal.at[1]);
   const root = new T.Group(); root.name = 'seal'; o.root.add(root);
@@ -47,11 +55,11 @@ export function buildSeal(o: SealOpts) {
     const rimT = new T.Mesh(new T.TorusGeometry(1.98, .1, 12, 128), bandM); rimT.position.z = .02; disc.add(rimT); rimMs.push(rimT); /* (task ST3) */
     const back = new T.Mesh(new T.CircleGeometry(2.05, 96), bandM); back.position.z = -.16; back.rotation.y = Math.PI; disc.add(back); backM = back; /* (task ST3) */
     const dot = new T.Mesh(new T.CircleGeometry(.16, 24), new T.MeshBasicMaterial({ color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, opacity: .85 })); dot.position.z = .26; disc.add(dot); dotM = dot.material; }
-  const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), new T.MeshBasicMaterial({ color: '#eef0f3', transparent: true, opacity: .85, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
+  const lights: T.Mesh[] = [0, 1, 2].map(i => { const geo = new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), gp = geo.attributes.position, gc = new Float32Array(gp.count * 4); for (let j = 0; j < gp.count; j++) { gc[j * 4] = gc[j * 4 + 1] = gc[j * 4 + 2] = 1; gc[j * 4 + 3] = T.MathUtils.smoothstep(gp.getY(j), -2.2, -1.1); } geo.setAttribute('color', new T.BufferAttribute(gc, 4)); /* (task ST3, V6-06) each goes out before it meets the floor: they were cut off there */ const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#eef0f3', vertexColors: true, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
   const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .34); root.add(eye);
   // the pale about it: a wide soft whitening, normal blending (it takes colour away, it does not shine)
-  const pale = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#f2f3f5', transparent: true, depthWrite: false, opacity: .34 })); pale.scale.setScalar(13); pale.position.set(at.x, g() + 2.2, at.z + .6); root.add(pale);
-  const base = new T.Mesh(new T.CircleGeometry(2.4, 48), new T.MeshBasicMaterial({ color: '#2a2d36', transparent: true, opacity: .25, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(at.x, g() + .03, at.z); root.add(base);
+  const pale = new T.Sprite(new T.SpriteMaterial({ map: risenGlow(), color: '#f2f3f5', transparent: true, depthWrite: false, opacity: .34 })); pale.scale.setScalar(13); pale.position.set(at.x, g() + 2.2, at.z + .6); root.add(pale);
+  const base = new T.Mesh(new T.PlaneGeometry(6.4, 4.4), new T.MeshBasicMaterial({ map: glowTexture() /* (task ST3, V6-05) a soft shade: its edge showed as an oval on the tiles */, color: '#2a2d36', transparent: true, opacity: .25, depthWrite: false })); base.rotation.x = -Math.PI / 2; base.position.set(at.x, g() + .03, at.z); root.add(base);
   o.guide.anchor('inward-seal', () => at.clone().setY(g() + 4.9));
   const mouth = () => at.clone().setY(g() + 2.4).add(new T.Vector3(0, 0, .6));
 
@@ -101,6 +109,7 @@ export function buildSeal(o: SealOpts) {
 
   // ── the duel ──
   type State = 'waiting' | 'meet' | 'exchange' | 'between' | 'lost' | 'won';
+  let zipObj: T.Object3D | null = null, stood = 0; const lastZ = new T.Vector3();   // (task ST3)
   let state: State = 'waiting', clock = 0, stateAt = 0, ex = 0, losses = 0, slowed = 0 /* (task TS4) */, beatClock = 0, duel: SealDuel | null = null, cracks = 0;
   const taken: { word: string; m: T.Mesh }[] = [], lying: { word: string; m: T.Mesh; at: T.Vector3 }[] = [];
   const say = (line: string, secs = 3.6) => { o.guide.quiet('inward-seal'); o.guide.bark('inward-seal', line, secs, { tone: 'warden' }); write(line, secs + .2); };   // (task SM1: written on its face)
@@ -180,6 +189,10 @@ export function buildSeal(o: SealOpts) {
       clock += dt; tickHeld(dt); tickWriting(dt); const inked = Math.max(writeK, inkUp, held ? 1 : 0); surface.tick(dt, inked); /* (task QI1) */ if (dotM) dotM.opacity += (.85 * (1 - .8 * inked) - dotM.opacity) * Math.min(1, dt * 5);   // (task SM1)
       if (state === 'won' || (state === 'between' && clock - stateAt < 1.4)) o.inward.settle();   // (task TS4, TS4-D2) words still in the air when it ended are put away as they land: the last of them stood over its farewell
       const z = o.zip(), d = Math.hypot(z.x - at.x, z.z - at.z);
+      // (task ST3, V6-04) while it speaks to him and he stands still, he turns to it: he stood in profile, looking at the lodge's door
+      if (!zipObj) { let top: T.Object3D = root; while (top.parent) top = top.parent; top.traverse(x => { if (x.position === z) zipObj = x; }); }
+      stood = Math.hypot(z.x - lastZ.x, z.z - lastZ.z) > .004 ? 0 : stood + dt; lastZ.copy(z);
+      if (zipObj && stood > .35 && state !== 'waiting' && !root.userData.opening && d < 9) { const w = Math.atan2(-(at.x - z.x), -(at.z - z.z)), a = Math.atan2(Math.sin(w - zipObj.rotation.y), Math.cos(w - zipObj.rotation.y)); zipObj.rotation.y += a * Math.min(1, dt * 3.5); }
       // words lying about: walking by one gives it back
       for (const l of [...lying]) { l.m.quaternion.copy(o.camera.quaternion); l.m.position.y = l.at.y + Math.sin(clock * 2 + l.at.x) * .06;
         if (Math.hypot(z.x - l.at.x, z.z - l.at.z) < 1.1) { o.met.add(l.word); o.inward.flyGlyph(l.word, l.m.position.clone(), () => o.zip().clone().setY(o.zip().y + 1.1), '#ffd36b', .6); l.m.removeFromParent(); lying.splice(lying.indexOf(l), 1); o.bark(SEAL_ZIP.back.replace('{w}', l.word), 2.4); sfx.tick(); } }
@@ -218,6 +231,11 @@ export function buildSeal(o: SealOpts) {
     ready: null as null | (() => boolean),
     get beatLeft() { return SEAL.beat - beatClock; },
     giveBack,
+    /** a saved game comes back and it is open already: gone, with no sound, spark or line, and the way on free (city/play-return.ts) */   // (task SV1)
+    restoreOpen() {   // (task SV1)
+      state = 'won'; stateAt = -99; ex = SEAL.exchanges.length; open = 99; burst = true; root.userData.opening = 1; root.visible = false;   // (task SV1)
+      o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = o.inward.opening = true; o.inward.openBeyond();   // (task SV1)
+    },   // (task SV1)
   };
   return api;
 }
