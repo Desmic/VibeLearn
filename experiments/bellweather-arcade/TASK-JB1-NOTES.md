@@ -99,3 +99,22 @@ None.
   - Sign for F: shut in, standing still 1.6 s with something to hold (a word, a picture, a moment), the chest ring breathes; on keys a painted F stands in it; touch and pad get the ring alone. 9 s once the wheel has been opened. Before the page is read he may have nothing, then no letter (F would only hum).
   - Probe: `tools/probes/jb1-move.mjs --only jump,edge,gap,sign,talk` (the microphone is denied before anything asks; "hearing" is a pretend recogniser). Stills `quality/jb1/step-6/`.
   - Open: no crouch before the jump; holding Tab is shown nowhere, and with the microphone refused or absent it only hums; from the high floor the stone's point hides Zip and part of the court when he looks back; at the gap he glides east for some 4 s before the wind brings him back; the high stone is still flat grey-shape art.
+
+## 25 December, step 7: the saves (SV1), landed as d2bc5f6
+
+- `python tools/probes/jb1-glue.py <copy>/src sv1`: SV1's wire without the swap at line 73 (UI1 had made that change). `src/lost-screen.ts` got SV1's two lines for UI1 by hand, `index.html` its tab name.
+- Probe: `tools/probes/jb1-back.mjs --root <build>/out --out <folder> --size 844x390 --only court,shell,pool,seal,end`. Leaves the page, opens the title, presses Continue. Court and shell are played saves; the pool begins over the gap from a written save and a lock is really opened; seal and end are written saves.
+- At 844x390 (b-e20699ad2868): the court, the shut shell (page unread and read), by the water and the pool with one lock open came back as they were.
+- Fault JB1-S7a: a return after the seal or after the end woke him in the Gate's scene; the ride over the edge was lost. The ride is only built in `onSealOpen`, and the Gate's 9 s ran out behind the title. Mended in `src/run/resume.ts` (`$.later(.4, $.wallBuild)`); at 844x390 he now stands by the open seal (b-9dc4eb4e18a5).
+- Fault JB1-S7b, made by that mend and found by reading: a return with his voice already back left `$.voiceAt` at -1, and `wall-way.ts` waits for it, so nothing would ever have gone out over the edge. `resume.ts` sets it now.
+- Small, open: back in the shell he is far from the lens, half behind the flower bed, close to the baker; one step puts it right.
+
+## 25 December, step 8: the whole walk, uncut
+
+- `node tools/probes/feel-frames.mjs --look --keys --every 4000 --mira name --from film --to gate --root <build>/out --out <folder> --size 1920x1080`. `--keys`: E touches, a digit says an offered word, the mouse taps the wheel's picture; a still every 4 s; `long-stops.json` holds every picture stop over 1 s (`still: true`: one of our own stills was being taken).
+- First walk, commit 03f8b7b (b-d27949f5b50f), 1920x1080: stopped at the end of Mira's part. His low kite took him on a ride of 37.6 s, and the probe's half word went to walking; mended in the probe (it waits out a ride and opens the line first). From the Warden to the lab in one go.
+- Second walk, commit 453fa78 + `resume.ts` (b-45f0b0e64977): film to lab uncut at 1920x1080 (12 min of play) and at 844x390. Game times at 1920: court 63, Warden 226, free 301, shell open 352, across the gap 469, pool 491, seal 553, open 604, wave 638, Gate 683, lab 714.
+- The five worst (stills `quality/jb1/step-8/`): JB1-W1 the unasked ride (169 to 206 s, first walk; RD1); JB1-W2 the Warden's entrance covered at 227 to 242 s: shot `low` has its lens inside ST1's `court-bed`; JB1-W3 heads in the shots of Mira's taking, 279 to 289 s; JB1-W4 Zip out of the picture after the loss with S held, 306 to 330 s (ST2, 5cbd79e says mended); JB1-W5 the lens behind the lodge's post and a bench as his kite waits, about 625 s.
+- Held at the seal's first exchange: kite, leaf, star, long, bird, bright, tiny, lily, boat, reed, frog.
+- Returns at 1920x1080 (b-45f0b0e64977): all five as left; after the seal and at the end his kite waits, comes and carries him (`waits` 44.6 and 41.7 s, `rides` 50.6 and 47.3 s): both `resume.ts` lines seen working. Stills `quality/jb1/step-7/`.
+- 5cbd79e (b-2b8d55f98764), film onward, 1920x1080: JB1-W4 mended (Zip in the picture, S held). JB1-W1 again, 184 to 214 s. The walk stopped in the shut shell: the probe walked straight at ST1's planted bed, and he stands against it without sliding past; the probe goes round it now. `tools/probes/jb1-kite.mjs`: walks straight into the parked kite four times, then E, then Enter during the ride.

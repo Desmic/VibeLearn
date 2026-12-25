@@ -121,9 +121,9 @@ const WAY = {
       if (!(await stage('comes|gap'))) return false; await g.wait(1500); await look('mira-comes'); if (!(await stage('gap'))) return false; await g.wait(3500); await look('mira-asks'); await g.say('lamp'); await stage('mine'); await g.wait(1500); await look('mira-mine-0'); await g.wait(1800); await look('mira-mine-1');
       if (!(await stage('start'))) return false; await g.wait(2200); await look('mira-start'); await g.say('goose'); await stage('mother'); await g.wait(2200); await look('mira-mother'); await stage('chase'); await g.wait(1500); await look('mira-chase'); await g.wait(2500); if (await has(() => window.__vlPlay.page.state !== 'caught')) await g.say('bird');
       if (!(await stage('back|reads', 90000))) return false; await look('mira-back'); if (!(await stage('reads'))) return false; for (let i = 0; i < 6; i++) { await look('mira-reads-' + i); await g.wait(1500); } await stage('quiet'); await g.wait(2500); await look('mira-quiet'); if (!(await stage('hold'))) return false; await g.wait(1800); await look('mira-gives'); await stage('near'); await g.wait(3500); await look('mira-near');
-      for (const [w, x, z] of [['bell', 3.2, 3.2], ['cloud', -2.6, 6]]) { await g.goTo(x, z, 9000); await g.wait(1500); await shot('court-by-' + w); await g.say(w); await g.wait(3000); } await look('mira-after-a-walk');
+      for (const [w, x, z] of [['bell', 3.2, 3.2], ['cloud', -2.6, 6]]) { await g.goTo(x, z, 9000); await g.wait(1500); await shot('court-by-' + w); await g.say(w); await g.wait(3000); } /* (task JB1, step 8) his hanging kite took him for a ride of 38 s here: it is waited out */ if (await has(() => window.__vlPlay.riding)) { g.log('A RIDE TOOK HIM'); await until('the ride has set him down', () => !window.__vlPlay.riding, 90000); await g.wait(1500); } await look('mira-after-a-walk');
       if (!(await until('her last line', () => window.__vlMira.state.last === 'whole', 240000))) return false; await g.wait(1200); await look('mira-last-line'); await g.wait(4000); await look('mira-last-line-later');
-      if (!(await has(() => !!window.__vlDream.line.isOpen))) await g.page.keyboard.press('Enter'); await g.wait(400); await g.page.keyboard.type('a cl', { delay: 160 }); return until('the Warden comes', () => window.__vlRun.phase === 'scene', 60000);
+      if (await has(() => window.__vlPlay.riding)) await until('the ride has set him down', () => !window.__vlPlay.riding, 90000); for (let i = 0; i < 5 && !(await has(() => !!window.__vlDream.line.isOpen)); i++) { await g.page.keyboard.press('Enter'); await g.wait(900); } await g.wait(400); await g.page.keyboard.type('a cl', { delay: 160 }); return until('the Warden comes', () => window.__vlRun.phase === 'scene', 60000);
     }
     for (const [w, ms] of [['a red kite', 3500], ['bigger', 3000], ['lantern', 2500], ['many', 6000], ['cloud', 8000], ['boat', 8000]]) { await g.say(w); await g.wait(ms); await shot('made-' + w); } await place('morning, six things made');
     if (!(await until('page loose', () => window.__vlPlay.page.state === 'loose', 200000))) return false; await label('the page flies'); await g.say('bird');
@@ -138,7 +138,7 @@ const WAY = {
   },
   async shell() {
     await g.say('bridge'); await g.wait(3500); if (!(await until('shell closed', () => window.__vlPlay.trap.state === 'closed', 12000))) return false; await shot('shell-closed');
-    await g.goTo(.4, .9, 9000); await g.face(1.25, -2.1); await g.wait(2500); if (!(await g.lookAt(1.25, -2.1, () => window.__vlPlay.pieces.pieces.some(p => p.id === 'pic-bell')))) return false;
+    await g.goTo(1.5, 3.2, 9000); await g.goTo(1.4, .9, 9000); /* (task JB1) round the planted bed at (-.35, 1.2): straight on, he stands against it */ await g.face(1.25, -2.1); await g.wait(2500); if (!(await g.lookAt(1.25, -2.1, () => window.__vlPlay.pieces.pieces.some(p => p.id === 'pic-bell')))) return false;
     const s = await g.ev(() => window.__vlPlay.trap.seam.toArray()), dx = .3 - s[0], dz = 2.6 - s[2], l = Math.hypot(dx, dz); await g.goTo(s[0] + dx / l * 2.4, s[2] + dz / l * 2.4, 12000); await g.face(s[0], s[2]); await place('inside the shell');
     return await g.setRow('pic-bell') && await until('shell gone', () => window.__vlPlay.trap.state === 'open', 25000);
   },
@@ -152,7 +152,7 @@ const WAY = {
     if (await has(() => !!window.__vlPlay.rides)) { await g.wait(5000); await g.goTo(2.5, -20, 30000); }   // (RD1: he crosses his bridge on his own feet)
     const ok = await until('gap crossed', () => !!window.__vlPlay.inward.active, 26000); await g.wait(2500); await shot('across'); return ok;
   },
-  async way() { const ok = await g.goTo(2.5, -20.4) && await g.goTo(2.5, -26.4); await g.wait(2500); await place('the rim of the pool'); return ok; },
+  async way() { const W = n => g.ev(n => ({ n, line: !!window.__vlDream.line.isOpen, text: window.__vlDream.line.text, at: window.__arcade.snapshot().position.map(v => +v.toFixed(2)) }), n), wTest = async n => { if (!KEYS) return; g.log('W TEST', await W(n + ', before')); await g.page.keyboard.down('w'); await g.wait(900); await g.page.keyboard.up('w'); await g.wait(250); g.log('W TEST', await W(n + ', after 0.9 s of W')); await shot('w-test'); };   /* (task JB1, step 8: ST3's question) does W walk or type as he comes to the pool? */ await wTest('across the gap'); const first = await g.goTo(2.5, -20.4); await wTest('halfway to the pool'); const ok = first && await g.goTo(2.5, -26.4); await wTest('at the pool'); await g.wait(2500); await place('the rim of the pool'); return ok; },
   async pool() {
     const T = async (id, ms = 3200) => { await g.touchWord(id); await g.wait(ms); }, W = async (...P) => { for (const p of P) await g.goTo(...p); };
     await W([1.2, -28.2]); await g.wait(1500); await T('lily', 3500); await place('his ring open', { walk: false }); await g.sayGhost('frog'); await g.wait(2500); await W([-.6, -29.6], [-1.1, -31.8]); await T('boat'); await W([-.5, -33.9]); await T('reed'); await g.sayGhost('home'); await g.wait(2500);
@@ -166,7 +166,7 @@ const WAY = {
     const S = () => g.ev(() => { const s = window.__vlPlay.seal; return { state: s.state, ex: s.exchange, last: s.duel?.last ?? null, said: s.duel?.said ?? 0 }; }), till = async (f, max) => { for (const t0 = Date.now(); Date.now() - t0 < max;) { const s = await S(); if (f(s)) return s; await g.wait(300); } return S(); };
     for (let i = 0; i < 14 && (await S()).state !== 'won'; i++) {
       if (['waiting', 'lost'].includes((await S()).state)) await g.goTo(2.5, -41.4, 6000); const s0 = await till(s => ['exchange', 'won'].includes(s.state), 20000); if (s0.state !== 'exchange') continue; await g.wait(1200); await shot('exchange ' + s0.ex);
-      if (s0.ex === 0) { await till(s => s.said >= 1 || s.state !== 'exchange', 12000); await g.goTo(.6, -44.6, 5000); await g.touchWord('door'); }
+      if (KEYS) g.log('HE HOLDS at exchange', s0.ex, await g.ev(() => [...window.__vlPlay.met]));   /* (task JB1: ST3's question) */ if (s0.ex === 0) { await till(s => s.said >= 1 || s.state !== 'exchange', 12000); await g.goTo(.6, -44.6, 5000); await g.touchWord('door'); }
       else if (s0.ex === 1) { await g.goTo(4.6, -43.8, 5000); await g.touchWord('sleeper'); await till(s => s.last === 'will' || s.state !== 'exchange', 12000); await g.sayGhost('rest'); }
       else { await g.goTo(.6, -44.6, 5000); await g.touchWord('door'); const s = await till(s => s.last === 'stays' || s.state !== 'exchange', 25000); if (s.state === 'exchange') await g.sayGhost('open'); }
       await till(s => s.state !== 'exchange', 22000);
