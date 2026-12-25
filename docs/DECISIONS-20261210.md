@@ -852,6 +852,14 @@ Desmic said nothing new this evening; these are an agent's decisions under his s
 - **Gemini's listening does not count as the score being heard.** Given two files with no cue times it gave a 180 s file as about 65 s and missed a 26 s passage, then said it has no clock for an audio file (`experiments/bellweather-arcade/quality/listening/gemini-score-20261225-night.md`). It may be asked for a whole-file impression; a timed question goes to a listener who has passed a check (Astra, a person). MU1 was resumed to measure, and mend where measured, the two things both Gemini reviews and its own notes point at: quiet cues that do not announce themselves, and lead sounds with every note alike.
 - **A copy for him is cut from a commit, walked uncut to its end, and only then put in the folder he opens.** Tonight twice: `1484eae` (to the lab), then `a4d7ab4` (to the credits and the court after). `docs/WHEN-YOU-PLAY.md` is rewritten for each.
 
+**Later the same night (about 23:05), on the contest, the supervisor again:**
+
+- **Both conditions were seen and the contest is in the checkout** (commit `8c181eb`): the wave leans and breaks in the level's own colours, and the row of words is the same six at every tide.
+- **His guessed words stay at the seal.** On the way in from the pool, typing "the" makes him guess "boat", and a boat wins. They are his next-word model saying back what he heard at the pool (his speech is never an answer key); "a" offers a frog, which loses the high wave.
+- **Mira's page on the seal keeps its words.** A code review after the landing (`experiments/bellweather-arcade/qa/reviews/review-ST3-contest-1.md`, row C9) found that on the real way in her page hangs on the seal through both tides and reads "A kite only flies as long as somebody", which names what wins the low tide. Kept: her own sentence carrying him over the first tide is the story's doing, the second tide has no such help, and the hint after three losses stays. This softens condition (2) above, knowingly. Desmic's to overrule; the sentence itself is already a question for him in `docs/WHEN-YOU-PLAY.md`.
+- The review's other eight confirmed rows (a tide judged while the player is still typing, a player on the bridge dragged back, the bridge fading before the walk ends, and smaller ones) went back to ST3 to mend before the next copy is cut.
+
+
 ### 25 December 2026, about 21:50: Desmic on the Warden's empathy (typed)
 
 Asked twice that day ("The Warden's empathy: none at all, or only less than Zip's?"), he typed: "warden's empathy is like map to empathy, it is detailed but not complete it lacks the actual knowing or experience of it"
