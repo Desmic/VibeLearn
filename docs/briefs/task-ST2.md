@@ -12,7 +12,7 @@ Desmic, 23 Dec: "also we need to lock in for AAA level graphics, world, feel, ar
 runner, blooming beds, letters, a word in big gold cubes and a lamp all asking for the eye at once; only Zip is grey. An umbrella the player made crosses the old man's face in the one shot that is his. The dark is a violet blur over half the picture.
 At the edge Zip says "That goes all the way down." and we see bushes and boards; then the crossing carries him.
 
-Read first: `docs/DIRECTING.md`; `docs/YEAR-4000.md` 1 and 3; `TASK-JB1-NOTES.md`, `TASK-AF1-NOTES.md`, `TASK-PB1-NOTES.md`, `TASK-JG1-NOTES.md`.
+Read first: `docs/STORY-AND-WORLD.md` (section 5: the Warden and Mira); `docs/THE-STORY.md` 4 and 7; `docs/THE-WHOLE-GAME.md` 2.11; `docs/DIRECTING.md`; `docs/YEAR-4000.md` 1 and 3; `TASK-JB1-NOTES.md`, `TASK-AF1-NOTES.md`, `TASK-PB1-NOTES.md`, `TASK-JG1-NOTES.md`.
 
 ## Where the stretch begins and ends
 - **Begins** at step `stop` of `RUN_WARDEN.steps` (`src/worlds/first-words-run-warden.ts`, `src/run/warden.ts`): the making stops and Mira's line hangs.
@@ -39,7 +39,7 @@ Read first: `docs/DIRECTING.md`; `docs/YEAR-4000.md` 1 and 3; `TASK-JB1-NOTES.md
 
 ### 2. The gap: you see the drop, and you walk your own word over it (after join step 6)
 - **Now:** [A] s-66: no drop in the picture. s-67: he is already over. Any five letters make the crossing and it plays itself (`crossGap` in `src/city/play-rides.ts`; `WAY_OUT.gap.hop: true`).
-- **Should be:** he comes through the door and the ground stops. Air, gulls below him, the far side small and warm. The player says something, it lies out over the air, and the player walks him over it with the drop in view. Different words cross differently: a bridge springs, a boat or a kite is ridden and steered, a long word is walked letter by letter.
+- **Should be:** he comes through the door and the ground stops. Air, gulls below him, the far side small and warm. The player makes something out of the words he has gathered (or tries a word aloud and gets its letters), it lies out over the air, and the player walks him over it with the drop in view. Different words cross differently: a bridge springs, a boat or a kite is ridden and steered, a long word is walked letter by letter.
   A leap and a glide just make it. The deck forgives; falling short puts him back on the lip at once.
 - **Smallest change:** `WAY_OUT.gap.hop` to false (`src/worlds/first-words-way-out.ts`); in `src/city/gap-way.ts` every solved answer is ground to walk on or a thing to ride. Tune PB1's edge lens so drop, answer and far side are one picture; keep the player's own lens while he walks. Then say the answers a player tries first, once each: bridge, kite, boat, one long word. Whatever solves the gap must carry him.
 - **The said bridge** is one long folded sheet that runs out from his feet, curved, with rail-like folded edges so it is known as a bridge at a glance, a seam of light along it, a little too springy. Its shape goes in `src/worlds/first-words-dream-bridge.ts` (new, yours); ST1 adds the line that loads it. It must stay RD1's deck.

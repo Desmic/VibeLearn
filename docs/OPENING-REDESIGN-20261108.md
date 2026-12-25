@@ -1,5 +1,7 @@
 # The opening and the tutorial mission (redesign, 8 Nov 2026)
 
+**25 December 2026 · Historical.** Zip is not a courier and does not know he is in a simulation; read [the story](THE-STORY.md).
+
 **Status:** design, decided by Claude on Desmic's direction (8 Nov, 16:45–16:51): keep the sim frame (Zip and the
 player both know it is a simulation), the jokes and the setting; the opening gave the attack away before it happened;
 it should introduce the player to the world; and the tutorial mission, tied to the engine-powers progression

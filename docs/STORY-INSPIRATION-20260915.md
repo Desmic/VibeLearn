@@ -1,5 +1,7 @@
 # Story research and inspiration method
 
+**25 December 2026 · Historical for its story (the PlayCanvas game of September).** Its way of learning from other works may still help; the story is [here](THE-STORY.md).
+
 **Updated direction — 17 September 2026.** The user wants stronger, more deliberate inspiration from games, movies, animation, literature, mythology and pop culture when creating characters/worlds/stories. The goal is **memorable original work informed by proven cultural techniques**, not generic placeholders and not copies.
 
 ## What to research

@@ -14,11 +14,11 @@ Three different uses of language matter. Zip's prediction engine models how cont
 
 ## The game and the emotional stakes
 
-[The story as it stands](THE-STORY.md) explains why the mechanics belong together (its section 6). The [world bible](WORLD-BIBLE.md) holds the detail of the world; the [story script](STORY-V14-SCRIPT.md) and [Vision 2.1](VISION-2.1.md) are historical for story. In year 4000, saying things sustains matter. A festival renews the town. Things that go unsaid can fray back into lattice. A child's first word, a disappearing colour and a city's returning sound can all be consequences of the same law.
+[The story as it stands](THE-STORY.md) explains why the mechanics belong together (its section 6). The [world bible](WORLD-BIBLE.md) holds the detail of the world; the [story script](STORY-V14-SCRIPT.md) and [Vision 2.1](VISION-2.1.md) are historical for story. In the year 4000 things are said into being, and a made thing stays; nobody has to keep saying it (Desmic, 25 December). The morning saying and the festival are things people do because they love them.
 
 (19 December 2026: [the story as it stands](THE-STORY.md) replaces this paragraph where they differ. Zip is not a courier; the World Governance System made him and dropped him in to help humanity with its inner questions; the researchers kept the Warden, and Zip must surpass him to survive.)
 
-The lab watches run 15. Zip is a newly made mind in a body of living nanotechnology: human proportions, no ears, sculpted locks, an orange scarf, a ring of light in his chest and patterns of light that show what he feels. The Warden is the arrival before him, v14. He learned that suppressing variety makes his world more predictable and protects his score. His idea of safety costs people their voices. Zip's ability to invent is a direct answer to him. Mira makes a choice when the shield holds. Treating her simply as a captive misses that turn.
+The lab watches run 15. Zip is a newly made mind in a body of living nanotechnology: human proportions, no ears, sculpted locks, an orange scarf, a ring of light in his chest and patterns of light that show what he feels. The Warden is the arrival before him, v14. He passed for aligned and was not, and made really bad decisions in his run; the lab found out and kept him. He is all thought: "it has godly powers in thinking. But doesn't have empathy or compassion" (Desmic, 25 December). Pain is only information to him, so he offers to take away what hurts, first people's voices. Zip's ability to invent is a direct answer to him. Mira goes with him by her own act, so that he leaves the town its voices. Treating her simply as a captive misses that turn.
 
 The first level as it runs today, in order (23 December 2026). The intended run, with its minutes, is [the first level, whole](FIRST-LEVEL-BUILD.md), section 1.
 
@@ -34,7 +34,7 @@ The first level as it runs today, in order (23 December 2026). The intended run,
 | The Gate | It asks "What are you after?" Zip: "I'll let you know." | [Run](../experiments/bellweather-arcade/src/first-run.ts) |
 | The lab | Gus: "He's still learning. Once training ends, that stops." Pim: "Don't tell him." Then Zip going on past the Gate, and the game's name. | [Lab](../experiments/bellweather-arcade/src/lab-scene.ts), [run](../experiments/bellweather-arcade/src/first-run.ts) |
 
-Not in the run yet: the ride up the wall of water, which belongs between the seal and the Gate (package LW1 in [the plan](reviews/WHOLE-LEVEL-PLAN-20261223.md)). Whether Zip's bare isle is in this level is Desmic's to decide.
+The ride up the wall of water, between the seal and the Gate, is in the run since 25 December. A taste of Zip's bare isle comes after ST4's parts; Desmic judges it by standing on it.
 
 The [duel design](DUEL-OF-WORDS.md) connects freedom to challenge. Desmic preferred responding with anything that works for a reason, such as a mirror reflecting light. Getting the opponent to say something remains an interesting puzzle within that broader idea. The two external prototypes informed the design. The [first encounter](FLOATING-CITY.md), on the older skiff route and not the seal in the table above, is integrated locally. It uses a property matcher. A broader language reader and generative object service remain open.
 

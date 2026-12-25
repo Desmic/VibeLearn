@@ -121,7 +121,7 @@ Which of these were used is in `experiments/bellweather-arcade/TASK-RP1-NOTES.md
 
 | # | Now | Proposed | Why |
 |---|---|---|---|
-| 4 | Welcome, arrival! The garden hums louder when you pass. | You're the fifteenth. We aired the berth. | flattery |
+| 4 | Welcome, arrival! The garden hums louder when you pass. | You're the fifteenth. We aired the berth. (Not used: Zip has no berth, THE-STORY [19].) | flattery |
 | 5 | Mira's waiting for you, by the outlook. | Mira's up at the outlook. Fighting a page. | spoken waypoint |
 | 24 | Ha! Look at that! | Is it staying? | applause |
 | 26 | Again! Do it again! | Does it bite? | applause |

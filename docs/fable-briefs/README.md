@@ -1,5 +1,7 @@
 # Briefs for Fable (run by Desmic)
 
+**25 December 2026 · Written on 27 November for the old game.** Before any of these is run, [the story](../THE-STORY.md) and [the whole game](../THE-WHOLE-GAME.md) win over the places and stops named in them.
+
 Desmic's rule: Fable is used only through him. These are the three hardest designs of Vision 2.0
 (`docs/VISION-2.0.md`), written so a Fable session with this repo open can do them without the rest of the
 conversation. Each brief says what to deliver. The Opus supervisor then integrates, measures on the real GPUs,

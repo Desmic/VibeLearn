@@ -1,5 +1,7 @@
 # The first level's words, re-told: the line sheet (phase 1)
 
+**25 December 2026 · Historical: these lines were for the level before 20 December; do not apply them again.** The current words are in the game's data, and the story is [here](THE-STORY.md).
+
 19 December 2026. Written by a writing worker under `docs/briefs/task-BL1.md`. Authority: `docs/THE-STORY.md`. Nothing
 in the game is changed by this sheet; phase 2 applies it with checks, on a separate go-ahead.
 

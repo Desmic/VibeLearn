@@ -1,5 +1,7 @@
 # F3: "The Engine's Ascent", the learning progression across Stops 1–7 (Fable brief)
 
+**25 December 2026 · Historical; do not run it as written.** Its stops are the old game's; the path is [the whole game](../THE-WHOLE-GAME.md) section 3.
+
 ## Context
 Bellweather teaches how language models work through play.
 - **Read first:** `docs/VISION-2.0.md`, then `docs/audit-20261127/R-mechanics.md` (B1, B2, I3, I7) and `R-story.md`.

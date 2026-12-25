@@ -12,7 +12,7 @@ to the amount of energy and materials they have." "it's not good to throw away a
 apart: people cut off fill the near left, faces stand there twice, a crook like a desk lamp stands in front, and Zip is dark on a dark violet floor. The first word is the
 game's promise, and in the still we have the red kite vanishes against the red tree behind a planter, with Zip's feet cut off. "Lantern" gives a brown post with a pagoda cap, twelve times.
 
-Read first: the "Now" block of `docs/STATE.md`; `docs/YEAR-4000.md` 1 and 3; `docs/RESPECT-THE-PLAYER.md`; paintings 34 and 39 in `authoring/concepts/out/`; `quality/jb1/step-2/`;
+Read first: the "Now" block of `docs/STATE.md`; `docs/STORY-AND-WORLD.md`; `docs/THE-STORY.md` 2, 3, 6 and 7; `docs/YEAR-4000.md` 1 and 3; `docs/RESPECT-THE-PLAYER.md`; paintings 34 and 39 in `authoring/concepts/out/`; `quality/jb1/step-2/`;
 `quality/jb1/walk-1920-b0d3578-1.jpg` and `-2.jpg`; `quality/fr1/step-2-draft.jpg` ("The court today": the older court, whose floor read better); `TASK-FT1-NOTES.md`, `TASK-MU1-NOTES.md`.
 
 ## Where the stretch begins and ends

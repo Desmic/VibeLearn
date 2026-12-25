@@ -13,7 +13,7 @@ description: Art-direction rules for Bellweather. Load before touching anything 
 **17 December update.** See [the flight school and the thief](../FLIGHT-SCHOOL-AND-THE-THIEF.md) for Desmic’s request for a more distinctive look and the latest visual studies. Treat the earlier palette, percentages and counts as adjustable starting points. The new studies explore ink shadows, coral, pale yellow, turquoise, angular painted faces, folded forms and print textures in motion.
 
 The world in one line: a warm festival sky town in year 4000 where speech compiles into matter, everything made
-carries the sentence that made it, and what nobody says frays back to lattice. Read `docs/WORLD-BIBLE.md` for the
+carries the sentence that made it, and a made thing stays (Desmic, 25 December: nothing frays for want of saying). Read `docs/WORLD-BIBLE.md` for the
 why; this sheet is the how. A rule here that blocks the bar is raised with Desmic, not ignored.
 
 ## 1. Original palette study
@@ -35,7 +35,7 @@ why; this sheet is the how. A rule here that blocks the bar is raised with Desmi
 | Zip: shell / graphite / face glass / eyes / scarf | `#F4F0E8` `#1D2838` `#05080F` `#6EE0D4` `#DF742E` |
 
 - Teal = live speech only. Never on a Warden object. Red = the Warden only (and his word where he puts it).
-- Four states of matter: live (teal), kept (brass, rose, cream, violet), fraying (dim lattice, colour down 30–60%),
+- Four states of matter: live (teal), kept (brass, rose, cream, violet), being unsaid (dim lattice, colour down 30–60%; never from neglect),
   blank (Warden white). Every asset belongs to one; say which in your report.
 
 ## 2. Light rig per time of day (values live in `src/worlds/first-words-moods.ts`; change them there, not here)
@@ -66,7 +66,7 @@ why; this sheet is the how. A rule here that blocks the bar is raised with Desmi
 - **Texel density:** 512 px/m on props; 1k sheets for hero props; 2k for leads; KTX2 on High, half size on phones.
 - **Kept things show their sentence:** saidstone has horizontal glyph strata 2–6 cm apart; brass has engraved glyph
   bands; weft shows a 1 cm woven grid. Glyphs are the invented script (arcs, dots, bars), never Latin letters.
-- **Fraying:** 1 px dim-lattice lines under chipped paint, only on old kept things, never on hero faces.
+- **Fraying:** 1 px dim-lattice lines under chipped paint, only on a thing being unsaid, never on hero faces.
 - **The Blank** (Warden): satin white, no grain, no wear, perfect edges, clean specular.
 - **Renderer side:** materials on the specular allowlist (bellbrass, lantern glass, Zip's shell, grown alloy) skip
   Lambert and get one stepped specular band; everything else stays Lambert plus the painted pass.
@@ -94,7 +94,7 @@ why; this sheet is the how. A rule here that blocks the bar is raised with Desmi
 - **Characters:** anticipation before every big move; overshoot and settle; hold key poses 4–8 frames; nobody stands
   still more than 8 s without a micro-action (weight shift, glance, adjusting a tool). Every crowd member has a pursuit
   he or she is absorbed in.
-- **Zip:** no hinges: limbs flow; ears on springs, lagging 80–120 ms; head gap widens 1 cm when startled; eyes change
+- **Zip:** no hinges: limbs flow; locks and scarf on springs, lagging 80–120 ms; head gap widens 1 cm when startled; eyes change
   shape rather than size; trailing motes only in fast motion.
 - **The Warden:** slow, 1.2× longer eases than anyone, never snaps, never raises hands above the shoulders; the mask
   turns a beat after the head; the eyes behind it blink together.
@@ -131,7 +131,7 @@ No oscillator beeps in shipped sound; synthesis is for prototypes only, labelled
 ## 8. Never
 - Anything copied from a show or game; an artist's or studio's name in a prompt; real people's likeness.
 - Real cultures as costume (conical straw hats included); uniforms; bodysuits; goggles; implants; logos.
-- Wooden boats, paper lanterns, rope, thatch, torches; chrome, neon grids, bolted robot joints, monitor-headed robots, gears.
+- Wooden boats, rope, thatch, torches; chrome, neon grids, bolted robot joints, monitor-headed robots, gears.
 - Teal on the Warden; red in the town; a box behind a floating word; more than one bubble; readable text in concepts.
 
 ## 9. Before you call a visual done

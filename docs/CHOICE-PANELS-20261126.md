@@ -1,5 +1,7 @@
 # Fewer "pick one of 4 buttons" panels (26 Nov 2026, design; not built)
 
+**25 December 2026 · Historical; not waiting to be built.** Its stops belong to the old game; read [the first level, whole](FIRST-LEVEL-BUILD.md).
+
 Complaint: run 29 ("mostly picking from 3 or 4 buttons… a bit guessable"), run 41 ("a lot of puzzles were also 'pick one
 of 4 buttons' panels"). One more run saying it makes three, which by our rule makes it the next task. Blind run 42 decides.
 

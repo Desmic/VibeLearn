@@ -1,5 +1,7 @@
 # LLM proof track — next build and verification boundary
 
+**25 December 2026 · Historical: the PlayCanvas game of September.** The limbo, the prison and the player as the robot are not the story; read [the story](THE-STORY.md).
+
 **Active redesign — 17 September 2026.** The previous `The First Words` build plan is superseded by the user's live review in `USER-REVIEW-20260917.md`.
 
 The deployed `6fea828...` runtime is **technical regression evidence, not the design to continue**. Do not incrementally polish its opening/tutorial structure or start Level 2.

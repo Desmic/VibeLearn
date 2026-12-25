@@ -8,7 +8,7 @@ year 4000 where spoken words come true. To play the first level on a Windows PC,
 "Now" block of [`docs/STATE.md`](docs/STATE.md); agents start with [`docs/START-HERE.md`](docs/START-HERE.md).
 
 **3 October 2026 — start here.** The current game is `experiments/bellweather-arcade` (three.js),
-the official direction since 3 Oct. Read "Current direction" in `AGENTS.md`. The checkpoints below
+the official direction since 3 Oct. The story and its world are `docs/STORY-AND-WORLD.md`; the direction is the first dated section of `AGENTS.md`. The checkpoints below
 (PlayCanvas, Relay Rescue, critic candidates) are historical.
 
 

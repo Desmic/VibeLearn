@@ -1,5 +1,7 @@
 # Why play, how to play: the F15 play-test answer (3 Oct 2026)
 
+**25 December 2026 · Historical.** The rescue isle by isle and the Warden's dare are not the story any more; read [the story](THE-STORY.md).
+
 Desmic's Galaxy F15 play-test (3 Oct) found: why to play and how to play were both unclear;
 Mira's abduction didn't read; cards at the bottom pulled the eye away from the world; some
 lines spoon-fed or made no sense; world reactions were a good idea, weakly executed; the

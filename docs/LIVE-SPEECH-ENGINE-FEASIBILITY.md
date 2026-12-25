@@ -1,5 +1,7 @@
 # A live speech engine for Zip and the leads: feasibility (12 December 2026)
 
+**25 December 2026 · Historical for its scenes.** The attack, the flights and Zip's ears belong to the old game; the comparison of speech models stands.
+
 Desmic, 12 Dec: "look at smaller LLMs or some models which may act as speech engine for our main character and
 important side characters, such models are open source now, have a look at feasibility, advantage with these models
 we can pass in current context and guidelines for next response in text or audio, no pre recorded lines, immersion is

@@ -352,7 +352,7 @@ Model 2 is the core because it fits every word of the direction:
   world; this one is woven into it.
 - *A mixture species.* People do not carry the layer; their grown senses (Model 1) hear it and their speech moves it,
   as naturally as breath.
-- *The game's own rule.* In Bellweather matter is held up by being said, and text can be the world
+- *The game's own rule.* In Bellweather matter is held up by being said (25 December, Desmic: that rule is dropped; things are said into being and stay), and text can be the world
   (`docs/IN-WORLD-INTERFACE.md`). Model 2 is that rule, explained.
 Model 3 gives it manners and memory; Model 4 is kept small, because Part B shows the real limit is attention: a world
 that shows everything to everyone breaks the very thing people of that age value, a calm mind able to see beauty.

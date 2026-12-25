@@ -1,5 +1,7 @@
 # Level 1 quality gate — reopened after user review
 
+**25 December 2026 · Historical: a gate for the PlayCanvas game of September.** It is not open work; read [the first level, whole](FIRST-LEVEL-BUILD.md).
+
 **Updated:** 17 September 2026 IST  
 **Branch:** `game/level1-quality-gate`  
 **Review build:** runtime `6fea8287aa5f078a5836902478320699e54571a9`

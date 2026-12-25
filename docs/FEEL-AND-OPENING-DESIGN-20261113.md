@@ -1,5 +1,7 @@
 # The opening, showing progress, town activities, beauty and landscape (13 Nov 2026)
 
+**25 December 2026 · Historical.** There is no attack and nobody takes Mira: she goes with the Warden by her own act; read [the story](THE-STORY.md).
+
 Desmic, 13 Nov: the opening is lacklustre and does not explain the world, the setting or the stakes; add cool
 ways to show progress (style ranks, power moves, callouts with music); activities and tutorials as in the Zelda
 games; look at what inspires beauty and wonder; landscape is probably the best experience on phones.

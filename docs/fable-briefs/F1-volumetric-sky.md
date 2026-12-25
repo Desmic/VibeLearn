@@ -1,5 +1,7 @@
 # F1: a volumetric sky for Bellweather (Fable brief)
 
+**25 December 2026 · Historical for its place and views.** Bellweather lies inside a curve where its lake bends up the sky; it is not a set of sky islands ([the story](../THE-STORY.md) section 8).
+
 ## Context
 - **The game:** Bellweather, a three.js r186 WebGL2 game. Sky islands sit above a sea of cloud. It teaches how
   language models work.

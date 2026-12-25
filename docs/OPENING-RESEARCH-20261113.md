@@ -1,5 +1,7 @@
 # Opening, tutorials, wonder, orientation: research for Bellweather (13 Nov 2026)
 
+**25 December 2026 · Historical for the opening it proposes.** The findings from other games stand; the story is [here](THE-STORY.md).
+
 Labels: **Source** = from a linked source (numbers refer to the list at the end). **Inference** = my reasoning or
 general knowledge from playing these games, not a cited claim. Evidence quality is noted where it is weak.
 

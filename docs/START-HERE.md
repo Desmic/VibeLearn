@@ -32,7 +32,7 @@ Desmic wants game previews to open directly without sign-in. Use public links by
   `docs/RESPECT-THE-PLAYER.md` is a sensibility for every line; nothing in it is a rule).
   Players find out how language models work by playing. His speech engine is a real next-word model
   (`src/kit/ngram.ts`), never an answer key. The frame: two researchers watching training run v15 of a simulated
-  world; the Warden is the misaligned run before him, and Zip must surpass him to survive.
+  world; the Warden is the run before him, v14, who pretended to be aligned. The lab found out and kept him to measure Zip against, and Zip must surpass him to survive.
 - **The bar:** indistinguishable from a top game (feel: Zelda BotW/TotK; beauty: Arcane), and the learning
   progression is kept. Audience 18+, mostly early twenties. Beauty, wonder and awe are the biggest aspect.
 - **Owner:** Desmic. He reviews on his laptop (RTX 3060 Laptop GPU 6 GB plus an Intel UHD) and phones (Galaxy F15,
@@ -44,11 +44,11 @@ Desmic wants game previews to open directly without sign-in. Use public links by
 ## 2. Read in this order (about 20 minutes)
 
 0. The **"Now"** block at the top of `docs/STATE.md`, then `docs/WORKFLOWS.md`, then `docs/THE-STORY.md` (19 Dec:
-   the story, the two realities, Zip, the Warden, the stake; it wins over older story pages). Then `docs/DIRECTING.md`
+   the story, the two realities, Zip, the Warden, the stake; it wins over older story pages; **since 25 December read `docs/STORY-AND-WORLD.md` before it**: the story and the world as one, from Desmic's own words, newer than THE-STORY on the Warden, the lab, the ending and how the world works underneath) and `docs/YEAR-4000.md` (the world). A short way in: `docs/FIRST-LEVEL-AT-A-GLANCE.md`. Then `docs/DIRECTING.md`
    (20 Dec: the story is told like a film, by camera, acting, sound and light; its inner side is never a mechanic). Then
    `docs/THE-WHOLE-GAME.md` (20 Dec, draft: the play, the learning path and the story laid out world by world). Then the newest entries of
    `docs/DECISIONS-20261210.md` (end of the file) and, since 10-12 Dec, `docs/WORLD-BIBLE.md` (the world, the cast,
-   Zip's body and ears) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
+   Zip's body; read its dated notes first) and `docs/IN-WORLD-INTERFACE.md` (everything on screen becomes part of the world).
 1. (Historical for world and story since 20 Dec; read for the machinery only.) `docs/VISION-2.1.md` (29 Nov: which bars are met, the year-4000 world, the Warden as v14, the swarm craft, the
    plan and the decisions) and `docs/STORY-V14-SCRIPT.md` (the beats and lines). Then `docs/VISION-2.0.md`:
    Desmic's feedback and tastes, the pillars, how we work; 2.1 replaces its world, story, cast and craft parts.
@@ -60,7 +60,7 @@ Desmic wants game previews to open directly without sign-in. Use public links by
 4. `experiments/bellweather-arcade/tools/CHECKS.md`: every check, the benchmark, timing and voices.
 5. `docs/PLAYTEST-METHODS.md` and the end of `experiments/bellweather-arcade/tools/AI-PLAYTEST.md`: how blind
    play-tests work, and what the latest testers and critics said.
-6. As your task needs it: `docs/PROGRESSION-DESIGN-20261113.md` (the ladder, the stops),
+6. As your task needs it, for the machinery and ideas only (their story, stops and openings are the old game's): `docs/PROGRESSION-DESIGN-20261113.md` (the ladder, the stops),
    `docs/FEEL-AND-OPENING-DESIGN-20261113.md`, `docs/GRAPHICS-REVIEW-20261115.md`,
    `docs/GAME-REDESIGN-ECHO.md`, `docs/TEST-CONTRACT.md`, `docs/QUALITY-SYSTEM.md`,
    `docs/GENERATOR-IMPLEMENTATION-MAP.md`, `docs/GPU-CHOICE.md`.

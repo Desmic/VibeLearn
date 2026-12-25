@@ -1,5 +1,7 @@
 # Story generation and rendered-story review
 
+**25 December 2026 · Historical for its story (the PlayCanvas game of September).** Its advice on staging a beat may still help; the story is [here](THE-STORY.md).
+
 **Active direction — 17 September 2026.** Read `LLM-RESCUE-STORY.md`, `GAME-CREATION-PLATFORM.md`, `GAME-OPENING-PROGRESSION.md`, `ART-WORLD-DIRECTION-CRITIC.md` and `CRITIC-POLICY.md`.
 
 ## Story ideation before realization

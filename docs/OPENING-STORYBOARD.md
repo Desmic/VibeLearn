@@ -27,7 +27,7 @@ Pictures of boards 2 to 8: sheets 50 and 51 in `experiments/bellweather-arcade/a
 About 85 seconds, one piece of music, no text on screen, eight spoken lines. After the first viewing it can be
 skipped by holding.
 
-**Draft 4, 20 December (after reviews GR1 and WR1).** The film hands over at board 6: he opens his mouth, and the first word is the player's, any word she likes. Boards 6 and 7 then happen in the game, directed, around the thing she made (brief SC1's morning scene); board 8's hand-over moves up to that moment. What he feels of another person is never drawn as threads (threads belong to the play): it rises on his own body. No lanterns anywhere.
+**Draft 4, 20 December (after reviews GR1 and WR1).** The film hands over at board 6: he opens his mouth, and the first word is the player's, any word she likes. Boards 6 and 7 then happen in the game, directed, around the thing she made (brief SC1's morning scene); board 8's hand-over moves up to that moment. What he feels of another person is never drawn as threads (threads belong to the play): it rises on his own body. No lanterns anywhere. **Since then:** there is no rule about lanterns (Desmic, 21 December). The player is the human beside Zip, so in the last column read "I" and "me" as "he" and "him". The System made him; the town gave what he is made of. The old woman of board 7 is old only by choice, straight and strong. The hand-over is board 6, also where this page still says board 8 or Mira's page.
 
 | # | Seconds | What we see | What we hear | What the player now knows |
 | --- | --- | --- | --- | --- |

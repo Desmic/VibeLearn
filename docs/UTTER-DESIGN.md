@@ -1,5 +1,7 @@
 # Say it into being: the utterance mechanic (4 Oct 2026)
 
+**25 December 2026 · Historical: how saying things into being was first tried, in October.** The Warden never mocks and Zip's voice is not repaired in pieces; the play today is in [Play first](PLAY-FIRST.md) and [the whole game](THE-WHOLE-GAME.md).
+
 Desmic's idea (4 Oct): Zip utters things into existence and uses them to get through the
 world. It should be fun, funny when wrong, and keep players imagining. Each piece of the speech
 engine they repair unlocks more of what Zip can say.

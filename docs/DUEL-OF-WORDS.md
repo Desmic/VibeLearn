@@ -1,6 +1,6 @@
 # The duel of words: boss fights (first note, 12 December 2026)
 
-**20 December 2026.** The duel stands, and its thing cards are now how all making works ([the whole game](THE-WHOLE-GAME.md) sections 2.2 and 2.4; Desmic: "So the words are like Pokemon. In this context."). Read "courier" below as Zip the arrival; the Warden is the arrival before him, not "the previous courier". A duel is never won by knocking him down. "A silent lantern" is any silent light.
+**20 December 2026.** The duel stands, and its thing cards are now how all making works ([the whole game](THE-WHOLE-GAME.md) sections 2.2 and 2.4; Desmic: "So the words are like Pokemon. In this context."). Read "courier" below as Zip the arrival; the Warden is the arrival before him, not "the previous courier". A duel is never won by knocking him down. "A silent lantern" is any silent light. **25 December: also older than the story, not to be built from:** the Gate, Loom and Chime as bosses (the first small duel is the seal; the Gate only asks "What are you after?"); notes fed to the Gate; a language model as reader and judge; "matter is held up by being said" (a made thing stays); the story ending in a duel; outwitting the Warden (he leaves one opening on purpose). Zip makes what he knows and what is in his context; a word he lacks comes out as its letters.
 
 Desmic, 12 Dec, 13:30: "I have incredible idea about boss fights we can do, think Harry Potter but with words and no
 limit, a magical battle based on current progression and skills unlocked, you speak into mic or type, create objects

@@ -1,5 +1,7 @@
 # Bellweather · From Zip waking to Mira leaving
 
+**25 December 2026 · Historical: notes of 17 December on an opening that has been replaced.** There is no delivery and no trail of lights; Mira going by her own act still holds ([the first level, whole](FIRST-LEVEL-BUILD.md)).
+
 The [floating city build](FLOATING-CITY.md) now starts with a loose letter and carries its shape and sound through to Blossom. The notes below describe the previous opening pass.
 
 17 December 2026 · Local director’s review and implementation notes · The First Words

@@ -1,5 +1,7 @@
 # The Word Road: magic and majesty, with the lesson inside it (design, 10 Nov 2026)
 
+**25 December 2026 · Historical.** The road from isle to isle and its final contest belong to the old game; read [the story](THE-STORY.md).
+
 **Desmic (10 Nov, 00:37):** "I'm up for what best you can do, what we want is a magical experience, majestic,
 how can we make player feel it? also pass info in the process." Claude decides (his standing call). Built on the
 diagnosis in `MECHANICS-DIAGNOSIS-20261110.md`: the engine works; walking is empty, puzzles are answer panels, the

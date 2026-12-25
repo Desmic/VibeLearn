@@ -1,5 +1,7 @@
 # Bellweather — Vision 2.0
 
+**25 December 2026 · Historical for story, cast and plan.** Desmic's tastes on this page still stand; for the rest read [the story](THE-STORY.md).
+
 27 Nov 2026. The commentable copy is the claude.ai doc "Bellweather — Vision 2.0"
 (https://claude.ai/artifact/WENVnCaSYn2Tb8xnfvAXqp). If the two differ, Desmic's comments there win. The full audits
 behind this are in `docs/audit-20261127/` (R-story, R-mechanics, R-perf, R-graphics, R-feedback).

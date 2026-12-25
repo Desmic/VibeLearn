@@ -1,5 +1,7 @@
 # World bible: what changed on 19 December 2026, and what in the build now disagrees
 
+**25 December 2026 · A record of 19 December; do not build from it.** Several things it calls open are decided since, and its list of build faults is older than the first level ([the story](THE-STORY.md) wins).
+
 19 December 2026. Written by Claude (a writing worker under brief `docs/briefs/task-WB1.md`) for the supervisor and
 Desmic. The bible (`docs/WORLD-BIBLE.md`) was revised in place against Desmic's direction of 18 and 19 December
 (`docs/DECISIONS-20261210.md`, every entry from "18 December 2026" to the end; gathered in `docs/YEAR-4000.md`), under

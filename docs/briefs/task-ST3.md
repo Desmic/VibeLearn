@@ -11,7 +11,7 @@ and "it's not good to throw away all the things that we have right now. We shoul
 But floating lines, three gold circles, a big ring round Zip, a chain of beads, a list of words and dots on the floor all come at once. It is the level's most confusing minute, and no fresh player has solved it. Then the seal: a second puzzle of the same kind, nearly the same framing for two minutes,
 nothing the player has learned to make counts, and at the end the disc slides down and is gone.
 
-Read first: `TASK-IN1-NOTES.md`, `TASK-QI1-NOTES.md`, `TASK-DU1-NOTES.md`, `docs/YEAR-4000.md` 1, 3 and 5, `docs/DUEL-OF-WORDS.md`.
+Read first: `docs/STORY-AND-WORLD.md`; `docs/THE-STORY.md` 3, 4 and 6; `docs/THE-WHOLE-GAME.md` 2.11; `TASK-IN1-NOTES.md`, `TASK-QI1-NOTES.md`, `TASK-DU1-NOTES.md`, `docs/YEAR-4000.md` 1, 3 and 5, `docs/DUEL-OF-WORDS.md`.
 
 ## Where the stretch begins and ends
 - **Begins** when the gap is crossed: `crossed()` in `src/city/play-guesses.ts` calls `inwardPlace.enable()`. First bridge (z -21.4 to -25.6), pool (middle 2.5, -31.5), second bridge (z -37.4 to -42.6), the seal's isle (2.5, -44.3), the seal (z -47.7).
@@ -42,7 +42,7 @@ Read first: `TASK-IN1-NOTES.md`, `TASK-QI1-NOTES.md`, `TASK-DU1-NOTES.md`, `docs
 
 ### 3. The seal answers what you make (DU1's round; the only change here that alters play)
 - **Now:** a critic saw the seal beaten by touching two speakers. DU1's round is written and type-checks and has **never been started**: water comes over the paving in three shapes, and a kite, boat or heron the player makes decides who is left standing.
-- **Should be:** the player shouts a thing into being, sees it hold or fail in a funny way, and tries another. Two tides sent home, then one exchange of words.
+- **Should be:** the player makes a thing from the words he has gathered, sees it hold or fail in a funny way, and tries another. Two tides sent home, then one exchange of words.
 - **How:** begin the day IN1 and QI1 are in. Its six hook places are lines in ST1's `src/city/play-guesses.ts` and `play.ts` (exact text in `tools/probes/du1-wire.py`): ask early, and try them in your build copy meanwhile. No `contest=1`: it is in and on, or it is out. Then play kite, boat, heron and one loss.
 - **Its water must look like water.** `quality/du1/shapes-2-844x390.jpg`: the pull (bottom row) is clean and readable; the high wave (middle row) is a see-through blue slab over Zip and would be the least finished thing in the level. Paint it as the real wall of water is painted. If it cannot look like water in a day, use only the low tide and the pull. Look once at how the water meets QI1's stone at the south edge and the sides (mended on paper).
 - **Give it a stop.** One day to start it and see it. If a made kite is not fun after two days, take the lines out again, keep the three exchanges of words, and spend the time on parts 4 and 6.

@@ -11,7 +11,7 @@ step here is wrong, fix this page in the same change.
    waiting on him, what is next and in what order.
 2. The newest entries of `docs/DECISIONS-20261210.md` (at the end of the file): his words and what was decided.
 3. The last two runs at the end of `experiments/bellweather-arcade/tools/AI-PLAYTEST.md`: what testers said.
-4. For your task's area: `docs/WORLD-BIBLE.md` (world, cast, Zip), `docs/IN-WORLD-INTERFACE.md` (everything on
+4. Always: `docs/STORY-AND-WORLD.md` (the story and the world as one, from Desmic's own words; newer than every older story page), then `docs/THE-STORY.md` for detail and `docs/YEAR-4000.md` sections 1 and 3. Then for your task's area: `docs/WORLD-BIBLE.md` (world, cast, Zip; its dated notes first), `docs/IN-WORLD-INTERFACE.md` (everything on
    screen), `docs/DUEL-OF-WORDS.md` (boss fights), `docs/LIVE-SPEECH-ENGINE-FEASIBILITY.md` (live voices).
 
 ## 2. Where the work lives
@@ -285,7 +285,7 @@ Use motion footage and game audio when available. Record the build, time range a
 |---|---|
 | Anything lands, is merged or is ported | `docs/STATE.md`: update the "Now" block, add a dated entry (what changed for the player, numbers, checks, weak spots, not verified). Copy the new "Now" block to `claude/state-now.md` in the claude.ai Project |
 | End of a working day | `docs/DAILY-LOG.md`: three to six plain sentences under the day |
-| Desmic decides something, or an agent decides for him | `docs/DECISIONS-20261210.md`: his words quoted, what was decided, by whom, what stays his |
+| Desmic decides something, or an agent decides for him | `docs/DECISIONS-20261210.md`: his words quoted, what was decided, by whom, what stays his. If it touches the story or how the world works, the same day: `docs/STORY-AND-WORLD.md`, the briefs now running and the game's lines, found by searching for the old words; older pages get a dated note, never a rewrite |
 | A blind run | `experiments/bellweather-arcade/tools/AI-PLAYTEST.md` |
 | The design changed | The design document itself (`WORLD-BIBLE`, `IN-WORLD-INTERFACE`, `DUEL-OF-WORDS`, …), and its copy in the claude.ai Project |
 | A new tool | `tools/checks.json` (kitcheck fails on an unlisted tool) |

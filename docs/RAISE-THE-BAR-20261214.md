@@ -1,5 +1,7 @@
 # Raising the bar: what slows us, what the GPT-6.3 Astra builds show, and the new first area
 
+**25 December 2026 · Desmic's words here stand; the plan under them is of 14 December.** Portals join places in the one year-4000 civilisation, not the lab's runs, and Mira goes with the Warden by her own act ([the story](THE-STORY.md)).
+
 14 December 2026. Owner: Desmic. Written by Claude after his message of 05:10. Status: his direction is binding;
 the plan under it is Claude's and is open to him line by line.
 

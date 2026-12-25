@@ -1,5 +1,7 @@
 # Bellweather · The flight school and the thief
 
+**25 December 2026 · Painting 34 remains the agreed look.** The couriers and the carried message in these texts are not the story: read them as people flying for the joy of it ([the story](THE-STORY.md)).
+
 17 December 2026 · Visual development for the floating city · Painting 34 is the agreed art direction
 
 **18 December 2026, Desmic.** Of painting 34 he said “this was agreed upon”. It is the visual target for the new world. Earlier wording on this page that calls it a candidate or a proposal is superseded. Painting 33 remains a study for faces and edges. How much of 34 is in the game is recorded under [the flight lesson](FLOATING-CITY.md#a-flight-lesson-across-the-city--17-december).

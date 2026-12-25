@@ -1,5 +1,7 @@
 # Bellweather · When the gardens meet
 
+**25 December 2026 · Historical for story.** Mira's trail of lights and the abduction are gone: she marks her way with pages and goes by her own act ([the story](THE-STORY.md)).
+
 **First exploration, 17 December.** Desmic found the dress, technology and architecture too reminiscent of a historical town. Keep the invitation idea. See [the two subsequent studies](A-LAKE-IN-THE-SKY.md) for the new visual direction.
 
 17 December 2026 · Art direction study for the floating city · Desmic’s premise, proposed visual response

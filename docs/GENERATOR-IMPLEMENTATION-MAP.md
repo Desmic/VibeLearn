@@ -1,5 +1,7 @@
 # What a generated game is made of — implementation map (1 Oct 2026; updated 30 Oct)
 
+**25 December 2026 · Historical for the game it describes.** The stops, isles and dusk ending are the old game, frozen at `old-game-20261220`; the reusable kit is still used.
+
 `COURSE-GENERATION-GAME-SYSTEM.md` defines the generated package as eight specs. This page
 maps each one to what already runs in the Bellweather proof game
 (`experiments/bellweather-arcade`), what is reusable today, and what is still hand-coded.

@@ -1,5 +1,7 @@
 # Echo & Engine: the learning becomes the game (redesign, 2 Oct 2026)
 
+**25 December 2026 · Historical for the story and the order of stops.** Zip's engine is no longer repaired isle by isle; read [the story](THE-STORY.md) and [the whole game](THE-WHOLE-GAME.md).
+
 **Status:** direction from Desmic (2 Oct): redesign the mechanics so they're fun, part of the
 world and as good as a top game, while keeping the learning progression. Feel target:
 **Zelda: Breath of the Wild / Tears of the Kingdom**: powers that act on the world in

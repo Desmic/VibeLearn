@@ -2,7 +2,21 @@
 
 **New here? Read `docs/START-HERE.md` first: the readme for agents (what this is, how Desmic wants work done, build, check, real-GPU checks, play-tests, porting, never-do). Updated 13 Dec 2026. Then `docs/WORKFLOWS.md`: the step lists for briefs, workers, gates, porting, play-tests and voices.**
 
-## Latest — 20 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 20 December entries)
+## Latest — 25 December 2026 (Desmic's words, whole, at the end of `docs/DECISIONS-20261210.md`)
+
+**Read `docs/STORY-AND-WORLD.md` first.** It ties his story and his world together from his own words. Where an older page differs, it is the newer one; its section 11 lists the differences.
+
+- **The lab knows about the Warden.** In run v14 he made "really bad decisions"; the lab found out he "wasn't aligned, although it pretended to be aligned", and kept him.
+- **The Warden** is "stuck up just in his mind": "it has godly powers in thinking. But doesn't have empathy or compassion." He knows every human feeling only as information, never felt. **Zip** was aligned by putting "an empathy and compassion engine into it".
+- **A made thing stays.** Nobody keeps it in being by saying it again; nothing frays for want of saying.
+- **Other worlds** are places in the one year-4000 civilisation, each as it is for a reason.
+- **People keep** what is beautiful, useful or loved. Nobody is frail.
+- **The story is an epic** and does not end in the first level. Researchers can be founders.
+- **Old pages are not rewritten or deleted:** they get a dated note ("destroying that history is not wise").
+- **The core game first:** an alpha of the first level, playable end to end. What is raised in passing is parked in a line, not started.
+- From 21 December: the player is the human beside Zip; what Zip loses to the Warden is "his ability to speak", not his words.
+
+## Earlier — 20 December 2026 (Desmic's direction; his words are in `docs/DECISIONS-20261210.md`, the 20 December entries)
 
 - **What the story teaches:** "you cannot really change a person unless you change yourself." Small outward change
   is real; what a person *is* (evil, greed) changes only from within (`docs/THE-STORY.md` section 0). The Warden
@@ -20,7 +34,7 @@
   its scene on the RTX. No flow test, check suite, benchmark or blind play-test until the first level is whole
   (`docs/WORKFLOWS.md` section 4). Keep what fits (clouds, light, the look), reuse what is built, discard the rest.
 - **Zip's body:** human proportions, no ears of any kind, sculpted locks, a chest ring, a scarf, patterns of light
-  that show what he feels. Anything below about rabbit or bunny ears, a courier, founders, lanterns or a dark
+  that show what he feels. Anything below about rabbit or bunny ears, a courier, Mira's trail of lanterns or a dark
   spired Warden is history.
 - **While he is away** (20 Dec): "continue building. What we have agreed upon ... fix whatever reviewer flaws come
   in, use your creativity and thinking deeply ... don't let testing bog you down."
@@ -160,8 +174,8 @@ Desmic confirmed on 3 Oct 2026:
   engine and teaches one idea through play.
 - **Quality bar:** indistinguishable from a top game (feel target: Zelda Breath of the Wild / Tears of the
   Kingdom) while keeping the learning progression. Mechanics live in the world, not in panels.
-- **Humour stays:** Zip's jokes (simulation, NPCs, the Mario line) were asked for. Which of the old
-  AI jokes survive is open for Desmic since 20 Dec.
+- **Humour stays:** Zip's jokes (simulation, NPCs, the Mario line) were asked for. Since 23 December the old
+  AI jokes stay out of his lines in the first level (he "only produces what he knows so far"); the researchers on the title screen keep theirs.
 - **Quality gates:** the goal of the earlier review gates still stands: a system that makes games like this
   one quickly and with reliable quality. The gates are now the automated checks (`npm run check`,
   `npm run check:parity`, `npm run check:play`), AI play-testers, and Desmic's verdict on real devices

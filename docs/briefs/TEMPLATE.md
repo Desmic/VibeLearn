@@ -3,7 +3,7 @@
 ## Why
 <Desmic's words, quoted with their date, and the testers' quotes (run numbers) that caused this task.>
 
-Read first: `docs/briefs/ENVIRONMENT.md`; <the design document this belongs to>; <the notes file of the task before
+Read first: `docs/briefs/ENVIRONMENT.md`; `docs/STORY-AND-WORLD.md` (section 5 for anyone who appears in your scene) and `docs/YEAR-4000.md` 1 and 3; <the design document this belongs to>; <the notes file of the task before
 this one>; <the source files and tools involved>.
 
 ## Where things stand

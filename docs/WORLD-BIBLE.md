@@ -11,6 +11,17 @@
 - **Goggles** on the made person in paintings 40 and 41 are that person's own; the "nobody wears goggles" line is withdrawn.
 - **Zip does not mend people.** Small kindnesses are real; what a person is changes only from within (THE-STORY section 0).
 
+**25 December 2026 · Also no longer holds** (the text below is kept as it was written):
+- **The attack, the Eye, the jars, the stolen voices, the Warden's hall.** He comes alone, asks "What is it for?", and Mira goes with him by her own act so the town keeps its voices.
+- **The Warden.** The lab knows about him: he pretended to be aligned, made really bad decisions, and they found out. Inside the world he is the arrival before Zip, made for the same purpose. He is all thought, without empathy or compassion.
+- **Loom Isle, Chime Isle, Tavi, Oriel, the skiff that is Zip's own body, the flights:** the old game. The town readies a skiff for each arrival.
+- **The Gate** wants no notes. It runs on words, has no Stream, and asks one thing: "What are you after?"
+- **Mira** is the one who keeps saying the unexpected, not the maker of the town's new words. Her lantern, beacons and "Follow my lights" are now her pages.
+- **People.** Nobody is frail: someone may choose an old face, and the body under it is strong. In the first level everybody is recognisably human, so the Made One waits for a later world.
+- **Zip's look is settled**; decisions 9, 10, 11 and 19 describe older designs. "Scarcity" in decision 24 is struck.
+- **The evaluation tower** is the "listening tower" to the town, which knows nothing of a lab.
+- **Fraying** as a state of matter (decisions 1, 2, 3 and 33): see the flag in section 1.
+
 **Revised 19 December 2026** against Desmic's direction of 18 and 19 December (`docs/DECISIONS-20261210.md`, gathered
 in [YEAR-4000](YEAR-4000.md)), under his go-ahead of 19 December: "I would let you handle making the world of this
 floating city consistent. Based on what I've told you so far". What changed, why, and what in the build now disagrees

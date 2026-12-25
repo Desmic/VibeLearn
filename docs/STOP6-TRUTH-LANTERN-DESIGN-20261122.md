@@ -1,5 +1,7 @@
 # Stop 6, the Truth lantern: "the engine paints what it cannot see" (design note, 22 Nov 2026)
 
+**25 December 2026 · Historical for story; not waiting to be built.** The Warden argues and does not hunt; the idea of a made-up thing that shines like a true one may still be used in [the whole game](THE-WHOLE-GAME.md).
+
 Status: design only, not built. Stop 6 in `GAME-REDESIGN-ECHO.md` ("Confident isn't correct (hallucination); bring real
 sources into the ring (grounding, retrieval, tools)"; "The engine glows bright about a bridge that isn't there"). This
 note gives it a learning design in the five-rung ladder (`PROGRESSION-DESIGN-20261113.md`) before anything is built.

@@ -4,6 +4,8 @@ Kumar Shashank (Desmic) · Story direction, 17 December 2026 · Working adaptati
 
 **19 December 2026 · Read with [the story as it stands](THE-STORY.md), which wins where they differ.** Desmic's direction of 19 December changes these points on this page: nobody is a courier (for "previous courier" and "younger courier" read the arrival before Zip, and Zip); the researchers kept the Warden on purpose, and Zip must surpass him to survive; what they added to Zip is two named things, empathy and compassion; the floating city does not "stay as it is" (Claude is to bring it into line with the year-4000 world); the line in the sand happens in another of the researchers' simulations, a world whose history stopped earlier, and there the Warden's field holds most of what Zip can do while his small core, his voice and the light in the room stay his.
 
+**25 December 2026 · Also changed since.** The lab knows about the Warden, so Zip has nothing to tell them. Other worlds are places in the one year-4000 civilisation, not other simulations or earlier times; which one holds the line in the sand is open. The Warden does not remove people because it is cheaper: he is "stuck up just in his mind", with "godly powers in thinking" and no empathy or compassion (Desmic). Mira marks her way with pages, not lights. The Blossom, Loom and Chime pitches belong to the old game.
+
 A gardener taps her trowel against the rail. Two taps, a pause, then three. The Warden can silence the whole square. A moment later the tune turns up somewhere else.
 
 For Zip, a world is an invitation to play. For the Warden, it is something he can finally get under control.
@@ -35,7 +37,7 @@ Give Zip things he wants for the sheer fun of them. Let him tease, take a detour
 
 **How the hand works.** Cells that caught the paper can also carry a signal. Two violet washes pass through the lattice, followed by a gold reply. It settles back to teal. The signal leaves the pose, aim and movement alone. Reduced motion keeps the gentler gold change. Anyone can miss the exchange and keep playing.
 
-Keep the existing question at the end of the demo. **Does Zip tell the lab that the Warden is still running?** By then the player should know why he has to stop the Warden and why erasing him could feel like repeating his mistake. Leave the resolution open.
+Keep the existing question at the end of the demo. **Does Zip tell the lab that the Warden is still running?** (Withdrawn, 25 December: the lab knows and kept him, and the first level does not end the story.) By then the player should know why he has to stop the Warden and why erasing him could feel like repeating his mistake. Leave the resolution open.
 
 ## Year 4000 is something the player can do
 

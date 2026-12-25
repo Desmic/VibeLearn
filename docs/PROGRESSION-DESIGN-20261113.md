@@ -1,5 +1,7 @@
 # Progression: from trivial to engaging (design, 13 Nov 2026)
 
+**25 December 2026 · Historical for the journey; the ladder stands.** The Warden's test (play) and his case (film) are two separate things in one visit, and Loom and Chime belong to the old game ([the story](THE-STORY.md)).
+
 **19 December 2026.** The Warden is no longer only an exam at the end of each stop: each of his tests is also a case he argues about humanity ([the story as it stands](THE-STORY.md), sections 4 and 6). The ladder below stands.
 
 **Desmic (13 Nov):** "consider progression in this, how great games progress from trivial to very engaging."

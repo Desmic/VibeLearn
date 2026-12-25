@@ -1,5 +1,7 @@
 # Consistency audit: story, gameplay and world
 
+**25 December 2026 · A record of 19 December, not the current story.** Several of its answers have changed since (other worlds, the test and the case, the jokes, what the lab knows); [the story](THE-STORY.md) wins.
+
 19 December 2026. Asked for by Desmic: "your job is to find inconsistencies in the story and the gameplay and the
 world we are trying to make. I don't want any inconsistencies."
 

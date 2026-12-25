@@ -1,5 +1,7 @@
 # Characters: models and animation (research, 7 Nov 2026)
 
+**25 December 2026 · Historical for its people; do not make the "Next townsfolk".** Nobody there has a job or wears patched clothes from need ([the year 4000](../../../docs/YEAR-4000.md)); the notes on making models may still help.
+
 Desmic: "character models are also important … research on how to create high quality models for
 characters, also animations; new AI models are released every week". This is what is out there now and
 how it fits Bellweather (stylized, painted, three.js, every tier a scaled-down High; CC0/permissive only).

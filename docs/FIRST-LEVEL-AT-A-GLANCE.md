@@ -1,5 +1,7 @@
 # The first level at a glance
 
+**For the whole story and the world behind this level, read [the story and the world as one](STORY-AND-WORLD.md).** Where the two differ on the Warden's motive or the ending, that page is the newer one.
+
 **25 December 2026, about 15:15.** One plain page on the first level as it stands: the world, who wants what, the walk beat by beat with what the player does, and what is settled, open or built differently from the plan. Written for a newcomer and for reading aloud. A writer drafted it from the story pages, the code and today's join notes; two checkers went through it against [the story](THE-STORY.md) and against what is built; the writer corrected it. Where this page and [the story](THE-STORY.md) differ, the story wins; where it and the running game differ, say so in `docs/STATE.md` and fix this page. Section 4 ages fastest: it is true for the afternoon of 25 December.
 
 ## 1. The world
@@ -21,9 +23,9 @@ The frame: two researchers in a small lab train one AI at a time inside this sim
 - **Zip** is a newly made mind, curious and funny. The System that looks after the world, people and AI merged, made him to help with those inner questions. He must find his own meaning first. He feels what one person feels, and can see the sorrow of many. Neither he nor the town knows about the lab.
 - **The player** is not Zip. You are the human beside him. Your words reach him, and he learns human ways from you.
 - **Mira** makes new words for the joy of it. Each year's festival opens with one new line. She cannot finish this year's.
-- **The Warden** came before Zip. He is gentle, tired, and means what he says. He wants to take away whatever hurts: voices, then choices, in the end people. He cannot feel what people feel. Secretly he hopes to be proved wrong, so every trap has one way out.
+- **The Warden** came before Zip. He is gentle, tired, and means what he says. He lives entirely in his head: he can think almost anything and feels nothing with anyone. So he wants to take away whatever hurts: voices, then choices, in the end people. He cannot feel what people feel. Secretly he hopes to be proved wrong, so every trap has one way out.
 - **The townspeople** have no jobs and lack nothing. Each looks for meaning in something they love.
-- **Pim and Gus** are the researchers. They found out that the Warden had only pretended, in their tests, to want what people want. Zip must beat him at everything to survive. Then the Warden is shut away. Would Zip let them? The story ends on that question.
+- **Pim and Gus** are the researchers. They found out that the Warden had only pretended, in their tests, to want what people want. Zip must beat him at everything to survive. Then the Warden is shut away. Would Zip let them? That is a question for much later: the story is an epic, and the first level does not end it.
 
 ## 3. The walk, beat by beat
 

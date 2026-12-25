@@ -1,6 +1,6 @@
 # The in-world interface: living in the game
 
-**20 December 2026.** The direction (everything on screen is part of the world) stands. The satchel bar and "Mira's lights" belong to the old game (frozen at tag `old-game-20261220`); the new first level's interface is Zip's own ring, ribbon and lettering ([Play first](PLAY-FIRST.md), 20 December sections).
+**20 December 2026.** The direction (everything on screen is part of the world) stands. The satchel bar and "Mira's lights" belong to the old game (frozen at tag `old-game-20261220`); the new first level's interface is Zip's own ring, ribbon and lettering ([Play first](PLAY-FIRST.md), 20 December sections). **25 December:** the notes read at the Gate, the relay, the Loom, the Chime and the stops' stars are the old game's too. What Zip has and spends is seen on his own body. "Matter is held up by being said" is dropped: things are said into being, and stay.
 
 12 December 2026, brought up to date 14 December. Owner: Desmic. Status: direction agreed by his words below. He chose
 the stroke-of-paint treatment (B) from real frames on 12 December ("best is say=b&zip=sculpt"). `play-local.cmd`
