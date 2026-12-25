@@ -61,7 +61,7 @@ export function airWriting(o: AirWritingOpts) {   // (task MI1)
       const gap = open ? PX * 1.5 : 0; mid += ((width + gap) / 2 - mid) * Math.min(1, dt * 4);
       U.uWhite.value += (whiteTo - U.uWhite.value) * Math.min(1, dt * 5); if (fadeTo < U.uFade.value) U.uFade.value = Math.max(0, U.uFade.value - dt / fadeSecs); if (U.uFade.value <= .001) { root.visible = false; return; }
       const d = Math.max(1.2, cam.position.distanceTo(api.at)), tall = 2 * d * Math.tan(cam.fov * Math.PI / 360), want = (o.size ?? .085) * tall / PX; let k = want;   // (m a pixel)
-      k = Math.min(k, tall * cam.aspect * .62 / Math.max(1, width - PAD)); scale += (k - scale) * (scale === 1 ? 1 : Math.min(1, dt * 6));
+      k = Math.min(k, tall * cam.aspect * .62 / Math.max(1, width - PAD)); scale += (k - scale) * (scale === 1 || scale > k * 1.3 /* (task SB3: the lens has cut to a place near it: for a moment it filled the picture) */ ? 1 : Math.min(1, dt * 6));
       root.position.copy(api.at); root.quaternion.copy(cam.quaternion); plate.scale.set(W * scale, H * scale, 1); plate.position.set((W / 2 - mid) * scale, 0, 0);
       const writing = to < width - 1, x = (writing ? to : width + PX * .75) - mid; nib.visible = writing || open; nib.position.set(x * scale, writing ? Math.sin(clock * 31) * PX * .22 * scale : 0, .01); nib.scale.setScalar(PX * scale * (writing ? 1.1 : .75 + .2 * Math.sin(clock * 3.2))); (nib.material as T.SpriteMaterial).opacity = writing ? 1 : .65 + .3 * Math.sin(clock * 3.2);
       root.updateMatrixWorld(); api.nib.copy(v.copy(nib.position)).applyMatrix4(root.matrixWorld);

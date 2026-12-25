@@ -86,8 +86,8 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   let domeK = 0, domeTo = 0;
 
   // ── the glyphs that lift off people, and come home ──
-  const G = $.F.glyphs, WT = { height: .22, rise: .55, secs: 3.6, stagger: 1.5, color: '#f4f6fa', least: 12, small: 500, few: 2 /* (task QM2, SB3-R13) `least` px high on the screen, never less; on a picture under `small` px high only `few` a person, or they lie on one another */ };
-  const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean }[] = [];
+  const G = $.F.glyphs, WT = { height: .22, rise: .55, secs: 3.6, stagger: 1.5, color: '#f4f6fa', least: 22 /* (task SB3, V4-12: 12 was the height of the sheet, its letters 4) */, small: 500, share: .036 /* (task SB3, V3-04: and never under this share of the picture's height: specks on a large screen) */, few: 2 /* (task QM2, SB3-R13) `least` px high on the screen, never less; on a picture under `small` px high only `few` a person, or they lie on one another */ };
+  const lifts: { m: T.Mesh; from: T.Vector3; head: () => T.Vector3; t: number; back: boolean; /** (task SB3) how much of it is left where another lies */ k?: number }[] = [];
   const heads = (but: string[] = []) => {
     const hs: (() => T.Vector3)[] = [];
     for (const a of $.court()?.actors ?? []) if (!but.includes(a.id)) { const v = new T.Vector3(); hs.push(() => a.p.head.getWorldPosition(v).setY(v.y + .44) /* (task SB3: they come from over the head, not across the face; was .18) */); }
@@ -99,11 +99,13 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     m.onBeforeRender = (_r, _s, cam) => { m.quaternion.copy(cam.quaternion); m.updateMatrixWorld(); };   // (task QM2, SB3-R5) it faces the lens that draws it: copied as it moved, it was the last shot's, and a word stood mirrored for one picture after a cut
     m.visible = false; o.scene.add(m); lifts.push({ m, from: h().clone(), head: h, t: -(i / per) * WT.stagger - j * .16 - Math.random() * .3, back }); } });
   const liftAt = new T.Vector3();
-  const tickLifts = (dt: number) => { for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
+  const tickLifts = (dt: number) => { const up: { x: number; y: number; w: number }[] = []; /* (task SB3) */ for (let i = lifts.length - 1; i >= 0; i--) { const L = lifts[i]; L.t += dt; if (L.t < 0) continue;
     const u = Math.min(1, L.t / WT.secs), e = u * u * (3 - 2 * u), mt = L.m.material as T.Material & { opacity: number }, to = handsAt();
     if (!L.back) liftAt.copy(L.from).setY(L.from.y + WT.rise * Math.min(1, u * 2.5)).lerp(to, Math.max(0, e - .28) / .72);
     else liftAt.copy(to).lerp(L.head(), e);
-    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); setHolo(mt, { opacity: Math.sin(Math.PI * u) * .85 }); /* (task SB3: it did not fade: this material's strength is its own) */ const cam = o.camera as T.PerspectiveCamera; L.m.scale.setScalar(Math.max(L.back ? .5 + .5 * e : 1 - .5 * e, WT.least * 2 * cam.position.distanceTo(liftAt) * Math.tan(T.MathUtils.degToRad(cam.fov / 2)) / (Math.max(1, o.host.clientHeight) * WT.height)));   // (task QM2, SB3-R13) on a phone they were 5 to 8 px high
+    // (task SB3, V3-04, V3-18, V4-12) all of them go to one place, and lay on one another there: one that would lie on another is out until it is clear of it, the newest first
+    { const P = liftAt.clone().project(o.camera), H = o.host.clientHeight, g = (L.m.geometry as T.PlaneGeometry).parameters, tall = Math.max(WT.least, WT.share * H, WT.height * L.m.scale.y * H / (2 * (o.camera as T.PerspectiveCamera).position.distanceTo(liftAt) * Math.tan(T.MathUtils.degToRad((o.camera as T.PerspectiveCamera).fov / 2)))), at = { x: (P.x * .5 + .5) * o.host.clientWidth, y: (.5 - P.y * .5) * H, w: tall * g.width / g.height }, free = !up.some(q => Math.abs(q.x - at.x) < (q.w + at.w) * .45 && Math.abs(q.y - at.y) < tall * .75); if (free) up.push(at); L.k = Math.max(0, Math.min(1, (L.k ?? 0) + (free ? dt * 5 : -dt * 8))); }   // (task SB3)
+    L.m.visible = true; L.m.position.copy(liftAt); L.m.quaternion.copy(o.camera.quaternion); setHolo(mt, { opacity: Math.sin(Math.PI * u) * .85 * (L.k ?? 1) /* (task SB3) */ }); /* (task SB3: it did not fade: this material's strength is its own) */ const cam = o.camera as T.PerspectiveCamera; L.m.scale.setScalar(Math.max(L.back ? .5 + .5 * e : 1 - .5 * e, Math.max(WT.least, WT.share * o.host.clientHeight) * 2 * cam.position.distanceTo(liftAt) * Math.tan(T.MathUtils.degToRad(cam.fov / 2)) / (Math.max(1, o.host.clientHeight) * WT.height)));   // (task QM2, SB3-R13) on a phone they were 5 to 8 px high
     if (u >= 1) { L.m.removeFromParent(); lifts.splice(i, 1); } } };
 
   // ── her light as she goes ──

@@ -33,7 +33,7 @@ export function recogniserClass(): (new () => any) | null {
 }
 
 /** (task SB3) what the line keeps off when it opens, as boxes on the screen (its owner fills it: people, what is being said, what has just been made) */
-export const sayGround: { rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null } = { rects: null, box: null, hush: null };
+export const sayGround: { /** (task SB3) everything he has made that is in the picture (hand-signs.ts) */ made?: () => { x0: number; y0: number; x1: number; y1: number }[]; /** (task SB3) what the words he may say keep off (city/play-guesses.ts) */ crowd?: () => { x0: number; y0: number; x1: number; y1: number }[]; rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null } = { rects: null, box: null, hush: null };
 
 export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook) {
   const cv = document.createElement('canvas'); cv.className = 'say-line'; const g = cv.getContext('2d')!;
@@ -44,6 +44,7 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
   input.type = 'text'; input.className = 'say-input'; input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('autocapitalize', 'off'); input.setAttribute('aria-label', 'Say something');
   input.setAttribute('enterkeyhint', 'send'); input.maxLength = 160; input.tabIndex = -1;
   host.appendChild(input);
+  let typedWas = '', typedAt = 0;   // (task SB3) what the line held when it was last drawn, and since when
   let open = false, anchor: (() => T.Vector3 | null) | null = null, marks: SayMark[] = [], t = 0, listening = false, micOn = false, W = 0, H = 0, dpr = 1;
   let leaving = -1, sentText = '', taught = false;
   let mine: typeof sayGround.box = null; const onScreen = host.style.visibility !== 'hidden';   // (task SB3: not the one that is only warmed)
@@ -164,13 +165,17 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
       g.save(); g.globalAlpha = alpha * haloAl; g.shadowColor = rgba(inkC, .95); g.shadowBlur = px * .75; g.fillStyle = rgba(inkC, .5); letterWord(g, s, wx, base, px, rgba(inkC, .5), dpr); letterWord(g, s, wx, base, px, rgba(inkC, .5), dpr); /* (task SB3) */ g.restore();
       g.save(); g.globalAlpha = alpha * haloAl; g.strokeStyle = rgba(inkC, .85); g.lineWidth = px * .15; g.strokeText(s, wx, base); g.restore();   // (task SB3, MI1-R12: an ink edge close round each letter, over pale paving and water)
       g.save(); g.globalAlpha = alpha * al; g.shadowColor = rgba(tint, .9); g.shadowBlur = px * .45; g.fillStyle = rgba(lightC, 1); letterWord(g, s, wx, base, px, rgba(lightC, 1), dpr); /* (task SB3) */ g.restore(); };
+    { const now = words.map(q => q.s).join(' '); if (now !== typedWas) { typedWas = now; typedAt = t; } }   // (task SB3)
     for (const q of words) {
       const wx = bx + padX + q.x, base = rowY(q.row) + px * .32, m = marks[q.i];
       letter(q.s, wx, base, m === 'fell' ? look.fellAlpha : 1);
       g.strokeStyle = m === 'fell' ? rgba(lightC, 1) : rgba(markC, 1); g.lineWidth = Math.max(1.5, px * .09);
       if (m === 'fell') { g.beginPath(); g.moveTo(wx - 2, base - px * .38); g.lineTo(wx + q.w + 2, base - px * .3); g.stroke(); }
       else if (m === 'fresh') { g.setLineDash([2, 3]); g.beginPath(); g.moveTo(wx, base + px * .14); g.lineTo(wx + q.w, base + px * .14); g.stroke(); g.setLineDash([]); }
-      else if (m === 'nonsense') { g.beginPath(); for (let k = 0; k <= q.w; k += 2) g.lineTo(wx + k, base + px * .16 + Math.sin(k * .6) * px * .08); g.stroke(); }
+      // (task SB3, V5-48, V3-11: a red wave under it read as a spelling checker's) a word he does not hold does not hold together: grains of its own light come loose from its
+      // letters and fall. Not while it is still being typed
+      else if (m === 'nonsense' && (q !== words[words.length - 1] || t - typedAt > .6)) { const n = Math.max(4, Math.round(q.w / px * 3.2)); g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = px * .3;
+        for (let i = 0; i < n; i++) { const u = (t * (.34 + .22 * hash(i + 7)) + hash(i + 31)) % 1, gx = wx + q.w * ((i + .2 + .6 * hash(i + 3)) / n) + Math.sin(u * 5 + i) * px * .06, gy = base + px * (.02 + u * u * .85); g.fillStyle = rgba(lightC, .95 * (1 - u) * Math.min(1, u * 8)); g.beginPath(); g.arc(gx, gy, px * (.075 - .035 * u), 0, Math.PI * 2); g.fill(); } g.restore(); }   // (task SB3)
     }
     if (hinting && open) letter(look.hint, bx + padX, rowY(0) + px * .32, .85 * grow, grow);
     // where the next word goes: a mote of light, breathing

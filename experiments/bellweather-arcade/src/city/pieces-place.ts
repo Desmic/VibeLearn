@@ -4,7 +4,7 @@ import { gatherPieces, type Piece, type MomentSource } from '../kit/gather-piece
 import { pieceWheel, lettersOfLight, type WheelLight } from '../kit/piece-wheel';
 import { holoMaterial } from '../kit/holo';
 import { CANOPY_FOCUS, CANOPY_HEAD } from '../canopy';   // (task TS2)
-import { ZIP_FORM } from '../zip-rig';
+import { ZIP_FORM } from '../zip-rig'; import { CELL_HEART } from '../kit/cell-skin';   // (task SB3)
 import { listen, recogniserClass } from '../kit/say-line';
 import { handMark } from '../kit/hand-marks'; import { CHEST_SIGN } from '../worlds/first-words-hand-signs';   // (task HN1)
 import { inputMode } from '../kit/input-mode';   // (task JB1)
@@ -84,7 +84,8 @@ export function buildPiecesPlace(o: PiecesOpts) {
     return light;
   };
   const head = () => o.zip().clone().setY(o.zip().y + ZIP_FORM.headTop - .14);
-  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, head, faces: () => heads(false) /* (task TS4) */, light: sceneLight, look: PIECE_WHEEL_LOOK });
+  const heartV = new T.Vector3(), heart = () => heartV.set(-Math.sin(o.zipYaw()), 0, -Math.cos(o.zipYaw())).multiplyScalar(.17).add(o.zip()).setY(o.zip().y + (ZIP_FORM.chest > .5 ? ZIP_FORM.chest : ZIP_FORM.headTop * .72));   // (task SB3) just before his chest
+  const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, heart /* (task SB3) */, head, faces: () => heads(false) /* (task TS4) */, light: sceneLight, look: PIECE_WHEEL_LOOK });
   // (WH1) a line of words in light (the row's reading, over its ghost): its letters, the air's dark round them, no plate
   const wordsOfLight = (text: string, height: number) => { const w = lettersOfLight(text, { colour: '#bfe8ff', letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo, stroke: false });
     const m = new T.Mesh(new T.PlaneGeometry(height * w.aspect, height), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
@@ -297,6 +298,20 @@ export function buildPiecesPlace(o: PiecesOpts) {
     signIdle = !free || still <= .1 ? 0 : can ? signIdle + dt : signIdle; signT += dt; signK += ((can && signIdle > (opened ? 9 : 1.6) ? 1 : 0) - signK) * Math.min(1, dt * (hold || wheel.isOpen ? 12 : 3));
     signMark.show(CHEST_SIGN[inputMode.pad ? 'pad' : inputMode.touch ? 'touch' : 'keys']); signMark.tick(dt, signK > .3 && !hold);   // (task HN1) for a finger and a pad too
   }
+  // (task SB3, V1-46, V3-12: a ring stayed on him for minutes) his chest brightens in short pulses, and only when it means something: the wheel has gained a thing, or he has stood a
+  // while with a moment that could be held (two pulses, then a long rest). It has no mark of its own: while one of the hand's signs is up (kit/hand-marks.ts, hand-signs.ts) it
+  // keeps dark, one mark at a time. Never while a scene or a close shot has the picture
+  const HEART = { pulse: 1.5, wait: 2.4, times: 2, gap: 1.1, rest: 26, close: [.5, .62] };   // (task SB3) s; `close`: his height as a share of the picture's, from where it fades to where it is out
+  let beat = -1, beatRest = 0, beatN = 0, stood = 0, hadN = -1;   // (task SB3)
+  const signOnHim = () => { const s = (window as unknown as { __vlSigns?: { state?: { now: string | null; shown: number; breath: number } } }).__vlSigns?.state; return signK > .05 || !!s && (s.breath > .03 || s.shown > .03); };   // (task SB3)
+  function tickHeart(dt: number, busy: boolean) {   // (task SB3)
+    const n = gather.pieces.length; if (hadN >= 0 && n > hadN) { beat = 0; beatRest = HEART.gap; } hadN = n;
+    const use = !busy && !hold && !wheel.isOpen && !o.line.isOpen && still > .25 && !!gather.holdable && !signOnHim(); stood = use ? stood + dt : 0; if (still <= .25) beatN = 0;
+    if (beat < 0) { beatRest = Math.max(0, beatRest - dt); if (stood > HEART.wait && beatRest <= 0) { beat = 0; beatN++; beatRest = beatN % HEART.times ? HEART.gap : HEART.rest; } }
+    if (beat >= 0 && (beat += dt / HEART.pulse) >= 1) beat = -1; if (beat < 0 || busy || signOnHim()) return 0;
+    const cam = o.camera as T.PerspectiveCamera, tall = ZIP_FORM.headTop / (2 * Math.max(.3, cam.position.distanceTo(heart())) * Math.tan(cam.fov * Math.PI / 360)), far = 1 - Math.min(1, Math.max(0, (tall - HEART.close[0]) / (HEART.close[1] - HEART.close[0])));
+    return Math.sin(Math.PI * Math.sqrt(beat)) ** 2 * far;   // (up quickly, away slowly)
+  }
   let costMs = 0, costN = 0, lastZ = o.zip().clone(), still = 0;
   const api = {
     root, gather, wheel,
@@ -348,7 +363,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       if (!wheel.isOpen && !hold) gate.busy = false; else if (wheel.isOpen) gate.busy = true;
       flash = Math.max(0, flash - dt * 2.5); none = Math.max(0, none - dt * 1.6);   // (task TS4: none)
       tickSign(dt);   // (task JB1)
-      wheel.glow(Math.max(gather.holdK, flash, signK * (.62 + .22 * Math.sin(signT * 2.4)) /* (task JB1) */, none * (.55 + .45 * Math.sin(none * 26)) /* (task TS4) */, hold && !hold.fired ? hold.t / .35 * .6 : 0));
+      wheel.glow(CELL_HEART.value = Math.max(tickHeart(dt, busy) /* (task SB3; R4: and his own skin with it, seen from behind too) */, flash, none * (.55 + .45 * Math.sin(none * 26)) /* (task TS4) */, hold && !hold.fired ? hold.t / .35 * .6 : 0));
       wheel.tick(dt, list()); keepNamesOff(dt);   // (task TS2)
       micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }

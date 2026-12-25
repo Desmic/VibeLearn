@@ -211,7 +211,7 @@ export function gatherPieces(o: {
         f.s.scale.setScalar(.45 * (1 + Math.sin(u * Math.PI) * .6) * (1 - .6 * u * u));
         // (task TS2) the picture opens where the thing is, stands a moment, then goes with the light (as large on the page however far off)
         if (f.m) { const hold = Math.min(1, Math.max(0, (u - .3) / .7)), g = hold * hold * (3 - 2 * hold); f.m.position.copy(f.from).lerp(to, g); f.m.position.y += Math.sin(g * Math.PI) * .5; f.s.position.copy(f.m.position); f.m.quaternion.copy(o.camera.quaternion);
-          const tall = 2 * f.m.position.distanceTo(o.camera.position) * Math.tan(o.camera.fov * Math.PI / 360), pop = Math.min(1, u / .14); f.m.scale.setScalar(Math.max(.001, tall * .2 * pop * (1 - .72 * g))); (f.m.material as T.ShaderMaterial).uniforms.a.value = 1 - Math.max(0, (u - .9) / .1); }
+          const tall = 2 * f.m.position.distanceTo(o.camera.position) * Math.tan(o.camera.fov * Math.PI / 360), pop = Math.min(1, u / .14); f.m.scale.setScalar(Math.max(.001, tall * .14 * pop * (1 - .6 * g))); f.m.position.y += tall * .16 * (1 - g) /* (task SB3, V2-24: it opened over the goose it was taken of, a fifth of the picture tall; it opens above it, smaller) */; (f.m.material as T.ShaderMaterial).uniforms.a.value = 1 - Math.max(0, (u - .9) / .1); }
         if (u >= 1) { if (f.m) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); } f.s.removeFromParent(); (f.s.material as T.Material).dispose(); flights.splice(flights.indexOf(f), 1); o.onGain?.(f.p, to.clone()); }
       }
     },

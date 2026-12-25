@@ -127,7 +127,7 @@ const LOOK: WheelLook = { piece: .14, radius: .34, grow: 1.6, row: .13, top: .06
   letter: '#fff4d8', halo: '#1f2540', ring: '#ffe7a8', thread: '#fff0c0', near: .35, back: .7, hazeK: .3,
   arc: Math.PI, kindGap: .45, farShrink: .14, thumb: 22 };
 
-export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; head?: () => T.Vector3 | null;
+export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTMLElement; kinds: WheelKind[]; chest: () => T.Vector3; /** (task SB3) where the light of his chest stands, just before it */ heart?: () => T.Vector3; head?: () => T.Vector3 | null;
   light?: () => WheelLight | null; /** (task TS4) other faces on the page (x, y, radius in px from the host's top-left) nothing large may sit on */ faces?: () => [number, number, number][]; rowMax?: number; look?: Partial<WheelLook> }) {
   // (AG2) hidden until its first tick: the threads below are unit cylinders at the origin, and before anything ticked them (a
   // view drawn before the play's first frame) they stood at the place's middle as a 2 m bright drum
@@ -170,7 +170,9 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
   const hoopMat = new T.MeshBasicMaterial({ color: new T.Color(L.ring).multiplyScalar(1.4), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending });
   const hoop = new T.Mesh(new T.TorusGeometry(1, .02, 6, 160), hoopMat); hoop.renderOrder = 38; hoop.frustumCulled = false; root.add(hoop);
   const hoop2 = new T.Mesh(new T.TorusGeometry(1, .008, 4, 160), hoopMat); hoop2.renderOrder = 38; hoop2.frustumCulled = false; root.add(hoop2);
-  const chestRing = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({ color: new T.Color('#ffd9ee').multiplyScalar(1.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); chestRing.renderOrder = 37; root.add(chestRing);
+  // (task SB3, V1-46, V2-22, V3-12) his chest brightens: a soft light just before it, hidden by whatever stands in front of him (a hard ring lay over his hips and over whoever passed)
+  const chestTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, f = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, a] of [[0, 1], [.16, .72], [.38, .3], [.68, .07], [1, 0]]) f.addColorStop(s, `rgba(255,255,255,${a})`); g.fillStyle = f; g.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();   // (task SB3)
+  const chestRing = new T.Mesh(new T.PlaneGeometry(2, 2) /* (task SB3) */, new T.MeshBasicMaterial({ color: new T.Color('#ffd36b').multiplyScalar(1.5) /* (task SB3: the gold of the hand signs) */, map: chestTex /* (task SB3) */, transparent: true, opacity: 0, depthTest: true /* (task SB3) */, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); chestRing.renderOrder = 37; chestRing.name = 'chest-light' /* (task SB3) */; root.add(chestRing);
   const camQ = new T.Quaternion(), right = new T.Vector3(), up = new T.Vector3(), fwd = new T.Vector3(), v = new T.Vector3(), ray = new T.Vector3(), lv = new T.Vector3();
   let pieces: Piece[] = [], asideTop = 0, asideRow = 0 /* (task TS4) */;
   // this frame's layout in page pixels: the chest on screen, the wheel's radius, a piece's size, world metres per pixel
@@ -240,8 +242,8 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       hoop.position.copy(at(lay.cx, lay.chestY + (lay.cy - lay.chestY) * ease)); hoop.quaternion.copy(camQ); hoop.scale.setScalar(Math.max(.001, hoopR)); hoop.rotateZ(clock * .2);
       hoop2.position.copy(hoop.position); hoop2.quaternion.copy(camQ); hoop2.scale.setScalar(Math.max(.001, hoopR * (1.06 + .04 * Math.sin(clock * 1.3))));
       hoopMat.opacity = k > .001 ? .1 + .5 * moving : 0;
-      const gk = open ? 0 : glowK; chestRing.position.copy(c0); chestRing.quaternion.copy(camQ);
-      chestRing.scale.setScalar(lay.s * W * (.28 + .1 * gk + Math.sin(frame * .15) * .02 * gk)); (chestRing.material as T.MeshBasicMaterial).opacity = Math.min(.5, gk * .6);
+      const gk = open ? 0 : glowK; chestRing.position.copy(o.heart?.() ?? c0) /* (task SB3) */; chestRing.quaternion.copy(camQ);
+      chestRing.scale.setScalar(.26 + .16 * gk); (chestRing.material as T.MeshBasicMaterial).opacity = Math.min(1, gk) * .8; chestRing.visible = gk > .01;   // (task SB3: in metres, a part of him)
       // on the wheel: by kind, in the kinds' order, a little gap between kinds; each piece's place is its offset along the band
       const onWheel = o.kinds.flatMap(kd => list.filter(p => p.kind === kd.kind && !row.includes(p)));
       const offs: number[] = []; let len = 0, last: PieceKind | null = null;

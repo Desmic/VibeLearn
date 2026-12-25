@@ -102,7 +102,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   const flying: { m: T.Mesh; from: T.Vector3; t: number; slow?: boolean; aside: number /* (task SB3) */ }[] = [], tmp3 = new T.Vector3();
   // (round 2, AV1 #4: the word got back from the page) `slow`: it rises off the page large on a dark backing, hangs a moment
   // where it can be read, then goes into him
-  function flyWord(w: string, from: T.Vector3, col: string, slow = false) { const gl = inked(glyph(w, { height: slow ? .46 : .3, color: col, intensity: slow ? 1.7 : 2, backing: false })); gl.position.copy(from); $.root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0, slow, aside: $.nv.copy(from).project(o.camera).x > 0 ? -1 : 1 }); }   // (task SB3, ZN1-D3: a word of light, not a card of dark glass; `aside`: the side of the picture with more room)
+  function flyWord(w: string, from: T.Vector3, col: string, slow = false) { const gl = inked(glyph(w, { height: slow ? .46 : .3, color: col, intensity: slow ? 1.7 : 2, backing: false })); (gl.material as T.Material).depthTest = false; /* (task SB3, V4-25: a beam cut "kite" in half on its way to him) */ gl.position.copy(from); $.root.add(gl); flying.push({ m: gl, from: from.clone(), t: 0, slow, aside: $.nv.copy(from).project(o.camera).x > 0 ? -1 : 1 }); }   // (task SB3, ZN1-D3: a word of light, not a card of dark glass; `aside`: the side of the picture with more room)
 
   // the places words are met: signs (a painted board), touchables (the thing itself), voices (a person)
   const sources: { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3; word: T.Mesh | null; anim: ((t: number) => void) | null }[] = [];

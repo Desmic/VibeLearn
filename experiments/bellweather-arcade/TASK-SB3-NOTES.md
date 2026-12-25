@@ -118,3 +118,55 @@ D. The pool before the ring opens, lens behind Zip, a speaker straight ahead: no
 E. The morning, his line open, empty: drag to look round, then type "a red kite". All of it is on the line. Then a held D: he walks and nothing is typed.
 F. His line opened over a glowing word in the quiet: the word goes out; shut the line empty: it is back within a second.
 Only a real phone: put the keyboard away with the back key, the mark comes back; type a letter, the line stays above the keyboard.
+
+# 25 December 2026, part two of the task: the jury's 48 rows on words and signs
+
+Model: Claude Opus 5.6 (`claude-opus-5-6`). Rows and their status: `qa/reviews/walk-jury-20261225-words.md`. Probe: `tools/probes/sb3-words.mjs`.
+
+## What was found, by cause
+- **Lines by nobody** (V1-48, V2-20, V3-14, V3-15, V3-16, V2-19): a speaker behind the lens was given a place at .72 of the picture's height, which is the floor; a line under a speaker's chin cost hardly more than one beside the head; where their last line stood pulled the next one there after they had walked on; and paint ran out over the edge for a voice from outside.
+- **The ring on his body**: `chestRing` in kit/piece-wheel.ts, 0.85 m up (his hips), drawn over everything, lit by the largest of five causes; `gather.holdK` stayed up as long as a moment could be held anywhere near.
+- **The red wave** (V5-48, V3-11): the game's own, kit/say-line.ts, the `nonsense` mark; it also marked half-typed words.
+- **The words he may say**: each had a fixed place in metres round him, so long words lay on each other, a phone drew them tiny, and the guessed ones were cut by whatever stood in front.
+
+## The rules now
+- hud-world.ts `eyeLine`, `plan`: a voice from outside stands at the edge nearest it at the height of a head; under the chin costs more the lower it is; nothing runs out of the frame. Data: `HUD_WORLD.keepClear` (things a line never covers).
+- pieces-place.ts `tickHeart`, `HEART`: his chest brightens (a soft light, hidden by what stands before him) for 1.5 s when the wheel gains a thing or after 2.4 s beside a moment to hold, twice, then 26 s of rest; not in scenes, close shots, or while one of HN1's signs is up.
+- play-guesses.ts `settleFan`, `FAN`: the words are set out in the picture after they have their places by him.
+- say-line.ts: grains of light fall from a word he does not hold, once it has stood .6 s.
+- mira-welcome.ts `wholeInPicture`: her writing is brought down whole when the top of the picture cuts it.
+- run/warden.ts `tickLifts`: of the words lifted off people one that would lie on another is out until it is clear.
+- hud-world.ts `folkSays`: a townsperson's line keeps to the head of whoever said it, also after their bubble has gone (V1-38, V1-48).
+- **Hand signs, changed after HN1 finished** (src/hand-signs.ts, worlds/first-words-hand-signs.ts; agreed with the supervisor 25 Dec): "move" and "look" are shown at most twice (`SIGN_TIMES.most`), about 60 s apart (`awayLong`), then never again. HN1's notes describe the older rule, where an unanswered sign came back every 36 s without end. Why: it nagged a player who walks but does not turn the view. The sign also takes the spot beside him that covers least (`pickSide`). Not seen in play yet.
+
+## Seen on the RTX, build b-a92e7dbb93bc (25 Dec, 844x390 and 1920x1080)
+- The Warden's scene and the shell: every line by its speaker, whole in the frame, clear of faces; no ring on his body.
+- Mira's lines "over her own face": not a fault, the count's own mistake. `tools/probes/sb1-watch.mjs` counts against the guide's face box (src/guide.ts `faceBox`), which stood about .4 m above her head in the Warden's scene. Her true box is the one in `__vlHudWorld.standing()`.
+- The same count says nothing of townsfolk (their lines are not in `guide.onScreen()`): their distance reads 0.00 whatever it is. Look at the stills.
+- 844, morning: "See the tower" went to the top of the picture: the free strip by her head was thinner than a step of the search grid. `plan` now also tries just beside each thing it may not cover (in b-fdb0491b4118).
+
+## Last mends and looks, 25 Dec evening (RTX, 844x390 and 1920x1080, landscape, muted)
+- Builds: b-3c6153272719 (morning, chase, Warden, shell, seal, beyond), b-a5de622f1bfc (morning, chase, seal, beyond), b-64b122d8a5ae (morning up to Mira's first line, seal, beyond; the last source edits are in it).
+- V1-38 cause: at 844 the line is 311 px wide and the strip left of "say anything" about 302, so every place near her cost as much as lying across a face. A touch now costs by how deep it goes (`graze`, hud-world.ts).
+- The seal's writing is ground for the sayable words and for his line (`sealWrites`, hud-world.ts); words on his open line cost most of all (play-guesses.ts).
+- The small labels on a dark plate (V1-03, V6-22) are in the town's brush (play-guesses.ts, and one line in src/dream/dream.ts). The sayable words are drawn after the stream, which ate their lower halves.
+- Hand signs: whole in the frame however the lens moves; Enter beside him instead of on his hips; Enter at the end of his line where there is no room under it; moved when his line comes to stand on them; none at the bridge or the seal until the seal is open (ST3).
+- The 9 s after the seal is won (supervisor, 21:07): no Enter or "say something" sign can show. Read in the code, not seen: src/hand-signs.ts holds every sign while the phase is "words", which ends only when the seal has opened and Zip's own speech is back (first-run.ts `onSealOpen`), and "say" also needs `canSay`.
+- V2-24: the picture of a thing taken in (gather-pieces.ts) opens above the thing, .14 of the picture tall instead of .2. Seen at 1920 over the sea, clear of people; not seen with the goose.
+## Open, small
+- SB3-D4: in the shell the F mark covers Zip's head when he stands far off (844, b-3c6153272719). `signMark.place`, pieces-place.ts, ST2's line.
+- SB3-D5: a sign can touch the edge of his line or of a word for a moment after a lens change (844 mouse, 1920 arrows by "cloud"; b-64b122d8a5ae).
+- SB3-D6: Mira's line, drying, crosses "a dozen tiny lamps" for a moment at 844 (b-64b122d8a5ae).
+- SB3-D7: a made "snail" near the lens is a very large word, cut by the frame at 844 (b-047e555a4ae9). A made thing: play-making.ts.
+- SB3-D8: at 844 the word "kite" stands in the frog's ring by the seal (b-64b122d8a5ae).
+- SB3-D9: at 1920 a line still jumps across the picture while it is read when the lens sweeps in the chase (up to 1009 px, b-3c6153272719; 622, b-a5de622f1bfc).
+- Not seen: the moment after the shell opens (V4-28, V4-29, V5-04, V5-06, V5-46, V5-47), "That was him.", "He's pretending.", "I keep saying my own name.", a finger on the stick in these builds.
+
+## The review's rows R1 to R8 (qa/reviews/review-SB3-words-1.md), 25 Dec, late evening
+Seen on the RTX at 844x390 and 1920x1080, part `mend` of the probe: b-a5f6ac3c0e2b (R1, R3, somebody speaking) and b-7e1e76342b48 (all; the last source edits are in it).
+- R1: a guessed word keeps its own growth (`userData.grown`, play-guesses.ts). In her close shot it is as tall as the row: 30.4 px at 844, 84.2 at 1920.
+- R2, R7: the lettering is found by `userData.ofLight` (hud-world.ts `fanWords`). While Mira's page is read there is no row at all. A second cause was found in the look: a word moved "behind the lens" in `tendFan` was drawn where it had stood, because the world's places are read once before that (kit/world-walk.ts). It is now put out (`visible`) and lit again by `tickFan`.
+- R3: the letters take the click (`toLetters`). "bridge" clicked on its letters wrote "bridge" at both sizes.
+- R4: his chest light is also in his skin (`CELL_HEART`, kit/cell-skin.ts): the cells of his trunk warm to gold, most at the outline. The first try lay under the shader's ceiling of light and could not be told from the sun on his cream back; it now lies over it. quality/sb3/chest-from-behind-lit-unlit-1920.jpg.
+- R5 (judged real, small): a sign's stroke starts again only when its side, distance or lift has changed. R6: a showing longer than .3 s counts and rests. R8 (judged real, rare): the speaker is looked for again when the bubble is over .9 m from the remembered head. R5, R6 and R8 are read in the code, not seen in play.
+- SB3-D10, open, small: with the line open in her close shot a guessed word ("bird") touches the word over it ("dragon"), both sizes, b-7e1e76342b48. There is no room under the row; higher, the row would lie on Zip's head. `settleFan`.

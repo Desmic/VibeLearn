@@ -45,8 +45,16 @@ export function buildHandSigns(o: HandSignsOpts) {
   const toWorld = (cam: T.Camera, x: number, y: number) => { const c = chest(), z = v.copy(c).project(cam).z; return at.set(x / (o.canvas.clientWidth || innerWidth) * 2 - 1, 1 - y / (o.canvas.clientHeight || innerHeight) * 2, z).unproject(cam); };
   const onScreen = (cam: T.Camera, p: T.Vector3) => { const q = v.copy(p).project(cam); return { x: (q.x * .5 + .5) * innerWidth, y: (.5 - q.y * .5) * innerHeight, ok: q.z < 1 && Math.abs(q.x) < .96 && Math.abs(q.y) < .94 }; };
   /** beside him, on the side with more room in the picture and no writing */
-  const beside = (cam: T.Camera, wide: number, up: number) => { const c = chest(), s = metre(cam, c), k = px(); r.setFromMatrixColumn(cam.matrixWorld, 0); return at.addScaledVector(r, side * (k * wide * s + .45)).setY(at.y + up); };
-  const pickSide = (cam: T.Camera) => { const c = onScreen(cam, chest()), free = (d: number) => { const x = c.x + d * innerWidth * .16, hit = [sayGround.box, W.__vlMira?.box].some(b => b && x > b.x0 - 40 && x < b.x1 + 40 && c.y > b.y0 - 60 && c.y < b.y1 + 60); return (hit ? -1 : 0) + (d > 0 ? 1 - c.x / innerWidth : c.x / innerWidth); }; side = free(1) >= free(-1) ? 1 : -1; };
+  let far = 0, lift = 0, checkIn = 0;   // (task SB3) set by pickSide
+  const beside = (cam: T.Camera, wide: number, up: number) => { const c = chest(), s = metre(cam, c), k = px(); r.setFromMatrixColumn(cam.matrixWorld, 0); return at.addScaledVector(r, side * (k * (wide + far) * s + .45)).setY(at.y + up + lift) /* (task SB3: far, lift) */; };
+  /** (task SB3: the arrows lay over "dragon", the mouse over the snails) the place beside him, on either side, higher or further out, that covers the least of what is said, sayable, made or standing there; then the side with more room */
+  const pickSide = (cam: T.Camera) => { const k = px(), id = now ?? last, keys = id === 'move', hw = k * (keys ? 1.5 : 1.15), hh = k * (keys ? 1.05 : .75), W0 = o.canvas.clientWidth || innerWidth, H0 = o.canvas.clientHeight || innerHeight, G = [...(sayGround.rects?.() ?? []), ...(sayGround.made?.() ?? []), sayGround.box, W.__vlMira?.box]; let best = 1e9, pick: [number, number, number] = [1, 0, 0];
+    for (const s of [1, -1]) for (const f of [0, 1.4, 2.8]) for (const l of [0, .45, .9, -.4]) { side = s; far = f; lift = l; v.copy(beside(cam, keys ? 2 : 2.3, keys ? -.35 : -.2)).project(cam); const x = (v.x * .5 + .5) * W0, y = (.5 - v.y * .5) * H0;
+      let c = f * .06 + Math.abs(l) * .12 + (s > 0 ? x : W0 - x) / W0 * .25; if (x - hw < 8 || x + hw > W0 - 8 || y - hh < 8 || y + hh > H0 - 8) c += 3;
+      for (const g of G) if (g) c += Math.max(0, Math.min(x + hw, g.x1) - Math.max(x - hw, g.x0) + 6) * Math.max(0, Math.min(y + hh, g.y1) - Math.max(y - hh, g.y0) + 6) / (4 * hw * hh); if (c < best) { best = c; pick = [s, f, l]; } }
+    [side, far, lift] = pick; };
+  /** (task SB3: a close shot cut the keys off at the lower edge) `at`, kept whole in the picture however the lens has moved since its side was picked */
+  const whole = (cam: T.Camera, hw: number, hh: number) => { const W0 = o.canvas.clientWidth || innerWidth, H0 = o.canvas.clientHeight || innerHeight, q = v.copy(at).project(cam); if (q.z >= 1) return at; const x = (q.x * .5 + .5) * W0, y = (.5 - q.y * .5) * H0, x1 = T.MathUtils.clamp(x, hw + 8, W0 - hw - 8), y1 = T.MathUtils.clamp(y, hh + 8, H0 - hh - 8); return x1 === x && y1 === y ? at : at.set(x1 / W0 * 2 - 1, 1 - y1 / H0 * 2, q.z).unproject(cam); };   // (task SB3)
   /** the nearest place a leap pays, or null */
   function leapSpot() {
     const z = o.zip(); let best = 1e9; const S = LS.stone, ds = Math.hypot(z.x - S.at[0], z.z - S.at[2]); if (ds < S.near) { best = 0; spot.set(S.at[0], S.at[1] + S.over, S.at[2]); }
@@ -56,14 +64,19 @@ export function buildHandSigns(o: HandSignsOpts) {
   const lens = o.camera;
   mark.place = cam => { if (cam !== o.camera) return null; const k = px(), id = now ?? last; if (!id) return null; const t = hand() === 'touch', s = (p: T.Vector3) => metre(cam, p);
     if (id === 'jump') return { at: at.copy(spot), px: k }; if (id === 'glide') { const c = chest(); return { at: c.setY(c.y + .95 + k * .9 * s(c)), px: k }; }
-    if (id === 'move') return { at: beside(cam, 2, -.35), px: k * .86 }; if (id === 'look') return { at: beside(cam, 2.3, -.2), px: k };
-    if (id === 'take') { const q = fanNear(cam); if (!q) return null; at.copy(q); r.setFromMatrixColumn(cam.matrixWorld, 1); return { at: at.addScaledVector(r, -k * 1.05 * s(at)), px: k * .8 }; }
+    if (id === 'move') { beside(cam, 2, -.35); return { at: whole(cam, k * 1.5, k * 1.15) /* (task SB3) */, px: k * .86 }; } if (id === 'look') { beside(cam, 2.3, -.2); return { at: whole(cam, k * 1.3, k * .9) /* (task SB3) */, px: k }; }
+    if (id === 'take') { const q = fanNear(cam); if (!q) return null; at.copy(q); r.setFromMatrixColumn(cam.matrixWorld, 1); const low = Math.min(k * 1.05, innerHeight - k * .8 - onScreen(cam, q).y) /* (task SB3: it was cut by the lower edge) */; return { at: low > k * .6 ? at.addScaledVector(r, -low * s(at)) : at.addScaledVector(r, k * 1.3 * s(at)), px: k * .8 }; }
+    if (id === 'say' && !t) { beside(cam, 1.6, 0); return { at: whole(cam, k * 1.2, k * .8), px: k }; }   // (task SB3: a key's name lay on his hips in a close shot; only a finger's place is on him)
     if (id === 'say' || (id === 'send' && t)) return { at: chest() /* (where a tap on him counts, and his face stays free) */, px: k };
     const b = sayGround.box; if (id === 'talk') { const l = W.__vlDream!.line, m = l.mic, e = l.keys?.r ? l.keys : m; return m.r ? { at: toWorld(cam, Math.min(innerWidth - k, e.x + e.r + k * 1.1), Math.max(k * 1.2, m.y - k * .45)), px: k * .9 } : { at: beside(cam, 1.4, 0), px: k }; }
-    return b ? { at: toWorld(cam, Math.min(innerWidth - k * 1.6, Math.max(k * 1.6, b.x1 - k)), Math.min(innerHeight - k * .8, b.y1 + k * .75)), px: k * .9 } : { at: beside(cam, 1.4, 0), px: k }; };
+    if (b && b.y1 + k * 1.75 > innerHeight && b.x1 + k * 3.6 < innerWidth) return { at: toWorld(cam, b.x1 + k * 1.9, (b.y0 + b.y1) / 2), px: k * .9 };   // (task SB3: no room under the line: at its end)
+    return b ? { at: toWorld(cam, Math.min(innerWidth - k * 1.6, Math.max(k * 1.6, b.x1 - k)), Math.min(innerHeight - k * .8, b.y1 + k * .95 /* (task SB3: it touched the keyboard's mark) */)), px: k * .9 } : { at: beside(cam, 1.4, 0), px: k }; };
   breath.place = cam => { if (cam !== o.camera) return null; const c = at.copy(o.zip()).setY(o.zip().y + WAITING.ring.up); return { at: c, px: Math.min(px() * 1.15, WAITING.ring.wide / metre(cam, c)) }; };
   let last: SignId | null = null;
 
+  /** (task SB3) a sign has been up and goes: one that has a `most` rests longer, and after its last time stays away */
+  const times = new Map<SignId, number>();   // (task SB3)
+  function gone(id: SignId) { const m = TM.most[id]; if (!m) return clock + TM.away; const n = (times.get(id) ?? 0) + 1; times.set(id, n); return n >= m ? Infinity : clock + TM.awayLong; }   // (task SB3)
   /** is this the moment for it? */
   function wants(id: SignId, w: string): boolean {
     const L = W.__vlLeap, d = W.__vlDream!, P = W.__vlPlay!, M = W.__vlMira, line = w === 'line', text = line ? d.line.text.trim() : '', her = !!M?.hush || !!M?.floor;
@@ -94,12 +107,13 @@ export function buildHandSigns(o: HandSignsOpts) {
     /** the view was turned by a key or a pad (radians) */
     turned(rad: number) { turned += Math.abs(rad); },
     tick(dt: number) {
-      if (off || !W.__vlPlay || !W.__vlDream) return; clock += dt; const w = o.where(), free = (w === 'walk' || w === 'line') && !W.__vlPlay.makingShot && !W.__vlMira?.reads && !W.__vlPlay.riding && !(W.__vlPlay.inward?.active && !W.__vlPlay.inward.solved) /* (the pool has its own single mark: supervisor, 25 Dec) */ && !W.__vlShell?.shut /* (there his chest has its own sign, city/pieces-place.ts) */; learn(w); wait(dt, w);
+      if (off || !W.__vlPlay || !W.__vlDream) return; clock += dt; const w = o.where(), free = (w === 'walk' || w === 'line') && !W.__vlPlay.makingShot && !W.__vlMira?.reads && !W.__vlPlay.riding && !(W.__vlPlay.inward?.active && (!W.__vlPlay.inward.solved || W.__vlPlay.phase === 'words' /* (task SB3, from ST3: the bridge and the seal have their own signs too, until the seal is open) */)) /* (the pool has its own single mark: supervisor, 25 Dec) */ && !W.__vlShell?.shut /* (there his chest has its own sign, city/pieces-place.ts) */; learn(w); wait(dt, w);
       const h = hand(); let next: SignId | null = null;
       for (const id of ORDER) { const p = HAND_SIGNS[id][h], ok = free && !!p && (!done.has(id) || id === 'say' && waits > WAITING.sign) && wants(id, w); if (!ok) { since.delete(id); continue; } const s = (since.get(id) ?? 0) + dt; since.set(id, s); if (!next && s > TM.after[id] && clock > (tiredTill.get(id) ?? 0)) next = id; }
-      if (now && next !== now) { now = null; rest = TM.rest; } rest -= dt;
+      if (now && next !== now) { if (TM.most[now] && !done.has(now) && shownFor > .3) tiredTill.set(now, gone(now)); /* (task SB3, R6: one cut short is a showing too) */ now = null; rest = TM.rest; } rest -= dt;
       if (!now && next && (rest <= 0 || next === 'send' || next === 'glide') && mark.shown < .02) { now = last = next; shownFor = 0; pickSide(lens); mark.again(); }
-      if (now) { shownFor += dt; const p: HandPicture = now === 'move' && h === 'keys' && w === 'line' ? WALK_BY_ARROWS : HAND_SIGNS[now][h]!; mark.show(p.kind === 'keys' ? { ...p, down: o.walks } : p); if (shownFor > TM.stay) { tiredTill.set(now, clock + TM.away); now = null; } }
+      if (now) { shownFor += dt; const p: HandPicture = now === 'move' && h === 'keys' && w === 'line' ? WALK_BY_ARROWS : HAND_SIGNS[now][h]!; mark.show(p.kind === 'keys' ? { ...p, down: o.walks } : p); if (shownFor > TM.stay) { tiredTill.set(now, gone(now)) /* (task SB3) */; now = null; } }
+      if ((now === 'move' || now === 'look') && (checkIn -= dt) <= 0) { checkIn = .5; const q = mark.place?.(lens), b = sayGround.box; if (q && b) { const k = px(), s = onScreen(lens, q.at), w2 = k * (now === 'move' ? 1.5 : 1.15), h2 = k; if (s.x + w2 > b.x0 && s.x - w2 < b.x1 && s.y + h2 > b.y0 && s.y - h2 < b.y1) { const was = side + '|' + far + '|' + lift; pickSide(lens); if (was !== side + '|' + far + '|' + lift) mark.again(); /* (task SB3, R5) */ } } }   // (task SB3: his line came to stand on them when the lens changed)
       mark.tick(dt, !!now);
     },
     /** (probes) */

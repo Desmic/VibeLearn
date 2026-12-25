@@ -346,6 +346,12 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     if (A && B && A.x1 > B.x0 - 8 && A.x0 < B.x1 + 8 && A.y1 > B.y0 - 6 && A.y0 < B.y1 + 6) to = Math.min((A.y1 - B.y0 + 10) / A.k, Math.max(0, (A.y0 - 8) / A.k));
     lift += (to - lift) * Math.min(1, dt * 5); air.at.y += lift;
   }
+  /** (task SB3, V2-12: "a dozen tiny lamps", just finished, was cut in half by the top of a phone's picture) any part of her writing that is in the picture brings the whole of it in */
+  let inDown = 0;   // (task SB3) m
+  function wholeInPicture(dt: number) {   // (task SB3)
+    const A = air.root.visible && stage !== 'last' ? boxAt(air.at) : null, top = Math.max(10, innerHeight * .03); let to = 0; if (A && A.x1 > 0 && A.x0 < innerWidth && A.y0 < top && A.y1 > -innerHeight * .35) to = (top - A.y0) / A.k;
+    inDown += (to - inDown) * Math.min(1, dt * (to > inDown ? 14 : 4)); air.at.y -= inDown;
+  }
   /** her last line is where he can read it, wherever he looks: near the picture's edge it slides in, all of it (MI1-D12: only its middle did) */
   function inPicture() {   // (task MI1)
     v.copy(air.at).project(cam); const lo = .1, hi = .62, D = cam.position.distanceTo(air.at), d = T.MathUtils.clamp(D, 3, 7), back = v.z >= 1, s = air.span;
@@ -394,7 +400,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       const keep = look, f = feel; if (nameT > 0 && asks !== 'gap') { look = null; feel = 'curious'; if (!path.length && stage !== 'reads' && stage !== 'quiet') faceAt = o.zip(); }
       tickHer(dt); if (nameT > 0 && asks !== 'gap') { look = keep; feel = f; }
       if (stage !== 'near' && stage !== 'last') { const z = o.zip(), k = stage === 'comes' ? 1 : .8; air.at.set(z.x + (m.position.x - z.x) * k, m.position.y + 2.72, z.z + (m.position.z - z.z) * k); } else air.at.copy(base).lerp(v.copy(m.position).setY(m.position.y + 2.72), Math.min(1, dt * 3));
-      if (stage === 'last') inPicture(); base.copy(air.at); clearOfHis(dt);   // (task MI1, MI1-R25) her last line too
+      if (stage === 'last') inPicture(); base.copy(air.at); clearOfHis(dt); /* (task MI1, MI1-R25) her last line too */ wholeInPicture(dt);   // (task SB3)
       tickPaper(dt); tickThings(dt); tickLens(dt); air.tick(dt, cam);
     },
     /** he has come (or the run is over): everything of hers is let go where it is. `half`: the letters he had on his line: they stand on the end of hers, and all of it is white

@@ -67,6 +67,8 @@ export const HUD_WORLD = {
   lost: { secs: 10, headway: 1.5 },
   /** (task P1-H2b) a sign's words or a greeting put away under talk before it was read comes back after it, within this many s */
   keepBack: 6,
+  /** (task SB3, V4-23) what a spoken line never lies over, because the talk is about it: the row of bells by the thin place (its middle, half its width and height, m) */
+  keepClear: [{ at: [1.25, 1.98, -2.1], half: [.95, .5] }] as { at: [number, number, number]; half: [number, number] }[],
   /** Zip writes it on a new goal, and when the player has stood still this long (s); it shows this long, and not again for `again` s */
   stillSecs: 4, thoughtSecs: 3.4, again: 14,
   /** a new goal's thought waits this long after the goal arrives (s), and for the floor */

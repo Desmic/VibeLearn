@@ -40,7 +40,7 @@ export const CELL_NEAR = 2, CELL_WAVES = 3;
 export type CellSculpt = { plates: T.Texture; form: T.Texture } | { mask: true };   // (task ZM1)
 
 const HEAD = /* glsl */`
-uniform float cT, cFilm, cPlates, cShim, cPace, cSeam, cLine, cFill, cRim, cGap, cGrey, cBack, cForm, cPaleK, cMost; uniform vec3 cLent;   // (task ZM1)
+uniform float cHeart /* (task SB3) */, cT, cFilm, cPlates, cShim, cPace, cSeam, cLine, cFill, cRim, cGap, cGrey, cBack, cForm, cPaleK, cMost; uniform vec3 cLent;   // (task ZM1)
 uniform vec3 cLight, cWarm, cDeep, cRimCol, cGreyCol, cPaint, cPaleCol; uniform vec4 cWave[${CELL_WAVES}]; uniform vec3 cWaveCol[${CELL_WAVES}];
 uniform vec4 cNear[${CELL_NEAR}]; uniform vec3 cNearA[${CELL_NEAR}], cNearB[${CELL_NEAR}]; uniform float cNearBeat[${CELL_NEAR}]; uniform vec3 cPale;
 varying vec3 vCellP, vCellN; varying vec4 vCellF; varying float vCellTip;
@@ -158,14 +158,18 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   totalEmissiveRadiance *= 1. - lentK * .9; totalEmissiveRadiance += cWarm * (lentE * .55 + lentHome * .7) * (1. - grey);   // (task ZM1)
   // (his own light has a ceiling, lower over the face: a joy, a pulse and a wave together washed out his smile and his whole chest) (task ZM1, G06)
   { float most = cMost * ${head ? 'mix(1., .5, step(vCellTip, .02))' : '1.'}, l = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); totalEmissiveRadiance *= most * (1. - exp(-l / most)) / max(l, 1e-4); }
+  // (task SB3, R4) his chest light seen from any side: the cells of his trunk warm to gold and shine, most at his outline. Over the ceiling: under it, on his cream back, it could not be told from the sun
+  { float hk = cHeart * exp(-pow((vCellP.y - 1.16) / .34, 2.)) * ${head ? '.25' : '1.'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .58, .14), .6 * min(1., hk)); totalEmissiveRadiance += vec3(1., .60, .16) * hk * (.28 + 1.5 * pow(rimK, 1.4) + .5 * crest); }   // (task SB3, R4)
   ${face ? 'if (cPlain) { diffuseColor.rgb = mix(cOwn, vec3(dot(cOwn, vec3(.3, .6, .1))), grey); normal = cN0; totalEmissiveRadiance = diffuseColor.rgb * cFill; }' : ''}   // (task ZM1)
 }`;
 
 /** the cells' parameters shared by every material of one body */
+/** (task SB3, R4) his chest and back brighten, 0..1: his own skin, so it is seen from behind him too (city/pieces-place.ts sets it) */
+export const CELL_HEART = { value: 0 };   // (task SB3)
 export function createCellSkin(pat: LivingPatterns, o: { low?: boolean; paint: T.ColorRepresentation; state: CellSkinState }) {
   const S = o.state, V4 = (n: number) => Array.from({ length: n }, () => new T.Vector4()), C3 = (n: number) => Array.from({ length: n }, () => new T.Color(0, 0, 0));
   const U = {
-    cT: { value: 0 }, cFilm: { value: 0 }, cPlates: { value: 0 }, cShim: { value: 0 }, cPace: { value: 0 }, cSeam: { value: 0 }, cLine: { value: 1 }, cFill: { value: 0 }, cRim: { value: 0 },
+    cHeart: CELL_HEART /* (task SB3) */, cT: { value: 0 }, cFilm: { value: 0 }, cPlates: { value: 0 }, cShim: { value: 0 }, cPace: { value: 0 }, cSeam: { value: 0 }, cLine: { value: 1 }, cFill: { value: 0 }, cRim: { value: 0 },
     cGap: { value: 0 }, cThin: { value: 0 }, cGrey: { value: 0 }, cBack: { value: 1 }, cForm: { value: 1 }, cPaleK: { value: 0 }, cMost: { value: 1e3 }, cLent: { value: new T.Vector3() } /* (task ZM1) */, cPale: { value: new T.Vector3(0, 0, -1) }, cPaleCol: { value: new T.Color('#cfd6e6') },
     cLight: { value: S.light }, cWarm: { value: S.warm }, cDeep: { value: S.deep }, cRimCol: { value: S.rimCol }, cGreyCol: { value: S.greyCol }, cPaint: { value: new T.Color(o.paint) },
     cWave: { value: V4(CELL_WAVES) }, cWaveCol: { value: C3(CELL_WAVES) }, cNear: { value: V4(CELL_NEAR) }, cNearA: { value: C3(CELL_NEAR) }, cNearB: { value: C3(CELL_NEAR) }, cNearBeat: { value: new Array(CELL_NEAR).fill(6) as number[] },

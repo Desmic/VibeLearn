@@ -341,7 +341,7 @@ export function buildDream(o: DreamOpts) {
     if (m.fray >= 0) return; m.fray = 0; seedsShow = 5;
     if (paint) { m.paint = true; if (m.solid && o.solid) { o.solid.remove(m.solid); m.solid = null; } if (standOn === m) { o.lift(m.base); standOn = null; } return; }
     sfx.whisper();
-    const gl = glyph(m.r.thing ?? '', { height: .32, color: HOLO.dim, intensity: 1.6 }); gl.position.copy(m.obj.position).setY(m.obj.position.y + m.height + .3); root.add(gl); falls.push({ m: gl, t: 0 });
+    const gl = inked(glyph(m.r.thing ?? '', { height: .32, color: HOLO.dim, backing: false, intensity: 1.6 })) /* (task SB3, V6-22: no dark plate behind it) */; gl.position.copy(m.obj.position).setY(m.obj.position.y + m.height + .3); root.add(gl); falls.push({ m: gl, t: 0 });
     if (m.solid && o.solid) { o.solid.remove(m.solid); m.solid = null; }
     if (standOn === m) { o.lift(m.base); standOn = null; }
   }

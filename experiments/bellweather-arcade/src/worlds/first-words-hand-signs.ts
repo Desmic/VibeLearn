@@ -35,6 +35,8 @@ export const SIGN_TIMES = {
   rest: 1.1,
   /** a sign nobody answers goes after this long, and comes back after that long */
   stay: 14, away: 22,
+  /** (task SB3; supervisor, 25 Dec) these two are shown at most this many times, `awayLong` s apart, and then never again: a sign that keeps coming back nags whoever has understood it */
+  most: { move: 2, look: 2 } as Partial<Record<SignId, number>>, awayLong: 60,
 };
 /** how tall one key is on the screen: a share of its height, never under or over (px) */
 export const SIGN_SIZE = { share: .068, least: 34, most: 78 };
