@@ -2,12 +2,17 @@
 // in a small headless page. Out: a wav, a line of numbers and a picture (notes by instrument, the spectrogram under them) for each.
 //   node tools/probes/mu1-render.mjs <src folder> <out folder> [name ...]   names: long (the pool, seven minutes without an answer) tune (the made sounds, checked) morning page pool seal word wall walk
 //   (25 Dec) also: chase bare gate; walk-music and walk-place: the same walk, one half of it at a time (the music's bus; everything else), at the level it has in the whole
+//   film (26 Dec): the opening film's own sound from its first frame, by the film's real code at the film's real times, and the first minute of the morning after it
+//   film-saying: the same with the town's saying (task FM1), which nothing in the game calls yet (26 Dec)
+//   film-wait: the lab when the city is not there yet: their typing, the key, the voice in the light
+//   --set=lift:9,strike:3  other numbers of FILM.sound for this run; --dry: before the last stage (for mu1-strike.mjs)
 //   --stems: each role alone, its loudness only (nothing written)
 // NOTE for sn2-lab.mjs: there the soundscape disconnects a written theme's nodes once it has ended, before the offline render has begun, so a theme
 // that finished inside a scene is missing from that wav whatever the game does. Here `disconnect` does nothing until the render is over.
 import { chromium } from 'playwright'; import { stripTypeScriptTypes } from 'node:module'; import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import path from 'node:path';
 import { offlineChromeArgs } from '../lib/offline-chrome.mjs';
 const argv = process.argv.slice(2), stems = argv.includes('--stems'), [src, out, ...want] = argv.filter(a => !a.startsWith('--')), S = path.resolve(src), names = want.length ? want : ['tune', 'morning', 'page', 'pool', 'seal', 'word', 'wall', 'walk'];
+const sets = (argv.find(a => a.startsWith('--set=')) ?? '--set=').slice(6).split(',').filter(Boolean).map(s => s.split(':')), dry = argv.includes('--dry');
 const js = f => stripTypeScriptTypes(readFileSync(f, 'utf8'), { mode: 'transform' }).replace(/(from\s+|import\s+)(['"])(\.[^'"]+)\2/g, (_, a, q, p) => `${a}${q}${p}.js${q}`);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu', ...offlineChromeArgs] });
@@ -15,10 +20,10 @@ const T00 = Date.now(); const table = []; const COLS = ['name', 'secs', 'peak dB
 try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves', 'bed'] : ['']) {
   const page = await browser.newPage(); page.setDefaultTimeout(0); page.on('pageerror', e => { console.log('PAGE ERROR', e.message); process.exitCode = 1; void browser.close(); }); page.on('console', m => { if (m.type() !== 'debug') console.log('  ', m.text()); });
   const parts = []; await page.exposeFunction('__part', s => { parts.push(Buffer.from(s, 'base64')); });
-  await page.route('**/*', r => { const p = new URL(r.request().url()).pathname; if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<div id=app></div>' }); const f = path.join(S, p.replace(/^\/src\//, '').replace(/\.js$/, '.ts')); if (p.startsWith('/voice/')) return r.fulfill({ contentType: 'audio/mpeg', body: readFileSync(path.join('public', p)) }); return existsSync(f) ? r.fulfill({ contentType: 'text/javascript', body: js(f) }) : r.fulfill({ status: 404, body: '' }); });
+  await page.route('**/*', r => { const p = new URL(r.request().url()).pathname; if (dry && p === '/src/kit/loudness.js') return r.fulfill({ contentType: 'text/javascript', body: 'export function createLoudness(c, to) { const g = c.createGain(); g.connect(to); return { input: g, out: g, off() { g.disconnect(); } }; }' }); if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<div id=app></div>' }); const f = path.join(S, p.replace(/^\/src\//, '').replace(/\.js$/, '.ts')); if (p.startsWith('/voice/')) return r.fulfill({ contentType: 'audio/mpeg', body: readFileSync(path.join('public', p)) }); return existsSync(f) ? r.fulfill({ contentType: 'text/javascript', body: js(f) }) : r.fulfill({ status: 404, body: '' }); });
   await page.goto('http://lab.test/'); const clips = name === 'tune' ? readdirSync('public/voice').filter(f => f.endsWith('.mp3')).filter((_, i) => i % 12 === 0) : [];
-  const E = await page.evaluate(async ({ name: asked, only, stems, clips }) => {
-    const name = asked.startsWith('walk') ? 'walk' : asked;
+  const E = await page.evaluate(async ({ name: asked, only, stems, clips, sets }) => {
+    const film0 = asked.startsWith('film'), name = film0 || asked.startsWith('walk') ? 'walk' : asked;
     const R = 48000, SECS = { tune: 1, morning: 196, page: 20, pool: 130, seal: 86, word: 58, wall: 92, chase: 44, bare: 62, gate: 32, pages: 76, walk: 500, long: 420 }[name], O = new OfflineAudioContext(2, SECS * R, R); let clock = 0;
     let seed = 12345; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     Object.defineProperty(O, 'currentTime', { get: () => clock }); Object.defineProperty(O, 'state', { get: () => 'running' }); const goOn = O.resume.bind(O); O.resume = async () => {}; window.AudioContext = function () { return O; };
@@ -41,7 +46,7 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
     }
     if (only) for (const p of Object.values(W.FIRST_WORDS_PIECES)) for (const s of Object.values(p.sections)) s.lines = s.lines.filter(l => l.role === only);
     const timers = [], at = (t, f) => timers.push({ t, f }), line = [], mark = n => line.push([clock, n]); let each = null, score = null, notes = [], most = () => 0, late = () => 0, log = [];
-    const dt = name === 'walk' ? 1 / 10 : 1 / 30;   // (the soundscape sets a dozen levels every tick, and an offline context keeps them all: seven minutes at 30 a second never ended)
+    const dt = film0 ? 1 / 20 : name === 'walk' ? 1 / 10 : 1 / 30;   // (the soundscape sets a dozen levels every tick, and an offline context keeps them all: seven minutes at 30 a second never ended)
     if (name !== 'walk') {
       const master = O.createGain(); master.gain.value = .5; { const F = await import('/src/sfx.js'), L = await import('/src/kit/loudness.js').catch(() => null); master.connect(L ? L.createLoudness(O, O.destination, F.LOUD).input : O.destination); } const C = W.RUN_SCORE, P = W.FIRST_WORDS_PIECES; score = K.createScore(O, master, { hall: C.hall, loud: C.loud }); score.out.gain.value = C.level; score.keep(true); score.prepare(name === 'page' ? [P.page, P.farther] : name === 'pages' ? [P.bare, P.page, P.farther] : name === 'seal' ? [P.seal, P.broken, P.gives] : name === 'morning' || name === 'chase' ? [P.morning, P.chase, P.caught] : [P[name === 'long' ? 'pool' : name]], true);
       const go = (n, o = {}) => score.play(n, P[n], { ...o, level: C.mix[n] * (o.level ?? 1) }); let k = null;
@@ -59,7 +64,22 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
     }
     let scape = null; const app = document.getElementById('app'), run = window.__vlRun = { phase: 'off', step: null, labDone: false, state: { quiet: 0 } }, film = window.__vlFilm = { playing: false, t: 0 };
     let mood = null, quietTo = 0, quietRate = 1;
-    if (name === 'walk') {
+    const st0 = window.setTimeout.bind(window), later = [], frames = []; let faked = false;   // (film: the page's timers and frames go by the sound's clock)
+    if (film0) { const st = window.setTimeout.bind(window); window.setTimeout = (f, ms = 0, ...a) => faked ? (later.push({ t: clock + ms / 1000, f: () => f(...a) }), 1e6 + later.length) : st(f, ms, ...a); window.requestAnimationFrame = f => { frames.push(f); return frames.length; }; }
+    if (film0) {
+      window.__vlPlay = { page: { state: 'waiting' }, trap: { state: 'off' }, regained: false, seal: { state: 'waiting', losses: 0, exchange: 0 }, things: [], riding: false, blocks: [], problems: [], pagesOn: [], world: { bodies: [], gust: 0 }, inward: { open: false, opened: 0, solved: false } };
+      const { audio } = await import('/src/sfx.js'), { createSoundscape } = await import('/src/kit/soundscape.js'), { FIRST_WORDS_SOUND } = await import('/src/worlds/first-words-sound.js'); const D = await import('/src/worlds/first-words-saying.js');
+      const { FILM } = await import('/src/worlds/first-words-film.js'); for (const [k, v] of sets) FILM.sound[k] = +v; const says = asked === 'film-saying'; if (says) D.roomForSaying(FILM); const { filmSound } = await import('/src/film/film-sound.js'), { sayingSound } = await import('/src/film/saying-sound.js'), { lab } = await import('/src/film/lab-first.js');
+      scape = createSoundscape(audio, FIRST_WORDS_SOUND, { music: true }); audio(); const C = FILM.cast, B = C.birth, G = C.glass, H = C.handover, F = filmSound(), said = says ? sayingSound() : { tick() {}, end() {}, ready: true }, T0 = 1, on = (t, n, f) => at(T0 + t, () => { mark(n); f(); });
+      film.playing = true; app.classList.add('vl-film'); each = () => { const now = later.filter(x => x.t <= clock); for (const x of now) { later.splice(later.indexOf(x), 1); x.f(); } if (film.playing) { film.t = clock - T0; said.tick(film.t); } for (const f of frames.splice(0)) f(clock * 1000); };
+      const talk = { strikes: lab.score.strikes, waitAt: 1e4, breath: lab.score.breath, get since() { return clock - T0; }, talk: true };
+      if (asked === 'film-wait') { talk.waitAt = lab.score.waitAt; on(0, 'film: the lab, and the city is late', () => F.lab(talk)); on(talk.waitAt, 'the key, and the light begins to gather', () => {}); window.__end = T0 + talk.waitAt + 36; } else {
+      on(0, 'film: the lab', () => F.lab(talk)); on(FILM.lab.key, 'film: the key', () => F.key()); on(FILM.lab.clear, 'film: the room goes', () => F.roomEnd(.25)); on(FILM.sky.open[0], 'film: the sky', () => F.sky(14)); on(19, 'film: the flight', () => F.air(15)); on(C.city.stepper.word, 'film: her word', () => F.word(988));
+      on(G.speak, 'film: his words', () => { F.word(784); F.word(1175, .35); F.word(1568, .7); }); on(G.cheer, 'film: the cheer', () => { F.laugh(); F.laugh(.25); }); on(G.alone, 'film: he is alone', () => F.held(6)); if (says) on(D.TOWN_SAYING.strikes[0][0], 'film: the town says it', () => {});
+      on(B.start, 'film: the stars come down', () => F.arrival(B.land - B.start)); on(B.land - .14, 'film: the hush', () => F.hush()); on(B.land, 'film: the strike', () => F.strike(B.made - B.land)); on(B.made - .1, 'film: he is whole', () => F.whole()); on(B.child.tie[1], 'film: the child laughs', () => F.laugh()); on(H.at, 'film: the lens comes down', () => {});
+      const t = H.at + H.secs; on(t, 'the morning', () => { film.playing = false; app.classList.remove('vl-film'); F.stop(1.2); said.end(); run.phase = 'play'; }); window.__end = T0 + t + 62; } scape.setPlace('town'); scape.tick(0);
+      for (let i = 0; i < 6000 && !(scape.folkReady && window.__vlScore?.ready && said.ready); i++) { scape.tick(0); await new Promise(r => st0(r, 10)); } mark(!says ? 'the saying is not in it' : said.ready ? 'the bells are made' : 'NO BELLS'); faked = true;
+    } else if (name === 'walk') {
       const play = window.__vlPlay = { page: { state: 'waiting' }, trap: { state: 'off' }, regained: false, seal: { state: 'waiting', losses: 0, exchange: 0 }, things: [], riding: false, blocks: [], problems: [], pagesOn: [], world: { bodies: [], gust: 0 }, inward: { open: false, opened: 0, solved: false } };
       const { sfx, audio } = await import('/src/sfx.js'), { createSoundscape } = await import('/src/kit/soundscape.js'), { FIRST_WORDS_SOUND } = await import('/src/worlds/first-words-sound.js'), { FILM } = await import('/src/worlds/first-words-film.js'), { filmSound } = await import('/src/film/film-sound.js');
       scape = createSoundscape(audio, FIRST_WORDS_SOUND, { music: true }); audio(); const phase = (p, s = null) => { run.phase = p; run.step = s; mark('at ' + p + (s ? ':' + s : '')); };
@@ -116,10 +136,10 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
     const Ly = H1 + H2 + 30; g.strokeStyle = '#7fe0a0'; g.beginPath(); per.forEach(([v, s], i) => { const y = Ly + 80 * Math.min(1, Math.max(0, (-v - 15) / 50)); i ? g.lineTo(X(s + .5), y) : g.moveTo(X(s + .5), y); }); g.stroke(); g.fillText('-15 LUFS', 20, Ly + 8); g.fillText('-65', 50, Ly + 84); for (let s = 0; s < end; s += end > 150 ? 20 : 10) g.fillText(s + ' s', X(s), Ly + 104);
     const jpg = cv.toDataURL('image/jpeg', .86).split(',')[1];
     // ── the wav (the walk in one channel) ──
-    const mono = name === 'walk', pcm = new Int16Array(mono ? len : len * 2); if (mono) for (let i = 0; i < len; i++) pcm[i] = Math.max(-1, Math.min(1, (l[i] + r[i]) / 2)) * 32767; else for (let i = 0; i < len; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, l[i])) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }
+    const mono = name === 'walk' && !film0, pcm = new Int16Array(mono ? len : len * 2); if (mono) for (let i = 0; i < len; i++) pcm[i] = Math.max(-1, Math.min(1, (l[i] + r[i]) / 2)) * 32767; else for (let i = 0; i < len; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, l[i])) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }
     const u = new Uint8Array(pcm.buffer); for (let a = 0; a < u.length; a += 3 << 20) { const z = u.subarray(a, Math.min(u.length, a + (3 << 20))); let s = ''; for (let i = 0; i < z.length; i += 0x8000) s += String.fromCharCode.apply(null, z.subarray(i, i + 0x8000)); await window.__part(btoa(s)); }
     return { ch: mono ? 1 : 2, jpg, notes: notes.map(q => [+q.t.toFixed(4), +q.dur.toFixed(3), q.m, q.inst, q.role, +q.vel.toFixed(4), q.piece]), marks: line, row: [name, end.toFixed(0), (20 * Math.log10(pk)).toFixed(1), clip, LUFS.toFixed(1), `${sorted[0][0].toFixed(0)} @${sorted[0][1]}`, `${sorted.at(-1)[0].toFixed(1)} @${sorted.at(-1)[1]}`, score?.most ?? 0, mo, jumps.length + (jumps.length ? ' @' + jumps.slice(0, 6).map(x => x.toFixed(2)).join(' ') : ''), score?.dropped ?? '-', ((score?.bytes ?? 0) / 1e6).toFixed(1)], log: 'sections, LUFS: ' + bySec + '\n\nbetween the marks:\n' + parts.map(([t, s]) => `${t.toFixed(1).padStart(6)}  ${s}`).join('\n') + '\n\nwhat it did:\n' + log.map(([t, s]) => `${t.toFixed(1).padStart(6)}  ${s}`).join('\n') };
-  }, { name, only, stems, clips });
+  }, { name, only, stems, clips, sets });
   await page.close(); console.log(`(${name} ${only}: ${((Date.now() - T00) / 1000).toFixed(0)} s so far)`); if (E.text) { console.log(E.text); continue; }
   const pcm = Buffer.concat(parts), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(E.ch, 22); h.writeUInt32LE(48000, 24); h.writeUInt32LE(96000 * E.ch, 28); h.writeUInt16LE(2 * E.ch, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
   writeFileSync(`${out}/${name}.wav`, Buffer.concat([h, pcm])); writeFileSync(`${out}/${name}-notes.json`, JSON.stringify({ marks: E.marks, notes: E.notes })); writeFileSync(`${out}/${name}.jpg`, Buffer.from(E.jpg, 'base64')); writeFileSync(`${out}/${name}.txt`, COLS.map((c, i) => `${c}: ${E.row[i]}`).join('\n') + '\n\n' + E.log + '\n'); table.push(E.row); console.log(COLS.map((c, i) => `${c} ${E.row[i]}`).join(' | '));

@@ -353,7 +353,7 @@ export const RUN_SCORE = {
   /** how loud it leaves (kit/loudness.ts): the quiet pieces drawn up toward the loud ones, low parts lifted where a small speaker still has them */
   loud: { gain: 9, cut: 38, body: [360, 2.5], glue: [-30, 2.2], ceiling: -3 } as Loudness,
   /** the morning begins as the film's lens comes down behind him. How full it is: at first, with each thing he makes (up to `most`), while the page is loose, once it is caught */
-  morning: { first: .3, each: .09, most: .66, caught: .74 },
+  morning: { /** after the film it comes in under the child's laugh, this long before the lens comes down, from so many dB under, over so many seconds (W1225-SUP-01) */ early: 1, grow: [9, 2.4] as [number, number], first: .3, each: .09, most: .66, caught: .74 },
   /** her page loose: from … to over so many seconds; if nobody runs after it, it eases off again after `long` */ chase: { from: .5, to: 1, secs: 14, long: 50, least: .45 },
   /** the shut place: his bare notes, this long after it has closed, and again this long after whatever else played there */ bare: { first: 4, again: 3 },
   /** he has come: the tune is gone in the middle of what it was saying, the hand stops, the bed thins away (s) */
@@ -396,9 +396,9 @@ function choose(scape: Soundscape, dt: number, handover: number) {
   // the music bus is held down from the loss on; what is written to be heard there makes up for it, and only for that
   const up = C.level * (phase === 'after' && Math.abs(scape.held - C.heldAfter) < .02 ? 1 / C.heldAfter : 1); if (up !== raised) { raised = up; S.out.gain.setTargetAtTime(up, bus.context.currentTime, .4); }
 
-  const morning = !!film?.playing ? film.t >= handover : phase === 'play';
+  const morning = !!film?.playing ? film.t >= handover - C.morning.early : phase === 'play';
   if (morning) {
-    if (on !== 'morning' && was.phase !== 'morning') { if (was.phase) forget(); start('morning', { intensity: C.morning.first }); }   // (a second run without a reload begins anew: MU1-R7)
+    if (on !== 'morning' && was.phase !== 'morning') { if (was.phase) forget(); start('morning', { intensity: C.morning.first, ...(film?.playing ? { grow: C.morning.grow } : {}) }); }   // (a second run without a reload begins anew: MU1-R7)
     if (!film?.playing) {
       // her page: a run of its own, landed the moment it is caught; then the morning goes on from its quiet part
       if (page === 'loose' && was.page !== 'loose') { looseAt = clock; start('chase', { fade: .9, intensity: C.chase.from }); }
@@ -411,7 +411,7 @@ function choose(scape: Soundscape, dt: number, handover: number) {
     const theme = !!scape.playingTheme; if (theme !== stood) { stood = theme; S.back(theme ? UNDER : {}, theme ? .6 : 2.4); }
     was.phase = 'morning'; was.page = page; was.held = scape.held; return;
   }
-  if (film?.playing) return;
+  if (film?.playing) { if (was.phase) { S.stop(1.2); forget(); } return; }   // (the film again without a reload: what played before it goes, and the morning comes after it as the first time)
   if (phase === 'scene') { if (was.phase !== 'scene') { S.leave(C.leave); chosen = 'he has come: nothing'; S.prepare([BARE, POOL, SEAL_PIECE, BROKEN]); } was.phase = 'scene'; was.page = page; return; }
 
   if (phase === 'after' || phase === 'gate') {

@@ -10,6 +10,8 @@ export interface FilmKey { t: number; p: V3 | { at: string; off?: V3 }; l: V3 | 
 export const FILM = {
   /** a tap (or a key) skips to the hand-over, once `skipAfter` s have played */
   skipAfter: 2.5,
+  /** how much louder the film's own sounds are than their cues say (film/film-sound.ts), dB: the voices, the wind, the keys; and the blow in the paving, which was already as loud as the morning after it. `hold`: the voices of the stars let go this long before it lands (s): the film holds its breath */   // (task MU1, W1225-SUP-01)
+  sound: { lift: 10, strike: 6, hold: .5 },   // (task MU1, W1225-SUP-01)
 
   // ── Board 1: the lab. Black; a small room heard; their lines as plain text (no voice clips exist); a key pressed ──
   lab: {

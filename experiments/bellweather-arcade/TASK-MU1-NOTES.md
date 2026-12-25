@@ -6,6 +6,38 @@ Scratch: `_scratch_review/mu1/` (build copy `game-a`: its `node_modules` and `pu
 **Nobody has heard any of this.** It was written and balanced by calculation, numbers and pictures. Since 25 Dec 2026 it plays in the shared game (`score=0` on the address turns it off).
 A phone's speaker was not tried. An outside listener should judge it before it is wired.
 
+## 26 December, night: the film against the morning, W1225-SUP-01 (claude-opus-5-6)
+
+**Where it came from.** The film, the title's room and the morning all go through the same last stage (`LOUD`, `src/sfx.ts`): no bus misses it. The score has a second lift of its own before that (`RUN_SCORE.loud`, +9 dB and drawn together);
+the film's cues had none and are written small (gains .02 to .08). So quiet sources: the sung passages stood 13 to 20 LU under the morning; silences account for little. The blow in the paving was already at the morning's level.
+
+**The mend.** `src/worlds/first-words-film.ts` `sound: { lift: 10, strike: 6, hold: .5 }`; `src/film/film-sound.ts`: every cue goes through one plain gain (`lift`, dB), no compressor; the blow in the paving gets `strike` dB instead;
+the voices of the stars let go `hold` s before it lands (they went .14 s before). The morning comes in 1 s earlier after the film, under the child's laugh, growing from 9 dB under over 2.4 s (`RUN_SCORE.morning.early`, `.grow`; play option `grow` in `src/kit/score.ts`, on gain nodes of its own).
+
+**Why that pair.** The first (11.5, 3) left the blow only 3 dB over the stars. The last stage holds peaks, so part of what the blow is given is taken off again: from 3 to 6 its loudest .4 s gains 1.7 dB, from 6 to 9 1.1, from 9 to 13 .9 (`tools/probes/mu1-strike.mjs`, nine pairs).
+At 3 dB it was mostly too little level, not the last stage. The held breath takes the .4 s before the blow from -20 to -30 and costs nothing.
+
+**Measured** in the game, `tools/probes/mu1-film.py`, LUFS; all laid on the blow, which is heard in each. "Before" is JB1's recording; takes 3 and 4 are the first pair (b-53ac55df691c), take 5 the final one (b-7e3d8c35a741), 844x390:
+
+| | before | take 3 | take 4 | take 5, final |
+|---|---|---|---|---|
+| film, what sounds | -34.5 | -24.5 | -24.5 | -25.6 |
+| morning, first 60 s, what sounds | -20.2 | -20.3 | -20.3 | -20.4 |
+| stars / the blow (1.5 s) | -33.6 / -22.3 | -24.0 / -21.2 | -23.8 / -21.1 | -25.1 / -18.8 |
+| the blow over the stars | +11.3 | +2.7 | +2.7 | +6.3 |
+| its loudest .4 s over the stars | +16.7 | +9.6 | +9.8 | +12.7 |
+| true peak, film / morning | -8.2 / -5.9 | -6.4 / -5.8 | -6.1 / -6.0 | -5.5 / -5.7 |
+| 3 s before to 3 s after the hand-over | +18.8 dB | +1.8 | +1.5 | +1.2 |
+| largest step between seconds within 3 s of it | 17.5 dB | 4.0 | 4.1 | 3.8 |
+
+- Offline render of the final pair: film sounding -25.4, morning -20.3, the blow +7.6 over the stars, hand-over +1.5 dB, largest step 3.1.
+- (The blow's row used to be read from the hand-over backwards; a stall after the blow moved it. `mu1-film.py` now reads it from the film's own clock.)
+- The key when the city is late (F2) was 7 dB over the on-time key; turned down to stand level with it.
+- The film again without a reload: what played before is stopped and the morning comes after it as the first time (`first-words-score.ts`).
+- Take 4's freeze near film 58 to 60 did not come back in take 5 (film clock steady to .3 s from second 10 on). Take 5's score dropped 5 notes on the shared card (take 4 none).
+- Take 1 is older than the last step; take 2 is void (the harness's key passed the film).
+- **The town's saying (FM1: bells, the crowd's words) is not in the game**: nothing calls `buildTownSaying` or `roomForSaying`. In a render with it (`film-saying`) it stands at about -24.6 at its own level, which fits; it is not on the film's new gain and should stay off it.
+
 ## 25 December, night: five cues and the leads (claude-opus-5-6)
 
 Order of 21:15. Nobody has heard any of this. Measured by `tools/probes/mu1-cues.py` on renders of the score alone (`_scratch_review/mu1/cue-before`, code as committed; `cue-after3`, final notes).

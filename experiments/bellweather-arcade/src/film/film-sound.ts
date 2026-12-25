@@ -32,7 +32,9 @@ export interface LabScore { strikes: { t: number; who: string; key: 'letter' | '
 
 export function filmSound() {
   let A = audio();   // (task FS1, first key: there may be none yet, or another one later)
-  const live: { g: GainNode; srcs: Node[] }[] = [];
+  const live: { g: GainNode; srcs: Node[] }[] = [], UP = 10 ** (FILM.sound.lift / 20), HIT = 10 ** ((FILM.sound.strike - FILM.sound.lift) / 20);   // (task MU1, W1225-SUP-01)
+  // the film's cues were written 13 to 17 dB under the morning's music, which has a lift of its own (kit/score.ts `loud`): theirs is one plain gain, so what is quiet among them stays as quiet beside the rest   // (task MU1)
+  let up: GainNode | null = null; const bus = () => { const a = A!; if (up?.context !== a.ctx) { up = a.ctx.createGain(); up.gain.value = UP; up.connect(a.master); } return up!; };   // (task MU1)
   let labBus: { g: GainNode; srcs: Node[] } | null = null, labScore: LabScore | null = null, labZero = 0, labWatch = false;   // (task FS1)
   let labAsked: LabScore | null = null;   // (task FS1, first key)
   const labOff = (secs: number) => { const L = labBus; if (!A || !L) return; labBus = null; const t = A.ctx.currentTime; holdAt(L.g.gain, t); L.g.gain.linearRampToValueAtTime(0, t + secs); for (const s of L.srcs) s.stop?.(t + secs + .05); setTimeout(() => L.g.disconnect(), secs * 1000 + 400); };   // (task FS1)
@@ -44,7 +46,7 @@ export function filmSound() {
     for (let i = 0; i < x; i++) { const w = Math.random() * 2 - 1, k = i / x * Math.PI / 2; last = (last + .02 * w) / 1.02; d[i] = d[i] * Math.sin(k) + (last * 3.2 + w * .08) * Math.cos(k); }   // (task SN2) no seam where it goes round
     return (noiseBuf = b);
   };
-  const out = (vol: number, at = 0) => { if (!A || !canSound()) return null; /* (task FS1, CR3c-03: before the first touch it would all wait and sound at once) */ const g = A.ctx.createGain(); g.gain.value = 0; g.connect(A.master); const t0 = A.ctx.currentTime + at; g.gain.setValueAtTime(0, t0); return { g, t0 }; };
+  const out = (vol: number, at = 0) => { if (!A || !canSound()) return null; /* (task FS1, CR3c-03: before the first touch it would all wait and sound at once) */ const g = A.ctx.createGain(); g.gain.value = 0; g.connect(bus()); /* (task MU1) */ const t0 = A.ctx.currentTime + at; g.gain.setValueAtTime(0, t0); return { g, t0 }; };
   const env = (g: GainNode, t0: number, vol: number, attack: number, hold: number, release: number) => {
     g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.setValueAtTime(vol, t0 + attack + hold); g.gain.linearRampToValueAtTime(0, t0 + attack + hold + release);
   };
@@ -111,6 +113,7 @@ export function filmSound() {
   const firstBreath = () => {
     const film = (window as Window & { __vlFilm?: { playing: boolean; t: number } }).__vlFilm;
     if (!film?.playing) return;
+    if (rising.length && film.t >= FILM.cast.birth.land - FILM.sound.hold) all.hush(FILM.sound.hold * .6);   // (task MU1, W1225-SUP-01) quiet before the blow, so the blow is heard
     if (film.t < FILM.cast.birth.breath) { follow = requestAnimationFrame(firstBreath); return; }
     bed(.074, 1.15, 2150, .23, .64, .47);
     bed(.064, 1.05, 740, .3, .16, .87, 1.15);
@@ -128,26 +131,26 @@ export function filmSound() {
      *  clock, so a page held by the building of the city holds none of it */
     lab(o: LabScore) {
       labAsked = o;   // (task FS1, first key)
-      labRoom(); if (!A || !(canSound() || soundComes() /* (task FS1, first sound) */)) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, bus = c.createGain(); bus.connect(A.master); const srcs: Node[] = [];   // (task FS1)
+      labRoom(); if (!A || !(canSound() || soundComes() /* (task FS1, first sound) */)) return; const c = A.ctx, now = c.currentTime, t0 = now - o.since, out = c.createGain(); out.connect(bus()); /* (task MU1) */ const srcs: Node[] = [];   // (task FS1)
       // (FS1-R2) the sound's clock stands while the page is hidden and the picture's does not: when it runs again, what is still to come is set anew from where they are   // (task FS1)
-      if (labBus) labOff(.05); labBus = { g: bus, srcs }; labScore = o; labZero = t0;   // (task FS1)
+      if (labBus) labOff(.05); labBus = { g: out, srcs }; labScore = o; labZero = t0;   // (task FS1)
       // (twice, a moment apart: the first reading after the page was held may be an old one)   // (task FS1)
       if (!labWatch) { labWatch = true; const again = this.lab.bind(this), late = () => c.state === 'running' && !!labBus && !!labScore && Math.abs(c.currentTime - labScore.since - labZero) > .15;   // (task FS1)
         const look = () => { if (late()) setTimeout(() => { if (late()) again(labScore!); }, 120); }, every = setInterval(() => { if (labBus) look(); else { clearInterval(every); labWatch = false; c.removeEventListener('statechange', look); } }, 700); c.addEventListener('statechange', look); }   // (task FS1)
       if (o.talk) {
         // a key across a small room: the finger's dull knock, the bottom of its travel a moment after
-        const dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 2300; dull.Q.value = .4; dull.connect(bus);
+        const dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 2300; dull.Q.value = .4; dull.connect(out);
         const keys = Array.from({ length: 6 }, (_, k) => { const r = c.sampleRate, n = Math.round(r * .075), b = c.createBuffer(1, n, r), d = b.getChannelData(0), f = 172 + 23 * k, gap = .011 + .002 * (k % 3);
           for (let i = 0; i < n; i++) { const t = i / r, u = t - gap; d[i] = (Math.random() * 2 - 1) * .5 * Math.exp(-t / .0035) + Math.sin(2 * Math.PI * f * t) * .32 * Math.exp(-t / .013) * Math.min(1, t / .0008) + (u > 0 ? (Math.random() * 2 - 1) * .34 * Math.exp(-u / .0055) + Math.sin(2 * Math.PI * f * .62 * u) * .4 * Math.exp(-u / .02) : 0); }
           return b; });
         for (const [i, s] of o.strikes.entries()) { const at = t0 + s.t; if (at < now + .01) continue; const n = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), gus = s.who === 'GUS';
           n.buffer = keys[(i * 5 + (i >> 2)) % 6]; n.playbackRate.value = (gus ? .88 : 1.12) * (s.key === 'space' ? .78 : 1) * (.96 + .08 * Math.random()); g.gain.value = (gus ? .085 : .066) * (s.key === 'space' ? 1.25 : s.key === 'back' ? 1.1 : .72 + .4 * Math.random()); p.pan.value = gus ? -.22 : .24;
           n.connect(g); g.connect(p); p.connect(dull); n.start(at); srcs.push(n); n.onended = () => { g.disconnect(); p.disconnect(); }; }
-        const enter = t0 + o.waitAt; if (enter > now) for (const [d, v, r] of [[0, .3, .74], [.105, .1, 1]]) { const n = c.createBufferSource(), g = c.createGain(); n.buffer = keys[1]; n.playbackRate.value = r; g.gain.value = v; n.connect(g); g.connect(dull); n.start(enter + d); srcs.push(n); }
+        const enter = t0 + o.waitAt; if (enter > now) for (const [d, v, r] of [[0, .121, .74], [.105, .042, 1]] /* (task MU1, F2: as loud as the key when the city is on time) */) { const n = c.createBufferSource(), g = c.createGain(); n.buffer = keys[1]; n.playbackRate.value = r; g.gain.value = v; n.connect(g); g.connect(dull); n.start(enter + d); srcs.push(n); }
       }
       // the light: sung, far off, never quite still; it swells as the light does (lab-first.ts begins its breath 1 s after the key)
       const lit = t0 + o.waitAt + 1, from = Math.max(now + .05, lit), beat = lit + o.breath / 4, far = c.createBiquadFilter(), sway = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();   // (task FS1)
-      far.type = 'lowpass'; far.frequency.value = 900; far.Q.value = .4; sway.gain.value = .64; depth.gain.value = .3; lfo.frequency.value = 1 / o.breath; lfo.connect(depth).connect(sway.gain); lfo.start(beat + Math.max(0, Math.ceil((from - beat) / o.breath)) * o.breath); srcs.push(lfo); far.connect(sway).connect(bus);   // (task FS1)
+      far.type = 'lowpass'; far.frequency.value = 900; far.Q.value = .4; sway.gain.value = .64; depth.gain.value = .3; lfo.frequency.value = 1 / o.breath; lfo.connect(depth).connect(sway.gain); lfo.start(beat + Math.max(0, Math.ceil((from - beat) / o.breath)) * o.breath); srcs.push(lfo); far.connect(sway).connect(out);   // (task FS1)
       for (const [n, at, v] of [[52, 0, .085], [59, 10.4, .06], [64, 20.8, .045]]) {
         const g = c.createGain(), mix = c.createGain(); const s0 = Math.max(from, lit + at); /* (a voice that should be there already comes in within 1.2 s) */ g.gain.value = 0; g.gain.setValueAtTime(0, s0); g.gain.linearRampToValueAtTime(v, Math.max(s0 + 1.2, lit + at + 5)); mix.gain.value = .3; for (const [ff, q] of [[500, 5], [850, 7]]) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; mix.connect(bp).connect(g); }   // (task FS1)
         const dry = c.createGain(); dry.gain.value = .12; mix.connect(dry).connect(g); g.connect(far);
@@ -195,8 +198,8 @@ export function filmSound() {
       this.hush(.05); const down = 0;
       const o = out(.3, down); if (o && A) { const c = A.ctx;
         const s = c.createOscillator(), g = c.createGain(); s.frequency.setValueAtTime(92, o.t0); s.frequency.exponentialRampToValueAtTime(38, o.t0 + .5); g.gain.setValueAtTime(0, o.t0); g.gain.linearRampToValueAtTime(1, o.t0 + .012); g.gain.exponentialRampToValueAtTime(.001, o.t0 + 1.7); s.connect(g).connect(o.g); s.start(o.t0);
-        o.g.gain.setValueAtTime(.3, o.t0); keep(o.g, [s], o.t0 + 1.8); }
-      bed(.16, .9, 260, 0, .012, .85, down); bed(.05, 1.6, 900, .5, .12, 1.3, down + .05); bed(.02, making - .5, 5200, .4, .8, 1.2, down + .5);
+        o.g.gain.setValueAtTime(.3 * HIT, o.t0); /* (task MU1) */ keep(o.g, [s], o.t0 + 1.8); }
+      bed(.16 * HIT, .9, 260, 0, .012, .85, down); /* (task MU1) */ bed(.05, 1.6, 900, .5, .12, 1.3, down + .05); bed(.02, making - .5, 5200, .4, .8, 1.2, down + .5);
       // the stones, as the ring passes them
       for (let i = 0; i < 22; i++) { const q = Math.pow(i / 21, 1.25) * 1.9 + .06, at = down + q, side = i % 2 ? 1 : -1, n = out(.03, at); if (!n || !A) continue; const c = A.ctx, s = c.createOscillator(), p = c.createStereoPanner(), g = c.createGain();
         s.type = 'triangle'; s.frequency.value = midi([57, 60, 64, 67, 69, 72][(i * 5) % 6]); p.pan.value = side * Math.min(.85, q * .5); g.gain.setValueAtTime(0, n.t0); g.gain.linearRampToValueAtTime(1, n.t0 + .004); g.gain.exponentialRampToValueAtTime(.001, n.t0 + .16); s.connect(g).connect(p).connect(n.g); s.start(n.t0);

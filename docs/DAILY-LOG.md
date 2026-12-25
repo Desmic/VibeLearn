@@ -11,7 +11,11 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - JB1 confirmed on the running game that the first thing he says with his voice back was drawn away through the opening, and that the contest's boat came back to hang over him; both went to ST3 with the review's rows.
 - The seal's mends landed at 01:04 (`d16fde8`): set down dry, the tide waits for a word or a step, a thing said with his voice back stays beside him, the contest's things keep to the keeper's house. Four readers checked the mends and confirmed eight further small rows, back with ST3 the same hour.
 - The title glitches through to the world again (TG1, on Desmic's two messages of 25 December 23:47 and 23:49): a small picture of where the player left the world, kept beside the save, shows in the tears; today's pattern is unchanged. Six readers reviewed it; four rows were mended before landing, and the picture now lives exactly as long as its save.
-- Running at 01:05: ST3 (the eight rows), ST4 (the bare isle); JB1 waits for the uncut walk.
+- The seal took two more rounds: the eight rows (`06180e1`), then standing on letter blocks, which had left him lifted a third of a metre for good since the city level began (`f7c7e7e`), then the letters at the seal (`cbd0820`: the water waits for a player going to his letters; from the bridge the low tide is won on them 6 of 6).
+- ST4's second list (two bare stones in the still water after the credits, the kite as a board, both hands on a bird's line) was read by six readers and not landed: eleven rows, one of them laying an umbrella or a small boat on its side on the first ride. Back with ST4.
+- The opening film's level (MU1): 14 LU under the morning, now 5.2 under, with the strike 6.3 dB over the stars after a half-second held breath; measured in the real game, heard by nobody. The first version had flattened the strike; the supervisor asked for the blow back at the cost of a little level.
+- JB1 rehearsed the title and the seal on `f7c7e7e`: the title's glitch seen in motion for the first time (the world in the tears, in register), the seal passed in one take. Six new rows; three builders took them (TG1, ST1, ST4).
+- Running at 03:11: ST4 (the eleven rows), ST1 (five rows in the morning), TG1 (a new player's first strong glitch). The uncut walk and his next copy follow.
 
 ## Friday 25 December 2026
 
