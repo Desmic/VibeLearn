@@ -1,3 +1,4 @@
+// HISTORICAL (25 December 2026): the cut-ins below are the old game's and do not play in the first level; only LAB_WHO is used today. The lab knows about the Warden (docs/THE-STORY.md section 1).   (task SL1)
 // (task P1-X, blind runs 48-50: "a 'sim lab' screen with people commenting on the robot like it's being tested"; "lab people
 // talking over a loading screen and I didn't know who they were") who the operators are and what they do, in one line, on the
 // title's monitor the first time they are seen (the v14 script: two researchers at a small lab, training run v15 inside a simulated sky town; task RP1)

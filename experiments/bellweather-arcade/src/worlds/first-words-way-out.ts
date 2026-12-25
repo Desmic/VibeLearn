@@ -25,7 +25,9 @@ export const WAY_OUT = {
     letters: { wait: 1.3, step: .09, keep: .8 },
     inside: [1.7, .2, -5.1] as V3, mouth: [1.7, 0, -3.7] as V3,
     /** how far his own light, a made light and the small light that strays keep the smoke off (m) */
-    holes: { him: .75, made: 1.5, mote: 1.15, clear: 7.5 },
+    /** (task ST2) the door's light seen through it: where it comes from, how wide and tall, how strong; the smoke leans further away from him too (`him` was .75) */
+    glint: { at: [2.5, 1.35, -11] as V3, wide: 1.0, tall: 1.5, k: .8 },
+    holes: { him: 1.15, made: 1.5, mote: 1.15, clear: 7.5 },
     /** where the dark is SEEN under the court's gate (TN1's court-gate.glb): it fills the clear way and ends inside the stone, front, back and sides. (The play's own block stops him; this only draws) */
     gate: { x: [-1.6, 3.8] as [number, number], z: [-5.2, -3.45] as [number, number], high: 6.1 },
     /** the curtain on both sides of the gate, over the beds, past the rails and out over the sky, as deep (z), as wide and as high (m) as JG1's LEAP_HOLDS turns a leap back.
@@ -54,7 +56,7 @@ export const WAY_OUT = {
   },
   gap: {
     /** THE ONE SWITCH (JG1): true until the leap is in: letters that reach carry him over by themselves. false: he walks them, or leaps */
-    hop: true,
+    hop: true,   // (task ST2: false as soon as the walked crossing has been seen; ?hop=0 tries it)
     /** the ground a solved gap has: from the sill to the far side (z), a disc every `step` m, `r` wide (his own half width, .34 m, comes off it); he is over
      *  past `landed`, and past `past` the letters go behind him */
     walk: { x: 2.5, from: -11.7, to: -17.5, step: .4, r: .8, landed: -17.6, past: -20.2 },
@@ -86,21 +88,21 @@ export const DARK_ECHO = '…lo?';
 /** somebody nearby, when a place is open (nobody lends a word here; they have their own day) */
 export const WAY_ANSWERS: Record<WayPlaceId, { who: string; line: string; direction: string }> = {
   dark: { who: 'Passer-by', line: 'That’s where I left my hat.', direction: 'To themself, mildly pleased, having just seen it lying there after a long time.' },
-  door: { who: 'Passer-by', line: 'It opens? Since when?', direction: 'A neighbour who has walked round by the other street for years. Flat disbelief.' },
+  door: { who: 'Passer-by', line: 'It opens? Since when?', direction: 'A neighbour the door has politely refused all morning. Flat disbelief.' },
   gap: { who: 'Far side', line: 'Mind the… never mind.', direction: 'Called across, a warning that comes too late; trails off as he has already landed.' },
 };
 
 /** the last thing the world does for somebody who stays: a person busy with their own life lets a word fall (it can be borrowed) */
 export const WAY_LENDS: Record<WayPlaceId, { who: string; words: string[]; line: string; direction: string }> = {
-  dark: { who: 'Passer-by', words: ['lamp'], line: 'Old Teo used to carry a lamp through there. You could set your watch by him.', direction: 'Telling a friend, fond, eyes somewhere else. Not to Zip.' },
-  door: { who: 'Passer-by', words: ['tiny', 'leaf'], line: 'There’s a tiny gap under that door. Every leaf in the city has found it.', direction: 'Sweeping. The complaint of somebody who sweeps the same leaves every day.' },
+  dark: { who: 'Passer-by', words: ['lamp'], line: 'Old Teo used to walk his lamp through there. It was afraid of the dark.', direction: 'Telling a friend, fond, eyes somewhere else. Not to Zip.' },
+  door: { who: 'Passer-by', words: ['tiny', 'leaf'], line: 'There’s a tiny gap under that door. Every leaf in the city has found it.', direction: 'Watching one more leaf go under. A fond complaint about a door they have known for years.' },
   gap: { who: 'Passer-by', words: ['long', 'string'], line: 'I had a kite with a long string, once. You should have seen where it went.', direction: 'Looking out over the drop, half a smile. An old good memory.' },
 };
 /** the gardener, each time he comes back to her: said another way, with what can be borrowed from it */
 export const GARDENER_AGAIN: { words: string[]; line: string; direction: string }[] = [
-  { words: ['bell'], line: 'Forty years I’ve stopped for lunch by that bell. I’m starving and I don’t know why.', direction: 'Dry, a little lost, hands still busy in the bed.' },
+  { words: ['bell'], line: 'Forty years I’ve had my plum by that bell. I’m still holding the plum.', direction: 'Dry, a little lost, hands still busy in the bed.' },
   { words: ['dark', 'lamp'], line: 'I don’t mind the dark. My mother left a lamp in the window, that’s all. For whoever.', direction: 'Quiet. The second sentence surprises her.' },
-  { words: ['star', 'dark'], line: 'He asked me once which star was mine. I said, the one over the leeks.', direction: 'Amused at the memory of somebody she liked.' },
+  { words: ['star', 'dark'], line: 'My father had me choose a star once. I said, the one over the leeks.', direction: 'Amused, fond of the two of them, her and her father.' },
 ];
 /** temptation, never asked for (JN1's pair: a star that drinks the dark): one more of the star's buds, where the gardener says "dark" */
 export const STAR_BY_GARDENER = { id: 'star-bud-2', kind: 'touch' as const, at: [3.3, 4.1] as [number, number], words: ['star'], reach: 1.3, look: 'bud' };
@@ -117,13 +119,14 @@ export const VOICE_LINES: { speaker: string; text: string; direction: string }[]
 export const GAP_EDGE = {
   /** the doorway (x0, x1), where the paving ends, the far side's near rim, the middle of the way over */
   x: [1.2, 3.8] as [number, number], edge: -12, far: -17.25, mid: 2.5,
-  /** the old bridge: its posts' x on both sides, how many planks still hang on this side and on that one */
-  bridge: { posts: [1.62, 3.38] as [number, number], planks: [5, 3], step: .34 },
-  colours: { stone: ['#d9c2a6', '#cdb296', '#e4d1b6', '#bfa28c'], under: '#6b5468', wood: '#8a5f45', woodDark: '#5d3d35', rope: '#c9a878', gull: '#fff4e4', mist: '#dff1ff' },
+  /** (task ST2) the two grown tips, one a side: living branches somebody trained toward each other over the air, asleep now. `half`: how far apart its rails stand from the middle;
+   *  `out`: how far it reaches over the air, `high` its rails; `wake`: s to curl over what lies across and hold it */
+  tips: { half: .98, out: 1.25, high: 1.05, wake: 1.6, after: .9, leaves: 46, leaf: ['#f3a98f', '#e8604e', '#ffd9c8', '#7fb69a', '#5f9a86'], bark: '#8a6258', barkLight: '#c79a80' },
+  colours: { stone: ['#d9c2a6', '#cdb296', '#e4d1b6', '#bfa28c'], under: '#6b5468', gull: '#fff4e4', mist: '#dff1ff' },
   gulls: { n: 6, y: [-5, -10] as [number, number], r: [2.2, 5] as [number, number] },
   mist: 26,
   /** the lens when he stops there: `still` s of standing, within `at` m of the edge; behind him, aside, over him (m); what it looks at; s in and out. It is his again with his first step */
-  lens: { still: .55, at: 1.75, back: 1.35, side: .62, up: 2.42, look: [2.5, -2.3, -16.2] as V3, in: 1.5, out: .7, walk: .5 },
+  lens: { still: .45, at: 1.05, back: 1.0, side: .5, up: 2.44, look: [2.5, -1.9, -15.6] as V3 /* (task ST2: nearer the lip and steeper, so the air under the way is the middle of the picture) */, in: 1.5, out: .7, walk: .5 },
   /** the wind there: s between two breaths of it, how near he hears it (m) */
   wind: { every: [4.5, 7.5] as [number, number], near: 5 },
 };

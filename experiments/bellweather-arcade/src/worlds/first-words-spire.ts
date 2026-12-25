@@ -1,8 +1,9 @@
 import * as T from 'three';
 import type { FarNetOpts } from '../kit/far-net';
 
-// The Warden's engine: where the ship took Mira, standing on the horizon beyond the isles (the way
-// the route goes, a little off it). Zip's own net is a few dozen lights; this one is thousands.
+// The old tower on the horizon; the town calls it the listening tower. (In the old game a ship took Mira here; now she goes
+// with the Warden by her own act.) It stands beyond the isles, the way the route goes, a little off it. (task SL1)
+// Zip's own net is a few dozen lights; this one is thousands.
 // Its foot is down in the cloud sea, its crown above the highest isle.
 // (task H1: moved from (-190, -140, 560) so the garden arch frames it on the way back into the garden with Blossom Isle
 // and the moon: 12° left of the arch's axis, its crown about 25° up from there, so a phone held upright holds it too)

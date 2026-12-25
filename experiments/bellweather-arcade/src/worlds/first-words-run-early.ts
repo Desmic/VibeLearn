@@ -1,6 +1,6 @@
 // Data only (split from first-words-run.ts by task SP1; first owner: PB1): a right word said before anyone has lent it to him.
 
-/** (task TS3) a right word said before anyone has lent it to him is heard. It still falls as letters (he has lost his words); what the place
+/** (task TS3) a right word said before anyone has lent it to him is heard. It still falls as letters (he has lost his speech, not his words); what the place
  *  has of it answers: the one who can lend it does so now, from wherever they are. `at`: where he tries it (`shell`: anywhere in the
  *  closed shell; else by that open problem, within `near` m), `kinds` what the word does there (the play's kinds, city/play.ts kindOf) or
  *  `words` themselves; `from`: who answers, the first who has not spoken yet (ids of PLAY_SOURCES and of `again`); none: only the

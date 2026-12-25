@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import type { MisfireSpec } from '../kit/misfires';
 import { BLOSSOM_FAN, LOOM_FAN, CHIME_FAN } from './first-words-flight';
 import { LOOM_RULES, LOOM_FIT_ROUTE } from './stop2-loom';

@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import type { StationSpec } from '../kit/station';
 import { FIRST_WORDS_L1_RULES, GATE_LADDER, GATE_NOTES, RELAY_LADDER } from './first-words-rules';
 

@@ -2,6 +2,8 @@ import * as T from 'three';
 import type { CourtWarden } from '../warden-figure';
 import { AFTERMATH } from '../worlds/first-words-aftermath';
 import { useClipFiles } from '../people/clip-library';
+import { behind, viewBack } from '../kit/view-back';   // (task ST2)
+import { buildCourtEmptied } from '../city/court-emptied';   // (task ST2)
 
 // The scene's last minute, told by camera and acting (task AF1; docs/DIRECTING.md): Zip reaches for her, too late, and his mouth opens on
 // nothing; the old man takes the rest he was offered and his hand, up all morning, comes down; the Warden goes, and the shell comes up
@@ -23,6 +25,7 @@ export function buildWardenLeaves(o: WardenLeavesOpts) {
   const A = AFTERMATH, asked = new URLSearchParams(location.search).get('exit'), exit = asked === 'lake' || asked === 'north' ? asked : A.exit, X = A.exits[exit];
   const W = o.warden, v3 = () => (window as unknown as { __vlZipV3?: ZipIn | null }).__vlZipV3, sm = T.MathUtils.smoothstep;
   void useClipFiles('mixamoStory');
+  const emptied = buildCourtEmptied({ scene: o.scene, zip: o.zip, ground: o.ground });   // (task ST2) the court without its colour, from here until his words come back
   let armed = false, oldT = -1, goT = -1, k = 0, wind = false, shone = false, faded = false, trapT = NaN, yaw: number | null = null;
   const timers: { at: number; f: () => void }[] = []; let t = 0; const later = (s: number, f: () => void) => { timers.push({ at: t + s, f }); };
   const about = new T.Vector3(), oldAt = new T.Vector3(), shot: LeavesShot = { pos: new T.Vector3(), look: new T.Vector3() }, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
@@ -40,7 +43,7 @@ export function buildWardenLeaves(o: WardenLeavesOpts) {
     if (u >= 1) { page.position.copy(pageTo); pageSheet?.rotation.copy(rest); page = null; }
   }
   const api = {
-    exit,
+    exit, /** (task ST2) */ emptied,
     /** the dome falls: from here the old man's raised hand is this scene's (it hangs there until he sets out) */
     begin() { armed = true; },
     /** the light begins to take her: he reaches, too late */
@@ -69,8 +72,9 @@ export function buildWardenLeaves(o: WardenLeavesOpts) {
     get running() { return goT >= 0; },
     get state() { return { exit, go: +goT.toFixed(2), shell: +k.toFixed(3), old: +oldT.toFixed(2), warden: W?.root.position.toArray().map(q => +q.toFixed(2)), palm: W?.palm(X.hand.side)?.toArray().map(q => +q.toFixed(2)) ?? null, shown: W ? +W.shown.toFixed(2) : 0 }; },
     /** the player has him again: all of it is let go of */
-    end() { goT = -1; k = 1; W?.go(0); W?.hand('L', 0); W?.hand('R', 0); W?.ringLight(0); if (wind) { wind = false; v3()?.wind?.(null); } tickLast(); },
+    end() { viewBack.yaw = behind(o.zip(), emptied.thin); /* (task ST2) the view is given back toward the thin place, not out to sea */ goT = -1; k = 1; W?.go(0); W?.hand('L', 0); W?.hand('R', 0); W?.ringLight(0); if (wind) { wind = false; v3()?.wind?.(null); } tickLast(); },
     tick(dt: number) {
+      emptied.tick(dt);   // (task ST2)
       t += dt; for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].f; timers.splice(i, 1); f(); }
       if (oldT >= 0) oldT += dt; if (goT < 0) return; goT += dt; const S = X.shell, u = Math.min(1, Math.max(0, (goT - S.start) / (S.shut - S.start))); k = u >= 1 ? 1 : u * u * (3 - 2 * u) * .999;
       if (W) {

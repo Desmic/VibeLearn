@@ -57,7 +57,7 @@ memory.
    once, queued on three lock files; work that started no browser ran beside them freely.)
 5. **Notes.** The worker keeps `TASK-<X>-NOTES.md` in the game folder (done, next, measurements, commits). If the file
    exists when a worker starts, a previous worker was interrupted: audit, then continue. Resume a stopped worker; do
-   not start its task again.
+   not start its task again. **A new task gets an id nobody has used** (look for `TASK-<X>-NOTES.md` and `docs/briefs/task-<X>.md` first): on 25 Dec a second job named LN1 wrote over the first LN1's notes.
 6. **Review.** Read the report, then look at the frames yourself. Guesses about causes are often wrong: ask for the
    measure (three of the supervisor's guesses on 12 Dec were corrected by a worker's probe).
 7. **Merge** the branch into the cloud `main` (`git merge --no-ff`), build, and run the gates (section 4) on the merged

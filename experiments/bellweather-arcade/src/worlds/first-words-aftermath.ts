@@ -58,7 +58,7 @@ export const AFTERMATH = {
     },
     lake: {
       lens: { from: [-1.7, 1.25, -3.3], look: [.5, 2.7, 4], lookEnd: [.4, 2.9, 4], fov: 50 },
-      way: [{ at: 0, to: [.9, -3.2, 17] }, { at: 4.4, to: [1.6, -3.4, 22] }, { at: 5.9, to: [1.7, -3.4, 22.6] }, { at: 8, to: [2.4, -3.6, 36] }],
+      /** (task ST2) first he stands, quite still, and looks at Zip's face as one reads a page; nothing in him answers, and he goes */ way: [{ at: 0, to: [.9, -3.2, 17] }, { at: 1.8, to: [.9, -3.2, 17.04] }, { at: 4.7, to: [1.6, -3.4, 21.8] }, { at: 5.9, to: [1.7, -3.4, 22.6] }, { at: 8, to: [2.4, -3.6, 36] }],
       faces: 'court', hand: { side: 'R', up: .1, down: 5.7 },
       shell: { from: 2.34, start: .5, shut: 4.9 }, page: { lift: 1.9, rest: 5.1, high: 1.35 }, fade: 6.1,
     },

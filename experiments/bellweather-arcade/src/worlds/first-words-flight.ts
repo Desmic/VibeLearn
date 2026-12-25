@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import * as T from 'three';
 import type { FlightText, FlightPractice } from '../kit/lane-flight';
 import type { FanFlightSpec } from '../kit/fan-gates';

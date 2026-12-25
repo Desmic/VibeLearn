@@ -71,7 +71,9 @@ export const PIECE_TRAP = {
   /** (task TS2) found from anywhere inside: `room` how far past the shell the lens may stand while the view is toward the thin place
    *  (m; the near side of the shell is not drawn then); `run` the wall's own light going along its strands to it from both sides (m/s,
    *  one every `every` m); `pool` the light that falls in through it: how far over the paving, how much wider it is there (m) */
-  room: 1.4, run: { speed: 2.1, every: 9.74 }, pool: { length: 7.2, spread: .9 },
+  // (task ST2) was 1.4, and only toward the thin place: with the shell as a wall behind the lens, a walk toward the lens went into it: he became a see-through ghost, or left the picture. The
+  // shell's near side is not drawn from outside it, so the lens may stand where it always stands
+  room: 7, run: { speed: 2.1, every: 9.74 }, pool: { length: 7.2, spread: .9 },
   /** (task TS4, AV5 B13) what opens it never hides what comes next: as the shell lifts, its breath carries Mira's page out to his feet (`page` s after it
    *  gives), and a thing standing in front of the opening is borne aside (`from` s, over `secs`) to the nearest of `to` (court x, z) with room for it */
   give2: { page: 2.3, from: .7, secs: 2.2, to: [[6.4, -1.9], [6.1, -2.7], [5.8, -3.2], [6.3, -1.1], [-1.2, -.4], [-1.6, .4], [-2, -.6]] as [number, number][] },   // (task TS4)

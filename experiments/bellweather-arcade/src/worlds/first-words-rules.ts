@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import { lazyRules, type Action, type Expr, type FieldDef, type GameRulesSpec } from '../kit/game-rules';
 import { ladderRules, type LadderSpec } from '../kit/ladder';
 

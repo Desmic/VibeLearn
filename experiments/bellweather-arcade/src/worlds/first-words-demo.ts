@@ -1,3 +1,4 @@
+// HISTORICAL (25 December 2026): the old game's ending, not played in the first level. The lab knows about the Warden, so Zip has nothing to tell.   (task SL1)
 // The demo's ending (after Stop 3, task F of Vision 2.0): a beat, not a card. Mira's last lantern (worlds/first-words-marks.ts,
 // on Chime Isle by the landing) glows again; Zip goes to it, and its light lets go and streams off over the dusk to the
 // Warden's tower on the horizon. Mira's voice comes back faint along it; in a lit window high in the tower the Warden's

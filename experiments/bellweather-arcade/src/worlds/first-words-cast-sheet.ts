@@ -34,7 +34,7 @@ export const CAST_NEW: Record<string, CastMember> = {
   // Mira and the child were both Leda. The child has seventeen lines and is the funniest person in the square: a voice of their own
   Kid: { voice: 'Zephyr', style: 'a child of six in a sunny square: high, clear, entirely serious about dragons; talks to grown-ups as to colleagues' },
   Rider: { voice: 'Zubenelgenubi', style: 'a lean man of seventy just back from surfing a wall of water, hair still wet: tells the tallest stories as plain fact; dry, quick, a boy underneath' },
-  OldWoman: { voice: 'Sulafat', style: 'a very old woman, amused by nearly everything, in no hurry; a small, warm, creased voice; talks to things as she talks to people' },
+  OldWoman: { voice: 'Sulafat', style: 'a woman who has lived very long and lets it show because she likes it, amused by nearly everything, in no hurry; a warm, clear, strong voice with a laugh just under it; talks to things as she talks to people' },   // (task SL1)
   GlassMan: { voice: 'Charon', style: 'an old man who has not spoken yet today: low, a little rusty, quite without emphasis' },
   Roses: { voice: 'Despina', model: LITE, style: 'a slim, elegant woman with a garden she is proud of: light, precise, losing an argument she has had for forty years and enjoying it', gain: .85 },
   'Garden-rival': { voice: 'Algieba', model: LITE, style: 'a broad bearded man, mild and stubborn, who has had this argument for forty years and hopes to have it for forty more: deep, soft, slow to start', gain: .85 },

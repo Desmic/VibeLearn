@@ -85,7 +85,7 @@ export const RUN_WARDEN = {
     { at: 25.2, id: 'stung', shot: 'stung' },            // (task MR1) his face, near, once it has been said (was 1.2 s in, under the line)
     { at: 27.0, id: 'dome', shot: 'wide' },              // Mira makes her dome over the two of them
     { at: 28.2, id: 'take', shot: 'faces' },             // the words lift off them as pale glyphs; their faces ease and empty
-    { at: 33.0, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's words go
+    { at: 33.0, id: 'drain', shot: 'wide' },             // colour leaves; the thing she was making goes white; Zip's speech goes (not his words)
     { at: 36.8, id: 'refuse', shot: 'mira', line: ['mira_trade', 'start'], sec: 2.4 },
     // (task MR1) her line whole in one shot: her hand sets out, lands on `mine`, stays; it lands, and then she looks at him
     { at: 39.6, id: 'between', shot: 'between' },        // (task MF2, D1222-46) she steps in front of Zip and stands there; the times after it are 2.3 s later than MR1's

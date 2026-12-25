@@ -105,7 +105,16 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
         m.body.mode = 'owned'; m.grow = null;
         settling.push({ m, from: m.holder.position.clone(), to, u: 0, s0: m.holder.scale.x, s1: Math.min(m.holder.scale.x, .32) }); } }
   }
-  function tickSettle(dt: number) { for (const S of [...settling]) { S.u += dt; const e = Math.min(1, S.u / 1.4); S.m.holder.position.lerpVectors(S.from, S.to, e * e * (3 - 2 * e)); S.m.holder.scale.setScalar(S.s0 + (S.s1 - S.s0) * e); if (e >= 1) settling.splice(settling.indexOf(S), 1); } }
+  // (task ST2) a made thing between the scene's lens and what it looks at makes way: at a cut it is aside already, in a held shot it glides out of the picture in about a second
+  const seenFrom = new T.Vector3(1e6, 0, 0), ahead = new T.Vector3(), over = new T.Vector3();
+  function clearWay() {
+    const cam = o.camera as T.PerspectiveCamera, cut = cam.position.distanceToSquared(seenFrom) > 1; seenFrom.copy(cam.position); cam.getWorldDirection(ahead); const wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
+    for (const t of $.things) { if (t.gone) continue; for (const m of t.members) { if (!m.holder.visible || settling.some(S => S.m === m)) continue;
+      const p = m.holder.position, d = over.copy(p).sub(cam.position).dot(ahead), r = Math.max(.3, m.s.r * m.holder.scale.x); if (d < -r || d > 5) continue;   // (past 5 m it is part of the court)
+      over.copy(p).sub(cam.position).addScaledVector(ahead, -d).setY(0); const off = over.length(), need = Math.max(0, d) * wide + r + .25; if (off >= need) continue;
+      if (off < .05) over.set(-ahead.z, 0, ahead.x); over.normalize(); m.body.mode = 'owned'; const to = p.clone().addScaledVector(over, need - off); if (cut) p.copy(to); else settling.push({ m, from: p.clone(), to, u: .4, s0: m.holder.scale.x, s1: m.holder.scale.x }); } }
+  }
+  function tickSettle(dt: number) { if (settled) clearWay(); for (const S of [...settling]) { S.u += dt; const e = Math.min(1, S.u / 1.4); S.m.holder.position.lerpVectors(S.from, S.to, e * e * (3 - 2 * e)); S.m.holder.scale.setScalar(S.s0 + (S.s1 - S.s0) * e); if (e >= 1) settling.splice(settling.indexOf(S), 1); } }
   function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#c9ccd2'); if ((c as any).emissive) (c as any).emissive.set('#000000'); if ((c as any).emissiveIntensity !== undefined) (c as any).emissiveIntensity = 0; (c as any).toneMapped = true; (c as any).vertexColors = false; /* (task LN1) */ /* (task PL4: matte, no glow) */ return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
   return {   // (task SP1)
     frozen, get groundPage() { return groundPage; }, pageMesh, lose, get lostAt() { return lostAt; }, settle, stopHalf, settleHalf, halves /* (task MI1) */, tickSettle,

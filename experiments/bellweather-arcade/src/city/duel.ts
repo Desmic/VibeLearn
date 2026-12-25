@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import type * as T from 'three';
 import { buildBelfry } from './belfry';
 import { signals, rememberedCast, type Route, counter, nextWind, noteSequence, readCard, winds, type Force, type Matter, type Result } from './word-duel';

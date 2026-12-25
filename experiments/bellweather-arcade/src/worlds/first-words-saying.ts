@@ -18,7 +18,7 @@ export const SAYINGS: Saying[] = [
     syl: [{ v: 'ah', s: .16, k: .7 }, { v: 'ay', s: .2, k: .7 }, { v: 'oo', s: .28, k: 1, gap: .1 }, { v: 'oo', s: .16, k: .7 }, { v: 'ay', s: .2, k: .7 }, { v: 'ee', s: .28, k: 1, gap: .1 }, { v: 'ee', s: .22, k: .8 }, { v: 'ee', s: .15, k: .5 }, { v: 'ah', s: .36, k: 1 }] },
   { id: 'still-here', text: 'Morning. Still here. Still us.', why: 'the smallest and the warmest; it says least about the world',
     syl: [{ v: 'aw', s: .24, k: 1 }, { v: 'ee', s: .2, k: .5, gap: .12 }, { v: 'eh', s: .2, k: .6 }, { v: 'ee', s: .36, k: 1, gap: .12 }, { v: 'eh', s: .2, k: .6 }, { v: 'ah', s: .4, k: 1 }] },
-  { id: 'again', text: 'Say it again, and it stays.', why: 'closest to what the Warden offers to take away; the nearest to an explanation',
+  { id: 'again', text: 'Say it again, and it stays.', why: 'closest to what the Warden offers to take away; the nearest to an explanation; not to be chosen: the keep-saying rule was dropped on 25 December',   // (task SL1)
     syl: [{ v: 'ay', s: .26, k: .9 }, { v: 'eh', s: .13, k: .4 }, { v: 'ah', s: .12, k: .4 }, { v: 'eh', s: .32, k: 1, gap: .12 }, { v: 'ah', s: .15, k: .4 }, { v: 'eh', s: .16, k: .5 }, { v: 'ay', s: .42, k: 1 }] },
 ];
 export const CHOSEN = 'say-so';   // ← the one edit

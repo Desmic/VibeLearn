@@ -23,6 +23,7 @@ export const PLAY_SOURCES: PlaySource[] = [
   { id: 'bird-perch', kind: 'sign', at: [3.4, -2.4], y: 1.6, words: ['bird'], yaw: -.5, look: 'bird' },
   { id: 'many-petals', kind: 'sign', at: [-2.4, -8.6], y: 1.4, words: ['many'], yaw: .6, look: 'petals' },
   { id: 'tiny-seed', kind: 'sign', at: [3.6, -8.4], y: .9, words: ['tiny'], yaw: -.7, look: 'seed' },
+  { id: 'grown-tip', kind: 'touch', at: [3.25, -11.72], words: ['bridge'], reach: 1.05, look: 'bud' },   // (task ST2) a bud on the grown tip that leans out over the air: the tip remembers what it was for
 ];
 /** what the town says that the next-word engine reads after the loss (the ghosts of likely words come from here) */
 export const PLAY_TOWN_TEXT = 'a long kite. a long bridge. a long kite for mira. a star in the dark. a bell in the dark. a bird over the door. many birds over the gap. a tiny bird. a bright star. a long leaf.';
@@ -34,7 +35,7 @@ export interface PlayProblem { id: 'dark' | 'door' | 'gap'; at: [number, number,
 export const PLAY_PROBLEMS: PlayProblem[] = [
   { id: 'dark', at: [1.7, 0, -4.8], reach: 3.6, block: [-.6, 4.2, -6.3, -3.4], stop: 'dark-stop',
     answers: [
-      { how: 'light', when: { lights: .5 }, line: 'Light! The dark folds back.' },
+      { how: 'light', when: { lights: .5 }, line: 'Morning.' },   // (task ST2)
       { how: 'burn', when: { burns: .55 }, line: 'Shoo.' },   // (task RP1)
       { how: 'echo', when: { rings: .5 }, line: 'The walls say hello back.' },   // (task RP1)
       { how: 'guide', when: { flies: .6, count: 3 }, line: 'They know the way through. I just follow the flapping.' },
@@ -44,7 +45,7 @@ export const PLAY_PROBLEMS: PlayProblem[] = [
     answers: [
       { how: 'sing', when: { rings: .5 }, line: 'A door with taste.' },   // (task RP1)
       { how: 'latch', when: { flies: .5 }, line: 'Doors never look up.' },   // (task RP1)
-      { how: 'slip', when: { tiny: 1 }, line: 'Under it goes. Click. Good small thing.' },   // (task RP1)
+      { how: 'slip', when: { tiny: 1 }, line: 'Good small thing.' },   // (task ST2)
     ],
     refuse: [{ how: 'force', when: { weight: .7 }, line: 'It’s had worse.' }] },   // (task RP1)
   { id: 'gap', at: [2.5, 0, -12.8], reach: 3.8, block: [0, 0, 0, 0], stop: 'gap-stop',
@@ -78,9 +79,9 @@ export const PLAY_PAGES: { at: [number, number]; after: 'read' | 'dark' | 'door'
 export const PLAY_LINES_PROBLEMS: Record<string, string> = {
   'loose': 'Just letters. Well. Letters are something.',   // (task RP1)
   'loose-2': 'Letters again. Good for standing on, not much else.',
-  'stones': 'Stepping stones. Made of a word I don’t even have.',
+  'stones': 'Stepping stones. Made of a word I can’t even say.'   /* (task ST2) */,
   'stones-short': 'Some of a bridge.',   // (task RP1)
-  'page-read': '“{w}.” Mira wrote that. I have one word.',
+  'page-read': '“{w}.” Mira wrote that. This one I’m keeping.'   /* (task ST2) */,
   'met': '“{w}.” Mine now.',
   'heard': '“{w}.” Somebody else’s. I’ll bring it back.',   // (task RP1)
   'borrow-gone': '“{w}”… gone. It was never mine.',   // (task RP1)

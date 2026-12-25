@@ -274,7 +274,7 @@ export const REMARKS: Record<string, [string, string]> = {
   // people
   friend: ['A friend. Come and stand by me.', 'simple, making room'],
   'best friend': ['A best friend. There’s only a bit of room. Take it.', 'shifting over'],
-  mother: ['A mother. She’s looked me over twice and fixed my scarf. I haven’t got a scarf.', 'wondering, warmed'],
+  mother: ['A mother. She’s looked me over twice and tied my scarf again. It was tied.', 'wondering, warmed'],   // (task SL1)
   mum: ['A mum. She asked if I’ve eaten.', 'bewildered, warmed'],
   mom: ['A mom. She asked if I’ve eaten.', 'bewildered, warmed'],
   dad: ['A dad. He’s looking at that arch like he could have built it.', 'fond'],

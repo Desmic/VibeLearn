@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import { ladderEngine, type LadderSpec } from '../kit/ladder';
 
 // What the Gate says when it does not open toward Mira, and the hints that follow a miss (task P1-W, priority 0; blind run 49

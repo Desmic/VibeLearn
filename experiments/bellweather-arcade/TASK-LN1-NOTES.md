@@ -87,3 +87,7 @@ Builds: f0 = the tree with play.ts, play-place.ts, quiet-signs.ts as committed i
 First making, "bigger", twelve lanterns and a star looked at again on f1: `sheet-f1-844court.jpg`, `sheet-f1-1920court.jpg`.
 Weak or not seen: the old bell keeps ringing by the dark without effect until he says a word; a very big flying thing and many at once not walked to the door; the way past the crossing not walked; D1-D3 not walked again on f2; no timing taken.
 A first f1 walk at 844 never met "star" (the probe missed the bud), so its dark stayed shut: kept as `f1-844-nostar`, not used as evidence.
+
+## 25 Dec 2026, supervisor: a loss to this file
+
+At about 16:20 a second job was wrongly given the id LN1 and wrote its notes over this file. The text above is the committed one (commit bf1af82) and is whole. Lines added to this file after that commit and never committed are lost. The second job's notes are in TASK-SL1-NOTES.md.

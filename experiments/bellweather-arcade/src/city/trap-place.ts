@@ -115,7 +115,7 @@ export function buildTrap(o: {
   const facing = (px: number, pz: number, dx: number, dz: number) => { const sx = cx + seamDir.x * R - px, sz = cz + seamDir.z * R - pz, l = Math.hypot(sx, sz) * Math.hypot(dx, dz); return l < .01 ? 0 : T.MathUtils.smoothstep((sx * dx + sz * dz) / l, .3, .8); };
   const exitT = (p: T.Vector3, d: T.Vector3) => { const ox = p.x - cx, oy = p.y - o.ground(), oz = p.z - cz;
     if (Math.hypot(ox, oz) > R + .9) return null;   // (the lens itself, already past it: what it looks for there is only the court's own walls)
-    const room = P.room * Math.max(view, facing(p.x, p.z, -d.x, -d.z)), b = ox * d.x + oy * d.y + oz * d.z, RR = Math.max(R + room, Math.hypot(ox, oy, oz) + .3), c = ox * ox + oy * oy + oz * oz - RR * RR; /* (TS1: he may lean past it at the thin place) */ if (oy < -1) return null; return Math.max(.3, -b + Math.sqrt(b * b - c) - .35); };
+    const room = P.room /* (task ST2) whichever way he looks */, b = ox * d.x + oy * d.y + oz * d.z, RR = Math.max(R + room, Math.hypot(ox, oy, oz) + .3), c = ox * ox + oy * oy + oz * oz - RR * RR; /* (TS1: he may lean past it at the thin place) */ if (oy < -1) return null; return Math.max(.3, -b + Math.sqrt(b * b - c) - .35); };
   function holdLens(on: boolean) {
     const g = (window as unknown as { __vlCameraGrid?: NonNullable<typeof lens>['g'] }).__vlCameraGrid;
     if (on && g && !lens) { const hit = g.hit; lens = { g, hit }; g.hit = (p, d, far, all) => { const h0 = hit.call(g, p, d, far, all), t = exitT(p, d); return t !== null && t < far && !(h0 <= t) ? t : h0; }; }

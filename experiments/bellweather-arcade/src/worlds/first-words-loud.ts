@@ -1,3 +1,4 @@
+// HISTORICAL since 20 December 2026: the old game (tag old-game-20261220), not played in the first level. The story is docs/THE-STORY.md.   (task SL1)
 import type { WordStyle } from '../kit/peal-bells';
 
 // How loud progress looks and sounds in "The First Words" (task J2, src/loud.ts): the inks of the painted callouts (the

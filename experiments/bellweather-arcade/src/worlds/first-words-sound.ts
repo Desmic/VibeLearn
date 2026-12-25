@@ -9,6 +9,7 @@ import { sfx, type Material } from '../sfx';
 import { landing } from '../kit/landing';   // (task FS1)
 
 import { runScore, wordSoon } from './first-words-score';   // (task MU1)
+import { tickLivingSounds } from '../city/living-sounds';   // (task MU1, for SD1)
 /** (task MU1) the level's music (first-words-score.ts); `score=0` on the address leaves it out */
 const SCORE = typeof location === 'undefined' || new URLSearchParams(location.search).get('score') !== '0';
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
@@ -162,6 +163,7 @@ landing.on = speed => sfx.block(Math.min(1, speed / 4));   // (task FS1, CR3c-06
 let folkK = 1, takeAt = -1, takenN = 0, sealK = 0, lastUp = false; // (task SN2)
 function runSound(s: Soundscape, dt: number) {
   clock += dt;
+  tickLivingSounds(dt, s, materialOf);   // (task MU1, for SD1, FT1) his steps, his scarf and breath, the things he makes; it is silent by itself in the title, the film and the lab
   if (SCORE) runScore(s, dt, FILM.cast.handover.at);   // (task MU1) before the title's and the film's early returns
   const R = win()?.__vlRun, phase = R?.phase ?? 'off', step = R?.step ?? null;
   // The film owns the room and sky. Bring up the same live court under the final tie.

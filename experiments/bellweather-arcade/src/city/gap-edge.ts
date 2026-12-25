@@ -5,13 +5,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GAP_EDGE as E } from '../worlds/first-words-way-out';
 
 // The ground ends, and you feel it (task PB1; BP1-D4: "no picture there shows that the ground ends"). Behind the door the paving breaks off;
-// what is left of an old bridge hangs from its two posts on this side and on the other; gulls turn far below and the mist comes up past them;
+// a grown bridge tip leans out over the air on this side and on the other, and closes over what he lays across (task ST2; the old posts and planks are gone); gulls turn far below and the mist comes up past them;
 // the air can be heard. When he stops there the lens comes up over his shoulder and looks down past him: the drop, the far side, and how far
 // it is. His first step takes the view back. Four draws, nothing solid (the ground's own edge stops him, src/facade.ts).
 
 export interface GapEdgeNeeds {
   root: T.Object3D; tier: 'low' | 'medium' | 'high'; ground: () => number; zip: () => T.Vector3;
   /** the door is open and the gap not crossed yet: only then does the lens go there */ open: () => boolean;
+  /** (task ST2) something lies across for him to walk on */ across: () => boolean;
   /** somebody else has the lens (a scene, a crossing, a ride) */ busy: () => boolean;
 }
 
@@ -28,18 +29,25 @@ export function buildGapEdge(n: GapEdgeNeeds) {
     b.rotateX(-.03 - r() * .1 * out); b.rotateY((r() - .5) * .08); b.translate(x + w / 2, -h / 2 - .005, E.edge + .5 - (.5 + out) / 2); lip.push(tinted(b, top, top.clone().lerp(col(C.under), .7))); x += w; }
   // ... and under them the broken bed they lay on
   for (let i = 0; i < 9; i++) { const s = .3 + r() * .4, b = new T.DodecahedronGeometry(s, 0); b.scale(1, .8, .7); b.translate(E.x[0] + r() * (E.x[1] - E.x[0]), -.35 - r() * .9, E.edge + .1 - r() * .12); lip.push(tinted(b, col(C.stone[1]).lerp(col(C.under), .45), col(C.under))); }
-  // the posts, on both sides
-  const post = (px: number, z: number, h: number, lean: number) => { const b = new T.CylinderGeometry(.065, .085, h, 7); b.rotateZ(lean); b.translate(px, h / 2, z); lip.push(tinted(b, col(C.wood).lerp(col('#ffffff'), .2), col(C.wood)));
-    const k = new T.TorusGeometry(.085, .025, 5, 10); k.rotateX(Math.PI / 2); k.translate(px - lean * h * .7, h * .74, z); lip.push(tinted(k, col(C.rope))); };
-  for (const px of E.bridge.posts) { post(px, E.edge + .12, .95, (px < E.mid ? 1 : -1) * .09); post(px, E.far - .1, .85, (px < E.mid ? -1 : 1) * .12); }
   const still = new T.Mesh(mergeGeometries(lip)!, paint); still.name = 'gap-edge-stone'; still.receiveShadow = true; still.castShadow = true; root.add(still);
 
-  // what is left of the bridge: planks on two ropes, hanging down the face and stirring in the air
-  const hang = (planks: number, side: 1 | -1) => { const gs: T.BufferGeometry[] = [], S = E.bridge.step, L = planks * S + .35;
-    for (const px of E.bridge.posts) { const b = new T.CylinderGeometry(.018, .018, L, 5); b.translate(px - E.mid, -L / 2, 0); gs.push(tinted(b, col(C.rope))); const t = new T.CylinderGeometry(.016, .016, .8, 5); t.rotateX(side * .5); t.translate(px - E.mid, .3, side * .16); gs.push(tinted(t, col(C.rope))); }
-    for (let i = 0; i < planks; i++) { const whole = i < planks - 1, w = whole ? 1.86 : 1.05, b = new T.BoxGeometry(w, .2, .045); b.rotateZ((r() - .5) * (whole ? .1 : .5)); b.translate(whole ? 0 : -.38, -.3 - i * S, (r() - .5) * .04); gs.push(tinted(b, col(i % 2 ? C.wood : C.woodDark).lerp(col('#ffffff'), .12))); }
-    const m = new T.Mesh(mergeGeometries(gs)!, paint); m.castShadow = true; m.position.set(E.mid, -.02, side > 0 ? E.edge - .5 : E.far + .1); m.name = 'gap-edge-old-bridge'; root.add(m); return m; };
-  const near = hang(E.bridge.planks[0], 1), far = hang(E.bridge.planks[1], -1);
+  // (task ST2) the two grown tips: each a bridge's beginning, two rails and a braided floor, leaning to the other over the air. Two shapes of the one growth (asleep;
+  // curled over what lies across), so one number moves it all: geometry and its morph
+  const tip = (side: 1 | -1) => { const Q = E.tips, z0 = side > 0 ? E.edge : E.far, gs: T.BufferGeometry[] = [], V = T.Vector3, at = (x: number, y: number, out: number) => new V(x, y, -side * out);   // (local: from the lip, out over the air)
+    const both = (a: T.BufferGeometry, b: T.BufferGeometry, c: T.Color, low: T.Color) => { const p = tinted(a, c, low), q = tinted(b, c, low); p.morphAttributes.position = [q.attributes.position]; p.morphAttributes.normal = [q.attributes.normal]; gs.push(p); };
+    const stem = (rest: T.Vector3[], held: T.Vector3[], w: number, c: T.Color) => { const A = new T.CatmullRomCurve3(rest), B = new T.CatmullRomCurve3(held), taper = (k: T.CatmullRomCurve3) => { const G = new T.TubeGeometry(k, 18, w, 6), p = G.attributes.position; for (let i = 0; i <= 18; i++) { const m = k.getPointAt(i / 18), f = 1 - .72 * (i / 18) ** 1.6; for (let j = 0; j <= 6; j++) { const n = i * 7 + j; p.setXYZ(n, m.x + (p.getX(n) - m.x) * f, m.y + (p.getY(n) - m.y) * f, m.z + (p.getZ(n) - m.z) * f); } } return G; };
+      both(taper(A), taper(B), c, c.clone().lerp(col(C.under), .45)); return [A, B] as const; };
+    const bark = col(Q.bark), pale = col(Q.barkLight), rails: (readonly [T.CatmullRomCurve3, T.CatmullRomCurve3])[] = [], O = Q.out, H = Q.high;
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = i * 2.09, wx = (u: number) => Math.cos(a + u * 7) * .055 * (1 - u * .6), wy = (u: number) => Math.sin(a + u * 7) * .055 * (1 - u * .6), X = s * Q.half;
+      const P = (u: number, x: number, y: number, out: number) => at(x + wx(u), y + wy(u), out), end = 1 - i * .13;
+      rails.push(stem([P(0, X * 1.04, -.45, -.02), P(.25, X, .25, -.12), P(.5, X * .98, H * .72, .12), P(.75, X * .94, H, O * .5), P(1, X * .84, H * (.98 + i * .1), O * end)],
+        [P(0, X * 1.04, -.45, -.02), P(.25, X, .25, -.08), P(.5, X * .98, H * .62, .22), P(.75, X * .9, H * .6, O * .72), P(1, X * .7, .3 - i * .06, O * (1.05 + i * .1))], .062, i === 1 ? pale : bark)); }
+    for (let i = 0; i < 6; i++) { const x0 = (i - 2.5) * .3, w = (u: number) => Math.sin(u * 5 + i * 2.1) * .11, l = O * (.62 + .3 * r()), P = (u: number, y: number, out: number) => at(x0 * (1 - u * .15) + w(u), y, out);
+      stem([P(0, -.42, -.03), P(.3, -.12, .16), P(.65, -.07, l * .6), P(1, .12 + r() * .12, l)], [P(0, -.42, -.03), P(.3, -.16, .16), P(.65, -.13, l * .6), P(1, -.1, l * 1.1)], .06, i % 2 ? pale : bark); }
+    for (let i = 0; i < Q.leaves; i++) { const R = rails[i % rails.length], u = .3 + r() * .7, big = .07 + r() * .07, turn = new T.Euler(r() * 3, r() * 6.3, r() * 3), off = new V((r() - .5) * .16, (r() - .3) * .16, (r() - .5) * .16), c = col(Q.leaf[i % Q.leaf.length]);
+      const leaf = (k: T.CatmullRomCurve3) => { const L = new T.OctahedronGeometry(big, 0); L.scale(.55, 1.5, .2); L.rotateX(turn.x); L.rotateY(turn.y); L.rotateZ(turn.z); const p = k.getPointAt(u); L.translate(p.x + off.x, p.y + off.y, p.z + off.z); return L; }; both(leaf(R[0]), leaf(R[1]), c, c.clone().lerp(col(C.under), .25)); }
+    const m = new T.Mesh(mergeGeometries(gs)!, paint); m.castShadow = true; m.position.set(E.mid, 0, z0); m.name = 'gap-edge-tip'; m.morphTargetInfluences = [0]; m.frustumCulled = false; root.add(m); return m; };
+  const near = tip(1), far = tip(-1); let hold = 0, lain = 0;
 
   // gulls, far below: what flies under one's feet says how high this is
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.12, 0, 0, .16, -.62, .2, .1, 0, 0, .16, 0, 0, -.12, .62, .2, .1, 0, .01, -.3, .06, 0, .22, -.06, 0, .22], 3)); wing.computeVertexNormals();
@@ -56,12 +64,13 @@ export function buildGapEdge(n: GapEdgeNeeds) {
   return {
     root,
     /** (0..1) how far the lens has come over the edge */ get lens() { return k; }, get airs() { return airs; },
-    /** something passes the edge (a thing thrown over, a solution): the old planks swing */
+    /** something passes the edge (a thing thrown over, a solution): the grown tips stir */
     stir(by = 1) { kick = Math.max(kick, by); },
     tick(dt: number) {
       clock += dt; kick = Math.max(0, kick - dt * .5); const z = n.zip(), d = Math.hypot(z.x - E.mid, z.z - E.edge), sp = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z);
       root.visible = d < 30; if (!root.visible) return;
-      near.rotation.x = .05 + Math.sin(clock * 1.15) * (.05 + kick * .3) + Math.sin(clock * 2.7) * .015; far.rotation.x = -.05 + Math.sin(clock * 1.02 + 1.4) * (.06 + kick * .2);
+      lain = n.across() ? lain + dt : 0; hold = Math.max(0, Math.min(1, hold + (lain > E.tips.after ? dt / E.tips.wake : -dt / 2))); const h = hold * hold * (3 - 2 * hold), over = h + Math.sin(hold * Math.PI) * .12;   // (task ST2) they close over what lies there, a little past, and hold
+      near.morphTargetInfluences![0] = over + (1 - h) * (Math.sin(clock * 1.15) * (.03 + kick * .16) + Math.sin(clock * 2.7) * .012); far.morphTargetInfluences![0] = over + (1 - h) * (Math.sin(clock * 1.02 + 1.4) * (.035 + kick * .12));
       G.forEach((b, i) => { b.a += b.w * dt; const flap = Math.sin(clock * 5 + b.p) * Math.max(0, Math.sin(clock * .5 + b.p)); e.set(0, -b.a + (b.w > 0 ? Math.PI : 0), (b.w > 0 ? 1 : -1) * .35, 'YXZ'); q.setFromEuler(e);
         gulls.setMatrixAt(i, mat.compose(v.set(E.mid + Math.cos(b.a) * b.r, b.y + Math.sin(clock * .4 + b.p) * .5, (E.edge + E.far) / 2 + Math.sin(b.a) * b.r * .7), q, s.set(1, .35 + flap * 1.6, 1))); }); gulls.instanceMatrix.needsUpdate = true;
       mt.forEach((b, i) => { b.k = (b.k + b.v * dt * (1 + kick * 2)) % 1; mp[i * 3] = E.mid + b.x + Math.sin(clock * .3 + i) * .4; mp[i * 3 + 1] = -9 + b.k * 8.4; mp[i * 3 + 2] = E.edge - .9 + (E.far - E.edge + 1.4) * b.z; const a = Math.sin(b.k * Math.PI) * .55; mc[i * 3] = white.r * a; mc[i * 3 + 1] = white.g * a; mc[i * 3 + 2] = white.b * a; });
