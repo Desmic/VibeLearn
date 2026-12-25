@@ -116,3 +116,15 @@ From 24 December: `pass1` rc 0, "all as asked"; `look-1920` rc 0; `look-844` rc 
 - V1-15, V1-17: `city-underside-b` taken out of `first-words-city.ts`; it stood inside the Gate isle's own body. Looked at from the film (13 to 19 s), the Gate isle's rim, the court's side, below, the court's south rim, out over the lake and low on it, both sizes, in b-9754303e2c7a with that one line taken out of the copy. The checkout with the line out has been type-checked, not run.
 - Two runs were lost to a copy without `vendor/n8ao` (I had swapped in a bare compile): `_scratch_review/fm1/linkcheck.py <out>` checks every import before a ticket is taken.
 - Open: V1-14 (the wave's foot), V1-16 (pink ball trees on the south-west isle), V1-18 (green disc garden), V1-26 (heads at 45.8 s; the great tree's leaf lumps), V1-28 (not seen again; not proven), V1-35 (the blue oval on the paving).
+
+### 25 December, after the kneel: the open small rows (written before their run)
+
+- V1-35: the blue oval is the disc under his own feet (`contact`, main.ts). `move()` returned early while the film played, before the line that moves or hides it, so it lay where he will start. Hidden while the film plays.
+- V1-18: the floating rock at the end of the living bridge (`first-words-court-garden.ts` rocks[0], drawn in `kit/half-garden.ts`) was a cone with a flat disc on it. Now ledges, roots, a domed top, leaves and blossom over the rim, a tree with a full crown.
+- V1-16: not a tree on a roof: the south-west isle's own blossom tree stands at the isle's middle, where `city-rowhouse-a` was put, so the roofs go through its crown. The south-east isle has the same tree inside `city-dome-a`. Tried in the copy only (the two trees not drawn, their clear ground kept so the streets stay as they are); the source waits for the film's landing, because `first-words-city.ts` is in it.
+- V1-26: in p2-1920 at 45.8 s five or six people are seen from the chest up along the edge, not only the tops of heads; left as it is.
+
+Seen (p5 in b-fe8fa782bb86 with the trees left out by a patch of the copy, p6 in b-ad0334fca3f0 from the source; both at 1920x1080 and 844x390):
+- V1-16, V1-18, V1-35 mended. V1-16 is now in the source: `bare` on the two southern isles, `undrawn` in city.ts. The south-east isle was not seen: my lens showed only lake.
+- V1-28: those near the light have hands raised at 51.0 to 51.6 s, or bow low (one, at the right). V1-14 and V1-26 stay open.
+- A run that seeks past 57.8 s shows Zip standing and the child bent: `once()` in cast.ts skips what is over half a second old. Start a stretch before 57.8 s to see the kneel. Nobody playing meets it.

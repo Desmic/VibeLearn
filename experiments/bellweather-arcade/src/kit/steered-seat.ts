@@ -124,7 +124,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     L.head = L.fresh ? s.way : L.head + wrap(s.way - L.head) * k(lens.follow);
     const ch = Math.cos(L.head), sh = Math.sin(L.head), sw = still() ? 0 : s.turning * lens.swing * clamp(s.speed / F.cruise, 0, 1.4);
     // behind it along the surface (so on a curve the lens stays off the water), to the outside of a turn
-    const la = s.a - ch * back - sh * sw, lb = s.b - sh * back + ch * sw - (lens.side ?? 0) * Math.abs(ch), water = Math.max(wave(la, lb), wave(la + ch * 2, lb + sh * 2));
+    const la = s.a - ch * back - sh * sw, lb = s.b - sh * back + ch * sw - (lens.side ?? 0) * Math.abs(ch), water = Math.max(wave(la, lb), wave(la + ch * 2, lb + sh * 2), wave(la - sh * 2.2, lb + ch * 2.2), wave(la + sh * 2.2, lb - ch * 2.2));   // (task ST4: to both sides too: beside a steep face the lens stood a hand's breadth off it, and the picture was all water)
     // (task ST4) a crest that stands between the lens and him: the lens goes over it (it drowned in the one he had just shot out of)
     let over1 = -99; for (const f of [.25, .5, .72]) over1 = Math.max(over1, (wave(la + (s.a - la) * f, lb + (s.b - lb) * f) + .7 - (s.height + 1) * f) / (1 - f)); over1 = Math.min(over1, water + 12);
     const wantH = Math.max(Math.max(water * .85, s.height * .62) + lens.high, over1); L.high += (wantH - L.high) * (L.fresh ? 1 : k(wantH > L.high + 1 ? 9 : 5));

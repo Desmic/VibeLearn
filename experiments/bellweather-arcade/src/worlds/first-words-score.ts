@@ -114,22 +114,29 @@ const BARE: Piece = { tempo: 54, meter: 4, loose: .04, level: 1, order: ['a', 'b
   a: { bars: 8, lines: [
     { inst: 'halo', role: 'bed', vel: .34, send: .7, attack: 2, notes: read('E4+B4 14, - 2, D4+A4 14, - 2') },
     { inst: 'strings', role: 'bed', vel: .3, send: .5, attack: 2.4, release: 2, notes: read('E3+B3 15, - 1, A3+E4 15, - 1') },
-    { inst: 'felt', role: 'tune', vel: .46, ring: 9, send: .6, notes: read('- 3, E4 5 .85, G4 6 .9, A4 9, F#4 5 .9, D4 4 .8') },
+    { inst: 'felt', role: 'tune', vel: .46, ring: 9, send: .6, free: .07, notes: read('- 3, E4 5 .85, G4 6 .9, A4 9, F#4 5 .9, D4 4 .8') },
   ] },
   b: { bars: 6, lines: [
     { inst: 'halo', role: 'bed', vel: .32, send: .7, attack: 2, notes: read('G4+D5 11, - 1, A4+E5 11, - 1') },
     { inst: 'strings', role: 'bed', vel: .28, send: .5, attack: 2.4, release: 2, notes: read('G3+D4 11, - 1, A3+C4 11, - 1') },
-    { inst: 'felt', role: 'tune', vel: .42, ring: 9, send: .6, notes: read('- 5, G4 1 .75, B4 8 .85, A4 10 .8') },
+    { inst: 'felt', role: 'tune', vel: .42, ring: 9, send: .6, free: .07, notes: read('- 5, G4 1 .75, B4 8 .85, A4 10 .8') },
   ] },
 } };
 
-// ── her page ── the tune she had in the morning, one hand, close, in an empty court. It stops where it used to land
-const PAGE: Piece = { tempo: 88, meter: 4, loose: .03, level: 1, order: ['a'], sections: { a: { bars: 4, lines: [
-  { inst: 'felt', role: 'tune', vel: .5, ring: 4, send: .5, notes: read('C5 .5, A4 1 .9, E4 1 .8, G4 2.5 .85, - .5, E4 .5 .7, A4 1.5 .85, G4 8.5 .7') },
-  { inst: 'felt', role: 'moves', vel: .3, ring: 8, send: .5, notes: read('- 7.75, A2 8.25') },
+// ── her page ── the harp is hers: it had her tune in the morning, and nothing else in the shut place has a harp. A chord turned over as the page is, warm
+// after so much E and B, and her tune at half its pace, close, up to the note where it used to land. Nothing lands there; it asks once more
+const PAGE: Piece = { tempo: 88, meter: 4, loose: .015, level: 1, order: ['a'], sections: { a: { bars: 5, lines: [
+  { inst: 'harp', role: 'moves', vel: .56, ring: 9, roll: .085, send: .5, notes: read('F3+C4+E4+A4 11, G3+B3+E4 9 .7') },
+  { inst: 'harp', role: 'tune', vel: .66, ring: 4, send: .45, free: .035, notes: read('- 1.5, C5 .5, A4 1 .92, E4 1 .84, G4 1.5 .92, E4 .5 .8, A4 1 .9, G4 1 .9, - 3.5, E4 .5 .7, A4 1 .78, G4 7 .68') },
+  { inst: 'strings', role: 'bed', vel: .24, send: .5, attack: .7, release: 1.6, notes: read('F3+A3+C4 11, E3+G3+B3 8, - 1') },
+  { inst: 'low', role: 'bed', vel: .2, send: .2, attack: .5, release: 1.2, notes: read('F2 11, E2 8, - 1') },
 ] } } };
-/** further along, once, where another page of hers hangs: its first three notes, from up ahead */
-const FARTHER: Piece = { tempo: 80, meter: 4, loose: .02, level: .8, order: ['a'], sections: { a: { bars: 2, lines: [{ inst: 'felt', role: 'tune', vel: .36, ring: 5, send: 1, notes: read('C5 .5, A4 1 .85, E4 6.5 .75') }] } } };
+/** further along, once, where another page of hers hangs: the same chord turned over, and her first four notes, from up ahead */
+const FARTHER: Piece = { tempo: 84, meter: 4, loose: .015, level: .9, order: ['a'], sections: { a: { bars: 3, lines: [
+  { inst: 'harp', role: 'moves', vel: .48, ring: 9, roll: .1, send: .9, notes: read('F3+C4+E4+A4 12') },
+  { inst: 'harp', role: 'tune', vel: .58, ring: 5, send: .9, free: .035, notes: read('- 1.5, C5 .5, A4 1 .9, E4 1 .82, G4 8 .85') },
+  { inst: 'halo', role: 'bed', vel: .3, send: .9, attack: .9, notes: read('A4+E5 10, - 2') },
+] } } };
 
 // ── the pool ── for thinking beside. Glass and low strings that hardly move; now and then somebody touches one key. It takes its own way round,
 // each answer he finds brings one more voice, and the longer he stays the less there is of it
@@ -187,7 +194,7 @@ const SEAL_PIECE: Piece = {
       { inst: 'felt', role: 'moves', vel: .54, ring: .7, send: .16, notes: beat(4, 0, ['A3']) },
       { inst: 'low', role: 'bed', vel: .46, send: .15, notes: read('A2 8, A2 8') },
       { inst: 'strings', role: 'bed', vel: .36, send: .4, notes: read('A3+E4 8, A3+C4+E4 8') },
-      { inst: 'bow', role: 'tune', vel: .54, send: .4, attack: .4, notes: read('- 4, E4 2 .85, G4 5 .95, - 1, E4 1.5 .85, G4 2.5') },
+      { inst: 'bow', role: 'tune', vel: .54, send: .4, attack: .4, free: .03, notes: read('- 4, E4 2 .85, G4 5 .95, - 1, E4 1.5 .85, G4 2.5') },
     ] },
     two: { bars: 4, next: ['two'], lines: [
       { inst: 'felt', role: 'moves', vel: .58, ring: .5, send: .14, notes: beat(4, 1, ['A3', 'G3', 'F3', 'E3']) },
@@ -195,7 +202,7 @@ const SEAL_PIECE: Piece = {
       { inst: 'drum', role: 'moves', vel: .46, send: .3, notes: read('A2 4, A2 4, A2 2.5, A2 1.5 .7, A2 2, A2 2 .85') },
       { inst: 'strings', role: 'bed', vel: .44, send: .4, notes: read('A3+C4+E4 4, B3+D4+G4 4, A3+C4+F4 4, B3+E4+G4 4') },
       { inst: 'horn', role: 'bed', vel: .44, send: .4, from: .5, notes: read('- 4, G3+D4 4, A3+C4 4, B3+E4 4') },
-      { inst: 'bow', role: 'tune', vel: .6, send: .4, attack: .25, notes: read('E4 1 .85, G4 1 .9, A4 3, - 1, E4 1 .85, G4 1 .9, A4 4, G4 1 .85, A4 1 .9, B4 2') },
+      { inst: 'bow', role: 'tune', vel: .6, send: .4, attack: .25, free: .03, notes: read('E4 1 .85, G4 1 .9, A4 3, - 1, E4 1 .85, G4 1 .9, A4 4, G4 1 .85, A4 1 .9, B4 2') },
     ] },
     three: { bars: 4, next: ['three'], lines: [
       { inst: 'felt', role: 'moves', vel: .64, ring: .5, send: .14, notes: beat(4, 2, ['A3', 'B3', 'C4', 'D4']) },
@@ -203,26 +210,33 @@ const SEAL_PIECE: Piece = {
       { inst: 'drum', role: 'moves', vel: .6, send: .3, notes: read('A2 1.5, A2 2.5 .8, A2 1.5, A2 2.5 .8, A2 1.5, A2 1 .75, A2 1.5 .85, A2 1 .85, A2 1 .9, A2 1 .95, A2 1') },
       { inst: 'strings', role: 'bed', vel: .54, send: .4, attack: .3, notes: read('A3+E4+A4 4, B3+D4+G4 4, C4+E4+G4 4, D4+F#4+A4 2, E4+G4+B4 2') },
       { inst: 'horn', role: 'bed', vel: .56, send: .4, attack: .12, notes: read('A3+E4 4, B3+D4 4, C4+E4 4, D4+F#4 2, E4 2') },
-      { inst: 'bow', role: 'tune', vel: .7, send: .4, attack: .14, notes: read('E5 1 .85, G5 1 .9, A5 2, F#5 1.5 .95, G5 .5 .85, D5 2 .9, E5 1 .9, G5 1 .95, A5 2, A5 1 .95, B5 3') },
+      { inst: 'bow', role: 'tune', vel: .7, send: .4, attack: .14, free: .03, notes: read('E5 1 .85, G5 1 .9, A5 2, F#5 1.5 .95, G5 .5 .85, D5 2 .9, E5 1 .9, G5 1 .95, A5 2, A5 1 .95, B5 3') },
       { inst: 'choir', role: 'bed', vel: .5, send: .6, from: .6, notes: read('E4+A4 4, D4+G4 4, G4+C5 4, A4+D5 2, G4+B4 2') },
     ] },
   },
 };
-/** broken off: one chord, struck as it happens and left to ring; then the note he has not let go of. A higher and wider one each time */
+/** broken off: what he was playing stops where it is. His next note is begun and choked, a chord that rubs is struck with it and damped at once, and there
+ *  is a second with only the hall's answer in it; then the note he has not let go of. A higher and harder one each time */
 const BROKEN: Piece = { tempo: 60, meter: 4, loose: .003, level: 1, order: ['one', 'two', 'held'], sections: {
   one: { bars: 1, next: ['held'], lines: [
-    { inst: 'felt', role: 'moves', vel: .62, ring: 5, send: .6, notes: read('A2+E3+B3 4') }, { inst: 'drum', role: 'moves', vel: .5, send: .6, notes: read('A2 4') },
-    { inst: 'halo', role: 'bed', vel: .36, send: .7, attack: 1, notes: read('A4 4') }] },
+    { inst: 'bow', role: 'moves', vel: .74, send: .6, attack: .04, release: .07, notes: read('A4 .24, - 3.76') },
+    { inst: 'felt', role: 'moves', vel: .8, ring: .3, release: .1, send: .7, notes: read('A2+E3+F3+B3 4') }, { inst: 'drum', role: 'moves', vel: .66, ring: .3, release: .12, send: .6, notes: read('A2 4') },
+    { inst: 'halo', role: 'bed', vel: .34, send: .7, attack: 1, notes: read('- 1.7, A4 2.3') }] },
   two: { bars: 1, next: ['held'], lines: [
-    { inst: 'felt', role: 'moves', vel: .7, ring: 5, send: .6, notes: read('F2+C3+A3+E4 4') }, { inst: 'harp', role: 'moves', vel: .6, ring: 5, roll: .05, send: .6, notes: read('F3+C4+E4+B4 4') }, { inst: 'drum', role: 'moves', vel: .62, send: .6, notes: read('A2 4') },
-    { inst: 'strings', role: 'bed', vel: .34, send: .6, attack: .05, release: 1.4, notes: read('A3+C4+E4 2, - 2') }, { inst: 'halo', role: 'bed', vel: .38, send: .7, attack: 1, notes: read('A4 4') }] },
+    { inst: 'bow', role: 'moves', vel: .82, send: .6, attack: .04, release: .07, notes: read('C5 .26, - 3.74') }, { inst: 'horn', role: 'moves', vel: .7, send: .6, attack: .04, release: .08, notes: read('F3+B3 .26, - 3.74') },
+    { inst: 'felt', role: 'moves', vel: .88, ring: .34, release: .1, send: .7, notes: read('F2+C3+E3+B3 4') }, { inst: 'drum', role: 'moves', vel: .8, ring: .34, release: .12, send: .6, notes: read('A2 4') },
+    { inst: 'halo', role: 'bed', vel: .36, send: .7, attack: 1, notes: read('- 1.9, A4 2.1') }] },
   held: { bars: 2, next: ['held'], lines: [{ inst: 'halo', role: 'bed', vel: .36, send: .6, attack: 1.4, notes: read('A4+E5 8') }, { inst: 'felt', role: 'moves', vel: .4, ring: 2, send: .4, notes: read('- 1, A3 .4, A3 3.6 .55, A3 .4 .9, A3 2.6 .5') }] },
 } };
-/** it gives way: the last chord opens, and one note of it goes on, by itself, until his voice is there to meet it */
+/** it gives way: a breath, and the floor drops away under a harp running up, out of the E minor he held it with into D, which he had only passed through; its F sharp is where the Gate's tune goes;
+ *  then it is let go of, and one note of it goes on, by itself, until his voice is there to meet it */
 const GIVES: Piece = { tempo: 60, meter: 4, loose: .003, level: 1, order: ['gives'], sections: { gives: { bars: 5, lines: [
-  { inst: 'felt', role: 'moves', vel: .74, ring: 9, send: .6, notes: read('G2+D3+B3+E4 20') }, { inst: 'harp', role: 'moves', vel: .68, ring: 9, roll: .06, send: .6, notes: read('G3+D4+A4+B4+E5 20') }, { inst: 'drum', role: 'moves', vel: .7, send: .7, notes: read('G2 20') },
-  { inst: 'strings', role: 'bed', vel: .44, send: .6, attack: .05, release: 2.6, notes: read('G3+D4+B4 3, - 17') }, { inst: 'choir', role: 'bed', vel: .4, send: .8, attack: .3, release: 2.4, notes: read('D4+G4 3, - 17') },
-  { inst: 'halo', role: 'bed', vel: .46, send: .7, attack: 1.6, release: 2, notes: read('B4+E5 19, - 1') },
+  { inst: 'harp', role: 'moves', vel: .7, ring: 9, send: .6, notes: read('- .3, A3 .11 .8, D4 .11 .8, E4 .11 .82, F#4 .11 .84, A4 .11 .86, B4 .11 .88, D5 .11 .9, E5 .11 .92, F#5 .11 .94, A5 .11 .96, D6 .11, F#6 18.49') },
+  { inst: 'felt', role: 'moves', vel: .7, ring: 9, send: .6, notes: read('- .3, D3+A3+F#4 19.7') }, { inst: 'drum', role: 'moves', vel: .6, send: .7, notes: read('- .3, D2 19.7') },
+  { inst: 'low', role: 'bed', vel: .74, send: .2, attack: .25, release: 2.4, notes: read('- .3, D2+D3 5.2, - 14.5') },
+  { inst: 'horn', role: 'bed', vel: .62, send: .5, attack: .5, release: 2, notes: read('- .3, A3+D4 5, - 14.7') },
+  { inst: 'strings', role: 'bed', vel: .78, send: .55, attack: .9, release: 3, notes: read('- .3, D4+A4+F#5 5.4, - 14.3') }, { inst: 'choir', role: 'bed', vel: .64, send: .8, attack: .9, release: 2.8, notes: read('- .3, F#4+A4 5, - 14.7') },
+  { inst: 'halo', role: 'bed', vel: .46, send: .7, attack: 1.6, release: 2, notes: read('- 2, B4+E5 17, - 1') },
 ] } } };
 
 // ── "First Word" ── his voice is back and the four notes with it. Each is given room; before the last there is a breath with nothing in it
@@ -316,10 +330,10 @@ const WALL: Piece = {
 // ── the Gate ── it asks him his own tune, from underneath and upside down; what he answers with is the word, and the tune's end
 const GATE: Piece = { tempo: 66, meter: 4, breathe: .02, loose: .01, level: 1, order: ['asks', 'answers'], sections: {
   asks: { bars: 2, lines: [
-    { inst: 'horn', role: 'tune', vel: .6, send: .6, attack: .2, notes: read('E4 1 .85, C4 1 .9, B3 2, D4 1.5 .9, C4 .5 .8, F#4 2 .95') }, { inst: 'low', role: 'bed', vel: .5, send: .2, attack: .6, notes: read('A2 4, D3 4') }, { inst: 'choir', role: 'bed', vel: .34, send: .8, attack: 1, notes: read('G3+B3 4, A3+D4 4') },
+    { inst: 'horn', role: 'tune', free: .035, vel: .6, send: .6, attack: .2, notes: read('E4 1 .85, C4 1 .9, B3 2, D4 1.5 .9, C4 .5 .8, F#4 2 .95') }, { inst: 'low', role: 'bed', vel: .5, send: .2, attack: .6, notes: read('A2 4, D3 4') }, { inst: 'choir', role: 'bed', vel: .34, send: .8, attack: 1, notes: read('G3+B3 4, A3+D4 4') },
   ] },
   answers: { bars: 5, lines: [
-    { inst: 'chime', role: 'tune', vel: .58, ring: 6, send: .55, pan: .1, notes: read('E5 1 .85, G5 1 .9, A5 2, F#5 1.5 .9, G5 .5 .8, D5 2 .85, A5 1 .9, B5 1 .95, D6 2, C6 8') }, { inst: 'bow', role: 'tune', vel: .46, send: .5, pan: -.1, notes: read('E4 1 .85, G4 1 .9, A4 2, F#4 1.5 .9, G4 .5 .8, D4 2 .85, A4 1 .9, B4 1 .95, D5 2, C5 7, - 1') },
+    { inst: 'chime', role: 'tune', free: .035, vel: .58, ring: 6, send: .55, pan: .1, notes: read('E5 1 .85, G5 1 .9, A5 2, F#5 1.5 .9, G5 .5 .8, D5 2 .85, A5 1 .9, B5 1 .95, D6 2, C6 8') }, { inst: 'bow', role: 'tune', free: .035, vel: .46, send: .5, pan: -.1, notes: read('E4 1 .85, G4 1 .9, A4 2, F#4 1.5 .9, G4 .5 .8, D4 2 .85, A4 1 .9, B4 1 .95, D5 2, C5 7, - 1') },
     { inst: 'harp', role: 'moves', vel: .52, ring: 6, roll: .07, send: .5, notes: read('C3+G3+E4 4, C3+A3+F#4 4, G2+D3+B3+G4 4, C3+G3+D4+E4+G4 8') }, { inst: 'strings', role: 'bed', vel: .4, send: .5, release: 2.4, notes: read('G3+C4+E4 4, A3+D4+F#4 4, G3+B3+D4 4, G3+C4+E4 7, - 1') },
     { inst: 'low', role: 'bed', vel: .46, send: .12, release: 2, notes: read('C3 4, C3 4, G2 4, C2 7, - 1') },
   ] },
@@ -335,7 +349,7 @@ export const RUN_SCORE = {
   /** everything, into the music bus */ level: 1,
   hall: { secs: 2.7, dark: 3000, level: .55 },
   /** each piece beside the others */
-  mix: { morning: .95, chase: .9, caught: 1, bare: 1, page: 1.3, farther: 1.3, pool: 1, seal: .75, broken: .9, gives: 1, word: 1, wall: .72, gate: .95 } as Record<PieceName, number>,
+  mix: { morning: .95, chase: .9, caught: 1, bare: 1, page: 1, farther: 1.05, pool: 1, seal: .75, broken: .9, gives: 1, word: 1, wall: .72, gate: .95 } as Record<PieceName, number>,
   /** how loud it leaves (kit/loudness.ts): the quiet pieces drawn up toward the loud ones, low parts lifted where a small speaker still has them */
   loud: { gain: 9, cut: 38, body: [360, 2.5], glue: [-30, 2.2], ceiling: -3 } as Loudness,
   /** the morning begins as the film's lens comes down behind him. How full it is: at first, with each thing he makes (up to `most`), while the page is loose, once it is caught */
@@ -347,6 +361,7 @@ export const RUN_SCORE = {
   /** her page: this long after he has read it */ page: 1.8, /** the later trace: as he comes to this page of hers on the way (its index: the first past the gap) */ farther: 3,
   /** the pool: how full with nothing answered, and with each answer; staying, it thins over `thin` s to `least` of that */
   pool: { first: .24, each: .22, thin: [90, 300] as [number, number], least: .3 },
+  /** how fast what plays is gone as the seal breaks him off, and as it gives way (s; the hall goes on by itself) */ cut: { broken: .12, gives: .5 },
   /** the seal: how far each exchange begins and climbs over so many of its words; an exchange lost, the next begins higher */
   seal: { from: [.2, .34, .5], to: [.6, .8, 1], words: 4, lost: .08 },
   /** his voice is back: this long after the world lets go, once he has done speaking (it waits `wait` s at most) */
@@ -404,9 +419,9 @@ function choose(scape: Soundscape, dt: number, handover: number) {
       if (P?.regained && scape.held > .9) wordDone = true; }   // (task MU1) Continue after his first word: it is not said again, and the Gate still has its lighter one
     // her page, once; then one more trace of her further on
     if (page === 'read' && was.page && was.page !== 'read' && pageAt < 0) pageAt = clock + C.page;
-    if (pageAt > 0 && clock >= pageAt && !scapeSpeaks(scape)) { pageAt = 0; if (!on || on === 'bare') start('page'); }
+    if (pageAt > 0 && clock >= pageAt && !scapeSpeaks(scape)) { pageAt = 0; if (!on || on === 'bare') start('page', { fade: 1.2 }); }
     const pages = P?.pagesOn ?? [];
-    if (!farDone && was.pages.includes(C.farther) && !pages.includes(C.farther) && (!on || on === 'bare') && page === 'read') { farDone = true; start('farther', { pan: .3 }); }
+    if (!farDone && was.pages.includes(C.farther) && !pages.includes(C.farther) && (!on || on === 'bare' || on === 'page') && page === 'read') { farDone = true; start('farther', { pan: .3 }); }
     was.pages = pages;
 
     // the seal before the pool: his ring is open at both
@@ -416,8 +431,8 @@ function choose(scape: Soundscape, dt: number, handover: number) {
       if (seal === 'exchange' && was.seal !== 'exchange') { sealT = 0; start('seal', { fade: .8, intensity: K.from[ex], at: ['one', 'two', 'three'][ex] }); }
       if (seal === 'exchange') { sealT += dt; S.intensity(Math.min(1, K.from[ex] + K.lost * (P?.seal?.losses ?? 0) + (K.to[ex] - K.from[ex]) * Math.min(1, sealT / (4.2 * K.words)))); }
       // broken off: a chord struck as it breaks, ringing; then only the note he is holding. (G1225-02: it was cut to nothing)
-      if (seal === 'between' && was.seal === 'exchange') start('broken', { fade: .5, delay: .06 /* with the stone's own crack (sfx.fracture) */, at: ex >= 2 ? 'two' : 'one' });
-    } else if (was.seal && was.seal !== 'waiting' && seal !== was.seal) { if (seal === 'won') start('gives', { fade: .6, delay: .06 }); else S.stop(.9); }
+      if (seal === 'between' && was.seal === 'exchange') start('broken', { fade: C.cut.broken, delay: .06 /* with the stone's own crack (sfx.fracture) */, at: ex >= 2 ? 'two' : 'one' });
+    } else if (was.seal && was.seal !== 'waiting' && seal !== was.seal) { if (seal === 'won') start('gives', { fade: C.cut.gives, delay: .06 }); else S.stop(.9); }
     else if (open && !P?.inward?.solved && seal !== 'won') {   // (not in the quiet before his voice: MU1-R8)
       if (on !== 'pool') { start('pool', { fade: 2, intensity: C.pool.first }); stay = 0; }
       stay += dt; const n = P?.inward?.opened ?? 0; if (n !== was.ex) { if (n > Math.max(0, was.ex)) mirrored(S, n - 1); was.ex = n; stay = 0; }

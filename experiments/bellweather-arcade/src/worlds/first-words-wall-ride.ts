@@ -24,7 +24,7 @@ export const WALL_RIDE = {
   rest: 6, ashore: 10 /* (task ST4: was 6.5, and nothing in his hands) */, back: 1.3,
   /** (task ST4) the way home is his too: a glide from the still water up to the town, a swing to either side of its line (`wide` m, `push` m/s², `back` how hard the line draws him in, `drag`),
    *  forward dives and quickens, back floats up and slows (`dive`, `float` m; `quick`, `slow`: shares of the pace); over the first and last part (`free`: shares of the way) the line has him; `skim`: how near the lake he may come (m) */
-  glide: { wide: 17, push: 34, back: 1.5, drag: 1.5, dive: 13, float: 7, quick: .4, slow: .28, ease: 2.6, free: [.05, .2, .7, .95], skim: 1.1, bank: .045 },   // (`back`: s the lens takes from the rest to behind him again; task LW1, round 2)
+  glide: { wide: 17, push: 34, back: 1.5, drag: 1.5, dive: 13, float: 7, quick: .4, slow: .28, ease: 2.6, free: [.05, .2, .48, .78] /* (the line has him again before the islands round the court: a dive held longer brought him up through one from below) */, skim: 1.1, bank: .045 },   // (`back`: s the lens takes from the rest to behind him again; task LW1, round 2)
 };
 
 /** the swell on the face, the same in the shader and under the rider: heading (a, b), length (m), speed (m/s), height (m) */

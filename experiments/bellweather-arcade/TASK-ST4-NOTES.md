@@ -122,3 +122,9 @@ Let go, and it coasts and carries him on; nothing is lost and nothing ends.
 - 844x390, b-83f4708a4cb8: kite waits before the water; A-05 by the menu; ride, rest, under the town, landing, he walks on and the Gate comes. Lens choice 25 ms (shared card).
 - Names, off the RTX (tools/probes/st4-names.mjs, st4-kite.mjs): the glass way at the landing is the bridge past the seal (inward-place.ts); the glowing page there is a way mark (play-problems.ts).
 - Asked for: (1) the far end of the bridge past the seal fades out over its last third instead of stopping (city/inward-place.ts, V7-16). (2) more samples in the engine's soft shadow on High (whole level; the woven dots, V7-37); needs a timing. (3) the way pages another sheet than hers (V7-17, V5-14).
+
+## 20:57 to 22:05
+- Landed: b90a50a (my whole list). 1920x1080 and 844x390 rides on b-83f4708a4cb8 good; Gate to free play at 844x390 good.
+- Two faults seen in that ride and mended after: he swung through the town's rock near the end of the glide home (the rays of st4-home.mjs: rock 14 to 16 m left of the line at its last fifth, his swing 17 m; the line now takes him back by .78 of the way), and the lens stood in the great wave's face for a moment (steered-seat.ts asks the water to both sides too). Whole ride 1920x1080 b-f8bb3abd242c: neither shows. st4-glide.mjs, keys held left, right, down, left+down: never through rock.
+- V7-22: hiding the Gate's tree pads and leaves did nothing; taken back.
+- Next: the bare isle, b-926a5aadbab6 (my copy only).

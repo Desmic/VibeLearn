@@ -393,12 +393,12 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
     }
     if (accents.length) pieces.set('city-gen-accent', [{ geo: accentGeo, mat: 'city_lumen' }]);
     // (C2c) the game's blossom trees on the generated isles, where their generated canopies were cut (CITY_GEN_ISLES.trees)
-    const isleTrees: CityPlace[] = [];
+    const isleTrees: CityPlace[] = [], undrawn = new Set<CityPlace>();   // (task FM1, V1-16)
     if (isleOn) freeIsles.forEach((p, i) => (CITY_GEN_ISLES[p.isle]?.trees ?? []).slice(0, p.trees ?? 99).forEach(([x, z, h], j) => {
       const c = Math.cos(p.yaw), s = Math.sin(p.yaw), [kx, ky, kz] = sc3(p.scale), k = (kx + kz) / 2;
-      isleTrees.push({ piece: (i + j) % 3 === 2 ? 'city-blossom-b' : 'city-blossom-a', at: [p.at[0] + (c * x * kx + s * z * kz), p.at[1] - .3 * ky, p.at[2] + (-s * x * kx + c * z * kz)], yaw: p.yaw + i * 1.7 + j * 2.3, scale: k * h / 10.5, district: p.district ?? 'free-isles' });
+      isleTrees.push({ piece: (i + j) % 3 === 2 ? 'city-blossom-b' : 'city-blossom-a', at: [p.at[0] + (c * x * kx + s * z * kz), p.at[1] - .3 * ky, p.at[2] + (-s * x * kx + c * z * kz)], yaw: p.yaw + i * 1.7 + j * 2.3, scale: k * h / 10.5, district: p.district ?? 'free-isles' }); if (p.bare) undrawn.add(isleTrees[isleTrees.length - 1]);   // (task FM1, V1-16)
     }));
-    const all = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots, streetsOn, isleTrees.filter(t => t.district !== 'free-isles'))].filter(p => !genPlace.has(p)).concat(accents, isleTrees);
+    const all = [...fixed, ...expandLots(fixed.filter(p => !/isle|underside/.test(p.piece)), TT.lots, streetsOn, isleTrees.filter(t => t.district !== 'free-isles'))].filter(p => !genPlace.has(p)).concat(accents, isleTrees.filter(t => !undrawn.has(t)) /* (task FM1, V1-16) */);
     // (C3) the generated street buildings are drawn instanced (below), the rest merged per district as before
     const isStreet = (p: CityPlace) => /^city-gen-(\w+)$/.test(p.piece) && !!CITY_STREET_KIT[p.piece.slice(9)];
     const streetPlaces = all.filter(isStreet), places = all.filter(p => !isStreet(p));

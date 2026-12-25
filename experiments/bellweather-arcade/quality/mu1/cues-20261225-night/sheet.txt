@@ -1,0 +1,12 @@
+Short files from the score alone, no other sound of the game in them (task MU1, 25 December 2026, night; rendered from the code; no person has heard them).
+What each should be is not said here on purpose, only what plays when. Seconds are of each file.
+The folder "earlier" has the same places, under the same names and cut at the same seconds, as the code was before this evening's changes.
+
+1-shut-place-notes-over-chords      0 single notes over still chords
+2-shut-place-her-page-is-read       0 the same place, further in; 10 her page is read
+3-shut-place-another-page-of-hers   0 the same place; 10 another page of hers, further on
+4-seal-second-exchange              0 the second exchange, up to where it ends
+5-seal-first-exchange-ends          0 inside the first exchange; 12 it ends
+6-seal-second-exchange-ends         0 inside the second exchange; 11 it ends
+7-seal-third-exchange-ends          0 inside the third exchange; 11 it ends
+8-gate-it-asks-and-the-answer       0 it asks; 8 the answer

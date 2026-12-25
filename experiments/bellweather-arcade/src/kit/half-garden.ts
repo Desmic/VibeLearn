@@ -408,14 +408,32 @@ export function buildHalfGarden(spec: HalfGardenSpec): HalfGarden {
 
   // floating rocks (a garden or a gate stands on each): a faceted cone of stone under a planted top, maybe a blossom tree
   for (const Rk of spec.rocks ?? []) {
-    const rr = rng(Rk.seed), g = new T.ConeGeometry(Rk.r, Rk.depth, 9, 3); g.rotateX(Math.PI); const P = g.getAttribute('position');
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = 1 + (vnoise(P.getX(i) * .8 + Rk.seed, P.getZ(i) * .8) - .5) * .35 * (y < Rk.depth / 2 - .01 ? 1 : .3); P.setXYZ(i, P.getX(i) * k, y, P.getZ(i) * k); }
-    g.computeVertexNormals(); stone.push(metreUV(paint(at(g, [Rk.at[0], Rk.at[1] - Rk.depth / 2, Rk.at[2]], rr() * 6), L.ridge.rock, .05, rr)));
-    { const t = new T.CircleGeometry(Rk.r * .98, 18); t.rotateX(-Math.PI / 2); stone.push(paint(at(t, [Rk.at[0], Rk.at[1] + .02, Rk.at[2]]), L.moss)); }
-    if (Rk.tree) { const base = new T.Vector3(...Rk.at), h = Rk.tree;
-      stone.push(tube([base, base.clone().add(new T.Vector3(.3, h * .45, .1)), base.clone().add(new T.Vector3(-.2, h * .8, .3))], h * .05, L.bark, 6, .5));
-      for (let i = 0; i < 9; i++) blossom(leaf, base.clone().add(new T.Vector3((rr() - .5) * h * .9, h * (.75 + rr() * .3), (rr() - .5) * h * .9)), h * .1, L.flower, 4, rr);
-      for (let i = 0; i < 10; i++) { const a = rr() * Math.PI * 2, d = rr() * Rk.r * .85; leaf.push(blade(base.clone().add(new T.Vector3(Math.cos(a) * d, .02, Math.sin(a) * d)), new T.Vector3(0, 1, 0), .4, .1, .4, L.leaf[1] ?? L.leaf[0], rr)); } }
+    // (task FM1, V1-18: this whole block; it was a bare cone under a flat green disc) broken ledges narrowing to a point, a domed green
+    // top, roots down its sides, leaves and blossom over the rim, a tree with a full crown
+    const rr = rng(Rk.seed), top = new T.Vector3(...Rk.at), R = Rk.r, dark = new T.Color(L.stoneDark), pale = new T.Color(L.stoneWarm), cc = new T.Color(), leafHex = () => L.leaf[Math.floor(rr() * L.leaf.length)];
+    const wide = (a: number, t: number) => { const step = Math.floor(t * 5) / 5, c = Math.cos(a), s = Math.sin(a), n = vnoise(c * 1.7 + Rk.seed + step * 3, s * 1.7 + step * 5) - .5; return R * Math.pow(Math.max(0, 1 - (t * .45 + step * .55)), .8) * (1 + n * (.16 + t * .7)); };
+    const skin = (a: number, t: number, out = 0) => new T.Vector3(top.x + Math.cos(a) * (wide(a, t) + out), top.y - t * Rk.depth, top.z + Math.sin(a) * (wide(a, t) + out));
+    { const N = 18, rows = [0, .06, .19, .205, .39, .405, .59, .605, .79, .805, 1], pos: number[] = []; for (const t of rows) for (let i = 0; i <= N; i++) { const v = skin(i % N / N * Math.PI * 2, t); pos.push(v.x, v.y, v.z); }
+      const idx: number[] = []; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i; idx.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); }
+      const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g0.setIndex(idx); const g = metreUV(paint(g0, L.stoneWarm)), P = g.getAttribute('position'), K = g.getAttribute('color');
+      for (let i = 0; i < P.count; i += 3) { const y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, t = (top.y - y) / Rk.depth, band = vnoise(y * 3.1, Rk.seed) * .3; cc.copy(pale).lerp(dark, Math.min(1, t * .95 + band)).multiplyScalar(.92 + rr() * .16); for (let k = 0; k < 3; k++) K.setXYZ(i + k, cc.r, cc.g, cc.b); }
+      stone.push(g); }
+    { const N = 26, rows = 6, hump = R * .12, pos: number[] = [], idx: number[] = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const u = j / rows, a = i % N / N * Math.PI * 2, d = (wide(a, 0) + .05) * u; pos.push(top.x + Math.cos(a) * d, top.y + .02 + hump * (1 - u * u) * (.75 + vnoise(Math.cos(a) * d + 9, Math.sin(a) * d) * .5), top.z + Math.sin(a) * d); }
+      for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i; idx.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); }
+      const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g0.setIndex(idx); g0.computeVertexNormals(); const g = paint(g0, L.moss), P = g.getAttribute('position'), K = g.getAttribute('color'), m0 = new T.Color(L.moss), m1 = new T.Color(L.leaf[1] ?? L.leaf[0]);
+      for (let i = 0; i < P.count; i++) { cc.copy(m0).lerp(m1, vnoise(P.getX(i) * 1.6, P.getZ(i) * 1.6) * .75); K.setXYZ(i, cc.r, cc.g, cc.b); } stone.push(g); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + rr() * .5, end = .35 + rr() * .5, pts: T.Vector3[] = []; for (let k = 0; k <= 5; k++) pts.push(skin(a + Math.sin(k * 1.4 + i) * .1, k / 5 * end, .03)); stone.push(tube(pts, .035 + rr() * .035, L.bark, 5, .8)); }
+    for (let i = 0; i < 34 * lowK; i++) { const a = i / (34 * lowK) * Math.PI * 2 + rr() * .2, foot = skin(a, 0, -.06).add(new T.Vector3(0, .06, 0)), long = .35 + rr() * .55;
+      for (let k = 0; k < 6; k++) { const b = a + (rr() - .5) * 1.5; leaf.push(blade(foot, new T.Vector3(Math.cos(b), .25 - rr() * .5, Math.sin(b)).normalize(), long * (.6 + rr() * .6), .1, 1.1, leafHex(), rr)); }
+      if (rr() < .5) blossom(leaf, foot.clone().add(new T.Vector3(Math.cos(a) * .2, .04, Math.sin(a) * .2)), .09, L.flower, 4, rr); }
+    for (let i = 0; i < 46 * lowK; i++) { const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * R * .82; leaf.push(blade(top.clone().add(new T.Vector3(Math.cos(a) * d, R * .1 * (1 - d * d / (R * R)), Math.sin(a) * d)), new T.Vector3((rr() - .5) * .7, 1, (rr() - .5) * .7).normalize(), .22 + rr() * .3, .05, .35, leafHex(), rr)); }
+    if (Rk.tree) { const h = Rk.tree, on = (x: number, y: number, z: number) => top.clone().add(new T.Vector3(x * h, y * h, z * h)), fork = on(-.02, .5, .05);
+      stone.push(tube([on(0, 0, 0), on(.09, .24, .03), fork], h * .055, L.bark, 7, .3));
+      for (const [x, y, z, r] of [[-.34, .8, .12, .27], [.32, .78, -.1, .26], [.02, 1.02, .02, .3], [.06, .8, .34, .22], [-.08, .84, -.32, .22]] as const) { const c = on(x, y, z);
+        stone.push(tube([fork, fork.clone().lerp(c, .5).add(new T.Vector3(0, -.03 * h, 0)), c], h * .026, L.bark, 5, .5));
+        leaf.push(paint(at(new T.IcosahedronGeometry(r * h * .86, 1), c, 0, [1, .72, 1]), L.flower[L.flower.length - 1]));
+        const n = Math.round(130 * lowK); for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + .5) / n, w = Math.sqrt(1 - v * v), a = i * 2.39996, o = new T.Vector3(Math.cos(a) * w, v * .72, Math.sin(a) * w);
+          leaf.push(blade(c.clone().addScaledVector(o, r * h * .78), o.clone().add(new T.Vector3((rr() - .5) * 1.5, -.25, (rr() - .5) * 1.5)).normalize(), r * h * (.3 + rr() * .16), r * h * .13, .45, L.flower[Math.floor(rr() * Math.min(2, L.flower.length))], rr)); } } }
   }
 
   // the ring gate: a faceted ring of stone on a plinth, blossom on one shoulder, closed (a dim film turning slowly inside)

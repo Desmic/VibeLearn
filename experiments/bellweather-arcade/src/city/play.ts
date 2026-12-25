@@ -827,7 +827,7 @@ export function buildPlay(o: PlayOpts) {
       for (const f of [...$.flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); setHolo(f.m.material as T.Material, { opacity: signs.byLens(f.m, o.camera.position, 1 + Math.sin(k * Math.PI) * .3) }); /* (task SB3, CM1-D2: never large in the lens) */ if (k >= 1) { f.m.removeFromParent(); $.flying.splice($.flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
       lettersInSight();   // (task SB3)
       $.inwardPlace.tick(dt); $.seal.tick(dt); $.tickWayPages(dt); $.pieces.tick(dt); $.joinPlace.tick(dt); /* (task JN1) */ $.trap.tick(dt);   // (task AG1)
-      if ($.inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
+      if ($.inwardPlace.open && !$.inwardPlace.mayType(o.line.isOpen) /* (task ST3) */ && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
       $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); wl2?.tick(dt); /* (task WL2) */ $.way.tick(dt); $.edge.tick(dt); $.gapWay.tick(); /* (task PB1) */ $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;

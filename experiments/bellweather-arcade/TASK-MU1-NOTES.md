@@ -6,6 +6,38 @@ Scratch: `_scratch_review/mu1/` (build copy `game-a`: its `node_modules` and `pu
 **Nobody has heard any of this.** It was written and balanced by calculation, numbers and pictures. Since 25 Dec 2026 it plays in the shared game (`score=0` on the address turns it off).
 A phone's speaker was not tried. An outside listener should judge it before it is wired.
 
+## 25 December, night: five cues and the leads (claude-opus-5-6)
+
+Order of 21:15. Nobody has heard any of this. Measured by `tools/probes/mu1-cues.py` on renders of the score alone (`_scratch_review/mu1/cue-before`, code as committed; `cue-after3`, final notes).
+The new render case `pages` plays the shut place as the game does (bare notes, her page over them, bare notes, the further page). Onset: spectral change at the cue against the strongest in the 8 s before it.
+"Alike": the weights of the twelve notes of the octave before and after the cue (1 = the same).
+
+| Cue | | RMS dB, 1 s before | 1-2 s after | lowest .1 s | onset | alike |
+|---|---|---|---|---|---|---|
+| her page read | before | -20.1 | -18.9 (then -24.9) | -49.0 | x1.02 | .75 |
+| | after | -20.1 | -17.0 (then -17.5) | -23.3 | x0.92 | .63 |
+| another page | before | -19.8 | -23.9 (then -38.7) | -69.1 | x0.97 | .77 |
+| | after | -19.3 | -16.4 (then -18.7) | -21.7 | x0.85 | .21 |
+| broken off, 1st | before | -16.6 | -20.9 | -29.8 | x0.86 | .36 |
+| | after | -16.0 | -26.8 | -35.4 | x1.51 | .31 |
+| broken off, 2nd | before | -15.5 | -17.9 | -29.5 | x1.68 | .37 |
+| | after | -16.0 | -24.4 | -34.5 | x2.39 | .72 |
+| gives way | before | -14.5 | -16.1 | -21.4 | x1.17 | .91 |
+| | after | -14.4 | -12.6 (first .3 s: -19.0) | -20.1 | x2.33 | .67 |
+
+- None of the five was a clear change before. Pages: no new instrument; they grew quieter. Breaks: 2 to 4 dB down, no gap. Giving way: the same notes as the exchange it ended.
+- Now: **pages** her harp (it has her tune in the morning; nothing else in the shut place has a harp), an F chord turned over, her tune at half pace without its last note. Her page is a change of instrument and harmony, NOT a stronger onset.
+  **Breaks** what plays is gone in .12 s (was .5), his next note begun and choked, a damped chord, about a second of only the hall, then the held note. **Giving way** .3 s of breath, bass from E3 to D2, harp up to F#6, E minor to D major, louder.
+- Its brightness still falls (640 to 468 Hz) because of the bass, though the top note is higher.
+- **Leads** (`hand` in `score.ts`, `TOUCH` and `lead` in `instruments.ts`; every line with the role `tune`, so the morning's and the pool's tunes too): strength follows height and length with a wander; long notes late, short ones a little early;
+  a touch of dark noise at the start (computed); bow and horn start under the pitch, swell and give. Spread of strength: bow 12 to 17 %, horn 7 to 15 %, chime 6 to 13 %, bow at the Gate 7 to 14 %.
+  The shut place's felt: 13 % before counted the old pages' notes too, 10 % now is its own line alone, so those two do not compare.
+- My first touch was far too strong (full-band clicks, a hiss under the bow; seen in the pictures of `cue-after1`) and was taken down.
+- Whole level (walk render, score alone): -18.3 to -18.0 LUFS, peak -5.1. The page's stretch -22.5 to -20.8 and the further page's -24.8 to -22.7: about 2 dB up, mostly because they no longer die away.
+- The further page's music was skipped for good if her page's was still playing when he passed it; her piece is longer now (15.5 s, was 10), so it may now come in over it. Compiled and in the build; not rendered or seen in play.
+- `tsc` clean, built (b-3ab3cffbde47, the final code), started twice on the logic lane: the morning plays. Notes dropped by the end of the start on the slow chip: 31 and 51 (33 at 18:30, before these changes); they stay at that number once it runs.
+- Listening files: `quality/mu1/cues-20261225-night/` (eight, `sheet.txt`), the code before under `earlier/`.
+
 ## 25 December, evening: after Gemini's review (G1225-01 to -05)
 Written by claude-opus-5-6. Nobody has heard any of this; every number is from `mu1-render.mjs`, same script before and after.
 - The giggle, birds and babble Gemini heard are real, and none is the score: the `walk` render has the film's and the place's own sounds in it.

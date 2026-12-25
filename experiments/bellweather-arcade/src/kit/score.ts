@@ -24,6 +24,7 @@ export interface ScoreLine {
   /** seconds between the notes of a chord (a rolled hand) */ roll?: number;
   /** a struck note rings to this many beats, not its written length (the pedal) */ ring?: number;
   attack?: number; release?: number;
+  /** a tune is played, not laid out: how far its player goes from the beat (seconds; default a little over the piece's `loose`) */ free?: number;
 }
 export interface Section { bars: number; lines: ScoreLine[]; /** where it goes next: one of these (default: the next in the piece's order) */ next?: string[] }
 export interface Piece {
@@ -65,6 +66,14 @@ export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { 
   const busOf = (L: Live, l: ScoreLine) => { const send = l.send ?? .3, key = l.role + send; let b = L.buses.get(key); if (!b) { const g = ctx.createGain(), s = ctx.createGain(); s.gain.value = send; g.gain.value = L.stand[l.role] ?? 1; g.connect(L.dry); g.connect(s); s.connect(L.wet); L.buses.set(key, b = { g, send: s, role: l.role }); } return b; };
   /** 0 … 1: how much of a line is there at this intensity */
   const share = (l: ScoreLine, k: number) => { const w = l.over ?? .12; return (l.from === undefined ? 1 : T01((k - l.from) / w + .5)) * (l.until === undefined ? 1 : T01((l.until - k) / w + .5)); };
+  /** the hand of whoever plays a tune: it leans on what is high and long, goes lightly over what is short, comes late to where it is going and early
+   *  on the way there, and wanders a little, one note after another; never twice the same */
+  const hands = new WeakMap<ScoreLine, { lo: number; hi: number; a: number; b: number }>(), top = (q: Note) => Array.isArray(q) ? Math.max(...q) : q ?? 0;
+  const hand = (l: ScoreLine, q: Note, d: number, loose: number) => {
+    let h = hands.get(l); if (!h) { const ps = l.notes.filter(n => n[0] !== null).map(n => top(n[0])); hands.set(l, h = { lo: Math.min(...ps), hi: Math.max(...ps), a: 0, b: 0 }); }
+    h.a = .6 * h.a + .6 * (rnd() * 2 - 1); h.b = .6 * h.b + .6 * (rnd() * 2 - 1); const up = h.hi > h.lo ? (top(q) - h.lo) / (h.hi - h.lo) : .5, long = d >= 1.5, short = d <= .5, free = l.free ?? loose * 1.3;
+    return { hard: 1 + .16 * (up - .5) + (long ? .05 : short ? -.1 : 0) + .09 * h.a, late: free * ((long ? .55 + .35 * up : short ? -.35 : 0) + .4 * h.b) };
+  };
   const enter = (L: Live, id: string) => { L.id = id; L.bar = 0; L.in = L.p.sections[id].lines.map(l => l.chance === undefined || rnd() < l.chance); say(L.at, L.name, 'section ' + id); };
   const bar = (L: Live) => {
     const p = L.p, s = p.sections[L.id], b0 = L.bar * p.meter, spb = 60 / p.tempo / (L.opts.pace ?? 1) * (1 + (p.breathe ?? 0) * LEAN[L.bar % 4]), loose = p.loose ?? .012, now = ctx.currentTime;
@@ -73,10 +82,10 @@ export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { 
       for (const [q, d, hard] of l.notes) {
         const at = b; b += d; if (q === null || at < b0 - 1e-6 || at >= b0 + p.meter - 1e-6) continue;
         const k = share(l, L.k); if (k < .08) continue;
-        const ms = Array.isArray(q) ? q : [q], t0 = L.at + (at - b0) * spb + (rnd() * 2 - 1) * loose, held = (l.ring ?? d) * spb;
+        const ms = Array.isArray(q) ? q : [q], by = l.role === 'tune' ? hand(l, q, d, loose) : null, t0 = L.at + (at - b0) * spb + (by ? by.late : (rnd() * 2 - 1) * loose), held = (l.ring ?? d) * spb;
         if (l.role === 'bed') L.last.set(l, { ms, vel: T01(l.vel * (hard ?? 1) * Math.sqrt(k)) / (ms.length > 1 ? ms.length ** .3 : 1), end: t0 + held });
         ms.forEach((m, i) => { const t = t0 + i * (l.roll ?? 0); if (t < now - .03) { dropped++; return; }
-          const vel = T01(l.vel * (hard ?? 1) * (.94 + rnd() * .12) * Math.sqrt(k)) / (ms.length > 1 ? ms.length ** .3 : 1), r = playMade(ctx, bank, bus.g, l.inst, m, Math.max(now, t), Math.max(.1, held - i * (l.roll ?? 0)), vel, (l.pan ?? 0) + (L.opts.pan ?? 0) + (ms.length > 1 ? (i / (ms.length - 1) - .5) * .3 : 0), { attack: l.attack, release: l.release });
+          const vel = T01(l.vel * (hard ?? 1) * (by ? by.hard : .94 + rnd() * .12) * Math.sqrt(k)) / (ms.length > 1 ? ms.length ** .3 : 1), r = playMade(ctx, bank, bus.g, l.inst, m, Math.max(now, t), Math.max(.1, held - i * (l.roll ?? 0)), vel, (l.pan ?? 0) + (L.opts.pan ?? 0) + (ms.length > 1 ? (i / (ms.length - 1) - .5) * .3 : 0), { attack: l.attack, release: l.release, lead: !!by });
           if (r.players) { load.push([t, r.end, r.players]); L.end = Math.max(L.end, r.end); if (keepNotes) notes.push({ t, dur: held, m, inst: l.inst, role: l.role, vel, piece: L.name }); } else dropped++; });
       }
     });
@@ -104,7 +113,7 @@ export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { 
     go(id: string) { if (!cur || cur.id === id || !cur.p.sections[id]) return; const i = cur.p.order.indexOf(id); if (i < 0) return; cur.i = i; cur.done = false; enter(cur, id); },
     /** one line said once over whatever plays, now, at `tempo`: an answer to something just done. Nothing if nothing plays */
     over(l: ScoreLine, tempo: number, delay = 0) { const L = cur; if (!L || L.leaving) return; const spb = 60 / tempo, t0 = ctx.currentTime + .06 + delay, bus = busOf(L, l); let b = 0; say(t0, L.name, 'over it: ' + l.inst);
-      for (const [q, d, hard] of l.notes) { const t = t0 + b * spb; b += d; if (q === null) continue; const ms = Array.isArray(q) ? q : [q]; for (const m of ms) { const vel = T01(l.vel * (hard ?? 1)) / (ms.length > 1 ? ms.length ** .3 : 1), dur = (l.ring ?? d) * spb, r = playMade(ctx, bank, bus.g, l.inst, m, t, dur, vel, l.pan ?? 0, { attack: l.attack, release: l.release }); if (r.players) { load.push([t, r.end, r.players]); L.end = Math.max(L.end, r.end); if (keepNotes) notes.push({ t, dur, m, inst: l.inst, role: l.role, vel, piece: L.name }); } else dropped++; } } },
+      for (const [q, d, hard] of l.notes) { const at = t0 + b * spb; b += d; if (q === null) continue; const by = hand(l, q, d, .02), t = Math.max(at + by.late, ctx.currentTime), ms = Array.isArray(q) ? q : [q]; for (const m of ms) { const vel = T01(l.vel * (hard ?? 1) * by.hard) / (ms.length > 1 ? ms.length ** .3 : 1), dur = (l.ring ?? d) * spb, r = playMade(ctx, bank, bus.g, l.inst, m, t, dur, vel, l.pan ?? 0, { attack: l.attack, release: l.release, lead: true }); if (r.players) { load.push([t, r.end, r.players]); L.end = Math.max(L.end, r.end); if (keepNotes) notes.push({ t, dur, m, inst: l.inst, role: l.role, vel, piece: L.name }); } else dropped++; } } },
     /** stand back for something else (0 … 1 of each role), and come back (all 1) */
     back(k: Partial<Record<Role, number>>, secs = .8) { if (!cur || cur.leaving) return; cur.stand = k; for (const b of cur.buses.values()) b.g.gain.setTargetAtTime(k[b.role] ?? 1, ctx.currentTime, secs / 3); },
     /** the music goes apart: each role stops sending notes now and what still sounds of it is gone in that many seconds (a bed chord about to end is held on, so it does thin and is not cut) */

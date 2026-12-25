@@ -246,7 +246,8 @@ export interface CityFreeIsle { isle: string; at: [number, number, number]; yaw:
   /** uniform, or (C3) [x, y, z] in the isle's own axes */
   scale: number | [number, number, number]; from?: CityTier;
   /** (C3) a district's isle: its district (the streets stand on it) and how many of the isle's trees it keeps (default all) */
-  district?: string; trees?: number }
+  district?: string; trees?: number;
+  /** (task FM1, V1-16) its trees are not drawn, their ground stays clear of streets: a landmark stands where they grew */ bare?: boolean }
 export const CITY_FREE_ISLES: CityFreeIsle[] = ([
   // round the court, middle distance
   { isle: 'isle-m', at: [-100, -14, -24], yaw: .4, scale: 1 },   // (V4's left middle)
@@ -283,8 +284,8 @@ export const CITY_DISTRICT_ISLES: CityFreeIsle[] = ([
   { isle: 'isle-l', at: [2, -66, -138], yaw: 1.6, scale: [1.81, 1.35, 1.36], district: 'north-far', trees: 2 },
   { isle: 'isle-m', at: [36, -22, -8], yaw: 1.7, scale: [1.9, 1.1, 1.75], district: 'east', trees: 1 },
   { isle: 'isle-m', at: [-38, -24, -12], yaw: -1.4, scale: [1.85, 1.1, 1.8], district: 'west', trees: 1 },
-  { isle: 'isle-m', at: [-34, -26, 36], yaw: .6, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1 },
-  { isle: 'isle-m', at: [36, -30, 42], yaw: -.8, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1 },
+  { isle: 'isle-m', at: [-34, -26, 36], yaw: .6, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1, bare: true },   // (task FM1, V1-16: the rowhouse's roofs went through its crown)
+  { isle: 'isle-m', at: [36, -30, 42], yaw: -.8, scale: [1.9, 1.05, 1.5], district: 'south', trees: 1, bare: true },   // (task FM1, V1-16: the same, in the dome)
   { isle: 'isle-l', at: [118, -34, -132], yaw: .5, scale: [1.99, 1.49, 1.59], district: 'isle-near', trees: 2 },
   { isle: 'isle-l', at: [-120, -40, -175], yaw: 2, scale: [2.7, 1.62, 2.23], district: 'spire-quarter', trees: 2 },
   { isle: 'isle-l', at: [150, -28, -380], yaw: 1.2, scale: [3.32, 1.89, 2.49], district: 'isle-far', trees: 2 },
