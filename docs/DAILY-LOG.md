@@ -20,7 +20,10 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - **Skydive played** (blind run 60, about 04:10, started by Desmic, on a fresh copy of `60ed43c`): three minutes, 6 out of 10. The first word becoming a thing clicked at once; then it rode a dragon and could not get off, and stopped. The code agrees: the only way off was the stick held back while low. RD1 has it. No sound was captured, so the game is still unheard.
 - Readers went through ST1's morning mends (three rows back to ST1) and ST4's mended stones and the new ring on the waiting ride (twelve rows back to ST4, three of them things a player would meet at once).
 - Desmic, about 04:35: Astra is back, for visual and audio work; use it through the Codex command line (the app needs his "allow" each time), and watch its usage limit.
-- Running at 04:23: RD1 (the way off a ride), ST4 (the twelve rows), ST1 (the three rows). The next copy follows the three landings.
+- **Astra ran through the Codex command line** (updated to 0.180.0), unattended. It said plainly that it cannot hear or see motion: it measured two recordings and read frames of the seal. Its measured faults held when measured again here: five seconds of near silence in the morning's music after a stall of the page, 12.5 s of dead output under the Warden. Its picture rows are about the seal: the tide, the clutter of words, a cut-off line. Nine ledger rows; the sound builder and the seal's builder have them.
+- Landed: the stones in the lake and the ring on the waiting ride (ST4, `57d7497`), and the morning's lens and the hedge in the shut arch (ST1, `567a217`).
+- Desmic, about 04:36: "keep our targets for AAA or top game in mind, go ahead".
+- Running at 05:10: RD1 (the way off a ride), MU1 (three measured sound rows), SB3 (the seal's picture). The next copy follows RD1 and one uncut walk.
 
 ## Friday 25 December 2026
 
