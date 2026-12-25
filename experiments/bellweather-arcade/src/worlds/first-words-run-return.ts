@@ -3,7 +3,7 @@
 /** (task SP1) joined into FIRST_RUN in first-words-run.ts */
 export const RUN_RETURN = {
   /** (task PS1) the wide as the seal gives: `back` m behind him and `right` of the line to the way on (`to`: x, z), `up` m; looking `ahead` m past him, `aim` to the right, `lookUp` high; it drifts in `drift` m over `secs` s and is left when he has gone `leave` m */
-  opened: { to: [2.5, -54] as [number, number], back: 4.2, right: 1.5, up: 1.75, ahead: 4, aim: .2, lookUp: 1.7, drift: .7, secs: 5, leave: 1.1 },
+  opened: { to: [2.5, -54] as [number, number], /* (task ST4) from his left, looking past him to the wall of water: straight on (right 1.5, aim .2) what stood behind the opened seal was the brown hall */ back: 4.2, right: -.6, up: 1.75, ahead: 4, aim: 4.2, lookUp: 1.7, drift: .7, secs: 5, leave: 1.1 },
   /** the end: the Gate at Blossom (after the third open problem is crossed: `wait` s), the walk, the lab over a dark screen */
   /** (task PL4) after the seal opens: the veil comes when he walks onto the way on (`onto`: z), or `wait` s later */
   end: { wait: 9, onto: -55.2 },
@@ -14,7 +14,7 @@ export const RUN_RETURN = {
    *  complete, the lens comes near his face for `face` s, `wonder` at his own voice and `delight` `delight` s in, back to his
    *  own face at `rest`; the world's sound returns with his voice over `release` s; at the Gate the dark waits `breathe` s
    *  longer after his answer. No card, no count, nothing that explains it. */
-  aloud: { back: 1.2, settle: 2.6, hush: .82, hushIn: 2.2, beat: .6, face: 3.0, delight: 1.0, rest: 3.6, release: 2.8, breathe: 2.2,
+  aloud: { back: .5 /* (task ST4: was 1.2) */, /** (task ST4) he pressed for his line while the seal was still giving, at most this long ago (s): it opens as his voice comes back */ asked: 8, settle: 2.6, hush: .82, hushIn: 2.2, beat: .6, face: 3.0, delight: 1.0, rest: 3.6, release: 2.8, breathe: 2.2,
     /** (task CS2) after his first word and the near shot, the white waits this long at least unless he walks on: the wide with what he said in it (b13: 1 s) */
     linger: 4,
     /** (task CS2) the near shot on his face (first-run.ts chooseNear): the lens `dist` m out, `up` m above his feet, `lens`

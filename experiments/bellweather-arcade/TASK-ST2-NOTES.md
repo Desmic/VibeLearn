@@ -80,3 +80,6 @@ The Warden and Mira leave south over the lake; the way out leads north. Only her
 - Written, waiting for a look: her page's back (`page-kept.ts`, `play-loss.ts`, go together); `pieces-place.ts` `signMark.place` +.22 (SB3 decides).
 - 20:25: her page's back seen in his hand (844); D2-04 seen (844, `run=gate` in full colour from the first still); the black court mended at 844 too.
 - For later (small): from the door's side, with the shell shut, the whole court stands in full colour, because the thin place keeps the colour of what is behind it (`through` in `court-emptied.ts`). It should do so only for a lens on the court's side, without a jump as the lens passes.
+- 21:15: D2-05 seen at 1920 with the shipped switch (`quality/st2/gap-tips-close-1920.jpg`). D2-01 seen at 844: a bell made at the thin place opens the shell and is known as what did (sound is not new to the dark afterwards); a bell ringing far off opens nothing and is not counted. NOT seen: a shell opened by a run, a flock or a lift.
+- `st2-look.mjs`: new parts `dark` (--short 1), `ideas` (--ideas bell|run); `reach` uses the shipped switch now.
+- Handed back at 21:15. Open: the rows still `open` in `qa/reviews/walk-jury-20261225-ST2.md`; the thin place's colour from the door's side.

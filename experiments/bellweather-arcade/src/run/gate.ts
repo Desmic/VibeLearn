@@ -23,6 +23,7 @@ export interface RunGate {
   answerT: number;
   readonly toGate: () => void;
   readonly lastPicture: () => void;
+  /** (task ST4) he has been through the Gate and come back: the court is his and nothing calls him */ readonly passed: boolean;
   readonly ask: () => void;
   readonly labDone: boolean;
   readonly gateFace: GateFace | null; readonly replyAt: number;   // (task GT2)
@@ -61,7 +62,8 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
     const mix = (out: T.Vector3, a: V3, b: V3, k: number, from?: T.Vector3) => { out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); if (from) out.add(from); return out; };   // (task GT1)
     const eased = (t0: number, secs: number) => { const u = Math.min(1, Math.max(0, t0 / secs)); return u * (2 - u); };   // (task GT1)
     if (endT >= 0) { const L = GW.last, k = eased(endT, L.secs); mix(gateV.pos, L.pos, L.end, k); mix(gateV.look, L.look, L.lookEnd, k); set('last', L.lens, true); return gateV; }   // (task GT1)
-    if (answerT > 1 && (replyAt < 0 || answerT - replyAt < GW.reply.secs)) { const S2 = GW.reply; if (replyAt < 0) { replyAt = answerT; gateAct('answered'); o.zipLook?.(o.isle.gateAt.clone().setY(z.y + 3.1)); } const k = eased(answerT - replyAt, S2.secs); gA.set(z.x, z.y, z.z); mix(gateV.pos, S2.pos, S2.end, k, gA); mix(gateV.look, S2.look, S2.lookEnd, k); set('reply', S2.lens, true); return gateV; }   // (task GT2) the Gate has an answer it has nothing written for
+    if (answerT >= 0 && answerT <= GW.says.secs) { const S1 = GW.says; if (gateId !== 'says') o.zipLook?.(o.isle.gateAt.clone().setY(z.y + 3.1)); const k = eased(answerT, S1.secs); gA.set(z.x, z.y, z.z); mix(gateV.pos, S1.pos, S1.end, k, gA); mix(gateV.look, S1.look, S1.lookEnd, k, gA); set('says', S1.lens, true); return gateV; }   // (task ST4) what he answers is seen on his face, from where the Gate stands
+    if (answerT > GW.says.secs && (replyAt < 0 || answerT - replyAt < GW.reply.secs)) { const S2 = GW.reply; if (replyAt < 0) { replyAt = answerT; gateAct('answered'); o.zipLook?.(o.isle.gateAt.clone().setY(z.y + 3.1)); } const k = eased(answerT - replyAt, S2.secs); gA.set(z.x, z.y, z.z); mix(gateV.pos, S2.pos, S2.end, k, gA); mix(gateV.look, S2.look, S2.lookEnd, k); set('reply', S2.lens, true); return gateV; }   // (task GT2) the Gate has an answer it has nothing written for
     if (answerT > 1) { const W2 = GW.wide; if (gateId !== 'wide') { wideAt = answerT; glideFrom(GW.out); gateAct('passes'); $.later(.5, () => { const q = o.zip(); o.teleport(q.x, q.z, Math.atan2(-(GW.last.from[0] - q.x), -(GW.last.from[1] + .5 - q.z))); /* (task ST4) he turns to where he goes: the near picture of his first word had left him facing the lens, and he went through backward */ strollTo(GW.last.from[0], GW.last.from[1] + .5, W2.speed, true); }); /* (task GT2: it lets him in, and he goes) */ } const k = eased(answerT - wideAt, W2.secs); mix(gateV.pos, W2.pos, W2.end, k); gateV.look.set(...W2.look); set('wide', W2.lens, true); return gateV; }   // (task GT1)
     if (gateT >= 0) { let s = GW.shots[0]; for (const x of GW.shots) if (gateT >= x.at) s = x; const k = Math.min(1, (gateT - s.at) / s.secs), from = s.by === 'zip' ? gA.set(z.x, z.y, z.z) : undefined;   // (task GT1)
       mix(gateV.pos, s.pos, s.end, k, from); if (s.lookZip) gateV.look.set(...s.lookZip).add(gB.copy(z)); else mix(gateV.look, s.look!, s.lookEnd ?? s.look!, k); set(s.id, s.lens, true); return gateV; }   // (task GT1)
@@ -86,7 +88,21 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
     o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); (window as unknown as { __vlZipV3?: { settleTurn?: () => void } | null }).__vlZipV3?.settleTurn?.(); /* (task ST4) */ o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
     $.setVeil(0, L.up); $.quietTo = 0; $.quietRate = 1 / 2.5; o.music?.hold?.(1, 2.5);   // (task GT1)
     const n = document.createElement('div'); n.style.cssText = 'opacity:0;font-family:Fraunces,Georgia,serif;font-weight:600;color:#fffaf0;text-shadow:0 2px 22px #ffcf7a99,0 2px 5px #0009;line-height:1.15'; n.innerHTML = `<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,#1a1030e6,#1a1030a6 20%,#1a103000 42%)"></div><div style="font-size:clamp(32px,9.4vh,96px)">${L.name[0]}</div><div style="font-size:clamp(14px,3.6vh,36px);letter-spacing:.04em;margin-top:.1em">${L.name[1]}</div>`;   // (task GT1)
-    $.later(L.nameAt, () => { labBox.style.justifyContent = 'flex-end'; labBox.style.paddingBottom = '10.5vh'; /* (task GT2: under him, off the face) */ labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); }); };   // (task GT1)
+    $.later(L.nameAt, () => { labBox.style.justifyContent = 'flex-end'; labBox.style.paddingBottom = '10.5vh'; /* (task GT2: under him, off the face) */ labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); $.later(L.nameIn + L.stands, () => credits(n)); }); };
+  /** (task ST4) the credits in the name's place, one at a time; they hold nobody: any key, click or touch goes on */
+  let passed = false;
+  const credits = (n: HTMLElement) => {
+    const L = GW.last, all = [...L.credits, L.thanks], box = n.children[1] as HTMLElement, small = n.children[2] as HTMLElement; let i = -1, over = false;
+    box.style.transition = small.style.transition = `opacity ${L.fade}s`; small.style.opacity = '0';
+    const done = () => { if (over) return; over = true; removeEventListener('keydown', done, true); removeEventListener('pointerdown', done, true); goHome(n); };
+    const next = () => { if (over) return; i++; if (i >= all.length) { done(); return; } box.style.opacity = '0';
+      $.later(L.fade, () => { if (over) return; box.style.cssText = `transition:opacity ${L.fade}s;opacity:0;max-width:34em;margin:auto;text-align:center;font-size:${i === all.length - 1 ? 'clamp(12px,2.7vh,24px)' : 'clamp(17px,4.4vh,40px)'}`; box.innerHTML = all[i]; void box.offsetWidth; box.style.opacity = '1'; $.later(L.each, next); }); };
+    addEventListener('keydown', done, true); addEventListener('pointerdown', done, true); next();
+  };
+  /** (task ST4) white, and he stands in the court again, the evening he rode home in, every word his */
+  const goHome = (n: HTMLElement) => { const H = GW.last.home; $.setVeil(1, H.white, '#fff');
+    $.later(H.white + .1, () => { n.remove(); labLines.length = 0; endT = answerT = gateT = crossT = -1; gateId = ''; stroll.on = false; legs(false); giveBack(); o.leaveIsland?.(); gateFace?.rest(); /* (task ST4, the black court) */ passed = true; $.sealOpenAt = -1; $.phase = 'after'; $.quietTo = 0; o.music?.hold?.(1, 2.5);
+      o.teleport(H.at[0], H.at[1], H.yaw); $.setLens(null); gateHeld = false; o.host.classList.remove('cutscene'); $.sayCanvas(true); o.zipLook?.(null); $.wallAgain(); $.setVeil(0, H.down); }); };   // (task GT1)
   /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
    *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */
   const putAway: T.Object3D[] = [];   // (task ST4)
@@ -110,14 +126,14 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
         // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
         const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
         if (LAB?.play && !/[?&]lab=0\b/.test(location.search)) { $.later(1, () => { inLab = true; LAB.onDone = () => { labDone = true; lastPicture(); }; LAB.play!(); }); /* (task GT1) */ return; }
-        $.F.end.lab.forEach(([who, text], i) => $.later(2 + i * $.F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt); }); };
+        $.F.end.lab.forEach(([who, text], i) => $.later(2 + i * $.F.end.each, () => { const p = document.createElement('div'); p.innerHTML = `<span style="opacity:.55;font-size:.78em;letter-spacing:.12em;text-transform:uppercase">${who}</span><br>${text}`; p.style.opacity = '0'; labBox.appendChild(p); labLines.push({ el: p, k: 0 }); })); }); }, gAt, true); }); };   // (task ST4: its own pictures, `says` and `reply`; the near one turned him from the Gate and cut its face off, V7-27, V7-28)
 
   let labDone = false;
   return {   // (task SP1)
     get gateT() { return gateT; }, set gateT(v) { gateT = v; }, get asked() { return asked; }, labLines, GW, get gateHeld() { return gateHeld; },
     get crossT() { return crossT; }, set crossT(v) { crossT = v; }, get endT() { return endT; }, set endT(v) { endT = v; },
     get gateId() { return gateId; }, strollTo, tickStroll, holdPlayer, gateNow, get answerT() { return answerT; }, set answerT(v) { answerT = v; },
-    toGate, lastPicture, ask, get labDone() { return labDone; },
+    toGate, lastPicture, get passed() { return passed; } /* (task ST4) */, ask, get labDone() { return labDone; },
     giveBack,   // (task ST4)
     gateFace, get replyAt() { return replyAt; },   // (task GT2)
   };

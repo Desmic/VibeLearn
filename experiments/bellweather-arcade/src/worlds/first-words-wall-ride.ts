@@ -43,7 +43,7 @@ export const WALL_WATER = {
   flow: 7,
 };
 export const WALL_WAKE = { samples: 230, every: .033, life: 7.5, wide: .55, open: 1.35, most: 9, foam: '#f7fffc', air: '#7fe9da' };
-export const WALL_DROPS = { count: 1900, countLow: 700, foam: '#f4fffd', warm: '#ffe6bd', sheet: { rows: 46, every: .022, life: .85 } };   // (`sheet`: the thin torn sheet off the rail in a hard turn; task LW1, round 2)
+export const WALL_DROPS = { count: 1900, countLow: 700, foam: '#f4fffd', warm: '#ffe6bd', sheet: { on: false, rows: 46, every: .022, life: .85 } };   // (`sheet`: the thin torn sheet off the rail in a hard turn; task LW1, round 2)
 
 export const RIDE_LENS: SeatLens = { back: 4.9, high: 1.55, side: 1.1, ahead: 14, aim: 1.05, tilt: .66, follow: 2.2, fov: 52, rush: 16, swing: 2.2, keep: .82, tall: 1.9, rise: 1.4 };   // (`keep`, `tall`, `rise`: up the great crest; task LW1, round 2)
 
@@ -84,4 +84,4 @@ export const VOICE_LINES: { speaker: string; text: string; direction: string }[]
 ];
 
 /** the workbench (`?wallride=1`): where he goes from (the way past the seal) and where he is set down again */
-export const WALL_RIDE_TRY = { from: [3.6, .13, -54] as [number, number, number], yaw: -Math.PI / 2, ashore: { at: [2.5, .13, -53.2] as [number, number, number], yaw: 0, aside: 2.6 } };
+export const WALL_RIDE_TRY = { from: [3.6, .13, -54] as [number, number, number], yaw: -Math.PI / 2, ashore: { at: [2.5, .13, -53.2] as [number, number, number], yaw: 0 /* (task ST4: turned to the water, -.4, a push ahead held him against the rim and the Gate never came) */, aside: 2.6, /* (task ST4, V7-14, V7-16) from his left: the wave and the open side behind him, not the school's wall */ seen: -.75 } };

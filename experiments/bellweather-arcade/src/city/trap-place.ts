@@ -232,7 +232,7 @@ export function buildTrap(o: {
       const s = seamAt(); o.placePage(s.x - seamDir.x * .35, s.z - seamDir.z * .35);
   }
   const api = {
-    get state() { return state; }, get how() { return how; }, get seam() { return seamAt(); },
+    get state() { return state; }, get how() { return how; }, /** (task ST2) the thing that opened it, if one did */ get opener() { return opener; }, get seam() { return seamAt(); },
     /** close it over the court (the Warden's scene ends) */
     // (task TS4) AF1's one handle on it: `lead` says how far up it is (0 to 1, never back; closed at 1), `from` the angle round the centre it rises from. Without them it closes by itself, as in play
     close(lead?: () => number, from?: number) {

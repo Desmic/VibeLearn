@@ -111,6 +111,7 @@ export function buildSeal(o: SealOpts) {
   type State = 'waiting' | 'meet' | 'exchange' | 'between' | 'lost' | 'won';
   let zipObj: T.Object3D | null = null, stood = 0; const lastZ = new T.Vector3();   // (task ST3)
   let state: State = 'waiting', clock = 0, stateAt = 0, ex = 0, losses = 0, slowed = 0 /* (task TS4) */, beatClock = 0, duel: SealDuel | null = null, cracks = 0;
+  const quipped = new Set<string>();   // (task ST3)
   const taken: { word: string; m: T.Mesh }[] = [], lying: { word: string; m: T.Mesh; at: T.Vector3 }[] = [];
   const say = (line: string, secs = 3.6) => { o.guide.quiet('inward-seal'); o.guide.bark('inward-seal', line, secs, { tone: 'warden' }); write(line, secs + .2); };   // (task SM1: written on its face)
   const set = (s: State) => { state = s; stateAt = clock; };
@@ -136,7 +137,7 @@ export function buildSeal(o: SealOpts) {
       if (losses >= SEAL.loseAfter) { o.inward.later(1.6, lose); set('lost'); return; }
       o.inward.later(2.6, () => { if (state === 'between') beginExchange(); }); set('between'); return;
     }
-    sfx.fracture(cracks); o.bark(SEAL_ZIP[r === 'stumbled' ? 'stumble' : r], 2.8);
+    sfx.fracture(cracks); { const k = r === 'stumbled' ? 'stumble' : r; if (!quipped.has(k)) { quipped.add(k); o.bark(SEAL_ZIP[k], 2.8); } } /* (task ST3) each of his quips once a duel */
     // (task PL4, AV1: the changed word was the least readable thing) the word that ended it, held large over the seal for a beat
     const endW = r === 'answered' ? duel?.air[duel.air.length - 1] : duel?.last; if (endW) hold(endW, r === 'answered');
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
@@ -164,9 +165,9 @@ export function buildSeal(o: SealOpts) {
   function lose() {
     unwrite();   // (task SM1)
     const z = o.zip(), back = new T.Vector3(INWARD_WAY.seal.back[0], g(), INWARD_WAY.seal.back[1]);
-    o.inward.forceOpen = false; o.inward.duelSay = null; o.bark(SEAL_ZIP.lost, 3);
+    o.inward.forceOpen = false; o.inward.duelSay = null; o.bark(SEAL_ZIP.lost, 3); quipped.clear(); /* (task ST3) */
     // the words it took lie on the way by where he lands
-    taken.forEach((t, i) => { const p = back.clone().add(new T.Vector3((i - (taken.length - 1) / 2) * 1.1, .55, -.9)); t.m.position.copy(p); lying.push({ word: t.word, m: t.m, at: p }); });
+    taken.forEach((t, i) => { const p = back.clone().add(new T.Vector3((i - (taken.length - 1) / 2) * 1.1, .55, -.9)); t.m.position.copy(p); t.m.scale.setScalar(1.7); /* (task ST3) large enough to be seen and walked to */ lying.push({ word: t.word, m: t.m, at: p }); });
     taken.length = 0; void z;
     o.setBack(back); losses = 0; ex = 0; set('waiting'); duel = null;
     for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = .85; cracks = 0;

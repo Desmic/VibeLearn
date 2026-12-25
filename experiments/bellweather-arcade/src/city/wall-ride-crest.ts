@@ -16,18 +16,18 @@ export function buildCrest(S: WallSurface, parent: T.Object3D, drops: { throw(p:
   const mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...S.uniforms, uHim: { value: new T.Vector3(0, -999, 0) }, uSun: waterLight.uSunDir, uSunCol: waterLight.uSunCol, uSky: waterLight.uSky, cDeep: c(W.deep), cBody: c(W.body), cLight: c(W.light), cThin: c(W.thin), cFoam: c(W.foam), cCoral: c(W.coral), cGold: c(W.gold) },
     vertexShader: /* glsl */`
       ${S.glsl}
-      varying vec2 vP; varying vec3 vW; varying float vK, vB;
+      varying vec2 vP; varying vec3 vW, vO; varying float vK, vB;
       // the lip's section: from the crest's top, forward and round and down; k: how far it has curled (0 … 1)
       vec2 lip(float p, float k, float H, float b){ p *= .72 + .3 * sin(b * .047 + uT * .13) + .2 * sin(b * .13 + 1.7 - uT * .3); k *= .8 + .2 * sin(b * .06 - uT * .4); float r = H * (.38 + .06 * sin(b * .09 + 2.)), an = 1.5708 - p * (.5 + 2.9 * k); float far = smoothstep(.15, .75, p); return vec2(r * (1.25 + .75 * k * far) * cos(an) + H * .22 * k * far, H - r + r * sin(an) - H * .1 * far * far); }   // (task LW1, round 2: the lip reaches out ahead and falls, not a rolled tube)
       vec3 at(float p, float y){
         float b = uCrest.y + y * ${f(D.long * .62)}, e = crEnv(b), H = uCrest.z * e, k = smoothstep(.35, .95, e) * smoothstep(-1., .35, y * uCrest.w + .55 + .25 * sin(uT * .5)); k = max(k, uTube * smoothstep(.2, .7, e));   // (task ST4: folded over him, all along)
         
-        vec2 q = lip(p, k, H, b); q.x *= 1. + .12 * uTube; float base = srWaveLow(vec2(uCrest.x, b)); vK = k; vB = b;
-        return srPoint(vec2(uCrest.x + uCrest.w * q.x, b), base + q.y + .3);
+        vec2 q = lip(p, k, H, b); q.x *= 1. + .12 * uTube; float base = srWaveLow(vec2(uCrest.x, b)); vK = k; vB = b; float r0 = H * (.38 + .06 * sin(b * .09 + 2.));
+        vec3 on = srPoint(vec2(uCrest.x + uCrest.w * q.x, b), base + q.y + .3); vO = on - srPoint(vec2(uCrest.x, b), base + H - r0 + .3); return on;   // (task ST4) vO: outward, from the middle of the curl
       }
       void main(){ vP = position.xy; vec3 p = at(position.x, position.y); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: /* glsl */`
-      uniform float uT, uTube; uniform vec3 uHim, uSun, uSunCol, uSky, cDeep, cBody, cLight, cThin, cFoam, cCoral, cGold; varying vec2 vP; varying vec3 vW; varying float vK, vB;
+      uniform float uT, uTube; uniform vec3 uHim, uSun, uSunCol, uSky, cDeep, cBody, cLight, cThin, cFoam, cCoral, cGold; varying vec2 vP; varying vec3 vW, vO; varying float vK, vB;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float nv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       void main(){
@@ -36,7 +36,9 @@ export function buildCrest(S: WallSurface, parent: T.Object3D, drops: { throw(p:
         float fd = smoothstep(50., 170., distance(cameraPosition, vW)); a = mix(a, .5, fd * .75); b = mix(b, .5, fd); knife = mix(knife, .5, fd * .75);
         float torn = vP.x + (n - .5) * .34 + (nv(vec2(vB * 3.1, vP.x * 13. - uT * 2.)) - .5) * .16; float strand = nv(vec2(vB * 1.5, vP.x * 2. - uT * 1.2)) * .6 + nv(vec2(vB * 5.2, vP.x * 4. - uT * 2.6)) * .4; if (vK < .03 || vP.x > .78 + .46 * strand + (n - .5) * .1) discard;   // (task LW1, round 2: its edge hangs in strands)
         float eye = distance(cameraPosition, vW); if (eye < mix(4. + 8. * strand + 3. * (n - .5), .9 + 1.1 * strand, uTube)) discard;   // (task ST4: inside it the wave stays whole over the lens)
-        { vec3 toHim = uHim - cameraPosition, d = vW - cameraPosition; float L = max(length(toHim), .01), al = dot(d, toHim) / L, off = length(d - toHim / L * al); if (al > 0. && al < L - .8 && off < (.9 + 1.5 * strand + .8 * (n - .5)) * (.45 + .55 * al / L)) discard; }   // (task ST4) nothing of it stands between the lens and him: the lip swept over him as he came out
+        { vec3 toHim = uHim - cameraPosition, d = vW - cameraPosition; float L = max(length(toHim), .01), al = dot(d, toHim) / L, off = length(d - toHim / L * al); if (al > 0. && al < L - .8 && off < (.9 + 1.5 * strand + .8 * (n - .5)) * (.45 + .55 * al / L)) discard;
+          if (dot(vO, cameraPosition - vW) > 0. && eye < (L + 1.) * (.75 + .6 * strand + .3 * (n - .5))) discard; }   // (task ST4) seen from its back it parts altogether, as far as he is: as he came out the lens stood over the roof, and a cream sheet filled the picture
+          // (task ST4) nothing of it stands between the lens and him: the lip swept over him as he came out
           // (task LW1, round 3, LW1-R30: 7 to 23 m took the lip that should hang over him)   // (task LW1, round 2: going through the falling lip, it parts in strands before the lens instead of filling the picture)
         vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.) N = -N; float lit = max(dot(N, normalize(uSun)), 0.), back = pow(max(dot(-V, normalize(uSun)), 0.), 2.);
         vec3 col = mix(cBody, cLight, smoothstep(.2, .7, knife)); col = mix(col, cDeep, smoothstep(.45, .1, a) * .55); col = mix(col, cThin, smoothstep(.45, .95, vP.x) * .5);

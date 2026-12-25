@@ -31,7 +31,7 @@ export interface FirstRunOpts { /** (task CT1) the baker and the child with the 
   zipPulse?: (k: number) => void;
   /** (task RD1) the one stick (x right, y forward), less motion wanted, compile what is named before it is first seen */
   input?: () => { x: number; y: number }; reduced?: () => boolean; warm?: (names: string[]) => void;
-  isle: { landing: T.Vector3; gateAt: T.Vector3; cameraBlockers: T.Object3D[] }; enterIsland: (b: T.Object3D[]) => void;
+  isle: { landing: T.Vector3; gateAt: T.Vector3; cameraBlockers: T.Object3D[] }; enterIsland: (b: T.Object3D[]) => void; /** (task ST4) */ leaveIsland?: () => void;
 }
 export type Shot = { pos: T.Vector3; look: T.Vector3; cut: number; rate: number; raw: true; shake: number };
 

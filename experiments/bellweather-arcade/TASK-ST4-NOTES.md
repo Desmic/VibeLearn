@@ -56,3 +56,69 @@ The first run (old feel, 14:26) never reached the water: the test start's fall. 
 It asks for one decision at a time: climb and lose speed, or turn down and be paid for it, 21 to 47 m/s, and what was won is kept for the next climb.
 It gives back the wave: whoever aims for the folding crest rides three seconds in a green hall and is thrown out over the shore.
 Let go, and it coasts and carries him on; nothing is lost and nothing ends.
+
+## 15:10 to 15:40
+- Step 7 of the join is in. Landed in the checkout 15:28: first-run.ts (the Gate comes by his feet or his word, never by a clock) and court-place.ts (FR1's far shore, by its own wire).
+- Seen, b-b2749828fe9d, 1920x1080, keys, 15:32: the water after painting 35 (cut facets, greener darks, the shore's crimson and gold in single cuts, short strokes of sun), the wake torn white, the kite broad against the water. Fault found: the view he got back stood inside the Lodge (pool-life.ts); lens moved to his other side. Not seen yet.
+- The Gate, b-3ffebfff5bde, 1920x1080, 15:23: the row of balls gone, his answer clear of the face, the name. Fault found: he went through BACKWARD, facing the lens. Mended, not seen.
+- New, not seen: the seal opens onto the water (first-words-run-return.ts `opened`: right -.6, aim 4.2; was 1.5, .2).
+- Part 5 is written as `_scratch_review/st4/part5.py` (credits, white, the court in evening light, the wall again); type checks; waits for the supervisor's word. Build with PART5=1. Not seen.
+
+**New pictures, for Desmic's review (no new words):** at the Gate's question one of the pages Mira marks her way with comes in off the water, turns before Zip (in ink, the two of them hand in hand), goes on under the arch; he looks after it, then answers. `MIRA_PAGE` in first-words-gate-face.ts takes it and the last page out.
+
+| Water, old | new |
+|---|---|
+| deep #04405a, body #077c8a, light #22b7b4 | #033c48, #067483, #1fb3ac |
+| light through a crest .5 | .72 |
+| net of light fades 50 to 110 m | 26 to 62 m |
+| facets .42 x 2.1 and 1.15 x 6.4 | .15 x 2.2 and .36 x 6.6, plus straight-edged slabs .105 x .62 within 78 m |
+| top 42, fall 4.6, scrub .3 | top 50, fall 5.4, scrub .16 |
+
+## 15:52 to 16:02, while the look queue moves
+- Bare isle, a taste: written, wired in my copy only (`_scratch_review/st4/isle.py`, after part5.py; build with PART5=1 ISLE=1), type checks, NOT seen. New files in src, used by nothing yet: worlds/first-words-bare-isle.ts, city/bare-isle.ts. Two worn pale stones, 17 and 25 m from the middle of the lantern ring, only once the city is his. He rides up to one and steps off; his words work there; walking to what he rode takes him off again.
+- The lake is 56 m under the court, so the made things need two grounds. **Asked for, two files that are not mine:** city/play.ts (the world's `ground` answers by place, one other set of bounds, the placing's bounds) and kit/thing-world.ts (an optional `boundsAt`). Both are in isle.py.
+- Not looked into: what a save does with things said on the stone.
+
+## 16:02 to 16:42
+- Seen 16:08 to 16:16, b-128661d6f566, 1920x1080, keys: set down he stood 16 s and nothing took him; he walked on and the Gate came; the way home to the court in evening light; "blue boat" waited over the water and carried him a second time. The view no longer goes into the Lodge. A shader error in that run came from the isle's foam (an include not at the start of its line): changed, not run since.
+- Supervisor, 16:24: order is (1) the credits seen, part 5 landed; (2) `opened` and the music under the wave; (3) the isle, small, with the second ground as data in kit/thing-world.ts and the fewest lines in play.ts (I put them in myself).
+- Dim see-through walls with pale arches stand round the court in the `run=wall` start. Not traced; JB1 looks in the whole walk.
+- Build for the next looks: b-e8af9a0f3cd4 (checkout 16:38 plus part 5, no isle).
+
+## 16:48 to 17:12
+- Seen, b-e8af9a0f3cd4, 1920x1080, 16:57 to 17:01: the credits, one at a time, white, the court. Part 5 landed in the checkout 17:04 (main.ts, story.ts, run/run-ctx.ts, run/gate.ts, run/wall-way.ts, worlds/first-words-run-gate.ts). gate.ts needs wall-way.ts (`wallAgain`).
+- JB1's whole walk found three things in this stretch; changed, not seen: (1) the kite's lens is chosen among ten places by straight lines (kit/clear-lens.ts); (2) the lip parts altogether when seen from its back, as far as he is; (3) his voice returns .5 s after the seal gives (was 1.2), and an Enter pressed up to 8 s before is kept.
+- About 6 of the 10 s in which Enter did nothing are the Warden's last words and the seal giving. A thumb pressed early is not kept. By the code a touch player sees in those seconds what everybody sees, his words on the disc and the disc going; whether the say control shows then is not checked. HN1's waiting sign belongs there.
+- In probes `run=wall` stood him at (2.5, -50.6) by my own patch until 17:08; that hid the bench and the Lodge. Now he stands at (.6, -44.6) as in play.
+
+## 17:12 to 18:03 (the jury's rows, qa/reviews/walk-jury-20261225-ST4.md)
+- Seen at 844x390, b-fc0fe9f64704, 17:40, touch: the take-off (V7-01), lens chosen once in 16.8 ms; near water brushed (V6-27, V7-02); the kite whole at the rest (V7-08). Still wrong there: the waiting kite red before the red ship. Three lens places from the north side now come first, not seen.
+- Changed, not seen: the landing turned to the water (V7-14, V7-16), other riders further off (V7-10), his answer on his face from the Gate's side (V7-27, V7-28), the path one tone (V7-36), the lab's desk and words (V7-39, V7-42).
+- Asked for, city/court-paint.ts (FM1 works in it): one line in buildStyledLake, the lake's side toward the court. In my copy only, by patch.py.
+- The bare isle's wiring (isle.py) still fits the checkout and type checks in a copy, 18:02.
+
+## 18:03 to 18:35
+- 1920x1080 whole ride, b-c0c722ae1d71: `opened`, take-off, near water, rest seen good; music under the wave .47 going under, .95 inside (its own log, not by ear). Fault of mine: landing turned -.4, a push ahead held him on the rim and the Gate never came; turned back to 0, not re-run yet.
+- Changed since, not seen: where the kite waits (z not past -47.2, 2 m up); the thrown sheet off, more drops (V7-03, V7-06); far riders and their wakes (kit/lake-wall.ts, V5-41); boats' shapes in new city/far-boats.ts, used only through patch.py (court-paint.ts is FM1's now).
+- A-05 (code review): after 'Back to safe ground' while it waits, the thing goes out again (wall-way.ts wallLeave). Probe step `--menu`.
+- V7-06 and V7-21, the sea's straight cut: not found; probe step `--who` puts one water after another away.
+
+## 19:00 to 19:40
+- Gate 844x390, b-215c86d64c0d: `says` picture, name, key in the credits, home, a word there: seen good. V7-22 is a far tuft of the Gate's tree (hidden in `face` and `says`).
+- Whole ride 1920x1080, b-218730ed787e: kite before the water; A-05 by the pause menu: waits again; take-off, ride, landing; walking on brings the Gate; court after the credits lit and full; a second word waits over the edge again. Lens choice 204 ms here (card shared, first time that code runs): now packed and warmed, not measured again.
+- Lake boats' two lines are in court-paint.ts (supervisor's leave, 19:18). Foam rim on the lake's court side dropped: no effect.
+- The sea's straight cut (V7-06, V7-21): the lake wall's sheet begins at x 66 and writes depth, so the clouds stop along that line. Its near side now runs out in tongues of foam (kit/lake-wall.ts), b-de285b881893, not seen yet.
+- Black frame after the loss (SB3's find): answered from the code; face model has no zero or non-finite normals; `?gateface=0` tests it; proposed: load without putting in, take it out again after the credits. Not edited.
+
+## 19:40 to 20:15
+- Mend for the face (gate-face.ts load/rest, gate.ts:105), 1920x1080, b-c7ad5f65465c: in the white the face is in already; the first lit frame has it, no pop; name, credits, lab, home; `state` in at the Gate, waiting at home; the court lit after the credits with the lens toward the Gate. (The black court itself was the smoke at the way out: ST2.)
+- The lab's desk seen good there. V7-12 is the old game's closed ring gate (first-words-court-garden.ts): taken out, no player use of it left in the new level.
+- V7-22 is not the Gate's tree; that change taken back.
+- Waiting: touch ride 844x390 on b-c7ad5f65465c (round10), then the final list.
+
+## 20:15 to 20:57
+- FAULT of mine found by the touch ride (844x390, b-c7ad5f65465c): the tongues of foam cut away the ride's own near water too (it is made from the same shader), so he rode over cloud. Mended: `uEbb` in kit/lake-wall.ts is 1 for the wave, 0 in city/wall-ride.ts. Seen whole again at 844x390 in b-83f4708a4cb8.
+- The same run: the red kite towed him instead of being his board. A kite sways in its frame, so the box round it was thin one moment and not the next. Now one broad thin piece that makes most of the thing says it is flat (city/wall-ride.ts fitThing; living things still tow). A board at 844x390 in b-83f4708a4cb8.
+- 844x390, b-83f4708a4cb8: kite waits before the water; A-05 by the menu; ride, rest, under the town, landing, he walks on and the Gate comes. Lens choice 25 ms (shared card).
+- Names, off the RTX (tools/probes/st4-names.mjs, st4-kite.mjs): the glass way at the landing is the bridge past the seal (inward-place.ts); the glowing page there is a way mark (play-problems.ts).
+- Asked for: (1) the far end of the bridge past the seal fades out over its last third instead of stopping (city/inward-place.ts, V7-16). (2) more samples in the engine's soft shadow on High (whole level; the woven dots, V7-37); needs a timing. (3) the way pages another sheet than hers (V7-17, V5-14).

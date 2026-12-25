@@ -122,7 +122,7 @@ interface Opts {
   onEvent?: (e: LearningEvent) => void; walkable: (x: number, z: number) => boolean;
   ride: (p: T.Vector3 | null, yaw: number, lean?: number) => void; input: () => { x: number; y: number };
   // Zip has left the town: hide it (and its costs) and add the island's camera blockers
-  enterIsland: (cameraBlockers: T.Object3D[]) => void;
+  enterIsland: (cameraBlockers: T.Object3D[]) => void; /** (task ST4) */ leaveIsland?: () => void;
   adopt?: (root: T.Object3D, cameraBlockers: T.Object3D[]) => void; density?: number; grass?: number;
   setGround?: (y: number) => void;   // the height Zip stands at (islands can sit higher)
   /** hold a time of day over the place's own (kit/sky-mood force): name, how much (0 … 1); null releases */
@@ -1950,7 +1950,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
     life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
     feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music, input: o.input, reduced: o.reduced, warm: o.warm, /* (task RD1) */
-    isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland });
+    isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland, leaveIsland: o.leaveIsland /* (task ST4) */ });
   return {
     /** (task SC2) the run's state for main.ts (the court under the Warden, the play held); null off the run */
     get runScene() { return run ? run.state : null; },

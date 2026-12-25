@@ -51,10 +51,10 @@ export function buildRiders(S: WallSurface, parent: T.Object3D, D: (typeof RIDE_
         const R = r.seat.state, c = Math.cos(P.way), n = Math.sin(P.way), sway = Math.sin(S.time.value * .33 + r.ph);
         // each keeps loosely by him: ahead and to a side, wandering up and down; they never come within a dozen metres
         const ta = P.a + c * (r.d.ahead + 24 + sway * 16) - n * (r.d.side + sway * 14), tb = P.b + n * (r.d.ahead + 24 + sway * 16) + c * (r.d.side + sway * 14) + 10 * Math.sin(S.time.value * .6 + r.ph); let da = ta - R.a, db = tb - R.b; const far = Math.hypot(da, db);
-        const ax = R.a - P.a, ab = R.b - P.b, near = Math.hypot(ax, ab); if (near < 15) { const push = (15 - near) * 5; da += ax / (near || 1) * push; db += ab / (near || 1) * push; }
+        const ax = R.a - P.a, ab = R.b - P.b, near = Math.hypot(ax, ab); if (near < 27) { const push = (27 - near) * 5; /* (task ST4, V7-10: 15; they are made to be seen from further off than the hero) */ da += ax / (near || 1) * push; db += ab / (near || 1) * push; }
         if (far > 210) { R.a = clampTo(P.a - c * 60 + (r.i % 2 ? 30 : -30), S.surface.ends[0], S.surface.ends[1]); R.b = clampTo(P.b - n * 60, S.surface.ends[2], S.surface.ends[3]); r.wake.clear(); r.k = 0; }
         // (task LW1, round 3, LW1-R35) nobody rides through the lens: he steers off along the water himself, so his wake and his height go with him
-        off.subVectors(r.g.position, eye); const gap = off.length(); if (r.k > 0 && gap < 19) { S.surface.frame(R.a, R.b, ea, eb, eu); const oa = off.dot(ea), ob = off.dot(eb), l = Math.hypot(oa, ob) || 1, go = (19 - gap) * 3.4 * dt; R.a += oa / l * go; R.b += ob / l * go; }
+        off.subVectors(r.g.position, eye); const gap = off.length(); if (r.k > 0 && gap < 31 /* (task ST4: 19) */) { S.surface.frame(R.a, R.b, ea, eb, eu); const oa = off.dot(ea), ob = off.dot(eb), l = Math.hypot(oa, ob) || 1, go = (31 - gap) * 3.4 * dt; R.a += oa / l * go; R.b += ob / l * go; }
         r.k = Math.min(1, r.k + dt * .8); R.t = S.time.value - dt;
         r.seat.tick(dt, { x: r.seat.toward(Math.atan2(db, da), .8), y: clampTo((far - 26) / 40, -.8, 1) }, phase === 'rest' || phase === 'calm' ? 15 : null);
         r.g.position.copy(r.seat.pos).addScaledVector(r.seat.up, .16);

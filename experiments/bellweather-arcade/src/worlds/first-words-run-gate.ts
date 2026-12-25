@@ -26,12 +26,18 @@ export const RUN_GATE = {
       { id: 'face', at: 7.6, by: 'zip', pos: [-.95, 1.2, -2.5] as V3, end: [-.7, 1.28, -1.9] as V3, lookZip: [.12, 1.3, 0] as V3, lens: 32, secs: 2.3 },   // (task GT1)
       { id: 'two', at: 9.9, by: 'zip', pos: [.4, .95, 2.5] as V3, end: [.35, 1.05, 2.1] as V3, /* (task ST4, OR1's wish: x was 1.25 to 1.05; the town's great tree stood dead centre under the face) */ look: [.1, 2.4, 46.3] as V3, lens: 48, secs: 5 },   // (task GT1)
     ] as { id: string; at: number; by: 'zip' | 'world'; pos: V3; end: V3; look?: V3; lookEnd?: V3; lookZip?: V3; lens: number; secs: number }[],   // (task GT1)
+    /** (task ST4) his answer, from the Gate's side: his face, the wave behind him; metres from him */
+    says: { pos: [-.92, 1.22, -2.35] as V3, end: [-.8, 1.28, -2.05] as V3, look: [.16, 1.3, 0] as V3, lookEnd: [.14, 1.32, 0] as V3, lens: 34, secs: 2.5 },
     /** (task GT2) over his shoulder, the Gate alone with an answer it has nothing written for (acted: worlds/first-words-gate-face.ts `answered`) */
     /* (task ST4) from the other side and further back: he stands whole before the water, and what he says does not lie over its mouth (was [1, 1.3, 1.85], look [-.15, 2.95], lens 37) */
     reply: { pos: [-1.15, 1.2, 2.6] as V3, end: [-1.05, 1.24, 2.4] as V3, look: [.75, 2.45, 46.5] as V3, lookEnd: [.75, 2.5, 46.5] as V3, lens: 40, secs: 6.6 },
     wide: { pos: [0, 1.7, 55.2] as V3, end: [0, 1.85, 55.8] as V3, look: [0, 2.3, 46] as V3, lens: 36, secs: 6, speed: 1.0 },   // (task GT1)
     /** the last picture, after the lab: he has gone through the Gate and goes on; the lens rises behind him in its arch; then the game's name */ // (task GT1)
     last: { up: .9, from: [0, 46.4] as [number, number], to: [0, 43.7] as [number, number], speed: .75, pos: [.1, 2.25, 51.7] as V3, end: [.1, 1.75, 55.6] as V3, look: [0, 3.3, 46] as V3, /* (task ST4, OR1's wish: from [.85, 1.85], [.3, 1.75], look 2.9: sky over the roof, the great tree off the middle) */ lookEnd: [0, 2.0, 46] as V3, lens: 40, secs: 14,   // (task GT1)
-      name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 5.4, nameIn: 1.8 },   // (task GT1)
+      name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 5.4, nameIn: 1.8,
+      /** (task ST4) the name stands alone `stands` s, then the credits, one at a time in its place, `each` s; any key or touch ends them; then white, and the court is his in the evening he rode home in */
+      stands: 6.2, each: 4.6, fade: .7, home: { at: [.4, .9] as [number, number], yaw: 0, white: 1.1, down: 2.4 },
+      credits: ['Made by Desmic and one very patient AI. No robots were harmed. A few were rebooted.', 'Desmic, creator', 'Claude and GPT, the agents who made this possible'],
+      thanks: 'Movement: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu<br>Water after boona13, threejs-grass-water-shaders (MIT)<br>Nature and movement: Quaternius' },   // (task GT1)
   },   // (task GT1)
 };

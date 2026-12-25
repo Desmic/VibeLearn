@@ -13,7 +13,7 @@ export interface RunReturn {
   readonly released: boolean;
   readonly aloudUntil: number;
   readonly regainSpeech: () => void;
-  readonly aloud: (toward: T.Vector3, then?: () => void, bg?: T.Vector3 | null) => boolean;
+  readonly aloud: (toward: T.Vector3, then?: () => void, bg?: T.Vector3 | null, /** (task ST4) the caller has its own pictures for it: no near one */ own?: boolean) => boolean;
   openAt: number;
   readonly openShot: () => void;
   readonly openNow: () => Shot | null;
@@ -27,6 +27,8 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
   // (task WO1) his speech comes back as the seal opens (F.aloud); the first thing he says aloud afterwards lands: a held
   // breath in the place, the lens near his face, wonder at his own voice and then delight, the world's sound back with him
   const A = $.F.aloud; let aloudArmed = false, breath = false, released = false, aloudUntil = -1;
+  // (task ST4) the seal takes some seconds to give, and Enter did nothing in them: the wish is kept, and his line is there with his voice
+  let askedAt = -1; if (typeof window !== 'undefined') window.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat && $.phase === 'after' && !released && !aloudArmed) askedAt = $.t; }, true);
   const regainSpeech = () => {
     if (aloudArmed || released || $.phase !== 'after') return;
     o.zipVoice?.(false); ($.play() as unknown as { regain?: () => void } | null)?.regain?.(); o.zipPulse?.(1);
@@ -34,6 +36,7 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
     aloudArmed = true; breath = true; $.quietTo = A.hush; $.quietRate = 1 / A.hushIn; o.music?.hold?.(.15, A.hushIn);
     // (task CS2) a player who stands and says nothing: the place keeps holding its breath (the white waits `silent` s, not
     // F.end.wait), and his voice stirs in him again: a pulse through the ring, a breath of wonder, at `stir` s
+    if (askedAt >= 0 && $.t - askedAt < A.asked) $.later(.15, () => { if ($.phase === 'after' && aloudArmed && !$.dream()?.line.isOpen) $.dream()?.line.open(); });
     $.voiceAt = $.t; $.quietSkip = false;   // (the quiet shot itself: tickNear, once he has stood `drift.still` s)
     for (const s of A.stir) $.later(s, () => { if (!aloudArmed || $.phase !== 'after' || $.veilTo !== 0) return; o.zipPulse?.(A.stirPulse); $.express('wonder', .7); $.later(1.8, () => { if (aloudArmed) $.express(null, 1.4); }); });
   };
@@ -41,9 +44,9 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
   // (task CS2) `bg`: what is to stand behind him in the near shot (the Gate). His answer to the Gate is seen near even when it
   // is not his first word aloud. The ring's pulse in the near shot is `near.pulse` (WO1's full pulse and the joy feeling washed
   // his face out at 1920x1080); the joy fills his body as the lens goes back to the wide
-  const aloud = (toward: T.Vector3, then?: () => void, bg: T.Vector3 | null = null) => {
-    if (!aloudArmed) { if (bg) { $.nearShot(toward, A.face, bg); $.express('delight', .5); o.zipPulse?.(A.near.pulse); $.later(A.face, () => { $.express(null, 1.4); o.feel('happy', 2.4); }); } then?.(); return false; }
-    aloudArmed = false; tell('firstAloud'); /* (task ZP1) */ aloudUntil = $.t + A.rest; if (!bg) o.quietAll(); /* (task PS1, AV4 S04: no line left up across the cut) */ $.nearShot(toward, A.face, bg); $.express('wonder', .25); o.zipPulse?.(A.near.pulse);
+  const aloud = (toward: T.Vector3, then?: () => void, bg: T.Vector3 | null = null, own = false /* (task ST4) */) => {
+    if (!aloudArmed) { if (bg) { if (!own) $.nearShot(toward, A.face, bg); $.express('delight', .5); o.zipPulse?.(A.near.pulse); $.later(A.face, () => { $.express(null, 1.4); o.feel('happy', 2.4); }); } then?.(); return false; }
+    aloudArmed = false; tell('firstAloud'); /* (task ZP1) */ aloudUntil = $.t + A.rest; if (!bg) o.quietAll(); /* (task PS1, AV4 S04: no line left up across the cut) */ if (!own) $.nearShot(toward, A.face, bg); $.express('wonder', .25); o.zipPulse?.(A.near.pulse);
     $.later(A.beat, () => { then?.(); breath = false; released = true; $.quietTo = 0; $.quietRate = 1 / A.release; o.music?.hold?.(1, A.release); $.later(bg ? 1.25 : .9, () => { sfx.cadence(); $.later(1.1, () => sfx.chime()); }); /* (task SN2) G05: after his line, not on its first syllable */ });
     $.later(A.face, () => o.feel('happy', 2.4));
     $.later(A.beat + A.delight, () => $.express('delight', .5));

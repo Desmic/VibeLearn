@@ -607,6 +607,7 @@ export function buildRail(parent: T.Object3D) {
 
 /** (fourth pass) life on the water (painting 39): boats with coral or cream sails drifting slowly on the wall's rising water,
  *  each with a soft wake and a person aboard; low garden isles lower down with red trees and people (OA_LAKE_LIFE) */
+import { boatHull, boatSail, boatWake } from './far-boats';   // (task ST4, V5-41)
 export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
   const LL = OA_LAKE_LIFE, B = LL.boat, nb = LL.boats.length;
   const far = <M extends T.Material>(m: M) => wall.farPatch(m, { value: .04 });
@@ -628,6 +629,7 @@ export function buildLakeLife(wall: LakeWall, parent: T.Object3D) {
   const sails = mk(sail, far(new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide })), 'oa-boat-sails');
   const figs = mk(fig, far(new T.MeshBasicMaterial({ color: '#ffffff' })), 'oa-boat-people');
   const wm = far(new T.MeshBasicMaterial({ map: wakeTex, transparent: true, depthWrite: false, opacity: .7 })); const wakes = mk(wake, wm, 'oa-boat-wakes');
+  hulls.geometry = boatHull(B.len, B.depth, B.beam); sails.geometry = boatSail(B.len, B.mast); (hulls.material as T.MeshLambertMaterial).vertexColors = true; (hulls.material as T.Material).side = T.DoubleSide; (sails.material as T.MeshBasicMaterial).vertexColors = true; wm.map = boatWake(); wm.opacity = .85;   // (task ST4, V5-41) a hull, a sail with a belly, torn foam
   for (const im of [hulls, masts, sails, figs, wakes]) im.renderOrder = -4;
   LL.boats.forEach((b, i) => { sails.setColorAt(i, new T.Color(b.sail)); figs.setColorAt(i, new T.Color(LL.people[(i + 1) % LL.people.length])); });
   // the garden isles: a low green mound in a ring of cream stone, red tree masses and people on it, standing on the water

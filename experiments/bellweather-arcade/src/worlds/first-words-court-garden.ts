@@ -43,9 +43,9 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
   bridges: [{ from: [-9.0, .9, 6.9], to: [-11.4, -.32, 7.3], width: 1.1, rise: .45, seed: 3 }],
   rocks: [
     { at: [-13.3, -.35, 7.5], r: 2.2, depth: 4.2, seed: 21, tree: 2.6 },     // the floating garden at the bridge's end
-    { at: [36, -9, -62], r: 3.4, depth: 6, seed: 33 },                        // the closed gate's rock
+    // (task ST4, V7-12: the old game's closed ring gate, a cone with a blue disc beside the ship, and its rock) { at: [36, -9, -62], r: 3.4, depth: 6, seed: 33 },                        // the closed gate's rock
   ],
-  gate: { at: [36, -9, -62], yaw: -.52, radius: 2.6 },
+  // (task ST4, V7-12: the old game's closed ring gate, a cone with a blue disc beside the ship, and its rock) gate: { at: [36, -9, -62], yaw: -.52, radius: 2.6 },
   envelopes: [
     { at: [-13.3, -6.4, 7.5], r: 2.0, h: 1.7, tether: [-13.3, -4.4, 7.5] },
     { at: [-11.2, -4.2, 11.6], r: 1.2, h: 1.0 },

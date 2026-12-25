@@ -9,7 +9,9 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const file = arg('moves'), out = arg('out'), size = arg('size', '844x390'), idle = +arg('idle', 100) * 1000, max = +arg('max', 15) * 60000; let g = null;
 const back = await takeLock('st3');
 try {
-  g = await openGame({ root: arg('root'), out, size, query: { film: 0, music: 0, voices: 0, zip: 'v5', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } });
+  // --pad 1: a pretend pad (as rd1-again.mjs), window.__pad = { on, axes, b }
+  const prep = arg('pad') ? page => page.addInitScript(() => { const P = window.__pad = { on: false, axes: [0, 0, 0, 0], b: new Array(17).fill(0) }; Object.defineProperty(Navigator.prototype, 'getGamepads', { configurable: true, value: () => P.on ? [{ index: 0, id: 'Pretend pad (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: P.axes.slice(), buttons: P.b.map(v => ({ pressed: v > .5, touched: v > 0, value: v })) }, null, null, null] : [null, null, null, null] }); }) : undefined;
+  g = await openGame({ root: arg('root'), out, size, ...(prep ? { prep } : {}), query: { film: 0, music: 0, voices: 0, zip: 'v5', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } });
   const P = g.page, jpg = (n, q = 82) => P.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: q }), t0 = Date.now(); let done = 0, last = Date.now(), end = false, N = 0;
   const px = f => g.ev(f), press = async (x, y) => { if (g.touch) await P.touchscreen.tap(x, y); else await P.mouse.click(x, y); };
   const DO = {

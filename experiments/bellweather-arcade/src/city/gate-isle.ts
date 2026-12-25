@@ -69,7 +69,8 @@ function path() {
     }
     z = z1; skew = s1;
   }
-  return F.mesh('gate-isle-path');
+  const m = F.mesh('gate-isle-path'), nn = m.geometry.attributes.normal; for (let i = 0; i < nn.count; i++) if (Math.abs(nn.getY(i)) > .8) nn.setXYZ(i, 0, 1, 0);   // (task ST4, V7-36) both pages take the low sun alike: one side of the gutter was purple, the other orange, in a dead straight line
+  return m;
 }
 
 /** two folds, low by the arch, lifting to a point over the drop */

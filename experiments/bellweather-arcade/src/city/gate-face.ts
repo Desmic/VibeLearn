@@ -47,7 +47,7 @@ export function buildGateFace(o: GateFaceOpts) {
   let sheet: T.Mesh | null = null, line: T.MeshLambertMaterial | null = null; const eyes: T.Object3D[] = [], irises: T.MeshLambertMaterial[] = [], eyeAt: T.Vector3[] = [];
   let shown = ''; let state: 'none' | 'loading' | 'waiting' | 'in' | 'failed' = 'none', job: Promise<boolean> | null = null, seen = false, t = 0;
 
-  const put = () => { const g = o.group(); if (!g || seen || state === 'in') return state === 'in'; for (const c of g.children) c.visible = false; g.add(root); state = 'in'; return true; };
+  const put = () => { const g = o.group(); if (!g || seen || state === 'in') return state === 'in'; for (const c of g.children) if (c.visible) { c.visible = false; old.push(c); } g.add(root); state = 'in'; return true; }; const old: T.Object3D[] = [];   // (task ST4, the black court: what stood there is kept, for `rest`)
   const lacks = (f: T.Object3D) => { const at = (f.getObjectByName(F.names.sheet) as T.Mesh | undefined)?.morphTargetDictionary, n = [F.names.sheet, ...F.names.eyes, ...F.names.irises].find(x => !f.getObjectByName(x)); return n ?? (at ? [...Object.values(F.poses).flatMap(p => Object.keys(p)), ...MOUTH, 'blink', 'smile', 'pages', 'eyeX', 'eyeY'].find(k => !(k in at)) : 'shape keys'); };
   const faceFile = async () => { let why: unknown; for (const n of new Set([o.face, F.files.face, F.spare].filter(Boolean) as string[])) try { const f = await loadProp(n), no = lacks(f); if (no) throw Error('it has no ' + no); shown = n; return f; } catch (e) { why = e; console.warn('[gate] the face ' + n + ' cannot be used', e); } throw why; };
   /** ask while the level plays; true once it stands. Never swapped in before the player's eyes (`act` marks it seen) */
@@ -62,7 +62,7 @@ export function buildGateFace(o: GateFaceOpts) {
       for (const n of [F.names.sheet, ...F.names.eyes]) { const x = face.getObjectByName(n); if (!x) throw Error('the face has no ' + n); x.position.sub(head.position); head.add(x); if (n !== F.names.sheet) { eyes.push(x); eyeAt.push(x.position.clone().add(head.position)); } }
       for (const n of F.names.irises) { const m = (face.getObjectByName(n) as T.Mesh | undefined)?.material as T.MeshLambertMaterial | undefined; if (m && !irises.includes(m)) irises.push(m); }
       for (const m of [line, ...irises]) if (m) m.userData.full = m.emissiveIntensity;
-      begin('asleep'); step(0); o.warm?.(root); state = 'waiting'; put(); return (state as string) === 'in';
+      begin('asleep'); step(0); o.warm?.(root); state = 'waiting'; return true;   // (task ST4, the black court) `act` puts it in, at its own scene: until then the old arch stands in every far view
     } catch (e) { state = 'failed'; root.clear(); console.warn('[gate] the face is not here; the old arch stays', e); return false; }
   })();
 
@@ -149,8 +149,8 @@ export function buildGateFace(o: GateFaceOpts) {
     get ready() { return state === 'in'; }, get state() { return state; },
     /** what is happening, by the data's names. From the first of these on it is in view: files that come later wait for `rest` */
     act(n: string) { if (state === 'waiting') put(); seen = true; if (state === 'in') begin(n); },
-    /** out of view again: it may be put in, or go back to sleep */
-    rest() { seen = false; if (state === 'waiting') put(); if (state === 'in') begin('asleep'); },
+    /** (task ST4, the black court) out of view again: it goes to sleep and is taken out, and what stood there before it stands there again */
+    rest() { seen = false; if (state !== 'in') return; begin('asleep'); step(0); root.removeFromParent(); for (const c of old.splice(0)) c.visible = true; state = 'waiting'; },
     /** each frame it could be seen */
     tick(dt: number) { if (state === 'in') step(dt); },
     get debug() { const at = sheet?.morphTargetDictionary, inf = sheet?.morphTargetInfluences, r = (x: number) => +x.toFixed(2); return { state, face: shown, leaf: !!leaf, act, t: r(actT), eye: [r(eye.yaw), r(eye.pitch)], head: head.rotation.toArray().slice(0, 3).map(x => r(+x! / D2R)), keys: at && inf ? Object.fromEntries(Object.entries(at).map(([k, i]) => [k, r(inf[i])]).filter(e => e[1])) : null, light: r(light.x), others: o.group()?.children.filter(c => c !== root && c.visible).length ?? null }; },

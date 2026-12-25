@@ -61,10 +61,10 @@ function screenPainter() {
     const word = /[?&]wardenword=1\b/.test(location.search) || (window as any).__gt2word; c.fillStyle = S.bg; c.fillRect(0, 0, 1024, 640); c.textBaseline = 'middle'; const mono = 'ui-monospace, Consolas, monospace';
     c.strokeStyle = S.grid; c.lineWidth = 2; c.beginPath(); c.moveTo(512, 70); c.lineTo(512, 570); c.stroke();
     ([['ZIP', 'run 15', nextSix().map(x => x[0])], ['WARDEN', 'run 14', [word ? 'nothing' : '']]] as [string, string, string[]][]).forEach(([nm, sub, next], i) => { const x = 256 + i * 512;
-      c.textAlign = 'center'; c.fillStyle = i ? S.sub : S.name; c.font = '600 44px ' + mono; c.fillText(nm, x, 84); c.fillStyle = S.sub; c.font = '26px ' + mono; c.fillText(sub, x, 126);
-      ['what', 'are', 'you', 'after'].forEach((w, k) => { const y = 196 + k * 44; c.save(); c.shadowColor = S.own; c.shadowBlur = 14; c.fillStyle = S.own; c.beginPath(); c.arc(x - 74, y, 9, 0, Math.PI * 2); c.fill(); c.restore(); c.textAlign = 'left'; c.fillStyle = S.name; c.font = '32px ' + mono; c.fillText(w, x - 50, y); });
-      next.forEach((w, k) => { const one = i === 1, a = one ? 1 : .2 + .2 * Math.max(0, Math.sin(t * .9 + k * 2.1)), gx = one ? x : x + (k % 2 ? 105 : -105), gy = one ? 460 : 418 + Math.floor(k / 2) * 52;
-        c.save(); c.globalAlpha = a; c.shadowColor = one ? '#ffffff' : S.borrowed; c.shadowBlur = one ? 26 : 10; c.textAlign = 'center'; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.font = (one ? '600 50px ' : '36px ') + mono; if (w) c.fillText(w, gx, gy); c.restore();
+      c.textAlign = 'center'; c.fillStyle = i ? S.sub : S.name; c.font = '600 44px ' + mono; c.fillText(nm, x, 84); c.fillStyle = S.sub; c.font = '34px ' + mono; /* (task ST4, V7-42: 26) */ c.fillText(sub, x, 130);
+      ['what', 'are', 'you', 'after'].forEach((w, k) => { const y = 196 + k * 44; c.save(); c.shadowColor = S.own; c.shadowBlur = 14; c.fillStyle = S.own; c.beginPath(); c.arc(x - 74, y, 9, 0, Math.PI * 2); c.fill(); c.restore(); c.textAlign = 'left'; c.fillStyle = S.name; c.font = '38px ' + mono; /* (task ST4: 32) */ c.fillText(w, x - 50, y); });
+      next.forEach((w, k) => { const one = i === 1, a = one ? 1 : .5 /* (task ST4, V7-42: .2) */ + .3 * Math.max(0, Math.sin(t * .9 + k * 2.1)), gx = one ? x : x + (k % 2 ? 105 : -105), gy = one ? 460 : 418 + Math.floor(k / 2) * 52;
+        c.save(); c.globalAlpha = a; c.shadowColor = one ? '#ffffff' : S.borrowed; c.shadowBlur = one ? 26 : 10; c.textAlign = 'center'; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.font = (one ? '600 50px ' : '42px ') + mono; if (w) c.fillText(w, gx, gy); c.restore();
         // how likely: six short bars, or one full one. A word withheld is a dark block on its line, as in a struck log
         const bw = one ? 340 : 170; c.save(); c.globalAlpha = .22; c.fillStyle = S.sub; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw, one ? 12 : 5); c.globalAlpha = one ? 1 : .75; c.fillStyle = one ? '#f4f6fa' : S.borrowed; c.fillRect(gx - bw / 2, gy + (one ? 40 : 21), bw * (one ? 1 : nextSix()[k][1]), one ? 12 : 5); if (!w) { c.globalAlpha = .3; c.fillStyle = S.sub; c.fillRect(gx - 170, gy - 34, 340, 62); c.globalAlpha = 1; c.fillStyle = '#04050a'; c.fillRect(gx - 118, gy - 25, 236, 44); } c.restore(); }); });
     tex.needsUpdate = true; };
@@ -124,11 +124,17 @@ function buildRoom(screen: T.Texture) {
   const scr = new T.Mesh(new T.PlaneGeometry(.96, .6), new T.MeshBasicMaterial({ map: screen, fog: false, toneMapped: false, color: new T.Color(1.25, 1.25, 1.25) })); scr.position.set(0, 1.2, -1.317); root.add(scr);
   // a second screen, off, turned a little away; a keyboard with a few lit keys; a mug; papers
   const off = box(.8, .5, .03, lam('#0c0e12'), -.95, 1.12, -1.25); off.rotation.y = .45;
-  box(.62, .025, .2, lam('#16181d'), .02, .79, -.82);
+  box(.62, .02, .22, lam('#16181d'), .02, .787, -.82);
   const keyLit = new T.MeshBasicMaterial({ color: new T.Color('#7fb4c8').multiplyScalar(.5), fog: false });
-  for (let i = 0; i < 7; i++) box(.03, .006, .03, keyLit, -.24 + i * .075 + (i % 2) * .01, .805, -.85 + (i % 3) * .05);
-  const mug = new T.Mesh(new T.CylinderGeometry(.045, .04, .1, 16), lam('#8a5b4a')); mug.position.set(.62, .825, -.95); root.add(mug);
-  const paper = lam('#9a978f'); const p1 = box(.3, .004, .21, paper, -.55, .778, -.78); p1.rotation.y = .3; const p2 = box(.3, .004, .21, paper, -.5, .782, -.8); p2.rotation.y = -.15;
+  // (task ST4, V7-39) a whole keyboard: rows of keys, a space bar, four still lit; a mug one could drink from; printed sheets
+  const key = lam('#3a4150'); for (let r = 0; r < 5; r++) { let x = -.275; const y = .802 - r * .001, z = -.9 + r * .04; if (r === 4) { for (const [w, at] of [[.06, -.245], [.06, -.175], [.25, -.005], [.06, .165], [.06, .235]]) box(w, .01, .032, key, at + .02, y, z); continue; }
+    for (let k = 0; k < 14; k++) { const w = k === 13 ? .055 - r * .004 : k ? .034 : .03 + r * .006; box(w, .01, .032, (r === 1 && (k === 2 || k === 4)) || (r === 2 && k === 9) || (r === 3 && k === 5) ? keyLit : key, x + w / 2 + .01, y, z); x += w + .006; } }
+  const clay = lam('#8a5b4a', { side: T.DoubleSide }), mug = new T.Mesh(new T.LatheGeometry([[0, 0], [.034, 0], [.04, .006], [.044, .05], [.045, .1], [.0435, .102], [.041, .1], [.039, .05], [.036, .01], [0, .01]].map(([x, y]) => new T.Vector2(x, y)), 36), clay); mug.position.set(.56, .775, -.97); root.add(mug);
+  const ear = new T.Mesh(new T.TorusGeometry(.027, .0062, 10, 28, Math.PI * 1.1), clay); ear.position.set(.041, .052, .012); ear.rotation.set(0, -.3, -Math.PI * .55); mug.add(ear); const tea = new T.Mesh(new T.CircleGeometry(.041, 32), lam('#2a1510')); tea.rotation.x = -Math.PI / 2; tea.position.y = .078; mug.add(tea);
+  const print = document.createElement('canvas'); print.width = 512; print.height = 720; { const p = print.getContext('2d')!, r = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); }; p.fillStyle = '#b4b0a6'; p.fillRect(0, 0, 512, 720); p.fillStyle = '#3c3f4a'; p.fillRect(48, 50, 190, 16);
+    for (let i = 0; i < 24; i++) { if (i === 9 || i === 10) continue; let x = 48; const y = 100 + i * 24, end = i % 8 === 7 ? 220 : 455; for (let k = 0; x < end; k++) { const w = 16 + r(i * 9 + k) * 50; p.globalAlpha = .75; p.fillRect(x, y, Math.min(w, end - x), 7); x += w + 9; } } p.globalAlpha = 1; p.strokeStyle = '#a8432f'; p.lineWidth = 4; p.beginPath(); p.ellipse(150, 246, 86, 22, -.06, 0, Math.PI * 2); p.stroke(); }
+  const printed = new T.CanvasTexture(print); printed.colorSpace = T.SRGBColorSpace; printed.anisotropy = 8; const sheet = lam('#ffffff', { map: printed }), blank = lam('#9a978f');
+  for (const [x, y, z, turn] of [[-.56, .777, -.86, .2], [-.535, .7795, -.85, .11]]) { const p = new T.Mesh(new T.BoxGeometry(.21, .002, .297), [blank, blank, sheet, blank, blank, blank]); p.position.set(x, y, z); p.rotation.y = turn; root.add(p); }
   // the blind: thin bright slats of the night outside, on the wall to the left
   const slat = new T.MeshBasicMaterial({ color: new T.Color('#3d5a8a').multiplyScalar(.8), fog: false });
   for (let i = 0; i < 9; i++) box(.02, .025, 1.1, slat, -2.48, 1.1 + i * .11, -.4);

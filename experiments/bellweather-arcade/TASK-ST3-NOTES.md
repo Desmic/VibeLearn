@@ -42,6 +42,11 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - After 84ae646, in the checkout: the frog ducks under while words to read stand where it sits (`pool-life.ts`, `userData.duck`); the heron stands clear of the rod; the mark shows a pad's own button (C-01, `handTouchMark` from ride-place.ts); Mira's page is held lower on the seal, clear of its last row.
 - Not mended: pale chips on the tree's trunk (its model, V5-40); the small words over him after the seal (SB3, V6-23).
 
+- After 1484eae: the words the seal took lie larger on the way back (`seal-place.ts`, scale 1.7; they were small violet on purple stone).
+- The contest is not in the checkout. `python _scratch_review/st3/patch2.py --contest` writes its two wired files to `st3/try/src`; `bash tools/probes/st3-build.sh try` builds them.
+
+- Zip's quips at the seal come once per duel. "I'm Mira. Don't think. Finish it." at the pool or the seal is only the pf3 start: the morning's clock runs while the run's phase is "play", and a pf3 start never leaves it.
+
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
 
@@ -50,4 +55,20 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - JB1: at the `pf3=inward` start the say line stands open and W types; does it on the real way across the gap?
 
 ## Measurements
-- (none)
+Timing lock, High, build b-17cc08b95642, `tools/probes/st3-time.mjs` (8 s of the page's frames after 17 s of loading; GPU timer over 20 draws). ms, median / 90 of 100. The processor's load is of other jobs too.
+
+| place | size | frames | card | processor busy, start to end |
+|---|---|---|---|---|
+| seal | 844 | 7.0 / 13.9 | 4.3 | 29 to 13 % |
+| seal | 1920 | 13.9 / 20.9 | 8.7 | 29 to 52 % |
+| by the boat | 844 | 13.9 / 20.9 | 5.2 | 14 to 34 % |
+| pool | 844 | 7.0 / 20.9, worst 875 | 6.2 | same run |
+| bridge end | 844 | 20.8 / 34.7, worst 1069 | 10.7 | same run, first place looked at |
+| bridge end | 1920 | 20.8 / 27.9 | 8.3 | 20 to 54 %, second run, b-4c304996efbe |
+| pool | 1920 | 20.8 / 27.8 | 8.9 | same run |
+| by the boat | 1920 | 20.8 / 27.8 | 9.9 | same run |
+| the same three | 1920 | 48.7, 48.5, 41.6 median | 11.9, 11.2, 11.7 | first run, 34 to 90 %: thrown out, the processor was full |
+
+The page's own thread is the limit, not the card. Largest named costs there: `world-walk.js` walk (1.0 to 2.7 ms a frame) and three's `projectObject` (0.7 to 1.8); of mine, `inward-ring.js` update 1.2 ms once, at the pool.
+
+Seconds, one walk by a script that knew the answers (1920, from the end of the first bridge): third lock 66, seal's bridge 78, seal won 137, open 148. Left alone, he loses the duel 64 s after it starts.

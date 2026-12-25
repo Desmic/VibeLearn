@@ -60,7 +60,7 @@ const VERT = /* glsl */`
   }`;
 
 const FRAG = /* glsl */`
-  uniform float uTime, uSweep, uHaze, uW, uR, uEnds, uShore, uSpread; uniform vec3 uLand, uLandLit, uGarden, uPath, uShade, uShallow, uReflect;
+  uniform float uTime, uSweep, uHaze, uW, uR, uEnds, uShore, uSpread, uEbb /* (task ST4) 1: its near side runs out in tongues; 0: it goes on (a game's own nearer water made of this shader) */; uniform vec3 uLand, uLandLit, uGarden, uPath, uShade, uShallow, uReflect;
   uniform vec3 uDeep, uMid, uHigh, uFoam, uHazeCol, uSunlit, uSunCol;
   uniform vec4 uRiders[${MAX_RIDERS}];
   uniform int uRiderN; uniform float uWake, uMask, uLight;
@@ -74,6 +74,9 @@ const FRAG = /* glsl */`
     float v = vUv.y, u = vUv.x;
     // metres along and across
     vec2 m = vec2((u - .5) * uW, v * uSweep * uR);
+    // (task ST4, V7-06, V7-21) its near side runs out in tongues: it writes its depth, so what lies behind it began along one ruled line
+    float ebb = m.y - (3. + 21. * n2(vec2(m.x * .021, 2.7)) + 8. * n2(vec2(m.x * .083, 6.1)) + 4. * n2(vec2(m.x * .31, m.y * .12)));
+    if (uEbb > .5 && ebb < 0.) discard;
     // (OA1 second pass) the waterline wanders a little; lift runs 0 at the foot to 1 at the shore
     float sh = uShore + (n2(vec2(m.x * .004, 3.1)) - .5) * .02 + (n2(vec2(m.x * .021, 7.7)) - .5) * .006;
     float lift = clamp(v / max(sh, .05), 0., 1.);
@@ -102,6 +105,7 @@ const FRAG = /* glsl */`
     float gh = h1(gi + 17.), glint = step(.88, gh) * (1. - smoothstep(.05, .16, length(gf * vec2(1., 1.6)))) * (.5 + .5 * sin(uTime * 1.1 + gh * 50.));
     // the foot: a white seam where the flat lake begins to climb
     c = mix(c, uFoam, (1. - smoothstep(.0, .03, v)) * .45);
+    c = mix(c, uFoam, (1. - smoothstep(.6, 3.5 + 6. * n2(vec2(m.x * .12, 9.)), ebb)) * .85 * uEbb);   // (task ST4) and foam along them
     // the far shore: painted terraces following the curve (cream terrace, garden, ochre path) with brush variation, violet
     // shade under each riser, paths down the slope; the land thins to garden and haze upward
     float land = smoothstep(sh, sh + .003, v);
@@ -131,8 +135,8 @@ const FRAG = /* glsl */`
       // (OA1 ninth pass) the wake curves behind its rider (the way it came), not a ruled line
       float back = -dot(d, dir), off = abs(dot(d, side) - sin(back * .05 + float(i) * 1.7) * min(max(back, 0.), uWake) * .14);
       float fade = step(0., back) * (1. - smoothstep(uWake * .3, uWake, back));
-      float arms = aline(abs(off - back * .16), .35 + back * .004);
-      float trail = aline(off, .4 + back * .008) * (1. - smoothstep(0., uWake * .2, back)) * .45;
+      float torn = smoothstep(.3, .62, n2(vec2(back * .16, off * .5 + float(i) * 9.)) * .6 + n2(vec2(back * .5, float(i) * 5.)) * .4), arms = aline(abs(off - back * .16 - (n2(vec2(back * .09, float(i))) - .5) * back * .05), .3 + back * .012) * torn;   // (task ST4, V5-41) foam, torn and opening; it was two ruled lines
+      float trail = aline(off, .4 + back * .008) * (1. - smoothstep(0., uWake * .2, back)) * .45 * torn;
       c = mix(c, uFoam, clamp(max(arms, trail) * fade, 0., 1.) * .8 * (1. - land));
     }
     // haze: with distance, toward the edges and up into the sky
@@ -164,7 +168,7 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
     uDeep: { value: col(C.deep, '#1b7f9c') }, uMid: { value: col(C.mid, '#2fc4c4') }, uHigh: { value: col(C.high, '#9fe6dc') }, uFoam: { value: col(C.foam, '#f4fbff') },
     uHazeCol: { value: col(C.haze, '#bcd9f2') }, uSunlit: { value: col(C.sunlit, '#ffe9c4') }, uSunCol: { value: new T.Color('#fff2d6') },
     uRiders: { value: Array.from({ length: MAX_RIDERS }, () => new T.Vector4()) }, uRiderN: { value: riders },
-    uWake: { value: o.rider?.wake ?? 80 }, uMask: { value: 0 }, uLight: { value: 1 },
+    uEbb: { value: 1 }, uWake: { value: o.rider?.wake ?? 80 }, uMask: { value: 0 }, uLight: { value: 1 },
   };
   // (blended though not 'transparent': it stays in the solid list, drawn right after the sky by its render order, so the cloud
   // sea and everything else are drawn over it)
@@ -259,8 +263,9 @@ export function buildLakeWall(scene: T.Object3D, o: LakeWallOpts) {
   if (nB) root.add(buildings); if (nT) root.add(trees); if (nC) root.add(cyp);
 
   // ── riders: small bright sails going along the wall, each with its wake drawn in the sheet ──
-  const sailGeo = new T.BufferGeometry(); sailGeo.setAttribute('position', new T.Float32BufferAttribute([0, 0, 1.6, -.7, 0, -1, .7, 0, -1, 0, 2.2, -.6], 3)); sailGeo.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2]);
-  const sails = new T.InstancedMesh(sailGeo, farMat(new T.Color('#fff4e2'), false, { value: .15 }), Math.max(1, riders)); sails.name = 'lake-wall-riders'; sails.frustumCulled = false; sails.renderOrder = -4; sails.count = riders;
+  const sailGeo = new T.BufferGeometry(); sailGeo.setAttribute('position', new T.Float32BufferAttribute([0, .1, 1.7, -.34, .1, .2, .34, .1, .2, 0, .1, -1.1, 0, -.1, .2, /* the sail: luff, belly, leech */ 0, .3, .5, .3, 1.1, .1, 0, 2.5, -.2, .16, 1.3, -.7, 0, .4, -1.15, .34, .7, -.4], 3)); sailGeo.setIndex([0, 1, 4, 0, 4, 2, 1, 3, 4, 4, 3, 2, 0, 2, 3, 0, 3, 1, 5, 6, 10, 6, 7, 8, 6, 8, 10, 10, 8, 9, 5, 10, 9]);   // (task ST4, V5-41: a hull and a sail with a belly; it was a bare tetrahedron)
+  sailGeo.setAttribute('color', new T.Float32BufferAttribute([.8, .3, .3, .7, .2, .24, .7, .2, .24, .5, .14, .2, .4, .12, .18, 1, .92, .82, 1, 1, 1, 1, .96, .88, .86, .74, .72, .8, .62, .62, 1, .95, .9], 3));
+  const sails = new T.InstancedMesh(sailGeo, farMat(new T.Color('#fff4e2'), false, { value: .15 }), Math.max(1, riders)); { const M = sails.material as T.MeshBasicMaterial; M.vertexColors = true; M.side = T.DoubleSide; } /* (task ST4) */ sails.name = 'lake-wall-riders'; sails.frustumCulled = false; sails.renderOrder = -4; sails.count = riders;
   root.add(sails);
   const aV = new T.Vector3(), tV = new T.Vector3(), fV = new T.Vector3();
   const rs = o.rider?.size ?? 2.2, rideOf = Array.from({ length: riders }, (_, i) => ({ u0: .42 + .16 * (i / Math.max(1, riders - 1)) + (r() - .5) * .04, v0: .08 + r() * .3, sp: (.004 + r() * .004) * (i % 2 ? 1 : -1), sw: .006 + r() * .01, ph: r() * 6.28, size: rs * (1 + r() * .7) }));
