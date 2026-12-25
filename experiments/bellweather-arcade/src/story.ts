@@ -1,5 +1,6 @@
 import { buildDuel, type DuelSave } from './city/duel';
 import { buildFlightSchool } from './city/flight-school';
+import { whenTownGateStands } from './city/town-shapes';   // (task TN1)
 import { festivalLetter, dressFestival, postmark } from './city/festival';
 import { deliveryRoute, routeLines, type Route } from './city/word-duel';
 import * as T from 'three';
@@ -323,7 +324,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   // Its bells swing and ring when Zip walks under them, and all ring when the spark lands.
   let bells: ReturnType<typeof createSwingers> | null = null;
   const signal = ERA_NEW ? buildSignalRings(scene, ERA_SIGNAL) : null, seams: ReturnType<typeof signalSeam>[] = [], ringDrop = new T.Vector3(0, -.25, 0);
-  for (const dx of [-1.5, 1.5]) o.solid(BELL_FRAME.x + dx, BELL_FRAME.z, .26);
+  // (task TN1) the bells' two posts stop him until the town's gate stands; then the bells hang from its roof and one walks freely under them
+  for (const dx of [-1.5, 1.5]) { const x = BELL_FRAME.x + dx, z = BELL_FRAME.z, post = o.addBox(x - .23, x + .23, z - .23, z + .23); whenTownGateStands(() => { o.removeBox(post); }); }
   loadProp('bell-frame').then(model => {
     lambertize(model); model.position.copy(BELL_FRAME); model.name = 'bell-frame'; scene.add(model);
     // the bells too (run 36: "the bells blocked the camera completely"): between the lens and Zip they thin out like the frame

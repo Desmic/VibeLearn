@@ -5,8 +5,12 @@ import { loaderFor } from '../kit/kit';
 import { again } from '../kit/again';   // (task WL1)
 import { cameraSolids } from '../facade';
 import { clearSight } from '../canopy';   // (task CM1)
+import { buildPaintedTree, massMarks } from '../kit/painted-foliage';   // (task PT1)
+import { GREAT_TREE, GREAT_TREE_LANDS, PF_DETAIL } from '../worlds/first-words-foliage';   // (task PT1)
+import { quality } from '../quality';   // (task PT1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
 import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath, hideLooseBanners, hideRedPath /* (task LN1) */ } from './way-dress';
+import { buildTownGate, whenTownGateStands } from './town-shapes';   // (task TN1)
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
   OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
@@ -26,6 +30,7 @@ import {
 // Each frame: tick(dt) (the wall's water, riders and light; the galleries' people and lamps).
 
 type V3 = [number, number, number];
+import { buildGroundPaint } from './ground-paint'; import { COURT_GROUND } from '../worlds/first-words-ground';   // (task GP1)
 const W = window as unknown as Record<string, any>;
 const rand = (seed: number) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 
@@ -73,10 +78,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   let veilLook = 0;
   // (eighth pass) the Gate isle as a place, the dark way's arcade round the play's dark box, the play's two doors (way-dress.ts)
   const gateIsle = buildGateIsle(root);
+  const ground = buildGroundPaint(COURT_GROUND, o.tier); root.add(ground.group); W.__vlGround = ground;   // (task GP1) one painted surface in place of the old floor's layers
   let courtLights: { tick(t: number): void } | null = null, courtPath: { mesh: T.Mesh; tick(t: number): void } | null = null;
   const gateBody = buildCourtBody(root, OA_GATE_BODY, 'oa-gate-body');
   const darkBlock = PLAY_PROBLEMS.find(p => p.id === 'dark')?.block;
-  const arcade = darkBlock ? buildArcade(root, darkBlock) : null;
+  // (task TN1) the town's gate over the way north; the old arcade stands only until the gate's stone is there, or if it never comes
+  const arcade = darkBlock ? buildArcade(root, darkBlock) : null; const townGate = darkBlock ? buildTownGate(root, darkBlock, { low, stands: () => { if (arcade) arcade.group.visible = false; } }) : null; W.__vlTownGate = { gate: townGate, old: arcade };
   let veilMat: T.ShaderMaterial | null = null; const doorTicks: (() => void)[] = [];
   const tickWall = () => {
     const st = W.__vlMood?.state as { mid?: T.Color; horizon?: T.Color; sunColor?: T.Color; sunIntensity?: number } | undefined;
@@ -90,7 +97,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       for (const [name, kind] of [['warden-door', 'warden'], ['inward-door', 'inward']] as const) { const d = scene.getObjectByName(name);
         if (d && !d.userData.oaDoorTried) { d.userData.oaDoorTried = 1; const target = kind === 'inward' ? (d.children.find(c => (c as T.Group).isGroup) ?? d) : d;
           const t = restyleDoor(target, kind); if (t) { doorTicks.push(t); stats.doors = ((stats.doors as number) ?? 0) + 1; } } } }
-    arcade?.tick(veilMat ? 1 - (veilMat.uniforms.uClear.value as number) : 1, time); for (const t of doorTicks) t();
+    { const dark = veilMat ? 1 - (veilMat.uniforms.uClear.value as number) : 1; arcade?.tick(dark, time); townGate?.tick(dark, time); /* (task TN1) */ } for (const t of doorTicks) t();
   };
 
   // ── what retires ──
@@ -176,6 +183,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     if (!courtPath) { const B = OA_LIGHT_PATH.runnerBox; r0?.traverse(o => { const me = o as T.Mesh; if (courtPath || !me.isMesh || !me.visible || !(me.material as T.Material)?.vertexColors) return;
       bb2.setFromObject(me); if (Math.abs(bb2.min.x - B[0]) < .3 && Math.abs(bb2.min.z - B[1]) < .3 && Math.abs(bb2.max.x - B[2]) < .3 && Math.abs(bb2.max.z - B[3]) < .3 && bb2.max.y - bb2.min.y < .2) {
         courtPath = courtLightPath(me); root.add(courtPath.mesh); me.visible = false; styled.path++; } }); }
+    ground.cover(r0); if (courtPath) courtPath.mesh.visible = false;   // (task GP1) (its light runs in the ground's sweep)
     // (tenth pass) the old floor is a stack of coplanar painted layers; the one that still showed the red path beside the strip (found by
     // hiding each in turn on the RTX: with it hidden the stone below shows) is hidden, by its tint (OA_LIGHT_PATH.redLayer)
     r0?.traverse(o => { const me = o as T.Mesh; if (!me.isMesh || !me.visible || Array.isArray(me.material)) return;
@@ -209,12 +217,12 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       if (to) { mm.color.set(to); styled.way++; } });
     r0?.traverse(o => { const mm = (o as T.Mesh).material as T.MeshLambertMaterial; if ((o as T.Mesh).isMesh && mm?.color && !Array.isArray(mm) && OA_PALETTE.foliageColors.includes(mm.color.getHexString()) && restyleFoliage(mm)) styled.toy++; });
     const frame = scene.getObjectByName('kit-bell-frame');
-    if (frame && !frame.userData.oaVines) { frame.userData.oaVines = true; let k = 0;
+    if (frame && !frame.userData.oaVines) { frame.userData.oaVines = true; let k = 0; const bellVines = new T.Group(); bellVines.name = 'oa-bell-vines'; root.add(bellVines); whenTownGateStands(() => { bellVines.visible = false; });   // (task TN1)
       frame.updateMatrixWorld(true);
       frame.traverse(c => { const im = c as T.InstancedMesh; if (!/^kit:sign_post:/.test(c.name) || !im.isInstancedMesh || frame.userData.oaVines === 2) return; frame.userData.oaVines = 2;
         im.geometry.computeBoundingBox(); const gb = im.geometry.boundingBox!;
         for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m4a); m4a.premultiply(im.matrixWorld); m4a.decompose(pa, qa, sa);
-          const foot = new T.Vector3(0, gb.min.y, 0).applyMatrix4(m4a); vine(foot, (gb.max.y - gb.min.y) * sa.y, root, 70 + k++); styled.vines++; } }); }
+          const foot = new T.Vector3(0, gb.min.y, 0).applyMatrix4(m4a); vine(foot, (gb.max.y - gb.min.y) * sa.y, bellVines, 70 + k++); styled.vines++; } }); }
     stats.palette = { ...styled };
   };
   /** (task WL1, WL1-D1) the old tree the great one took the place of: its leaves were hidden and its bare trunk and boughs stood on, before the
@@ -305,7 +313,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   let treeFx: { tick(dt: number): void } | null = null;
   // (task WL1, ZN1-D5) every piece asked for at once: they came one after another, each waiting for the one before, so on a busy machine
   // the great tree and the isles were still missing long after the first picture; and one that fails no longer takes the rest with it
-  const wantsNear = (p: typeof OA_PLACE[number]) => !low && ((p.lod ?? 0) > 0 || p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30 || p.kind === 'nestwall' || p.kind === 'stall');
+  const wantsNear = (p: typeof OA_PLACE[number]) => !low && ((p.lod ?? 0) > 0 || p.kind === 'nestwall' || p.kind === 'stall');
   for (const p of OA_PLACE) { const f = fileOf(p.kind); f.far.catch(() => undefined); if (wantsNear(p)) f.near().catch(() => undefined); }
   const minis = Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k))); minis.catch(() => undefined);
   const missing = (what: string) => (e: unknown) => { console.warn('[oa1] did not load:', what, e); return null; };
@@ -355,7 +363,9 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       if (Math.hypot(p.at[0], p.at[2]) < 30) obj.traverse(c => { if ((c as T.Mesh).isMesh) c.castShadow = true; });
       root.add(obj);
       if (p.kind === 'hall') { varyHall(obj, OA_HALL_VARY[halls.length % OA_HALL_VARY.length]); halls.push({ obj, scale: k }); }
-      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); if (!low) treeFx = leafCards(obj, sizes.tree.size, root); greatTree = true; fellOldTree(); tidy(); /* (task WL1) the old tree goes now that the great one stands */ }
+      if (p.kind === 'tree' && Math.hypot(p.at[0], p.at[2]) < 30) { buildBells(root); { const see = { leaf: (m: T.Material) => { clearSight(m, 'shrink', { near: [1.6, 3.2], side: [.7, 1.5] }); }, wood: (m: T.Material) => { clearSight(m, 'dither'); } }, t = buildPaintedTree(GREAT_TREE, { detail: PF_DETAIL[quality().tier], name: 'oa-great-tree', patch: see, lands: GREAT_TREE_LANDS });
+        t.root.userData.noCameraBlock = true; root.add(t.root, massMarks(t.root, t.masses, 'oa-canopy-body')); obj.visible = false; treeFx = t; }   // (task PT1) grown from data on every tier; the old model waits unseen
+      greatTree = true; fellOldTree(); tidy(); /* (task WL1) the old tree goes now that the great one stands */ }
     }
     buildGalleryPeople();
     stats.pieces = OA_PLACE.length;
@@ -415,7 +425,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   const api: CourtPlace = {
     root, wall, stats,
     tick(dt: number) {
-      time += dt; tickWall();
+      time += dt; tickWall(); ground.tick(time, dt, W.__vlZipAt as T.Vector3 | undefined);   // (task GP1) (GP1-R4: his speed is worked out in there)
       galleryK.value = OA_GALLERY.day + (OA_GALLERY.dusk - OA_GALLERY.day) * Math.min(1, o.dusk());
       tickWalkers(dt); treeFx?.tick(dt);
     },

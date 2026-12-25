@@ -63,6 +63,8 @@ import { buildSayings, sayingsInWorld, setLiveSigns } from './kit/sayings';
 import { ECHO_SAYINGS } from './worlds/first-words-echo';
 import { buildCourtKit, COURT_SIGNS } from './court-kit';import { buildCourtGarden } from './court-garden';import { setTownsfolkDress } from './townsfolk-rig';import { pursuitLook } from './worlds/first-words-pursuits';
 import { buildCity, cityMoods } from './city/city';import { CITY_SEA } from './worlds/first-words-city';   // (task C1: the first area as a floating city, ?city=1)
+import { buildLightPlan } from './kit/light-plan';import { FIRST_WORDS_LIGHT, FIRST_WORDS_LIGHT_OWN, lightNow } from './worlds/first-words-light-plan';   // (task LT1)
+import { liveShadow, standInLight, walkedOff, STAND_IN_LIGHT, HOLD_FACES, SET_APART } from './kit/live-shadow';   // (task FG1)
 import { warmUp } from './kit/warm';import { shadowWarm } from './kit/shadow-warm';import { programGate, warmVariants, warmNewcomers } from './kit/program-gate';
 import { meshFirstHit } from './kit/tri-bvh';
 import { singlePassWhereSafe } from './kit/single-pass';
@@ -903,7 +905,8 @@ if(paintedParams.get('moodset')){for(const k of Object.keys(MOODS))MOODS[k]={...
 const skyMood=paintedStudy&&paintedParams.get('mood')!=='0'?buildSkyMood({moods:MOODS,exposure:LOOK.exposure,sunDistance:LOOK.sunDistance||undefined,anchors:FIRST_WORDS_MOOD_ANCHORS,moon:FIRST_WORDS_MOON,horizonClouds:paintedParams.get('banks')==='0'?undefined:{cards:{low:14,medium:22,high:30}[gfx.tier],rings:gfx.tier==='low'?1:2,seed:FIRST_WORDS_HORIZON.seed},sun,hemi:ambient,renderer,scene,
   tint:(()=>{const out:T.Material[]=[];for(const n of ['painted-backdrop','painted-landmarks'])scene.getObjectByName(n)?.traverse(o=>{const m=(o as T.Mesh).material as T.MeshBasicMaterial|undefined;if(m&&!Array.isArray(m)&&m.type==='MeshBasicMaterial'&&!out.includes(m))out.push(m)});return out})()}):null;
 if(skyMood&&paintedParams.get('mood')&&FIRST_WORDS_MOODS[paintedParams.get('mood')!])skyMood.force(paintedParams.get('mood'));
-(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
+(window as any).__vlZipAt=zip.position;/* (task GP1) */(window as any).__vlMood=skyMood;(window as any).__vlPaintStyle=setPaintStyle;(window as any).__vlWater=tickWater;
+if(skyMood&&paintedParams.get('level')==='city'&&paintedParams.get('light')!=='0'){const plan=buildLightPlan({scenes:FIRST_WORDS_LIGHT,own:FIRST_WORDS_LIGHT_OWN,now:()=>lightNow(zip.position)});skyMood.lay((m,t)=>plan.over(m,t));(window as any).__vlLight=plan}   // (task LT1) the level's light, scene by scene; light=0: the place's own moods
 // the cloud sea (kit/cloud-sea): billowing tops to the horizon, lit by the hour; it replaces the painted rings. ?sea=0 off;
 // ?seaskip=0 marches every pixel again (no skipping of what the scene hides, task M2), for an A/B
 const cloudSea=skyMood&&gfx.cloudSea&&paintedParams.get('sea')!=='0'?buildCloudSea(scene,{steps:gfx.cloudSea,res:+(paintedParams.get('seares')??gfx.cloudSeaRes),lite:paintedParams.get('sealite')==='1',bisect:paintedParams.get('seab')?+paintedParams.get('seab')!:undefined,skipHidden:paintedParams.get('seaskip')!=='0',shadow:paintedParams.get('seash')?+paintedParams.get('seash')!:undefined,...(paintedParams.get('city')==='1'?CITY_SEA:{})}):null;(window as any).__vlSea=cloudSea;
@@ -941,6 +944,7 @@ const pools=skyMood&&LOOK.lightPools&&paintedParams.get('pools')!=='0'?buildLigh
 const lumens=ERA_NEW?buildLumenField(scene,ERA_LUMEN,ERA_LUMEN_TEXT.town):null;(window as any).__vlLumens=lumens;
 function lampSpots(){const out:{at:T.Vector3,color:string}[]=[];scene.traverse(o=>{if(o.userData.lamp){out.push({at:o.getWorldPosition(new T.Vector3()),color:typeof o.userData.lamp==='string'?o.userData.lamp:'#ffd48a'})}});return out}
 const fallbackWaterSun=new T.Vector3();
+let sunTurned=false;   // (task FG1) a turn of the sun not yet in the kept shadow map
 function tickMood(){
   if(!skyMood){
     tickWater(reduced?0:elapsed,{sunDir:fallbackWaterSun.subVectors(sun.position,sun.target.position),
@@ -951,7 +955,7 @@ function tickMood(){
   cloudSea?.tick(reduced?0:elapsed,skyMood.state,renderer.toneMappingExposure);
   tickGrass(reduced?0:elapsed,skyMood.state.sunDir,skyMood.state.sunColor);
   tickWater(reduced?0:elapsed,{sunDir:skyMood.state.sunDir,sunColor:skyMood.state.sunColor,sunIntensity:sun.intensity,hemiSky:skyMood.state.hemiSky,shade:skyMood.state.shade});if(mist){const sz=renderer.getDrawingBufferSize(dbSize);mist.view(sz.y,camera.fov,sz.x)}
-  {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue,band:m.band,bandK:(m.bandK??0)*LOOK.heightFog,bandY:m.bandY,bandFall:m.bandFall})}
+  {const m=skyMood.state;if(m.shade)setPaintStyle({shade:m.shade,shadeK:m.shadeK,rim:m.rim,rimK:m.rimK,sunDir:m.sunDir,glowK:m.inscatterK,glow:m.inscatter,hue:m.hue,band:m.band,bandK:(m.bandK??0)*LOOK.heightFog,bandY:m.bandY,bandFall:m.bandFall,cloud:m as any/* (task LT1) a cloud's shade, when the light plan has one */})}
   post?.aimShafts?.(skyMood.state.sunDir,skyMood.state.sunColor,.28);
   // with the cloud sea giving the distance its air, the haze over the isles can be thinner: far isles keep their colour
   if(cloudSea&&scene.fog)(scene.fog as T.FogExp2).density*=.5;
@@ -963,9 +967,10 @@ function tickMood(){
   story?.mood(skyMood.state.farGlow*(post?.65:1),skyMood.state.farHaze,skyMood.state.fog,skyMood.state.sunDir,skyMood.state.sunColor);FALL_HAZE.copy(skyMood.state.fog);
   // the shadow map is drawn once and kept: redraw it when the player has moved to new ground or the sun has turned
   // (not while flying: the ground is far below and a redraw every few metres would cost frames)
+  if(turned||prints.tick(elapsed))sunTurned=true;   // (task FG1) noted before the flight leaves; and somebody in the map has walked off
   if((window as any).__vlFlight?.active)return;
   const far=Math.hypot(zip.position.x-shadowCentre.x,zip.position.z-shadowCentre.z)>8;
-  if(far||(turned&&elapsed-moodShadowAt>.5)){if(far){shadowCentre.copy(zip.position);skyMood.centre(zip.position)}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
+  if(far||(sunTurned&&elapsed-moodShadowAt>.5)){sunTurned=false;/* (task FG1) */if(far){shadowCentre.copy(zip.position);skyMood.centre(zip.position)}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
 }
 const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals,mirrorWindow:paintedParams.get('mirrorwin')!=='0'}):null;
 let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's overlay, once the guide exists (it is built after the townsfolk)
@@ -1194,6 +1199,10 @@ if(paintedStudy&&!usePost){try{await Promise.race([renderer.compileAsync(scene,c
 // Painted mode: world shadows are rendered once; the moving character uses its
 // soft contact shadow instead of forcing a full shadow-map redraw every step.
 if(paintedStudy){zip.traverse(o=>{o.castShadow=false});renderer.shadowMap.needsUpdate=true;if(contact.material instanceof T.MeshBasicMaterial)contact.material.opacity=.42;}
+// (task FG1) High: his own shadow walks with him, laid into the kept map each frame (kit/live-shadow.ts). liveshadow=0: the soft spot alone; standlight=0: figures out of the shade, as before; hold=0: faces not held against the light; apart=0: no edge that sets figures off a dark ground
+if(paintedParams.get('standlight')==='0')STAND_IN_LIGHT.value=0;if(paintedParams.get('hold')==='0')HOLD_FACES.value=0;if(paintedParams.get('apart')==='0')SET_APART.value=0;const prints=walkedOff(()=>people);   // (task FG1)
+const zipShadow=paintedStudy&&zipRig&&!ZIP_OLD&&gfx.tier==='high'&&paintedParams.get('liveshadow')!=='0'?liveShadow(renderer,sun):null;(window as any).__vlFigureLight={stand:STAND_IN_LIGHT,hold:HOLD_FACES,apart:SET_APART,set:standInLight,live:zipShadow};   // (task FG1)
+zipShadow?.add({root:zip,middle:.8,radius:1.9,height:ZIP_FORM.height,casts:m=>!/^(ZipEyes|ZipMouth|ZipRing|cell-motes)$/.test(m.name),whole:()=>zipV3?.v3.body?.skin.state.form??1});zipShadow?.spot(contact.material,.38);   // (task FG1)
 // (late=0: N8AO's own transparency-aware path instead of the late layer; aohalf=1, aosamples, aodenoise, aoradius, aoiter: N8AO's knobs, for an A/B)
 // AO (task P, RTX 27 Nov: N8AO at full resolution and 64 samples was half of High's frame): the tier's sample count, and at
 // half resolution once the screen is drawn at 1.5x or more (the AO still has 0.75 or more of a CSS pixel; shots looked the
@@ -1215,7 +1224,7 @@ if(post){applyBloom(post.bloom,LOOK.bloom);const g=post.grade.uniforms;g.uSat.va
 // Compile up front for that target (task J: the load compile ran before the post existed, for the screen, so on tiers with
 // post every program was compiled again for the post's target the first time its thing came into view)
 if(paintedStudy&&post){try{const prev=renderer.getRenderTarget();renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);await Promise.race([job,new Promise(r=>setTimeout(r,4000))])}catch{}}
-performance.mark('vl:shaders compiled');
+try{(window as any).__vlGround?.paint(renderer)}catch{}/* (task GP1) */performance.mark('vl:shaders compiled');
 // (task SH1) the shadow pass's depth programs for every caster, linked in the background now (three's compile never sees
 // them: a caster first met by the shadow map cost a 300-550 ms frame); and the gate: what arrives after the first picture is
 // drawn only once its programs are linked (it froze the game for seconds). shwarm=0, gate=0: as before, for an A/B
@@ -1255,6 +1264,7 @@ function render(){
   camera.updateMatrixWorld();{const f=story?.focus;if(f){CANOPY_FOCUS.value.copy(f);CANOPY_HEAD.value.copy(f)}else{CANOPY_FOCUS.value.set(zip.position.x,zip.position.y+.9,zip.position.z);CANOPY_HEAD.value.set(zip.position.x,zip.position.y+(zipTop||1.7)-.3,zip.position.z)}CANOPY_FOCUS.value.applyMatrix4(camera.matrixWorldInverse);CANOPY_HEAD.value.applyMatrix4(camera.matrixWorldInverse)}
   if(faders){const t=performance.now();sweepFaders(t);warmFades(t);fadeOccluders(faders,camera,zip.position,Math.min(.1,(t-lastFade)/1000),fadeNear(),settleFolk(faders));lastFade=t;}
   // (task MT1) one walk of the world a frame, redoing only what moved, and every pass drawn from it (`walk=0`: three's own walk in every pass)
+  zipShadow?.tick();   // (task FG1)
   const passes=()=>{promenade?.beforeRender();hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera)};
   if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
 }

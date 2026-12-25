@@ -23,7 +23,7 @@ export interface Quality {
   strokes: boolean;          // world-space brush grain on surfaces
   lobeTrees: 'all' | 'distant' | 'none'; // solid painted canopy puffs instead of leaf cards
   reflections: boolean;      // mirrored scene in the lily pool
-  post: boolean;             // full-screen glow (bloom), tone curve and grade over the frame. High is the showcase: designed for a good laptop or desktop GPU, not a phone (7 Nov, Desmic: "don't focus on phones… scale down to meet some phones"); Medium draws the same post cheaper (task M2, 27 Nov); Low grades inside each material
+  post: boolean;             // full-screen glow (bloom), tone curve and grade over the frame. High is the showcase: designed for a good laptop or desktop GPU, not a phone (7 Nov, Desmic: "don't focus on phones… scale down to meet some phones"); Medium draws the same post cheaper (task M2, 27 Nov), and Low the same as Medium (task TQ1, 23 Dec: without it Low had no glow, no smooth edges and no soft background round a face)
   finish: boolean;           // the post's glow blend, tone curve and grade (and FXAA) in one full-screen pass (kit/finish.ts) instead of High's three
   glowScale: number;         // the glow starts at 1/glowScale of the resolution (2: High's five rings; 4: from High's second ring)
   glowMips: number;          // how many of the glow's rings are blurred (High: 5)
@@ -44,14 +44,14 @@ export interface Quality {
 // lower tiers only do less of it: fewer march steps, blades, leaves, far isles, smaller shadow maps,
 // lower resolution. 27 Nov (Desmic: "don't compromise the best we can do just cause phones can't handle because we can
 // tone down few things for a phone experience"): Medium draws High's post too (the same glow, tone curve and grade), its
-// glow from quarter resolution and all of it in one pass (task M2), FXAA for MSAA; Low still grades in its materials.
+// glow from quarter resolution and all of it in one pass (task M2), FXAA for MSAA; (task TQ1) and so does Low since 23 Dec.
 const TIERS: Record<Tier, Omit<Quality, 'choice' | 'tier'>> = {
   // 3 Oct (F15 play-test): Medium/High looked soft because they were judged
   // against 60 fps and fell to 60% resolution. A steady 45 fps reads as smooth
   // on a phone, so Medium/High aim for that, start at full resolution and keep most of their
   // resolution (never below 0.8x on Medium, 1.25x on High: still far sharper than the old 0.6x);
   // only Low trades resolution for frame rate freely. Second F15 pass: 1.2/1.5 floors cost too much fps.
-  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: true,  people: true, strokes: true,  lobeTrees: 'distant', reflections: false, post: false, finish: true, glowScale: 4, glowMips: 4, fxaa: true, shafts: false, shaftScale: .5, paint: false, cloudSea: 16, cloudSeaRes: .4, ao: false, aoSamples: 16, aoHalfFrom: 1.5 },
+  low:    { antialias: false, maxPixelRatio: .9,  minPixelRatio: .5,  targetMs: 16.7, shadowMap: 1024, leafFraction: .38, cloudRings: 1, islands: 4, cloudLobes: .45, canopyDetail: .5, birds: true,  people: true, strokes: true,  lobeTrees: 'distant', reflections: false, post: true /* (task TQ1) */, finish: true, glowScale: 4, glowMips: 4, fxaa: true, shafts: false, shaftScale: .5, paint: false, cloudSea: 16, cloudSeaRes: .4, ao: false, aoSamples: 16, aoHalfFrom: 1.5 },
   // Medium floor 0.8 (4 Oct, measured): the F15 holds 90 fps up to 1.0x in every view, so it
   // never needs the floor; the laptop (Intel UHD, ~0.78 MP at 1x) halves to 24 fps in the heaviest
   // view at 1.0x and holds 48 at 0.8x. Desmic chose sharpness: 0.8 is the lowest it goes.

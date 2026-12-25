@@ -46,7 +46,7 @@ edit('story.ts', [
 ])
 # (TN1-R3, R8 and WL1-D5) nothing made is put where one of the gate's two walls hides it. HELD FILE: into the checkout only with play.ts's next batch
 edit('city/play.ts', [
-    ("import { PLAY_PROBLEMS", "import { townGateStands } from './town-shapes'; import { TOWN_GATE } from '../worlds/first-words-town-shapes';   // (task TN1)\nimport { PLAY_PROBLEMS", "import { townGateStands }"),
+    ("import { PLAY_KINDS, PLAY_PROPS", "import { townGateStands } from './town-shapes'; import { TOWN_GATE } from '../worlds/first-words-town-shapes';   // (task TN1)\nimport { PLAY_KINDS, PLAY_PROPS", "import { townGateStands }"),   # (task JB1) hung on PLAY_KINDS: play.ts imports no PLAY_PROBLEMS since the split
     ("    for (const c of cameraSolids) { const b = new T.Box3().setFromObject(c); if (!b.isEmpty() && b.max.y > g() + .35",
      "    if (townGateStands()) for (const P of TOWN_GATE.piers) { const b = new T.Box3(new T.Vector3(P.x[0], g(), P.z[0]), new T.Vector3(P.x[1], g() + P.h, P.z[1])); if (!b.containsPoint(from)) boxes.push({ m: null, b }); }   // (task TN1, WL1-D5) the gate's two walls\n"
      "    for (const c of cameraSolids) { const b = new T.Box3().setFromObject(c); if (!b.isEmpty() && b.max.y > g() + .35", 'TOWN_GATE.piers'),

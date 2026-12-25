@@ -4,6 +4,7 @@ import { proceduralClips } from '../zip-rig';
 import { createFace, faceCue, addFeelings, type Face } from '../kit/face-rig';
 import { createActing, applyPose, type Acting, type Performance, type Turn } from '../kit/acting';
 import type { Townsperson } from '../townsfolk-rig';
+import { standInLight } from '../kit/live-shadow';   // (task FG1)
 import type { PersonRig, V3 } from './person-rig';
 import { MIRA_RIG } from './rigs/mira';
 import { ELDER_RIG } from './rigs/elder';
@@ -226,6 +227,7 @@ export function buildRealPerson(who: Who, library: T.AnimationClip[], seed = 1, 
             tint: g.getAttribute('clothMask') ? tint ?? { value: new T.Vector3(0, 1, 1) } : null, side: rig.painted ? T.DoubleSide : T.FrontSide });
       const m = new T.SkinnedMesh(g, mat); m.name = who + (eyes ? '-eyes' : '');
       m.castShadow = !eyes && variant.shadow !== false; m.receiveShadow = false;
+      standInLight(m, { own: variant.shadow === false ? .1 : 1, hold: .2, apart: .05, face: [rig.height * .74, rig.height * .84] });   // (task FG1) shade falls on them. 1 m: past their own old shadow in the kept map (a walker is not in it)
       m.frustumCulled = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, rig.height * .55, 0), rig.height * .8);
       if (sm.morphTargetDictionary && sm.morphTargetInfluences) {
         m.morphTargetDictionary = { ...sm.morphTargetDictionary }; m.morphTargetInfluences = sm.morphTargetInfluences.map(() => 0);

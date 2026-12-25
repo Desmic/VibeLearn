@@ -15,6 +15,7 @@ import { createLensGlide } from '../kit/lens-glide';   // (task HT1)
 import { createTillUnseen, type Mover } from '../kit/till-unseen';   // (task HT1)
 import { cameraSolids } from '../facade'; import { OA_BEDS } from '../worlds/first-words-city'; import { COURT_GARDEN } from '../worlds/first-words-court-garden';   // (task WL1)
 import { PIECE_TRAP } from '../worlds/first-words-pieces';
+import { townGateStands } from './town-shapes'; import { TOWN_GATE } from '../worlds/first-words-town-shapes';   // (task TN1)
 import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_STOP, PLAY_LIMITS, PLAY_ACT_LOOK, PLAY_PAGE, PLAY_LINES, PLAY_STONES, PLAY_FACES, PLAY_FLAPS } from '../worlds/first-words-play';
 
 // The play of the city level's first minutes (task PF2; docs/PLAY-FIRST.md 20 December: "all his powers, then none").
@@ -158,6 +159,7 @@ export function buildPlay(o: PlayOpts) {
   const hRay = new T.Ray(), hHit = new T.Vector3();
   function hidden(lens: T.PerspectiveCamera): NonNullable<PlaceAsk['hid']> {
     const from = lens.position.clone(), boxes: { m: T.Mesh | null; b: T.Box3 }[] = OA_BEDS.map(B => ({ m: null, b: new T.Box3(new T.Vector3(B.x[0], g(), B.z[0]), new T.Vector3(B.x[1], g() + B.h, B.z[1])) }));
+    if (townGateStands()) for (const P of TOWN_GATE.piers) { const b = new T.Box3(new T.Vector3(P.x[0], g(), P.z[0]), new T.Vector3(P.x[1], g() + P.h, P.z[1])); if (!b.containsPoint(from)) boxes.push({ m: null, b }); }   // (task TN1, WL1-D5) the gate's two walls
     for (const c of cameraSolids) { const b = new T.Box3().setFromObject(c); if (!b.isEmpty() && b.max.y > g() + .35 && b.distanceToPoint(from) < 16 && !b.containsPoint(from)) boxes.push({ m: (c as T.Mesh).isMesh ? c as T.Mesh : null, b }); }
     return (x, y, z, s) => { let n = 0; const dx = x - from.x, dz = z - from.z, l = Math.hypot(dx, dz) || 1, H = s.hi - s.lo;
       for (const [w, h] of [[0, .2], [0, .55], [0, .9], [-.65, .5], [.65, .5]]) { hRay.origin.copy(from); hRay.direction.set(dx - dz / l * w * s.r, y + s.lo + H * h - from.y, dz + dx / l * w * s.r); const L = hRay.direction.length() - s.r * .5; hRay.direction.normalize();

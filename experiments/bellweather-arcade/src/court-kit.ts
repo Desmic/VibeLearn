@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { whenTownGateStands } from './city/town-shapes';   // (task TN1)
 import { loadKitPieces, placeKit, retire, whenPresent, type KitPieces, type KitPlace } from './kit/kit-pieces';
 import type { SayingPlace } from './kit/ladder';
 import type { SayingsDress } from './kit/sayings';
@@ -112,8 +113,8 @@ export function buildCourtKit(scene: T.Scene, o: CourtKitOpts) {
       tick(0);
     }
     whenPresent(scene, BELL_FRAME_NAME, () => {
-      feet(BELL_FRAME_PLACES);
-      const frame = placeKit(root, kit, BELL_FRAME_PLACES, [], { low: o.low, looks: COURT_KIT_LOOKS }); frame.name = 'kit-bell-frame';
+      // (task TN1) no feet of their own: story.ts's two larger solids stand round the same posts, and those can be taken away
+      const frame = placeKit(root, kit, BELL_FRAME_PLACES, [], { low: o.low, looks: COURT_KIT_LOOKS }); frame.name = 'kit-bell-frame'; whenTownGateStands(() => { frame.visible = false; });
       report.bellFrame = retire(scene, BELL_FRAME_RETIRE, kit.materials); report.draws = (report.draws as number) + frame.userData.draws; report.tris = (report.tris as number) + frame.userData.tris;
     });
     retextureBanners(scene);

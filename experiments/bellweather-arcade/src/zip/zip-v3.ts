@@ -3,6 +3,7 @@ import { ZIP_MOUTH } from '../worlds/first-words-mouths';
 import type { MouthMap } from '../kit/lipsync';
 import * as T from 'three';
 import { loaderFor } from '../kit/kit';
+import { standInLight } from '../kit/live-shadow';   // (task FG1)
 import { poseBase } from '../kit/pose-hold';
 import { createLivingPatterns } from '../kit/living-patterns';
 import { createSpringChains, type ChainSpec } from '../kit/spring-chain';
@@ -310,6 +311,8 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
 
   // (task ZN1) the body of plates: his skin, motes and the scarf's long tails
   const cells = opts.cells && meshes.ZipBody && meshes.ZipHead && meshes.ZipScarf ? createZipBody({ root, bones, J, meshes, pat, low, paint: opts.cells.paint, height: info.height, painted, skeleton, scarfMat, figure: opts.figure, knot: info.knot, onMaking: big => act5(big), ...(SC ? { sculpt: { body: { plates: SC.plates, form: SC.form }, head: { mask: true } } } : {}) }) : null;   // (task ZM1)
+
+  standInLight(root, { own: .1, hold: .08, apart: .035 });   // (task FG1: all of him, his scarf's tails and motes too; he is not in the kept map)
 
   // ---------------------------------------------------------------- clips, turned into his A-pose rest
   const mixer = new T.AnimationMixer(root), actions: Record<string, T.AnimationAction> = {};

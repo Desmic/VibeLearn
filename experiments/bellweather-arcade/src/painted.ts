@@ -84,11 +84,14 @@ function strokeTexture() {
 export interface PaintStyle { shade: T.Color; shadeK: number; rim: T.Color; rimK: number; sunDir: T.Vector3; glowK: number; glow: T.Color; hue: number;
   /** the air's height band (task G): its colour, density per metre where it is thickest (0 none), the height it is
    *  thickest at and below, how fast it thins going up (per metre) */
-  band: T.Color; bandK: number; bandY: number; bandFall: number }
+  band: T.Color; bandK: number; bandY: number; bandFall: number;
+  /** (task LT1) the shade of a cloud: its middle on the ground (world metres), its half widths, how much of the sun it takes (0: none) */
+  cloud?: { cloudX?: number; cloudZ?: number; cloudRX?: number; cloudRZ?: number; cloudK?: number } }
 // (texel 6: switches the benchmark flips without a recompile; r = world strokes on)
 const STYLE_N = 7, styleData = new Float32Array(STYLE_N * 4); styleData[24] = 1;
 const styleTex = new T.DataTexture(styleData, STYLE_N, 1, T.RGBAFormat, T.FloatType);
 styleTex.minFilter = styleTex.magFilter = T.NearestFilter; styleTex.needsUpdate = true;
+styleTex.clone = () => styleTex;   // (task LT1, found by GP1) three clones a material's uniforms, textures too, and a clone does not hear needsUpdate: every material holds this one, so a change of light reaches what is already drawn
 /** set the lighting style (a mood's colours; see PaintStyle) */
 export function setPaintStyle(st: Partial<PaintStyle>) {
   const put = (i: number, c: T.Color | T.Vector3 | undefined, k: number | undefined) => {
@@ -97,6 +100,7 @@ export function setPaintStyle(st: Partial<PaintStyle>) {
   };
   put(0, st.shade, st.shadeK); put(1, st.rim, st.rimK); put(2, st.sunDir?.clone().normalize(), st.glowK); put(3, st.glow, st.hue);
   put(4, st.band, st.bandK); if (st.bandY !== undefined) styleData[20] = st.bandY; if (st.bandFall !== undefined) styleData[21] = st.bandFall;
+  const q = st.cloud; if (q) { styleData[22] = q.cloudX ?? 0; styleData[23] = q.cloudZ ?? 0; styleData[25] = q.cloudRX ?? 1; styleData[26] = q.cloudRZ ?? 1; styleData[27] = q.cloudK ?? 0; }   // (task LT1)
   styleTex.needsUpdate = true;
 }
 // the look before moods styled it: the old violet bounce, no rim, no glow in the haze, no hue play
@@ -121,6 +125,15 @@ if (abs(vlWorldPos.x) < 10. && abs(vlWorldPos.z) < 16. && vlWorldPos.y < 4. && v
   float coin = step(.3, h1.y) * (1. - smoothstep(0., .30 + .12 * h1.x, length(fract(g1) - (.3 + .4 * h1))));
   coin = max(coin, step(.4, h2.x) * (1. - smoothstep(0., .34 + .12 * h2.y, length(fract(g2) - (.3 + .4 * h2)))));
   vlLit *= 1. - .84 * cover * (1. - smoothstep(.45, .56, leaf + .2 * coin));
+}
+`;
+
+// (task LT1) a cloud's shade on everything the sun lights, followed down the sun's ray to the ground; its edge is broken by the brush, large and small
+const CLOUD_SHADE = /* glsl */ `
+{ vec4 cA = vlStyle(5.), cB = vlStyle(6.);
+  if (cB.a > 0. && vlWorldPos.y > -6.) { vec3 cSun = vlStyle(2.).xyz; vec2 cP = vlWorldPos.xz - cSun.xz * (vlWorldPos.y / max(.25, cSun.y));
+    float cEdge = texture2D(vlStrokeTex, cP * .045).r * .6 + texture2D(vlStrokeTex, cP.yx * .17).r * .4 - .5;
+    vlLit *= 1. - cB.a * (1. - smoothstep(.93, 1.05, length((cP - cA.ba) / max(cB.gb, vec2(.1))) + cEdge * .7)); }
 }
 `;
 
@@ -172,8 +185,9 @@ export function installPaintedShading(withStrokes = true, gradeHere = true, grad
         float vlLitN = smoothstep(${f(PAINT.bandLow)} + vlJit * 0.6, ${f(PAINT.bandHigh)} + vlJit * 0.6, vlNL);
         float vlLitS = smoothstep(${f(shadowEdge[0])} + vlJit, ${f(shadowEdge[1])} + vlJit, vlSh);
         vlLit = vlLitN * vlLitS;
-        ${court && withStrokes ? COURT_LIGHT : ''}
+        // (task TQ1, for PT1) no painted leaf shade here: the wide great tree throws its own, and two would darken the paving twice
         float vlFlat = mix(1.0, 0.72 / max(vlNL, 0.18), ${f(PAINT.flatten)});
+        ${CLOUD_SHADE}   // (tasks LT1, TQ1) last: the court's ground (city/ground-paint.ts) sets vlLit afresh just before vlFlat, and wiped it
         directLight.color = vlBase * vlLit * vlFlat * ${v3(PAINT.litWarmth)};
       }
       #endif`);
@@ -187,6 +201,7 @@ export function installPaintedShading(withStrokes = true, gradeHere = true, grad
     // a rim of light on every edge, strongest with the sun behind (the painted-feature look: forms cut out by light)
     { vec4 vlR = vlStyle(1.);
       float vlFres = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);
+      vlFres *= 1. - .85 * smoothstep(.96, .995, dot(geometryNormal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz));   // (task LT1) an edge has a rim, a floor has none: at a low angle its warmth greyed the blue shade
       float vlBack = saturate(dot(-geometryViewDir, directionalLights[0].direction));
       irradiance += vlR.rgb * vlR.a * vlFres * (0.25 + 0.75 * vlBack) * (0.7 + 0.6 * vlStrokeV); }
     #endif
