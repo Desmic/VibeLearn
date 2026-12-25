@@ -2135,7 +2135,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       g.zipClarity = ending >= 0 ? ZIP_CLARITY.ending : beat === 'chime-done' ? ZIP_CLARITY.done : beat.startsWith('chime') ? ZIP_CLARITY.chime : beat === 'loom-done' || beat === 'to-chime' ? ZIP_CLARITY.loom : beat === 'meet' ? ZIP_CLARITY.meet : ZIP_CLARITY.skiff;   // his voice clears as engine pieces return (P1-S: and is whole at the end)
       const sky = beat === 'fly' || beat === 'isle' || beat.startsWith('loom') || beat === 'to-loom' || beat === 'to-chime' || beat.startsWith('chime');
       if (festival) {
-        festival.booth.visible = !sky;
+        festival.booth.visible = !sky && !cityLevel;   // (task ST1) the first level puts the old canopy away (OA_PALETTE.hide); this brought it back every frame, cut off square under the tree
         if (!sky) festival.shade(dimK, still);
       }
       school?.tick(dt, still, beat === 'meet' || beat === 'skiff' || beat === 'fly', dimK, drainK);

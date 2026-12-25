@@ -37,12 +37,12 @@ export const TOWN_SPEAKERS: Record<string, string> = {
 /** speakers with no voice yet, and who each is (for whoever casts them) */
 export const TOWN_UNCAST: Record<string, string> = {
   Rider: 'a lean man who looks seventy and plays harder than anyone; back from surfing a wall of water, hair still wet; tall stories told as plain fact',
-  OldWoman: 'a very old woman, amused by nearly everything, in no hurry; talks to things as she talks to people',
+  OldWoman: 'a woman who has lived very long and shows it because she likes to, strong and quick, amused by nearly everything; talks to things as she talks to people' /* (task ST1) nobody is frail here */,
   GlassMan: 'an old man who has not spoken yet today; low, a little rusty, quite without emphasis',
   'Garden-rival': 'a broad bearded man, mild and stubborn, who has had this argument for forty years and hopes to have it for forty more',
   Sleeper: 'someone old who dozes on the bench in good clothes; wakes in the middle of a sentence from long ago',
   Walker: 'a tall, polite person who walks the same way every day and is easily persuaded that they are wrong about it',
-  MadeOne: 'a mind that began as a machine, long ago, in a tall mossy body it chose; round, slow, kind, a little hollow, like someone speaking into a jug',
+  MadeOne: 'a mind that began as a machine, long ago, in a tall human body it chose' /* (task ST1) everybody here is recognisably human */ + '; round, slow, kind, a little hollow, like someone speaking into a jug',
   BigKid: 'eleven, bored on purpose, has seen better',
   LittleKid: 'four or five, whispers everything too loudly',
   BellSinger: 'a wiry man of about sixty, hoarse from a hundred years of singing one low note; warm, brief, always half listening to something else',
@@ -340,10 +340,10 @@ export const TOWN_AFTERMATH: Hurt[] = [
 ];
 
 // ── the new people (task AS4 makes them). `who` is the part; `model` is its name for each (real-people.ts
-// must know it first): they are nowhere in the town until then. The old woman, `thistle`, comes in as `woman`, whose part is above ──
+// must know it first): they are nowhere in the town until then. (task ST1) `thistle` is not used: nobody new, nobody frail ──
 export const TOWN_NEW: { who: string; model: string; is: string; at?: V2; face?: number; morning: Deed; replies: R[] }[] = [
   { who: 'singer', model: 'tuner', is: 'the bell-singer, a wiry man of about sixty, his white beard braided once, up on the stone; its builder stands him there', morning: { feel: 'inward', look: 'stone', secs: 20, seen: 'head in the bell’s mouth, one long low note, and then listening until it has gone' }, replies: [] },
-  { who: 'madeone', model: 'lichen', is: 'the made person: alloy, moss and brass-rimmed eyes', at: [-6.6, 3.1], face: -1.2,
+  { who: 'madeone', model: 'lichen', is: 'the made person: a mind that began as a machine, long ago, in a human body it chose' /* (task ST1) */, at: [-6.6, 3.1], face: -1.2,
     morning: { clip: 'WaitIdle', feel: 'warm', look: 'bird', secs: 20, seen: 'standing so still that a small bird has gone to sleep on them; the head comes round, very slowly, to say good morning' },
     replies: [
       { id: 'made-first', who: 'madeone', kinds: ['follows'], when: { alive: .5 }, do: { feel: 'fond', look: 'thing', secs: 6, seen: 'bows their head, slowly, until they can see its face' }, say: [say('madeone', 'First day?', 'to the new creature; he is standing right beside it', 2.4)] },

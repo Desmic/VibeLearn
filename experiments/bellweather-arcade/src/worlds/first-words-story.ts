@@ -1,5 +1,7 @@
 import type { StoryScript } from '../kit/story-script';
 
+// (task ST1) HISTORICAL since 20 December 2026 (tag old-game-20261220): the beats, thoughts and clues here are the old game's. The first level still
+// takes from it only the Warden's ask, offer and either, Mira's start and give, zip_joke and gate_ask. The story is docs/THE-STORY.md.
 // Level 1 of "The First Words": what the story says, in the order it happens.
 // `src/story.ts` plays it: the code keeps the choreography (cutscene, spark
 // chase, flight) and calls lines, thoughts and toasts here by id.

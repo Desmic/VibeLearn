@@ -41,7 +41,7 @@ export const CAST_NEW: Record<string, CastMember> = {
   Sleeper: { voice: 'Kore', model: LITE, style: 'an old woman who dozes on a bench in good clothes and wakes in the middle of a sentence from long ago: thick with sleep', gain: .85 },
   Walker: { voice: 'Aoede', model: LITE, style: 'a polite woman who walks the same way every day and is easily persuaded that she is wrong about it', gain: .85 },
   // these three wait for their bodies (AS4)
-  MadeOne: { voice: 'Iapetus', model: LITE, style: 'a mind that began as a machine, long ago, in a tall mossy body it chose: round, slow, kind, a little hollow, like someone speaking into a jug', gain: .85 },
+  MadeOne: { voice: 'Iapetus', model: LITE, style: 'a mind that began as a machine, long ago, in a tall human body it chose: round, slow, kind, a little hollow, like someone speaking into a jug', gain: .85 },
   BigKid: { voice: 'Pulcherrima', model: LITE, style: 'eleven years old, bored on purpose, has seen better', gain: .85 },
   LittleKid: { voice: 'Leda', model: LITE, style: 'four or five years old: whispers everything too loudly', gain: .85 },
 };

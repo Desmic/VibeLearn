@@ -393,8 +393,10 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   function buildBells(parent: T.Object3D) {
     const pts: T.Vector2[] = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new T.Vector2(.18 + .82 * Math.pow(t, 1.6) * (1 + .12 * Math.sin(t * 3)), 1 - t)); }
     const bellG = new T.LatheGeometry(pts, 18); bellG.translate(0, -1, 0);
+    // (task ST1) old bronze: dark at the crown, worn bright at the lip where it is struck; one flat yellow all over before
+    { const p = bellG.attributes.position, col = new Float32Array(p.count * 3), a = new T.Color('#6e3a24'), b = new T.Color('#b06f38'), c = new T.Color('#f0b768'), k = new T.Color(); for (let i = 0; i < p.count; i++) { const d = -p.getY(i); k.copy(a).lerp(b, Math.min(1, d / .7)); if (d > .84) k.lerp(c, Math.min(1, (d - .84) / .1)); col.set([k.r, k.g, k.b], i * 3); } bellG.setAttribute('color', new T.BufferAttribute(col, 3)); }
     // (second pass) brass that catches the light without an environment map: less metal, a warm sheen of its own
-    const brass = new T.MeshStandardMaterial({ color: '#e2ad52', metalness: .35, roughness: .28, emissive: '#6a4410', emissiveIntensity: .35, side: T.DoubleSide }); brass.name = 'oa-bell';
+    const brass = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, metalness: .3, roughness: .34, emissive: '#4a2210', emissiveIntensity: .3, side: T.DoubleSide }) /* (task ST1) */; brass.name = 'oa-bell';
     const ribbon = new T.MeshStandardMaterial({ color: '#e2443c', roughness: .8, side: T.DoubleSide });
     for (const b of OA_TREE_BELLS) {
       const g = new T.Group(); g.position.set(...b.at); g.name = 'oa-bell';

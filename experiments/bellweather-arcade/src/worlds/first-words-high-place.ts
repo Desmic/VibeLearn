@@ -78,7 +78,8 @@ export const HIGH_FORM = {
    *  steps cut across it. It starts at x 7.6, clear of the gate's roofs) */
   spine: [
     { at: [7.7, .35, -3.1], w: .95, deep: .5 }, { at: [8.7, 1.45, -2.95], w: .8, deep: .75 }, { at: [10.2, 3.25, -2.7], w: .72, deep: .7 }, { at: [11.45, 4.8, -2.3], w: .8, deep: .6 },
-    { at: [12.9, 5.68, -1.75], w: 1.0, deep: .42 }, { at: [13.5, 6.5, -1.65], w: .74, deep: .24 }, { at: [13.8, 7.15, -1.6], w: .5, deep: .18 }, { at: [14.55, 7.8, -1.45], w: .28, deep: .1 }, { at: [15.6, 8.4, -1.3], w: .02, deep: .02 },   // (the long point, toward the water: docs/TOWN-SHAPES.md)
+    { at: [12.9, 5.68, -1.75], w: 1.0, deep: .42 }, { at: [13.5, 6.5, -1.65], w: .74, deep: .24 }, { at: [13.8, 7.15, -1.6], w: .5, deep: .18 }, // (task ST1) it curls back over the bell like the crest of a wave; it ran out to a thorn
+    { at: [14.35, 7.95, -1.5], w: .42, deep: .15 }, { at: [14.55, 8.75, -1.4], w: .35, deep: .12 }, { at: [14.15, 9.3, -1.35], w: .28, deep: .1 }, { at: [13.6, 9.2, -1.3], w: .2, deep: .07 }, { at: [13.45, 8.8, -1.3], w: .1, deep: .04 },
   ] as { at: V3; w: number; deep: number }[],
   /** the steps one climbs by, lowest first, and the floor at the end of them (tops). `thick` goes down into the stone, so nobody stands inside it (HP1-R1) */
   lips: [
@@ -92,7 +93,7 @@ export const HIGH_FORM = {
   /** the old bell: where it hangs from, the length of its rope, its size; he sets it going by going into it. High and wide enough for a man's head */
   bell: { from: [12.8, 7.75, -1.3] as V3, arm: [13.75, 7.3, -1.55] as V3, rope: .1, r: .42 },
   /** (grey first, the supervisor's word: judged small and grey before any art) */
-  look: { stone: '#d99c92', lip: '#f6dcc8', /* (task ST1) pale coral stone, worn paler where feet go: it was the grey of the first trial, near black against the water */ brass: '#e8b24e', who: '#8a8090' },
+  look: { stone: '#d99c92', lip: '#f6dcc8', shade: '#8a3f4a', /* (task ST1) pale coral stone, worn paler where feet go: it was the grey of the first trial, near black against the water */ brass: '#b8763a' /* (task ST1) old bronze, as the tree's bells */, who: '#8a8090' },
 };
 /** its ground, for a leap or a rider: `top` the highest of it at (x, z) not above `feet`; `free` whether a body (half `body` wide) has room there;
  *  `roof` how high his feet may go under what hangs over him. Heights are world y */

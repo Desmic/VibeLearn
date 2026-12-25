@@ -56,3 +56,20 @@ A ground or water that remembers where he stepped (a small texture stamped under
 
 ## Left for later
 The brief's own list. After the loss a lantern stays where it is put (the dark is met with it): coming along through the dark would be lovely, and is ST2's to say.
+
+## 15:30 to 15:50, after the hold ended
+- 15:30 the seven waiting files landed (`land.py`: compared with my base copy in the same step; no conflicts). `try/` is now `try-landed-1530`.
+- 15:31 the red path runs under his first place and over the stones; his fill .12 to .18, rim .42 to .52; `garden-ridges` put away (data kept in a comment). The people were not moved: the loss is placed on them.
+- 15:43 the checkout alone seen at 1920x1080 (b-06158c82d43e): first view, child on the water, lantern, Mira from the rail to the chase.
+- 15:40 the tree's bells old bronze (vertex colours), not seen yet.
+- 15:48 the story audit's nine places mended. Lines changed: "Unsaid. Light again."; "That is {n} things. The oldest turns back to light." (neither had a clip); the rest are directions and comments.
+- 15:49 walkers wait at the far end while Mira has the floor (`herFloor`, mira-welcome.ts and painted-life.ts), not seen yet.
+- The little umbrella on Mira's arm in her close picture is hers ("Mine."), not a fault.
+- The pale curl on the lantern is the shared maker's mark at rest (kit/made-look.ts), left as it is.
+
+### Clips that fell silent
+- "I sang it another. It was very polite about it."
+- "Its maker let the Old Bridge go. It's fraying." (now "The Old Bridge stops halfway. Best seat in town.")
+
+### For Desmic's review (lines I wrote)
+- "The Old Bridge stops halfway. Best seat in town."; "Unsaid. Light again."; "That is {n} things. The oldest turns back to light."

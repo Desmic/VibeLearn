@@ -6,7 +6,7 @@ import type { SayingsLook } from '../kit/sayings';
 // and the skyline beyond the outlook rail. `era=0` keeps the old court (none of this runs); `kit=0` keeps task W's era
 // layer without the kit. The isles are not dressed here yet.
 //
-// Frame rules held by the placements (bible "feels like art"): the brightest accent stays Mira's lantern or the word in
+// Frame rules held by the placements (bible "feels like art"): the brightest accent stays Mira's page or the word in
 // play, so the kit's light is small (thread-thin rails, a lamp's 30 cm drop, the signs' panes are dark fields with light
 // text); no lamp or post stands within 15% of the centre of the bench views; the rails run toward the outlook, not across
 // the arch.

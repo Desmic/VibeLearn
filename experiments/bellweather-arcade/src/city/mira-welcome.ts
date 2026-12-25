@@ -60,7 +60,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       if (d < .06) path.shift(); else { m.position.x += dx / d * go; m.position.z += dz / d * go; want = Math.atan2(-dx, -dz); }
     } else if (faceAt) want = Math.atan2(-(faceAt.x - m.position.x), -(faceAt.z - m.position.z));
     if (want !== null) { const a = Math.atan2(Math.sin(want - m.rotation.y), Math.cos(want - m.rotation.y)); m.rotation.y += Math.sign(a) * Math.min(Math.abs(a), dt * Math.min(4.2, .5 + Math.abs(a) * 4)); }
-    m.userData.stepping = path.length > 0;
+    m.userData.stepping = path.length > 0; m.userData.herFloor = floor || stage === 'comes';   /* (task ST1) the walkers keep out of their picture (painted-life.ts), and walk again when the page is loose or given */
     zipHead.copy(o.zip()).setY(o.zip().y + 1.35); directed.look = look ?? zipHead; directed.feel = feel; m.userData.directed = directed;
   }
 
@@ -388,7 +388,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       if (dead) return ''; const end = half.trim().split(/\s+/).pop()!.slice(0, 14), cutWord = isBlocked(DREAM_WORDS, half) || isBlocked(DREAM_WORDS, end) ? '' : half.trim(); /* (MI1-R24: a word the guard stops is never lettered on her line) */ dead = true; floor = false; run = null; path = []; hush = false; asks = null;
       if (play.say === mySay) play.say = say0; if (play.onSaid === mySaid) play.onSaid = said0; if (play.onPageCaught === myCaught) play.onPageCaught = caught0; if (guide.bark === myBark) guide.bark = bark0;
       for (const [n, f] of LISTENS) window.removeEventListener(n, f as EventListener, true); delete m.userData.shotSubject;   // (task MI1)
-      m.userData.stepping = false; m.userData.welcoming = false; delete m.userData.directed; if (who) { if (wasAct0) who.act = wasAct; if (on) { who.play(null); who.over(null); } } o.zipLook?.(null);
+      m.userData.stepping = false; m.userData.welcoming = m.userData.herFloor = false; delete m.userData.directed; if (who) { if (wasAct0) who.act = wasAct; if (on) { who.play(null); who.over(null); } } o.zipLook?.(null);
       if (pet) { pet.b.obj.visible = true; pet.b.mode = 'ground'; pet = null; } if (drift >= 0) for (const b of [...mother, ...child, ...brood]) if (b.mode === 'owned' && play.world.bodies.includes(b)) { b.mode = 'float'; b.home.copy(b.obj.position); }
       tray.visible = sheet.visible = false; going = 0; if (last !== 'none' && !lensOn) { shot = 'hang'; wayOf = null; takeIt(0); lensOn = true; } /* (MI1-R15: she is in the picture as he comes, wherever he stood or looked) */ held = lensOn && last !== 'none';   // (the lens stays where it was until the cut)
       if (last !== 'none' && air.root.visible) { if (cutWord) air.add({ text: end, color: HIS }); air.finish(); air.whiten(); } else air.fade(.5);

@@ -68,7 +68,7 @@ export const GREAT_TREE: TreeSpec = {
   ],
   pad: { density: 5.0, spray: [.44, .66], flat: .32, side: 1.12, under: .32 },
   leaf: PF_CRIMSON,
-  wood: { dark: '#5a332c', warm: '#96492f', lit: '#f28c4c' },
+  wood: { dark: '#2e151f', warm: '#73301f', lit: '#ff9548' },   // (task ST1) near black with burning edges, as painting 34 has it; it was one brown (5a332c, 96492f, f28c4c)
   wind: { ...PF_WIND, push: .55 },
   falling: { n: 26, every: 9, size: .2 },
   dapple: [.62, .36],
