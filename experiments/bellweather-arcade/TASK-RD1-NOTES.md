@@ -3,7 +3,30 @@
 Model: Claude Opus 5.6 (claude-opus-5-6). Started 23 December 2026, 18:50.
 Order since 20:00 (the supervisor, from the lock-in board): 1 the wall ride's wiring, 2 one steered dragon, 3 his own bridge, 4 the rest.
 
-## Midnight, 23 to 24 December (the supervisor's pass-ons; newest)
+## 25 December: a ride always sets him down (newest; task RD1; model claude-opus-5-6)
+
+**Cause.** A mount going by itself to its landing place braked to a stop once within 1.8 m, or low, but set him down only if the point where it stopped counted as ground to land on; anywhere else it hung there for good.
+
+**Mend.** `src/kit/mount-ride.ts`: the last stretch is one curve from where the mount is, at the speed it has, to the very spot, so it always arrives; it lifts over what stands in the way; the stick gives the ride back in the first 80 % of it (not when the game sends the mount). `src/city/ride-place.ts`: in the court it picks the nearest ground he can stand on with room; the step-off place needs .3 m of room round him, else the nearest standing ground.
+
+**The wait before it lands by itself in the court stays 13 s without the stick** (1.5 s at the gap): long enough to let go and look round. Judged from stills and times, not by hand play.
+
+Seconds of game time, from the end of steering to standing (probe `tools/probes/rd1-land.mjs`, build `b-085b011eae43`, RTX, look runs, muted):
+
+| | before (JB1, `b-d5750b9608a1`, size not split) | 844x390 | 1920x1080 |
+|---|---|---|---|
+| gap, long kite, hands off | 18 in one run; still up after 40 in another | 3.4, 3.4, 3.4 | 3.6, 3.7; third run GAP3 |
+| court, dragon left alone | still up after 50 | 15.0 near, 16.4 far | 16.6 near, 19.1 far |
+| court, held back | about 12 | 10.7 | 25.8 |
+| court, steered for 40 s | not measured | still riding | still riding |
+
+**Open: held back can be slow.** The 25.8 s run knocked into things seven times before it found ground to settle on. That path is not part of this mend. Cause not looked into.
+
+Offline (`_scratch_review/rd1/land/sim.mjs`, older height map, 60 flights over the gap and 34 in the court, all mounts): every ride lands on ground he can stand on; before, 16 to 43 of 60 and 9 to 22 of 34 never did, by mount.
+
+Stills: `_scratch_review/rd1/land-844x390/`, `land-1920x1080/`, `land-1920x1080-b/`. The files before the mend: `_scratch_review/rd1/land/orig/`.
+
+## Midnight, 23 to 24 December (the supervisor's pass-ons)
 - **Script on today's src:** `python tools/probes/rd1-split-wire.py <src> [wall] [rides] --check` looks for every place and writes nothing; it may be pointed at the checkout. `wall` and then `rides` works as two calls (before tonight the second call did nothing and said "wired already").
 - **Rail:** my three lines are out; PB1 and TN1 own it. JB1: the `rd1` entry in `jb1-glue.py` names those lines and would stop now; `rd1-split` without the glue is right.
 - **C1, the weak span:** PB1's `pb1-wire-split.py` adds `$.way.fresh(...)` to my line itself. My text there is unchanged, so RD1 first, then PB1.

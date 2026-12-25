@@ -71,6 +71,10 @@ export function buildRidePlace(o: RideHost) {
   const pose = (on: boolean) => { if (on === posed) return; posed = on; o.act(on ? 'CrouchIdle' : null, on ? { loop: true, blend: .3, speed: .7 } : { blend: .35 }); };
   const landable = (x: number, z: number) => { const L = MOUNT_LAND; if (x < L[0] || x > L[1] || z < L[2] || z > L[3]) return false; for (const [a, b] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) if (!o.walkable(x + a, z + b)) return false; return true; };
 
+  /** (task RD1, 25 Dec) the ground nearest to (x, z) he can stand on with room round him; `ok`: only such places */
+  const standing = (x: number, z: number) => o.walkable(x, z) && o.walkable(x + .3, z) && o.walkable(x - .3, z) && o.walkable(x, z + .3) && o.walkable(x, z - .3);
+  function nearestGround(x: number, z: number, ok: (x: number, z: number) => boolean, far = 45) { if (ok(x, z)) return { x, z }; for (let r = .3; r < far; r += r < 4 ? .3 : .6) { const n = Math.ceil(r * 5) + 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (ok(X, Z)) return { x: X, z: Z }; } } return null; }
+
   /** the seat in the thing's own box: its model's own, else the highest place in its middle a man can sit on (or, for what is sat in, the lowest) */
   function findSeat(t: RideThing, m: RideMember, S: Shape, out: T.Vector3) {
     if (o.seatOf(m.inner, out)) { m.holder.worldToLocal(out); return; }
@@ -109,7 +113,7 @@ export function buildRidePlace(o: RideHost) {
       const s = seatNow(tmp2), e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, s, u); tmp.y = r.offFrom.y + (s.y - r.offFrom.y) * u + Math.sin(e * Math.PI) * MOUNT_STEPS.onHigh; if (e > .82) h.position.y = g() - Math.sin((e - .82) / .18 * Math.PI) * .05;
       o.ride(tmp, r.yaw, 0);
       if (r.k >= 1) { pose(true); const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
-        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
+        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, spot: G ? undefined : (x, z) => nearestGround(x, z, landable) ?? home, /* (task RD1, 25 Dec) left alone, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
         if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
     }
     if (r.step === 'fly') {
@@ -117,7 +121,8 @@ export function buildRidePlace(o: RideHost) {
       o.ride(seatNow(tmp2), M.yaw, -M.lean * .8);
       for (const e of M.events) { note(e); if (e === 'off') { o.sound('off'); o.dust(tmp.set(M.pos.x, g(), M.pos.z), 10); } else if (e === 'swoop') o.sound('swoop'); else if (e === 'bump' || e === 'turned back') o.sound('bump'); else if (e === 'down') { o.sound('down'); o.dust(tmp.set(M.pos.x, g(), M.pos.z), 8); } }
       if (M.phase === 'done') { r.step = 'off'; r.k = 0; r.dur = MOUNT_STEPS.off; pose(false); o.act('JumpLand', { blend: .15 }); r.offFrom.copy(tmp2); const y = M.yaw, d = r.size.wide * .22 + .75; let bad = 1e9;
-        for (const [f, s] of [[0, 1], [0, -1], [.8, .8], [.8, -.8], [1.3, 0], [-1.2, 0], [0, 0]] as const) { const x = M.pos.x - Math.sin(y) * f * d + Math.cos(y) * s * d, z = M.pos.z - Math.cos(y) * f * d - Math.sin(y) * s * d, c = o.camera.position, b = (o.walkable(x, z) ? 0 : 9) + Math.hypot(x - c.x, z - c.z) * .1; if (b < bad) { bad = b; r.offTo.set(x, g(), z); } }
+        for (const [f, s] of [[0, 1], [0, -1], [.8, .8], [.8, -.8], [1.3, 0], [-1.2, 0], [0, 0]] as const) { const x = M.pos.x - Math.sin(y) * f * d + Math.cos(y) * s * d, z = M.pos.z - Math.cos(y) * f * d - Math.sin(y) * s * d, c = o.camera.position, b = (standing(x, z) ? 0 : 9) + Math.hypot(x - c.x, z - c.z) * .1; if (b < bad) { bad = b; r.offTo.set(x, g(), z); } }
+        if (bad >= 9) { const n = nearestGround(M.pos.x, M.pos.z, standing); if (n) r.offTo.set(n.x, g(), n.z); }   // (task RD1, 25 Dec) none of them can be stood on: the nearest that can
         r.yaw = y; lensK.want = 0; } return true;
     }
     // off: down beside it, and it waits a moment before it goes up again
