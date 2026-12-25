@@ -6,6 +6,7 @@ import { holoMaterial } from '../kit/holo';
 import { CANOPY_FOCUS, CANOPY_HEAD } from '../canopy';   // (task TS2)
 import { ZIP_FORM } from '../zip-rig';
 import { listen, recogniserClass } from '../kit/say-line';
+import { handMark } from '../kit/hand-marks'; import { CHEST_SIGN } from '../worlds/first-words-hand-signs';   // (task HN1)
 import { inputMode } from '../kit/input-mode';   // (task JB1)
 import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES, PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 
@@ -290,13 +291,11 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // (task JB1, JB1-D8) shut in the shell, his chest is the way to his words, and since the leap took Space nothing said so. Standing still, the ring on it
   // breathes; for a player on keys the key's own letter stands in it, painted in light. It goes at the first press. Once the wheel has been opened it waits longer.
   let signK = 0, signT = 0, signIdle = 0, opened = false;   // (task JB1)
-  const signKey = wordsOfLight('F', .5); signKey.renderOrder = 38; signKey.name = 'sign-F'; signKey.visible = false; root.add(signKey);   // (task JB1)
+  const signMark = handMark(), signKey = signMark.root; signKey.name = 'sign-F'; root.add(signKey); signMark.place = () => ({ at: chest(), px: Math.max(38, Math.min(84, o.host.clientHeight * .078)) });   // (task JB1; task HN1: one of the family of marks, src/kit/hand-marks.ts, and it says that the key is held)
   function tickSign(dt: number) {   // (task JB1)
     if (wheel.isOpen) opened = true; const shut = !!o.hushLines?.(), free = shut && !hold && !wheel.isOpen && !o.line.isOpen && !o.busy(), can = list().length > 0 || gather.holdK > .3 /* (a moment to be held, before he has any word) */; if (!shut) opened = false;
     signIdle = !free || still <= .1 ? 0 : can ? signIdle + dt : signIdle; signT += dt; signK += ((can && signIdle > (opened ? 9 : 1.6) ? 1 : 0) - signK) * Math.min(1, dt * (hold || wheel.isOpen ? 12 : 3));
-    const on = signK > .02 && !inputMode.touch && !inputMode.pad; signKey.visible = on; if (!on) return;
-    const L = wheel.layout, r = o.host.getBoundingClientRect(), tall = Math.max(96, Math.min(r.width, r.height) * .24) * L.wpp /* (the letter is about a third of its picture) */; signKey.position.copy(chest()); signKey.quaternion.copy(o.camera.quaternion);
-    signKey.scale.setScalar(tall / .5 * (1 + .05 * Math.sin(signT * 2.4))); (signKey.material as T.MeshBasicMaterial).opacity = signK * (.82 + .18 * Math.sin(signT * 2.4));
+    signMark.show(CHEST_SIGN[inputMode.pad ? 'pad' : inputMode.touch ? 'touch' : 'keys']); signMark.tick(dt, signK > .3 && !hold);   // (task HN1) for a finger and a pad too
   }
   let costMs = 0, costN = 0, lastZ = o.zip().clone(), still = 0;
   const api = {

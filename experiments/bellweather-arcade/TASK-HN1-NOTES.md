@@ -1,9 +1,46 @@
 # TASK HN1: any hands, and the voice with them
 
 Worker: Claude Opus 5.6 (`claude-opus-5-6`). Brief: `docs/briefs/task-HN1.md`; the wave's page: `docs/briefs/WAVE3-20261223.md`.
-First part only. Nothing in the player's build changes until `src/main.ts` calls `src/hands.ts`.
+Joined in the checkout by JB1 (commit b7da12c); `src/hands.ts` runs in the player's build.
 Turns at `src/main.ts` (supervisor, 23 Dec evening): FT1, JG1, then HN1, then FG1, TQ1, SV1.
 Moved to the front by the lock-in board (order line 15): hold-to-talk, and a keyboard on a phone.
+
+## The signs (25 Dec) - newest
+
+Marks of light in the world for what a hand can do. One family: `src/kit/hand-marks.ts` (drawing), `src/worlds/first-words-hand-signs.ts` (which mark for
+which hand, when, sizes), `src/hand-signs.ts` (the moment, the place, what counts as done). Made and ticked by `src/hands.ts` alone; `main.ts` unchanged.
+`signs=0` on the address turns them off. `window.__vlSigns.state` tells a probe what is shown and what is done.
+
+- One at a time. Each waits a little (1.6 to 4 s; a leap .35 s), goes once the thing has been done, however it was found, and stays gone for this visit.
+- Keys: W A S D, a mouse dragged, Enter, a mouse click on a word, Tab held with a voice, Space with a rise, Space held with wings.
+  Finger: drag, tap, flick up, flick up and stay (walking keeps the painted thumb of `hud-world.ts`, the microphone keeps its own mark). Pad: L, R, X, A, RB, Y.
+- The sign in the shut shell (JB1's F, `src/city/pieces-place.ts`) is now of the same family, held, and is there for a finger and a pad too.
+- After Mira's last line: a hoop breathes on his chest (1.2 s), he looks to the player (3 s, again every 9.6 s), and the key's sign comes after 14 s
+  He turns his body too when his back is to the player (`main.ts` gives `hands.game` his body for it).
+- A hold that cannot listen says "No listening, then." (refused) or "No ears for that here." (none), as a tap on the mark does.
+- None of them at the pool until it is solved (it has its own one mark; ST3's request through the supervisor, 25 Dec), and none beside the shell's sign.
+- Found on the way: at 844x390 the word "star" stood right on the thumb stick in the morning's first picture, and a thumb set down to walk wrote it on his
+  line instead of walking him. `src/city/play-guesses.ts`: a thumb set down on the stick walks; a short still tap there takes the word.
+- Shared files: `src/city/pieces-place.ts` and `src/city/play-guesses.ts` were each written only after a check that the checkout file was the one the
+  change was made from (`_scratch_review/hn1/tmp/land-pieces.py`, `land-guesses.py`).
+- Seen on the RTX, 25 Dec: builds b-fd27973fef49 (all but the last changes) and b-748dfd68944c (finger, pool, waiting, refused hold), both sizes.
+  Not seen: the glide sign for keys and pad (the probe did not get him onto the rail), the finger's glide sign since it was moved .2 m lower, the finger's
+  jump sign drawn by a real thumb, and any of it on a real phone or with a real pad.
+- Probe: `tools/probes/hn1-signs.mjs`. Stills: `quality/hn1/signs/`.
+
+## Answers of 24 and 25 Dec
+
+- **For SB3:** nothing more is asked of the say line; HN1-D3 can close. Only a real phone can show whether its keyboard comes up.
+- **Leap and chest.** Pad: Y leaps, held it glides; X is his chest (tap: his line, hold: his words). Finger: a flick up on the open picture leaps, left there it
+  glides; the walking thumb leaps by itself at an edge; a finger on his chest is the chest. The pad has room left; no button is drawn on the screen.
+- **What listening sends out.** "While he listens, Chrome sends your voice to Google to turn it into words; this game keeps no sound." It belongs in his gold by
+  the microphone mark on his open line, the first time a hand goes to talk. Not built (SB3's line, QM2's `startMic`). The microphone opens only by
+  the player's own act: Tab or RB held, or the mark touched. A resting thumb opens nothing (`thumbTalk: false`) until Desmic decides.
+- **`src/kit/input-mode.ts`.** A key counts as a real keyboard when it is trusted, has a `code`, is not "Unidentified", and was not pressed into a text field while
+  a finger is in use. Tablet with a keyboard case: typing in a field stays "touch"; the first key outside one makes it "keys"; the next touch gives it back.
+- **Review rows.** R1 to R5 and R7 mended; R6 mended by switching the resting thumb off.
+- **Runs of 24 Dec** (Intel, build b-365fe1ba7143): phone check passed (the keyboard mark gives the line its keys within the touch). Pretend pad: 45 of 50. The five:
+  words read .9 s into a hold (passes at the next look), .15 m walked after re-plugging (not explained), three at the pool, which the probe never reached (7.5 m off).
 
 ## Done (23 Dec, evening)
 

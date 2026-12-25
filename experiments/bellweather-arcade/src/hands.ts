@@ -5,6 +5,8 @@ import { createPinch } from './kit/pinch';
 import { inputMode } from './kit/input-mode';
 import type { Joystick } from './kit/joystick';
 import { sfx } from './sfx';
+import { buildHandSigns } from './hand-signs';   // (task HN1)
+import { DREAM_WORDS } from './worlds/first-words-dream-words';   // (task HN1)
 import { HAND_PAD as B, HAND_KEYS as K, HAND_FEEL as F, HAND_LIGHT as L } from './worlds/first-words-hands';
 
 // (task HN1) Any hands: a pad, a held key, a held thumb and two fingers, joined to the game beside the keys, the mouse and the thumb
@@ -16,7 +18,7 @@ import { HAND_PAD as B, HAND_KEYS as K, HAND_FEEL as F, HAND_LIGHT as L } from '
 // It reads the pad in a loop of its own: the game's loop does not run on the title or while paused.
 
 export interface HandsGame {
-  scene: T.Scene; camera: T.Camera; canvas: HTMLElement; chest: () => T.Vector3;
+  scene: T.Scene; camera: T.Camera; canvas: HTMLElement; chest: () => T.Vector3; /** (task HN1) his body, as it stands in the world */ body?: T.Object3D;
   /** turn the view: radians to the right, radians up (the player's look speed and up/down direction are the game's to apply) */
   look: (right: number, up: number) => void;
   /** metres nearer (negative: farther) */
@@ -37,7 +39,7 @@ interface PlayPage {
   inward: { open: boolean; ghosts: { word: string; usable: boolean }[]; sayGhost(w: string): boolean; sayTyped(t: string): void; /** (asked of task IN1) */ ghostAt?(w: string): T.Vector3 | null };
 }
 export type Where = 'load' | 'lost' | 'title' | 'menu' | 'film' | 'scene' | 'wheel' | 'ring' | 'line' | 'walk';
-const W = window as unknown as { __vlDream?: DreamPage; __vlPlay?: PlayPage; __vlGuide?: { beaconAt?: unknown; cardOpen?: boolean; point(): void }; __vlHands?: unknown };
+const W = window as unknown as { __vlDream?: DreamPage; __vlPlay?: PlayPage; __vlGuide?: { beaconAt?: unknown; cardOpen?: boolean; point(): void; bark?(who: string, text: string, secs?: number): number }; __vlHands?: unknown };
 /** a pad is being used: kept beside 'touch' and 'desktop' (kit/input-mode.ts has it once that file's change is in) */
 const usePad = () => (inputMode as { usePad?: () => void }).usePad?.();
 const el = (id: string) => document.getElementById(id), MIC = 'bellweather.mic-used';
@@ -103,15 +105,15 @@ export function buildHands() {
 
   // ── talking: a button, a key or a thumb held ──
   let by: 'pad' | 'key' | 'thumb' | null = null, door: 'line' | 'wheel' | 'ring' = 'line', before = '', mine = false;
-  const refusals: string[] = [];
+  const refusals: string[] = []; let heardHeld = false;   // (task HN1)
   const talk = holdToTalk({
-    heard: t => { try { localStorage.setItem(MIC, '1'); } catch { /* private mode */ } if (door !== 'line') return; const l = line(); if (l?.isOpen) l.setText((before ? before + ' ' : '') + t); else talk.drop(); /* (his line was shut meanwhile: a scene, the wheel) */ },
+    heard: t => { heardHeld = true; try { localStorage.setItem(MIC, '1'); } catch { /* private mode */ } if (door !== 'line') return; const l = line(); if (l?.isOpen) l.setText((before ? before + ' ' : '') + t); else talk.drop(); /* (his line was shut meanwhile: a scene, the wheel) */ },
     said: t => { by = null; const l = line(), p = play(), w = where();
       if (door === 'wheel') { if (w === 'wheel') for (const x of t.toLowerCase().split(/[^\p{L}']+/u).filter(Boolean)) { const q = p!.pieces.pieces.find(c => c.word === x || c.word === x.replace(/s$/, '')); if (q && p!.pieces.pick(q.id)) sfx.tap(); } return; }
       if (door === 'ring') { if (w === 'ring') p!.inward.sayTyped(t); return; }
       if (l) l.listening = false; if (l?.isOpen && playing(w)) dream()!.send(l.text || t); },
     nothing: () => { by = null; const l = line(); if (door !== 'line' || !l) return; l.listening = false; if (mine && l.isOpen && l.text.trim() === before) l.close(false); },
-    refused: why => { refusals.push(why); sfx.hmm(); },
+    refused: why => { refusals.push(why); sfx.hmm(); const say = DREAM_WORDS.lines[why === 'none' ? 'mic-none' : 'mic-refused']; if (say) W.__vlGuide?.bark?.('Zip', say, 2.6); /* (task HN1) a hold that cannot listen says so, as a tap on the mark does (dream.ts startMic) */ },
   });
   function startTalk(who: 'pad' | 'key' | 'thumb') {
     if (talk.held || !playing(where())) return false; talk.settle();   // (task HN1, HN1-R1, HN1-R4) the last hold is said and over before anything is worked out for this one: it may send, and shut his line
@@ -160,17 +162,18 @@ export function buildHands() {
   };
 
   // ── keys of its own: the view turned and brought nearer, and the held key to talk ──
+  const walkKeys = new Set<string>(); let signs: ReturnType<typeof buildHandSigns> | null = null;   // (task HN1)
   const down = new Set<string>(), VIEW: string[] = [...K.turnLeft, ...K.turnRight, ...K.nearer, ...K.farther];
   window.addEventListener('keydown', e => {
     if (!e.isTrusted) return; /* (the pad's own) */ if (e.ctrlKey || e.altKey || e.metaKey) return;
-    lastPad = false;
+    lastPad = false; walkKeys.add(e.code);   // (task HN1)
     if (e.code === K.talk) { if (!playing(where())) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) startTalk('key'); return; }
     // the open wheel: E sets the front picture in the row (Enter and Space make as soon as one is in it, so two could not be set), Backspace takes the last back
     if ((e.code === K.set || e.code === K.takeBack) && where() === 'wheel') { const P = play()!.pieces, n = P.wheel.row.length; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
       if (e.code === K.set) { if (P.wheel.front && P.pick(P.wheel.front.id)) sfx.tap(); else sfx.hmm(); } else if (n) { P.wheel.removeAt(n - 1); sfx.pop(); } return; }
     if (VIEW.includes(e.code) && !e.repeat && !(document.activeElement as HTMLElement | null)?.matches('input,textarea')) { const w = where(); if (w === 'walk' || w === 'ring') down.add(e.code); }
   }, true);
-  window.addEventListener('keyup', e => { down.delete(e.code); if (e.code === K.talk) endTalk('key'); }, true);
+  window.addEventListener('keyup', e => { down.delete(e.code); walkKeys.delete(e.code); if (e.code === K.talk) endTalk('key'); }, true);
 
   // ── a thumb held still on the open picture talks, for a player who has used the microphone's mark before. OFF (HAND_FEEL.thumbTalk) until Desmic decides: a thumb may only be resting (HN1-R6) ──
   const micUsed = () => { try { return localStorage.getItem(MIC) === '1'; } catch { return false; } };
@@ -186,7 +189,7 @@ export function buildHands() {
   window.addEventListener('pointerup', lift(false), true); window.addEventListener('pointercancel', lift(true), true);
 
   // ── hands taken away: the window is no longer the player's, or the game is paused ──
-  function letGo() { pad.letGo(); down.clear(); thumb = null; if (talk.on) { talk.drop(); by = null; const l = line(); if (l) l.listening = false; } }
+  function letGo() { pad.letGo(); down.clear(); walkKeys.clear(); thumb = null; if (talk.on) { talk.drop(); by = null; const l = line(); if (l) l.listening = false; } }
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
   // ── its own loop ──
@@ -194,6 +197,7 @@ export function buildHands() {
   function tick(now: number) {
     requestAnimationFrame(tick); const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now; frames++;
     pad.tick(now); if (pad.used && !lastPad) { lastPad = true; usePad(); }
+    signs?.tick(dt);   // (task HN1)
     if (!pad.connected && !down.size && !thumb && !talk.on && was !== 'line') { if (frames % 6) return; }   // (nobody is using any of this: look six times a second)
     const w = where(); if (w !== was) { if (!playing(w) && (talk.on || down.size)) { talk.drop(); down.clear(); } was = w; }
     if (talk.held && (!by || (by === 'pad' && !pad.held(B.talk)))) { talk.drop(); by = null; const l = line(); if (l) l.listening = false; }   // (task HN1, HN1-R1) nobody holds anything: nobody is listened to, whatever went wrong
@@ -208,6 +212,7 @@ export function buildHands() {
     vx += ((looks ? R.x : 0) - vx) * e; vy += ((looks ? R.y : 0) - vy) * e; if (Math.abs(vx) + Math.abs(vy) < 1e-3) vx = vy = 0;
     if (g && looks) {
       const kx = Number(K.turnRight.some(c => down.has(c))) - Number(K.turnLeft.some(c => down.has(c))), kz = Number(K.nearer.some(c => down.has(c))) - Number(K.farther.some(c => down.has(c))) + (w === 'walk' ? Number(cross === 'Up') - Number(cross === 'Down') : 0);
+      if (vx || vy || kx) signs?.turned((vx * F.look.across + kx * F.keyTurn) * dt);   // (task HN1)
       if (vx || vy || kx) g.look((vx * F.look.across + kx * F.keyTurn) * dt, vy * F.look.updown * dt); if (kz) g.nearer(kz * F.near * dt);
     }
     if (w === 'wheel' && pad.right.x) play()!.pieces.wheel.turn(-R.x * F.wheel * dt);
@@ -231,7 +236,8 @@ export function buildHands() {
     /** the pad's own stick, for a ride tried by itself */
     stick: () => pick(none),
     game(o: HandsGame) {
-      g = o; createPinch(o.canvas, { by: r => o.closer(Math.pow(r, F.pinch)), start: () => { o.endDrag(); thumb = null; }, free: () => { const w = where(); return w === 'walk' || w === 'line' || w === 'ring'; } });
+      g = o; const any = (...c: string[]) => c.some(k => walkKeys.has(k)); signs = buildHandSigns({ scene: o.scene, camera: o.camera, body: o.body, canvas: o.canvas, zip: () => { const c = o.chest(); return c.setY(c.y - .85); }, where, walks: () => [any('KeyW', 'ArrowUp'), any('KeyA', 'ArrowLeft'), any('KeyS', 'ArrowDown'), any('KeyD', 'ArrowRight')], talked: () => heardHeld });   // (task HN1)
+      createPinch(o.canvas, { by: r => o.closer(Math.pow(r, F.pinch)), start: () => { o.endDrag(); thumb = null; }, free: () => { const w = where(); return w === 'walk' || w === 'line' || w === 'ring'; } });
     },
     /** (probes) what the hands are doing */
     get state() { return { where: where(), pad: pad.id, last: lastPad ? 'pad' : inputMode.current, left: { ...pad.left }, right: { ...pad.right }, lit, talking: talk.on ? by : null, heard: talk.text, refusals: refusals.slice(), /** did the browser take anything so far as the player's touch (sound may start)? */ touched: navigator.userActivation?.hasBeenActive ?? null }; },

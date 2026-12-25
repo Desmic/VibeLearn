@@ -127,9 +127,13 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     const r = o.host.getBoundingClientRect();
     let best: string | null = null, bd = 36;
     for (const [k, m] of fanGlyphs) { if (!m.visible) continue; /* (task PL1, CR3a-07: a word he could not see took his tap) */ pv.copy(m.position).project(o.camera); if (pv.z > 1) continue; const x = r.left + (pv.x * .5 + .5) * r.width, y = r.top + (-pv.y * .5 + .5) * r.height, d = Math.hypot(e.clientX - x, e.clientY - y); if (d < bd) { bd = d; best = k; } }
-    if (!best) return;
-    e.stopPropagation(); e.preventDefault();
-    const [row, a, b] = best.split(':');
+    if (!best) return; const took = best;
+    // (task HN1) on a phone a word can stand right on the thumb stick ('star' did, in the first picture of the morning): a thumb set down there walks, and only a short still tap takes the word
+    if ((e.target as Element | null)?.closest?.('.stick-zone')) { const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) take(took); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); return; }
+    e.stopPropagation(); e.preventDefault(); take(took);
+  };
+  const take = (key: string) => {   // (task HN1: it was the end of onDown)
+    const [row, a, b] = key.split(':');
     if (row === 'b') { swapAt = +a; o.line.setText(lastSentence.join(' ')); sfx.tap(); return; }
     const word = row === 'g' || row === 'w' ? a : b;
     if (swapAt >= 0 && lastSentence.length) { const ws = lastSentence.slice(); ws[swapAt] = word; swapAt = -1; sfx.tap(); o.line.send(ws.join(' ')); return; }
