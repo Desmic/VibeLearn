@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { lipFlower } from '../city/lip-leaves';   // (task FM1)
 
 // (task FL1) The opening film's made things: a bridge of light and vine that grows under a walker's foot, small carriers that
 // drift with bread and flowers, and a tower of glass flowers spoken up out of the ground. Each grows by a k (0 … 1) so the
@@ -19,15 +20,18 @@ export function vineBridge(from: T.Vector3, to: T.Vector3, o: { width?: number; 
   const p = new T.Vector3();
   for (let i = 0; i <= N; i++) { const u = i / N; at(u, p); for (const s of [-1, 1]) { pos.push(p.x + side.x * s * w / 2, p.y, p.z + side.z * s * w / 2); uv.push(u, (s + 1) / 2); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
   const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); dg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); dg.setIndex(idx);
-  const U = { uK: { value: 0 }, uT: { value: 0 }, uCore: { value: glow('#fff3d6', 1.6) }, uEdge: { value: glow('#5fe3d2', 1.2) } };
+  const U = { uK: { value: 0 }, uT: { value: 0 }, uLen: { value: len } /* (task FM1) */, uCore: { value: glow('#fff3d6', 1.6) }, uEdge: { value: glow('#5fe3d2', 1.2) } };
   const deck = new T.Mesh(dg, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float uK, uT; uniform vec3 uCore, uEdge; varying vec2 vUv;
+    fragmentShader: `uniform float uK, uT, uLen; uniform vec3 uCore, uEdge; varying vec2 vUv;
       void main(){ if (vUv.x > uK) discard; float x = abs(vUv.y - .5) * 2.;
-        float cells = .65 + .35 * sin(vUv.x * 140. - uT * 3.) * sin(vUv.y * 9.);
-        vec3 c = mix(uCore, uEdge, smoothstep(.2, 1., x)) * cells;
-        float front = smoothstep(uK - .05, uK, vUv.x) * 2.5;
-        float a = (1. - smoothstep(.75, 1., x) * .7) * (.55 + front);
+        // (task FM1, V1-23: was a blurred check of grey on white) threads of light laid side by side, drawn on ahead of her; rings where her weight has been; clear between them, so the water is seen through it
+        float along = vUv.x * uLen, lean = sin(along * .9) * .05 + sin(along * 2.3 + 1.) * .02, y = vUv.y + lean * (1. - x), lane = y * 11., id = floor(lane), h = fract(sin(id * 91.7) * 4375.5);
+        float thread = pow(max(0., 1. - abs(fract(lane) - .5) * 2.), 2.4), flow = .35 + .65 * pow(.5 + .5 * sin(along * (1.6 + h * 1.7) - uT * (2.2 + h * 2.) + h * 40.), 2.);
+        float ring = pow(.5 + .5 * sin(along * 7.6 + x * x * 2.2), 14.) * (1. - smoothstep(.55, .95, x)), rim = exp(-pow((x - .93) * 13., 2.));
+        vec3 c = mix(uCore, uEdge, clamp(smoothstep(.15, 1., x) * .8 + h * .3, 0., 1.));
+        float front = smoothstep(uK - .035, uK, vUv.x) * 1.6;
+        float a = .13 + thread * flow * .62 * (1. - x * .35) + ring * .3 + rim * .55 + front * (1. - x * .6);
         gl_FragColor = vec4(c * a, 1.); }` }));
   deck.renderOrder = 6; root.add(deck);
   // the vines: two tubes winding round the deck's edges, and their leaves; they grow with it
@@ -35,17 +39,17 @@ export function vineBridge(from: T.Vector3, to: T.Vector3, o: { width?: number; 
   const leafMat = new T.MeshStandardMaterial({ color: '#7cc25a', roughness: .55, side: T.DoubleSide, emissive: '#2c6a2a', emissiveIntensity: .2 });
   const flowerMat = new T.MeshBasicMaterial({ color: glow('#ff7da6', 1.2), toneMapped: false });
   const vines: { m: T.Mesh; n: number }[] = [];
-  const leafGeo = new T.PlaneGeometry(.12, .07).translate(.06, 0, 0), leaves: { m: T.InstancedMesh; u: number[] }[] = [];
+  const leafGeo = new T.PlaneGeometry(.17, .085, 2, 1).translate(.085, 0, 0) /* (task FM1) */, leaves: { m: T.InstancedMesh; u: number[] }[] = [];
   for (const s of [-1, 1]) {
     const pts: T.Vector3[] = [];
     for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * len * 2.2 + (s > 0 ? 0 : Math.PI); at(u, p); pts.push(p.clone().addScaledVector(side, s * (w / 2 + Math.cos(a) * .07)).setY(p.y - .02 + Math.sin(a) * .1)); }
-    const tube = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 240, .028, 5, false);
+    const tube = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 240, .017 /* (task FM1, V1-23: was .028) */, 5, false);
     const m = new T.Mesh(tube, vineMat); m.castShadow = false; root.add(m); vines.push({ m, n: tube.index!.count });
-    const nL = 70, inst = new T.InstancedMesh(leafGeo, leafMat, nL), us: number[] = [], m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
+    const nL = 230 /* (task FM1, V1-23: was 70) */, inst = new T.InstancedMesh(leafGeo, leafMat, nL), us: number[] = [], m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
     for (let i = 0; i < nL; i++) { const u = (i + r()) / nL; us.push(u); const a = u * len * 2.2 + (s > 0 ? 0 : Math.PI); at(u, p).addScaledVector(side, s * (w / 2 + Math.cos(a) * .07)).setY(p.y - .02 + Math.sin(a) * .1);
       e.set(r() * 2 - 1, r() * 6.3, r() * 2 - 1); q.setFromEuler(e); m4.compose(p, q, new T.Vector3(1, 1, 1).multiplyScalar(.8 + r() * .7)); inst.setMatrixAt(i, m4); }
     inst.count = 0; root.add(inst); leaves.push({ m: inst, u: us });
-    const fl = new T.InstancedMesh(new T.IcosahedronGeometry(.035, 0), flowerMat, 14);
+    const fl = new T.InstancedMesh(lipFlower(.075), flowerMat, 14);   // (task FM1, V1-23: flowers, were beads)
     for (let i = 0; i < 14; i++) { const u = (i + .5) / 14; at(u, p).addScaledVector(side, s * (w / 2 + .05)).setY(p.y + .06); m4.makeTranslation(p.x, p.y, p.z); fl.setMatrixAt(i, m4); }
     fl.count = 0; root.add(fl); leaves.push({ m: fl, u: Array.from({ length: 14 }, (_, i) => (i + .5) / 14) });
   }

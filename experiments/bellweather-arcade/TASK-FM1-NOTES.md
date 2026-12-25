@@ -84,3 +84,35 @@ In the film itself, later: whether it sits right beside the music, the laughter 
 - With the saying in, the day falls 1.6 s later: at 45.2 s, on the end of the words. The moment counts on the light still being warm on the faces until then.
 - The cloud sea's own horizon colour (`citySeaHorizon`) and the sky's must stay alike in `afternoon`: where they differ, a straight line comes back across the first sight of the city.
 - Faces in the voice shot are seen from the south-west (lens about (-1.4, 1.3, -6.05) to (.08, 1.57, -6.95), looking north): they want light from the lens's side.
+
+
+## 25 December 2026: the jury's rows on the film (claude-opus-5-6)
+
+Copy: `_scratch_review/fm1/game-a`, build b-5039306d50f6, made from the checkout without the saying (`fm1-build.sh` puts `fm1-wire.py` in only with `FM1_WIRE=1` now).
+Stage = software GL on a bare floor (`fm1-stage.mjs`): blocking and shape only. Nobody has heard anything. Before stills: `quality/fm1/before-*`.
+
+| Rows | What was done | Seen |
+|---|---|---|
+| V1-04, 05, 06 | New `src/film/glass-lilies.ts` in place of `glassTower` (left in set-pieces.ts, unused): a slim stem, a crown of glass lilies over their heads; light first, then paint, from the ground up and from each throat out, as `kit/made-look.ts` does it. It has no maker's brush stroke. It stands at [2.4, -8.15], the people round it; the lens lifts with it | stage |
+| V1-09 | Two and two, turned to each other, hands at talk; each notices in turn | stage |
+| V1-11, 12, 13, 14 | The rise began 16 m under the cloud sea's top, where the sea paints its own horizon over the sky. The lens starts just above it. Film data only; the sea and the post chain are untouched | game, 24 Dec, 1920 (older build) |
+| V1-19 | `src/city/lip-leaves.ts` (new) for the planting on the rim, in `court-paint.ts` buildCourtBody: leaves and flowers for balls and beads. The Gate isle's lip changes too; positions after the first clump move | not seen |
+| V1-20 | Guess: the rim's two falls seen edge-on. Top edge softened, less white. A pick in the next run tells | not seen |
+| V1-23, 24 | The path is threads of light over clear air, smaller vines, more leaves, flowers; it grows for 12.9 s (was 5.6) so she walks until the cut | not seen (the stage's floor covers it) |
+| V1-26, 32, 33 | The lens rises past the heads (45 to 47 s); 8 and 9 of the ring moved off the line behind his head; the scarf seen from the side, both faces | stage |
+| V1-15, 16, 17, 18, 28, 34, 35 | Open: picks asked for in the next run name the things | |
+| V1-08, 10 | The two posts are in ST1's hide list since | not seen |
+
+Held until seen in the game (supervisor): `court-paint.ts`, `lip-leaves.ts`, `film/set-pieces.ts`; to show with them: the court's first view, the lake from the pool, the Gate isle's lip, before and after.
+Runs: `fm1-film.mjs` reads `<out>.json` (parts, pick, views) when its turn comes. Queued: `p1-1920` (7 to 19, 33.4 to 44 s), then `p1-844` (everything). After them: `p2-1920` (everything) on game-a, `b-1920` and `b-844` (before views) on `_scratch_review/jb1/game-b`.
+
+From 24 December: `pass1` rc 0, "all as asked"; `look-1920` rc 0; `look-844` rc 0. Round 2 of review-FM1-1 is in the files by reading (saying-sound, hold-to-pass, first-words-saying, town-saying, fm1-wire); the type check of the checkout is clean on 25 December with them in it. None of it is seen, and nothing in the game calls the saying. STORY-AND-WORLD.md questions its line "We are here because we say so."
+
+
+### 25 December, late: seen in the game
+
+- b-68d745c0008a at 1920x1080 and 844x390 (`p2-1920`, `p2-844`), before views from JB1's game-b (`b-1920`, `b-844`). Row by row: `qa/reviews/walk-jury-20261225-film.md`.
+- V1-34: he dropped to his knees over the first 0.2 s after the cut at 57.8 s, the lens with him. `settle(.3, true)` in `cast.ts` knee5 brings him there at once. Seen at both sizes in b-9754303e2c7a (`p3-1920`, `p3-844`).
+- V1-15, V1-17: `city-underside-b` taken out of `first-words-city.ts`; it stood inside the Gate isle's own body. Looked at from the film (13 to 19 s), the Gate isle's rim, the court's side, below, the court's south rim, out over the lake and low on it, both sizes, in b-9754303e2c7a with that one line taken out of the copy. The checkout with the line out has been type-checked, not run.
+- Two runs were lost to a copy without `vendor/n8ao` (I had swapped in a bare compile): `_scratch_review/fm1/linkcheck.py <out>` checks every import before a ticket is taken.
+- Open: V1-14 (the wave's foot), V1-16 (pink ball trees on the south-west isle), V1-18 (green disc garden), V1-26 (heads at 45.8 s; the great tree's leaf lumps), V1-28 (not seen again; not proven), V1-35 (the blue oval on the paving).

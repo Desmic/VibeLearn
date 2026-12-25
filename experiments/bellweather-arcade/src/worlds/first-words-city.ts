@@ -77,7 +77,7 @@ export const CITY_ISLES: CityPlace[] = ([
   { piece: 'city-isle-l2-a', at: [150, -28, -380], yaw: 1.2, scale: [2.2, 1.4, 1.6], district: 'isle-far', far: true },
   // the court's own isle (C1c: wider than the court's slab, its planted rim 2.4 m below the court's floor: the wide view's focal point)
   { piece: 'city-underside-a', at: [0, -2.4, -1], yaw: Math.PI, district: 'court' },
-  { piece: 'city-underside-b', at: [0, -.6, 48], district: 'south', from: 'medium' },
+  // (task FM1, V1-15, V1-17) city-underside-b stood here, at [0, -.6, 48]: an older rock inside the Gate isle's own body (oa-gate-body), its green lumps, plank and falls coming through it
   // (C1b) the upper town: terraces higher than the court, behind and beside it (never toward the arch reveal's Spire and
   // moon, south-south-west), so the city is also above and beside the court: south-east (the sign-works and the home-stack,
   // seen from the arrival under the blossom), north-east (the courier tower, over the coral chamber from the bell garden),

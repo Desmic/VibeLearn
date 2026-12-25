@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { leafClump, lipFlower } from './lip-leaves';   // (task FM1, V1-19)
 import type { LakeWall } from '../kit/lake-wall';
 import { styledWater, WaterMask } from '../kit/styled-water';
 import { fallingSheet } from '../kit/falling-sheet';
@@ -825,7 +826,7 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform sampler2D uMap; uniform float uT; varying vec2 vU;
       void main(){ float s = texture2D(uMap, vec2(vU.x, vU.y * 2. + uT * .6)).r; float edge = smoothstep(0., .18, vU.x) * smoothstep(1., .82, vU.x);
-        float a = s * edge * mix(.95, 0., smoothstep(.35, 1., 1. - vU.y)); vec3 c = mix(vec3(.62, .9, .92), vec3(1.), s);
+        float a = s * edge * mix(.8, 0., smoothstep(.35, 1., 1. - vU.y)) * smoothstep(1., .955, vU.y); vec3 c = mix(vec3(.4, .72, .8), vec3(.8, .92, .95), s);   // (task FM1, V1-20: it began as a hard white edge)
         gl_FragColor = vec4(c, a); }` });
   for (const f of B.falls) {
     const pg = new T.PlaneGeometry(f.w, f.drop, 1, 12); const p = pg.getAttribute('position') as T.BufferAttribute;
@@ -833,8 +834,9 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
     pg.computeVertexNormals(); const m = new T.Mesh(pg, fallMat); m.name = 'oa-court-fall'; m.renderOrder = 2; g.add(m);
   }
   // the lip: planting hanging off the rim (instanced clumps and hanging strands with blooms)
-  const L = B.lip, clump = new T.IcosahedronGeometry(1, 1), n = L.n;
-  const leaves = new T.InstancedMesh(clump, new T.MeshLambertMaterial({ color: '#ffffff' }), n), blooms = new T.InstancedMesh(new T.IcosahedronGeometry(.14, 0), new T.MeshLambertMaterial({ color: '#ffffff', emissive: new T.Color('#401010'), emissiveIntensity: .4 }), n * 4);
+  const L = B.lip, clump = leafClump() /* (task FM1, V1-19: was a plain ball) */, n = L.n;
+  const leaves = new T.InstancedMesh(clump, new T.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, side: T.DoubleSide }), n), blooms = new T.InstancedMesh(lipFlower(), new T.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, side: T.DoubleSide, emissive: new T.Color('#401010'), emissiveIntensity: .4 }), n * 4);   // (task FM1, V1-19)
+  const qb = new T.Quaternion(), upY = new T.Vector3(0, 1, 0), facing = new T.Vector3();   // (task FM1)
   leaves.name = 'oa-court-lip'; blooms.name = 'oa-court-lip-blooms';
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3();
   for (let i = 0; i < n; i++) {
@@ -843,7 +845,7 @@ export function buildCourtBody(parent: T.Object3D, B: typeof OA_COURT_BODY = OA_
     if (L.clear && x > L.clear[0] && x < L.clear[1] && z < L.clear[2]) s.setScalar(0); /* (task ST2) nothing hangs before the drop at the way out */ const bare = s.x === 0;
     leaves.setMatrixAt(i, m4.compose(p, q, s)); leaves.setColorAt(i, new T.Color(L.leaf[i % L.leaf.length]).multiplyScalar(.85 + r() * .3));
     for (let k2 = 0; k2 < 4; k2++) { const yy = -.4 - r() * hang; p.set(x + Math.cos(a) * (.4 + r() * .3), yy, z + Math.sin(a) * (.4 + r() * .3)); s.setScalar(bare ? 0 : .7 + r() * .8);
-      blooms.setMatrixAt(i * 4 + k2, m4.compose(p, q, s)); blooms.setColorAt(i * 4 + k2, new T.Color(L.bloom[(i + k2) % L.bloom.length])); }
+      blooms.setMatrixAt(i * 4 + k2, m4.compose(p, qb.setFromUnitVectors(upY, facing.set(Math.cos(a) + r() * .8 - .4, .55, Math.sin(a) + r() * .8 - .4).normalize()), s)); /* (task FM1, V1-19: each looks outward) */ blooms.setColorAt(i * 4 + k2, new T.Color(L.bloom[(i + k2) % L.bloom.length])); }
   }
   g.add(leaves, blooms);
   return { group: g, tick(t: number) { fallMat.uniforms.uT.value = t; } };

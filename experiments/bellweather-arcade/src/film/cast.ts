@@ -2,7 +2,8 @@ import * as T from 'three';
 import type { Townsperson } from '../townsfolk-rig';
 import { applyPose, type Turn } from '../kit/acting';
 import { FILM } from '../worlds/first-words-film';
-import { vineBridge, carrier, glassTower } from './set-pieces';
+import { vineBridge, carrier } from './set-pieces';
+import { glassLilies } from './glass-lilies';   // (task FM1, V1-04)
 import { buildMoteRiver, type MoteRiver } from '../kit/mote-river';   // (task HA1)
 import { buildGroundRipple, gustCloth, rippleAt, type GroundRipple } from '../kit/ground-ripple';   // (task HA1)
 import { addFeelings } from '../kit/face-rig';   // (task HA1)
@@ -94,8 +95,10 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   const carriers = C.city.carriers.map((c, i) => { const m = carrier(c.cargo, 30 + i); m.visible = false; root.add(m); return { c, m, from: new T.Vector3(...c.from), to: new T.Vector3(...c.to) }; });
 
   // ── board 4: the tower ──
-  const G4 = C.glass, tower = glassTower({ height: G4.height, n: 30, seed: 11 }); tower.root.position.set(...G4.tower); tower.root.scale.setScalar(G4.scale); tower.root.visible = false; root.add(tower.root);
+  const G4 = C.glass, tower = glassLilies({ height: G4.height, seed: 11 }) /* (task FM1, V1-04) */; tower.root.position.set(...G4.tower); tower.root.scale.setScalar(G4.scale); tower.root.visible = false; root.add(tower.root);
   const towerTop = new T.Vector3(G4.tower[0], G4.tower[1] + G4.height * G4.scale * .62, G4.tower[2]);
+
+  const askAt = new T.Vector3(G4.tower[0] - .75, 2.1, G4.tower[2] + 1);   // (task FM1)
 
   // the terrace's signposts (canvas text) are not in board 4
   const signs: T.Object3D[] = [];
@@ -134,7 +137,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
   const landing = (secs: number) => { const z = v3(); landed = true; if (!z?.gather) return; void z.gather(secs, B.from, true); ownLanding = !!z.state?.().acting;
     if (!ownLanding) kneels(); };
   // (HA1-R4) with reduced motion his clips stand still, and one just begun shows the pose before it: it is brought to where it would be, at once
-  const settle = (secs: number) => { if (!(document.getElementById('reduced') as HTMLInputElement | null)?.checked) return; const r = W.__vlDebug?.zipRig as { update?(dt: number, speed: number, reduced: boolean): void } | undefined; for (let k = 0; k < secs; k += .1) r?.update?.(.1, 0, false); };
+  const settle = (secs: number, now = false /* (task FM1) whatever the setting */) => { if (!now && !(document.getElementById('reduced') as HTMLInputElement | null)?.checked) return; const r = W.__vlDebug?.zipRig as { update?(dt: number, speed: number, reduced: boolean): void } | undefined; for (let k = 0; k < secs; k += .1) r?.update?.(.1, 0, false); };
   const kneels = () => { v3()?.act?.('KneelIdle', { loop: true, blend: .02, still: 0 }); settle(.2); }, rises = (speed: number) => { v3()?.act?.('KneelUp', { speed, blend: .25, still: 1 }); settle(4); };   // (task HA1, HA1-R12: `still`, ZM1's: the frame he stands in with less motion)
   const stands = () => { if (!ownLanding) rises(1.25); };
   const whole = () => { landed = false; void v3()?.gather?.(.01, 0, false); v3()?.act?.(null, { blend: .3 }); settle(.5); /* (task HA1, HA1-R12: he was left on his knees) */ };   // (the film is cut short while he is being made)
@@ -234,6 +237,9 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
 
   // ── poses (kit/acting turns: x forward/up for the arms) ──
   const SPEAK: Record<string, Turn> = { UpperArmR: [1.25, 0, -.25], LowerArmR: [.35, 0, 0], Chest: [-.12, 0, 0], Head: [-.25, 0, 0] };
+  // (task FM1, V1-09) at talk (a hand turned up, arms folded, a hand at the hip, both hands shaping something), and as the wonder comes up (hands to the mouth, one that points, arms opening)
+  const TALK: Record<string, Turn>[] = [{ UpperArmR: [.55, 0, -.12], LowerArmR: [1.25, 0, 0], Chest: [0, .12, 0] }, { UpperArmL: [.55, 0, -.25], LowerArmL: [1.75, 0, -.5], UpperArmR: [.5, 0, .25], LowerArmR: [1.75, 0, .5] }, { UpperArmL: [.7, 0, .1], LowerArmL: [1.1, 0, 0], UpperArmR: [.6, 0, -.1], LowerArmR: [1.35, 0, 0] }, { UpperArmL: [.35, 0, .1], LowerArmL: [1.5, 0, -.3], Chest: [0, -.14, 0] }];
+  const AWED: Record<string, Turn>[] = [{ UpperArmL: [1.05, 0, -.12], LowerArmL: [2.05, 0, 0], UpperArmR: [1.05, 0, .12], LowerArmR: [2.05, 0, 0], Chest: [.1, 0, 0] }, { UpperArmR: [2.1, 0, -.1], LowerArmR: [.15, 0, 0], Chest: [.12, 0, 0] }, { UpperArmL: [.75, 0, .55], LowerArmL: [.5, 0, 0], UpperArmR: [.75, 0, -.55], LowerArmR: [.5, 0, 0], Chest: [.14, 0, 0] }, { UpperArmR: [1.0, 0, .1], LowerArmR: [2.1, 0, 0], Chest: [.08, 0, 0] }];
   const CHEER: Record<string, Turn> = { UpperArmL: [2.2, 0, .3], UpperArmR: [2.2, 0, -.3], LowerArmL: [.4, 0, 0], LowerArmR: [.4, 0, 0], Head: [-.25, 0, 0] };
   /** alone with it: the head a little forward and tilted, the hands loose (a question, not a cheer) */
   const ASK: Record<string, Turn> = { Head: [-.12, 0, .14], Chest: [.06, 0, 0], Spine: [.04, 0, 0] };
@@ -262,7 +268,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     if (b === 3) {
       // she stands on the rim, steps out into the air with a word, and walks on what it made, never looking down
       const st = stepper, sp = smooth(S.step, S.step + S.grow, t);
-      bridge.root.visible = t >= S.word - .05; bridge.k = smooth(S.word, S.word + S.grow, t); bridge.tick(t);
+      bridge.root.visible = t >= S.word - .05; { const x = Math.max(0, Math.min(1, (t - S.word) / S.grow)); bridge.k = (x < .08 ? x * x / .16 : x - .04) / .96; } bridge.tick(t);   // (task FM1, V1-24: it grows at her own pace, all the way; was smooth())
       if (st) {
         if (t < S.step) { place(st, S.from[0], S.from[1], yawTo(rim.x - S.from[0], rim.z - S.from[1])); const k = smooth(S.start, S.step, t); st.p.root.position.lerpVectors(tmp.set(S.from[0], GROUND, S.from[1]), tmp2.copy(rim).setY(GROUND), k); st.speed = k > 0 && k < 1 ? S.walk : 0; }
         else { const u = Math.max(0, Math.min(1, bridge.k - .06)) * .98; bridge.at(u, tmp); const ahead = bridge.at(Math.min(1, u + .02), tmp2); place(st, tmp.x, tmp.z, yawTo(ahead.x - tmp.x, ahead.z - tmp.z), tmp.y + .02); st.speed = sp < 1 ? S.walk : 0; st.pose = WALKOUT; st.poseK = smooth(S.step, S.step + .8, t); }
@@ -297,12 +303,12 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       // he speaks; the tower grows beside him; the cheer; they walk on; he stays; the cheer leaves his face; he looks at it,
       // as if asking it something
       const m = man, G = G4;
-      tower.root.visible = true; tower.k = smooth(G.grow[0], G.grow[1], t);
+      tower.root.visible = true; tower.k = smooth(G.grow[0], G.grow[1], t); tower.tick(t); /* (task FM1) */
       if (m) { place(m, G.at[0], G.at[1], G.face);
         const sp = smooth(G.speak - .4, G.speak, t) * (1 - smooth(G.grow[1] - .3, G.grow[1] + .5, t));
         m.pose = t < G.grow[1] + .5 ? SPEAK : ASK; m.poseK = t < G.grow[1] + .5 ? sp : smooth(G.alone, G.alone + 2, t);
         m.p.feel(t < G.speak - .4 ? 'warm' : t < G.grow[1] ? 'lit' : t < G.fade ? 'happy' : t < G.alone ? 'warm' : t < G.ask ? 'far' : 'asking');
-        m.p.lookAt(t < G.speak ? towerTop : t < G.fade ? (t < G.cheer + .3 ? towerTop : crowdAt) : t < G.alone ? crowdGone : towerTop);
+        m.p.lookAt(t < G.speak ? towerTop : t < G.fade ? (t < G.cheer + .3 ? towerTop : crowdAt) : t < G.alone ? crowdGone : askAt /* (task FM1: a flower on the lens's side of it, so his face is seen) */);
         m.still = smooth(G.alone, G.alone + 2, t) * .7;
         eyes(m, anchors.man ??= new T.Vector3()); }
       once('word4', G.speak, () => { sound?.word(784); sound?.word(1175, .35); sound?.word(1568, .7); });
@@ -313,7 +319,11 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
         // (task AN3) not one cheer on everyone: recorded joy (arms flung out), both arms waving, a laugh into the belly among them
         once('cheerclip' + i, G.cheer + i * .07, () => { const c = CROWD_CHEER[i % CROWD_CHEER.length]; a.p.play?.(c.clip, { speed: c.pace + (i % 3) * .06, blend: .2, from: c.from }); });
         const faceT = yawTo(G.tower[0] - x, G.tower[2] - z);
-        if (t < go) { place(a, x, z, faceT); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = .35 * smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
+        // (task FM1, V1-09) they were talking: turned to each other, each with something for their hands; then it catches them, one after another
+        const pr = G.pairs.find(p => p.includes(i)), mate = pr && G.round.find(R => R[0] === (pr[0] === i ? pr[1] : pr[0])), T0 = G.turn.from + ((i * 5) % 8) * G.turn.step, seen = smooth(T0, T0 + G.turn.secs, t);
+        if (t < G.cheer && mate) { const faceM = yawTo(mate[1] - x, mate[2] - z) + (i % 2 ? .3 : -.3), dm = Math.atan2(Math.sin(faceT - faceM), Math.cos(faceT - faceM)); place(a, x, z, faceM + dm * smooth(T0 + .1, T0 + .1 + G.turn.secs, t)); a.p.lookAt(seen > .3 ? towerTop : headOf(crowd[mate[0]], tmp)); a.p.feel(seen > .5 ? 'lit' : 'warm');
+          const up = Math.max(0, Math.min(1, (t - T0 - .35) / .8)); a.pose = up > 0 ? AWED[i % AWED.length] : TALK[i % TALK.length]; a.poseK = up > 0 ? smooth(0, 1, up) : 1 - smooth(T0, T0 + .35, t); }
+        else if (t < go) { place(a, x, z, faceT); a.p.lookAt(towerTop); a.pose = CHEER; a.poseK = .35 * smooth(G.cheer + i * .06, G.cheer + .35 + i * .06, t) * (1 - smooth(G.leave - .4, G.leave + .2, t)); a.p.feel(t > G.cheer ? 'laugh' : 'curious'); }
         else {
           // (task AN3) and they go already talking: the two halves of a recorded walk-and-talk on every other pair, the rest just go
           once('cheerend' + i, go, () => { const w = CROWD_LEAVE[i % CROWD_LEAVE.length]; if (w) a.p.play?.(w, { speed: .95, blend: .5 }); else a.p.play?.(null, { blend: .5 }); });
@@ -354,7 +364,8 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
       g.zip.rotation.y = t < B.turn.from ? B.turn.land : t < B.turn.to ? B.turn.yaw : 0;   // (task HA1: he comes down three-quarters to the lens)
       once('calm5', B.land, () => v3()?.feel('calm', .3));
       // (task HA1, AV5-F12: she could not reach) he has gone down on a knee to her, eye to eye; he gets up once it is tied
-      once('knee5', B.turn.to, kneels); once('up5', B.child.back + .15, () => rises(1.4));
+      once('knee5', B.turn.to, () => { kneels(); settle(.3, true); });   // (task FM1, V1-34: he is on his knees from the cut's first frame; he dropped to them over the next few, and the lens with him)
+      once('up5', B.child.back + .15, () => rises(1.4));
       // the child crosses the stones, ties the scarf, laughs, steps back
       const ch = child, P = B.child.path;
       if (ch && t >= B.child.walk[0] - .1) {

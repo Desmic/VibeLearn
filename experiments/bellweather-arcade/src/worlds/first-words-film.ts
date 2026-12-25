@@ -55,7 +55,7 @@ export const FILM = {
       // (FL2) from the court's east rim, south of the rail, out over the lake toward the wall of water (the truer picture since
       // the place was rebuilt round the wall: south of the court is the old city's towers over cloud)
       stepper: { seed: 320, from: [7.3, 8.7] as [number, number], rim: [9.15, .12, 8.35] as V3, /** (FL2) where the word is held toward: the lens of her close shot */ lens: [11, 1.6, 6.7] as V3, /** and to the side (x, z), clear of the pole */ holdSide: [-.31, -.33] as [number, number], to: [23.5, -1.7, 10.8] as V3,
-        start: 19.6, step: 21.5, word: 21.25, grow: 5.6, walk: .95, say: 'across' },
+        start: 19.6, step: 21.5, word: 21.25, grow: 12.9 /* (task FM1, V1-24: was 5.6: she was at its end by 27 s and stood there; she walks on until the cut now) */, walk: .95, say: 'across' },
       /** people strolling the court with nothing in their hands: crowd index, from, to (x, z), when */
       strollers: [[0, [-3.4, 7.8], [1.2, 2.2]], [1, [2.4, 2.6], [-2.6, 7.6]], [2, [-.8, 1.0], [-1.2, 7.0]], [3, [1.6, 7.2], [-3.2, 2.0]],
         [4, [-5.2, 5.6], [-.2, 6.6]], [5, [3.0, 5.0], [.2, .4]], [6, [-2.2, .4], [2.6, 3.6]]] as [number, [number, number], [number, number]][],
@@ -73,10 +73,12 @@ export const FILM = {
     // (FL2) re-blocked for his face: the lens is south-west of him; the tower stands at his front-left, toward the lens's right,
     // so when he looks at it the lens has three-quarters of his face; taller than him and clear glass (painting sheet 50: the
     // lilies over his head); the crowd cheers on its far side and walks off west behind him (the sheet: they go, he stays)
-    glass: { seed: 111, at: [.6, -8.6] as [number, number], face: -2.59, tower: [1.75, .13, -7.05] as V3, height: 3.1, scale: .6,
+    glass: { seed: 111, at: [.6, -8.6] as [number, number], face: -2.59, tower: [2.4, .13, -8.15] as V3, height: 3.7, scale: 1,   // (task FM1, V1-04, V1-05: was [1.75, .13, -7.05], 3.1, .6: it stood between the lens and the people. They stand round it now, the crown over their heads)
       speak: 34.8, grow: [35.0, 37.0] as [number, number], cheer: 37.0, leave: 38.4, fade: 39.2, alone: 40.0, ask: 41.2,
       /** the crowd round the tower on the north terrace (index, x, z) and which way each walks on (west, behind him) */
-      round: [[0, 2.55, -8.55, -1, -.2], [1, 3.25, -8.35, -1, -.3], [2, 1.75, -8.95, -1, -.1], [3, 3.5, -8.0, -1, -.45], [4, -.35, -9.7, -1, -.05], [5, 1.0, -10.05, -1, 0], [6, 2.75, -9.55, -1, -.1], [7, -1.1, -9.15, -1, .05]] as [number, number, number, number, number][],
+      round: [[0, 1.42, -9.3, -1, -.15], [1, 3.3, -9.5, -1, -.15], [2, 2.3, -9.95, -1, -.05], [3, 4.0, -8.85, -1, -.35], [4, -.45, -9.6, -1, -.05], [5, .95, -10.2, -1, 0], [6, 2.95, -10.35, -1, 0], [7, -1.2, -9.1, -1, .05]] as [number, number, number, number, number][],
+      /** (task FM1, V1-09) before he speaks they are with one another: who is turned to whom (indexes into `round`), and what each has to do with their arms until the wonder is there */
+      pairs: [[0, 5], [1, 3], [2, 6], [4, 7]] as [number, number][], turn: { from: 34.75, step: .09, secs: .55 },
       /** where they have gone when he watches them go (world x, y, z) */
       gone: [-3.6, 1.5, -10.4] as V3 },
     // (task HA1, 23 Dec) board 5: the arrival. The town waits by the pool. The day goes out of the place and its stars come out; the stars
@@ -100,7 +102,7 @@ export const FILM = {
       /** the ripple in the paving: how far (m), its plates' size and how high they stand (task HA1, HA1-R33) */
       ripple: { radius: 9.5, cell: .19, height: .17, stone: '#d9c3a4', light: '#ffe2a8' },
       /** the crowd round the pool: index, angle from his front (radians, + to his right), distance (m) */
-      ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 1.85, 2.9], [9, 2.25, 3.3], [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],
+      ring: [[0, -1.9, 2.9], [1, -1.5, 3.4], [2, -1.1, 2.8], [3, -.75, 3.5], [4, -.4, 2.9], [5, -.05, 3.5], [6, 1.15, 3.0], [7, 1.5, 3.5], [8, 2.12, 3.9], [9, 2.42, 3.1] /* (task FM1, V1-32: 8 was at 1.85, 2.9 and 9 at 2.25, 3.3: 8 stood exactly behind his head in his first portrait) */, [10, -1.3, 4.4], [11, -.55, 4.5], [12, 1.4, 4.4], [13, 2.6, 3.0]] as [number, number, number][],
       /** where the court's own light lifts from (world): the water (the channel and the pond), the trees, the buildings; the people's breath is their heads */
       water: [[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-5.4, 3.2], [4.4, 7.4], [5.2, 7.9], [4.8, 6.8]] as [number, number][],
       trees: [[4.3, 3.8, 2.2, 2.2], [-3.2, 4.2, -10, 1.8], [4.2, 4.2, -10, 1.8]] as [number, number, number, number][],
@@ -125,8 +127,9 @@ export const FILM = {
     // town on it, the hanging isles; then up over the court's south rim to the garden and the great red tree
     { id: 'rise', from: 0, keys: [
       // (west of the south rock under the court (city-underside-b at z 48) and south of the south-west isle)
-      { t: 9, p: [-30, -76, 150], l: [-6, -50, 60], fov: 62 },
-      { t: 12.6, p: [-29, -62, 124], l: [4, -24, 30], fov: 58 },
+      // (task FM1, V1-11, V1-12, V1-13, V1-14) the lens began 16 m inside the cloud sea (its top is at -60), where the sea draws its own horizon over the sky, speckled and with a hard edge: it starts just above it now
+      { t: 9, p: [-30, -54.5, 150], l: [-6, -29, 60], fov: 62 },   // (task FM1: was y -76, look y -50)
+      { t: 12.6, p: [-29, -47, 124], l: [4, -18, 30], fov: 58 },   // (task FM1: was y -62, look y -24)
       { t: 15.8, p: [-36, -22, 82], l: [0, 8, 0], fov: 56 },
       { t: 17.6, p: [-27, 9, 54], l: [-2, 4, 0], fov: 53 },
       { t: 19.0, p: [-4.5, 7.5, 31], l: [-1, 2.4, 2], fov: 50 },
@@ -155,7 +158,9 @@ export const FILM = {
     // board 4: the man and his glass flowers; the cheer moves on; the lens comes in to him as he stays
     { id: 'glass', from: 34.0, keys: [
       { t: 34.0, p: [-.42, 1.65, -5.12], l: [1.22, 1.31, -7.95], fov: 55 },
-      { t: 37.85, p: [-.22, 1.68, -5.32], l: [1.22, 1.55, -7.95], fov: 51 },
+      { t: 35.1, p: [-.4, 1.62, -5.14], l: [1.3, 1.42, -7.95], fov: 55 },   // (task FM1, V1-04, V1-05: the lens lifts with it as it grows)
+      { t: 36.9, p: [-.32, 1.5, -5.2], l: [1.42, 2.2, -7.95], fov: 56 },   // (task FM1)
+      { t: 37.85, p: [-.26, 1.5, -5.24], l: [1.42, 2.22, -7.95], fov: 56 },   // (task FM1: was l y 1.55, fov 51)
       // (FL2) the reverse: the lens stands beside the tower, his face turned toward it and lit by it; the tower itself out of frame
       { t: 39.85, p: [.95, 1.66, -6.55], l: { at: 'man', off: [0, -.05, 0] }, fov: 36 },
       { t: 44.0, p: [.7, 1.64, -7.2], l: { at: 'man', off: [0, -.04, 0] }, fov: 28 },
@@ -163,8 +168,8 @@ export const FILM = {
     // (task HA1) board 5. Among them, at their height: the light goes, they look up
     { id: 'wait', from: 44.0, keys: [
       { t: 44.0, p: [-1.4, 1.35, 7.4], l: [-1.4, 1.7, 2.6], fov: 44 },
-      { t: 45.2, p: [-1.35, 1.3, 7.3], l: [-1.2, 1.95, 2.6], fov: 44 },
-      { t: 47.0, p: [-1.3, 1.05, 7.1], l: [.6, 5.6, 2.6], fov: 58 },
+      { t: 45.2, p: [-1.35, 1.42, 7.3], l: [-1.2, 1.95, 2.6], fov: 44 },   // (task FM1, V1-26: was y 1.3)
+      { t: 47.0, p: [-1.3, 1.95, 6.9], l: [1.5, 6.0, 2.4], fov: 58 },   // (task FM1, V1-26: was [-1.3, 1.05, 7.1], l [.6, 5.6, 2.6]: the lens rises past their heads into the falling light; from below, the tops of three heads were cut along the edge)
     ] as FilmKey[] },
     // from far out and high: the whole isle small under it; the lens sinks as it falls
     { id: 'fall', from: 47.0, keys: [
@@ -190,7 +195,8 @@ export const FILM = {
     { id: 'tie', from: 57.8, /* (task HA1) */ keys: [
       // (in front of him and to his side, his head and her hands at his neck in one frame; he faces north)
       // (FL2 third pass: panned a little left and closer, the old isle at the right edge out of frame)
-      { t: 57.8, p: { at: 'zipEyes', off: [-1.55, -.32, -1.65] }, l: { at: 'zipEyes', off: [.3, -.38, -.28] }, fov: 31 },
+      { t: 57.8, p: { at: 'zipEyes', off: [-2.2, -.24, -.62] }, l: { at: 'zipEyes', off: [.1, -.34, -.26] }, fov: 32 },   // (task FM1, V1-33: was [-1.55, -.32, -1.65], from behind the child: her back hid the scarf and his face; from the side both faces and what passes between them are seen)
+      { t: 60.0, p: { at: 'zipEyes', off: [-2.05, -.22, -.95] }, l: { at: 'zipEyes', off: [.15, -.3, -.26] }, fov: 31 },   // (task FM1)
       { t: 61.2, p: { at: 'zipEyes', off: [-1.35, -.25, -1.95] }, l: { at: 'zipEyes', off: [.3, -.25, -.28] }, fov: 30 },
     ] as FilmKey[] },
     { id: 'shore', from: 61.2, keys: [

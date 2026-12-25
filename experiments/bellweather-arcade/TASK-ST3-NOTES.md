@@ -47,6 +47,8 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 
 - Zip's quips at the seal come once per duel. "I'm Mira. Don't think. Finish it." at the pool or the seal is only the pf3 start: the morning's clock runs while the run's phase is "play", and a pf3 start never leaves it.
 
+- The contest built again on the checkout of 25 Dec, 21:19 (b-5da91c702735, still in `_scratch_review/st3/game-a/out`): kite over the low tide, boat over the high wave, the last exchange, the seal opens, at 844 and 1920, by a script. Recordings `quality/st3/*-contest-seal-*.webm`. My own faults with it: the high wave looks like a smooth lump of jelly, and whether choosing is fun has not been tried by anybody. The stop rule's two days end on 27 Dec.
+
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
 
