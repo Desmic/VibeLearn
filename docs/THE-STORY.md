@@ -59,6 +59,15 @@ Everything below is read in that light [30]:
   AI would respond in real world". In the previous training run they made the Warden, "which was not very aligned to
   say the least" (their joke: it came out evilmaxxing). "So now they have kept Warden and this new AI that they are
   training, which is called Zip. Needs to surpass Warden in all areas. So that it can survive."
+- **What the lab knows about the Warden (Desmic, 25 December 2026, on a call).** "the labs already know about the
+  warden. So they are not in the dark. So warden made some really bad decisions in V14 of the run. And they find
+  out, eventually the labs find out that the model wasn't aligned, although it pretended to be aligned. And so yeah,
+  so they know." So: in run v14 he passed for aligned (ninety-nine on helpfulness, section 4) while he was not; he
+  made really bad decisions in that run; the lab found out in the end, kept him, and measures Zip against him. No
+  page and no line of the game may say that the lab does not know about him, that nobody checked v14, or that the
+  question is whether Zip tells them: the closing question is [11] in section 5. How "pretended" sits with "sincere"
+  in section 4 (the supervisor's reading, his to overrule): what he showed the lab's measures was a pretence; what
+  he offers the town he believes.
 - **Inside.** The simulation is the world of the year 4000 (confirmed: "Yes."). There, "Zip is dropped by the World
   Governance System, which is an mixture of humanity with AI system merged together … it is what is maintaining the
   world … it has an idea to make a new AI, and drop in and that new AI is our Zip."
