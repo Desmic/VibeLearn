@@ -9,7 +9,7 @@ import { tickHum } from './loss-sounds';
 // things stand now. It reads the run and the play as they are, so a later start or a resumed game finds the place as it should be. It changes nothing in the play.
 
 type Win = { __vlRun?: { phase: string; step: string | null }; __vlSceneDepth?: () => T.Texture | null; __vlDrain?: unknown; __vlScape?: { floor(k: number): void; trim(k: number): void } | null;
-  __vlPlay?: { regained: boolean; trap?: { state: string }; problems: { id: string; solved: boolean }[]; page: { ground: number[] | null }; things: { at: number[] }[]; blocks: [string, number, number, number][] } };
+  __vlPlay?: { phase: string; regained: boolean; trap?: { state: string }; problems: { id: string; solved: boolean }[]; page: { ground: number[] | null }; things: { at: number[] }[]; blocks: [string, number, number, number][] } };
 type Place = keyof typeof E.waves;
 const DARK = WAY_OUT.dark.glint, ORDER: Place[] = ['shell', 'dark', 'door', 'gap'];
 /** the step from which it is empty, and those after it */
@@ -24,7 +24,7 @@ export function buildCourtEmptied(o: { scene: T.Object3D; zip: () => T.Vector3; 
     /** how quiet the court is now, for the run */ get quiet() { return quiet; }, get k() { return k; }, waves: wave, /** where the shell is thin */ thin, data: E, draw: placeDrain,
     tick(dt: number) {
       const run = W.__vlRun, play = W.__vlPlay; if (!run || !play) return;
-      const scene = run.phase === 'scene', on = !play.regained && (run.phase === 'after' || (scene && AFTER.includes(run.step ?? ''))), open = (p: Place) => p === 'shell' ? play.trap?.state === 'open' || play.trap?.state === 'opening' : !!play.problems.find(q => q.id === p)?.solved;
+      const scene = run.phase === 'scene', on = !play.regained && play.phase !== 'all' /* (D2-04: a start past the loss never lost them) */ && (run.phase === 'after' || (scene && AFTER.includes(run.step ?? ''))), open = (p: Place) => p === 'shell' ? play.trap?.state === 'open' || play.trap?.state === 'opening' : !!play.problems.find(q => q.id === p)?.solved;
       let last: 'start' | Place = 'start'; for (const p of ORDER) if (run.phase === 'after' && open(p)) last = p; quiet = E.quiet[last];
       const to = on ? E.gone[last] : 0, was = k; k = first && run.phase === 'after' ? to : k + T.MathUtils.clamp(to - k, -dt / 4, dt / E.secs); if (k > 0 || was > 0) first = false;
       // the place's own sounds leave and come back in their order (a floor under the run's quiet, let go of when his words are back)

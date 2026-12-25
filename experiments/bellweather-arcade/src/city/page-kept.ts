@@ -16,6 +16,16 @@ export interface PageKeptOpts {
 }
 type Where = 'none' | 'ground' | 'hand' | 'back';
 
+/** (task ST2) the back of her page: paper with a deckled, darker edge, the ink of the other side showing through it (seen from behind, so reversed), and the kite she drew there */
+let backTex: T.CanvasTexture | null = null;
+export function pageBack() {
+  if (backTex) return backTex; const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d')!;
+  x.fillStyle = '#f1e2bd'; x.fillRect(0, 0, 256, 320); for (let i = 0; i < 260; i++) { const a = (i * 97) % 256, b = (i * 61 + i * i) % 320; x.fillStyle = i % 2 ? 'rgba(150,110,60,.07)' : 'rgba(255,250,232,.16)'; x.fillRect(a, b, 14 + i % 23, 1.5); }
+  const e = x.createRadialGradient(128, 160, 90, 128, 160, 215); e.addColorStop(0, 'rgba(150,100,50,0)'); e.addColorStop(1, 'rgba(150,100,50,.42)'); x.fillStyle = e; x.fillRect(0, 0, 256, 320);
+  x.fillStyle = 'rgba(42,111,140,.2)'; x.font = '400 44px "Caveat Brush", Georgia, serif'; ['A kite only', 'flies as long', 'as somebody'].forEach((s, i) => x.fillText(s, 24, 66 + i * 48));
+  x.strokeStyle = 'rgba(42,111,140,.85)'; x.lineWidth = 4; x.lineJoin = x.lineCap = 'round'; x.beginPath(); x.moveTo(140, 186); x.lineTo(172, 216); x.lineTo(132, 262); x.lineTo(106, 208); x.closePath(); x.moveTo(140, 186); x.lineTo(132, 262); x.moveTo(106, 208); x.lineTo(172, 216); x.moveTo(132, 262); x.bezierCurveTo(112, 290, 84, 262, 62, 288); x.bezierCurveTo(50, 302, 36, 296, 28, 304); x.stroke();
+  backTex = new T.CanvasTexture(c); backTex.colorSpace = T.SRGBColorSpace; return backTex;
+}
 export function buildPageKept(o: PageKeptOpts) {
   const P = AFTERMATH.page, v3 = () => (window as unknown as { __vlZipV3?: ZipIn | null }).__vlZipV3, W = window as unknown as { __vlZipNotices?: { hold?(who: string): (() => void) | void } };
   void useClipFiles('mixamoStory');
@@ -35,7 +45,7 @@ export function buildPageKept(o: PageKeptOpts) {
     for (let i = 0; i < a.count; i++) { const x = a.getX(i) / w, y = a.getY(i) / h; a.setZ(i, -.055 * x * x * 4 + (y < -.1 ? (y + .1) ** 2 * .22 : 0) + (x > .2 && y < -.2 ? (x - .2) * (-.2 - y) * .5 : 0)); } g.computeVertexNormals();
     const mt = new T.MeshStandardMaterial({ map: map?.map ?? null, color: '#d9cdb4', roughness: .9, emissive: '#fff0cf', emissiveMap: map?.map ?? null, emissiveIntensity: .06 });
     const me = new T.Mesh(g, mt); me.name = 'mira-page-kept'; me.castShadow = true;
-    const back = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#cdbf9f', roughness: .95, side: T.BackSide })); back.name = 'mira-page-kept-back'; me.add(back); return me;   // (its other side is bare paper)
+    const back = new T.Mesh(g, new T.MeshStandardMaterial({ map: pageBack(), color: '#d9cdb4', roughness: .95, side: T.BackSide }) /* (task ST2) */); back.name = 'mira-page-kept-back'; me.add(back); return me;   // (task ST2: its other side is a page's: the ink shows through)
   }
   /** hold it by `bone` from now on; it goes there in `secs` */
   function hold(bone: T.Object3D, to: Where, secs: number) { if (!sheet) return; bone.updateWorldMatrix(true, false); bone.attach(sheet); from.p.copy(sheet.position); from.q.copy(sheet.quaternion); from.s = sheet.scale.x; from.t = 0; from.secs = secs; where = to; }

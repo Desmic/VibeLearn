@@ -1,5 +1,6 @@
 // The play's loss (split from play.ts by task SP1; first owner: AF1): what stops half made and goes white, what he made set aside for the
 // Warden's scene, Mira's page on the ground; and, built after the row (buildShell), the Warden's shell over the court.
+import { pageBack } from './page-kept';   // (task ST2)
 import * as T from 'three';
 import { guardOf } from '../kit/utter'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-creature';
@@ -35,7 +36,7 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
     // (task MI1) (nothing after it: it is not finished)
     const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
     const gp = new T.Group(); gp.name = 'mira-page-ground';
-    const sheet = new T.Mesh(new T.PlaneGeometry(.5, .62), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, toneMapped: false })); sheet.rotation.x = -Math.PI / 2 + .12; sheet.rotation.z = .4; sheet.position.y = .04; gp.add(sheet);
+    const sheet = new T.Mesh(new T.PlaneGeometry(.5, .62), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); sheet.add(new T.Mesh(sheet.geometry, new T.MeshBasicMaterial({ map: pageBack(), side: T.BackSide, toneMapped: false }))); /* (task ST2) from behind, a page's back and not its words reversed */ sheet.rotation.x = -Math.PI / 2 + .12; sheet.rotation.z = .4; sheet.position.y = .04; gp.add(sheet);
     const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: '#ffe7a8', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); halo.scale.setScalar(1.3); halo.position.y = .2; gp.add(halo);
     return gp;
   }

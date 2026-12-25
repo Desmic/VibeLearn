@@ -68,3 +68,15 @@ The Warden and Mira leave south over the lake; the way out leads north. Only her
 - `src/run/warden.ts`, `src/worlds/first-words-run-warden.ts` (saved, waiting to be seen): the round bed is not drawn in the shots `low`, `either`, `wide`, `back`, `walk`; `back` is taken from behind Zip (`over`), so Mira is seen from the waist and the Warden whole; `walk` is further back; `crown` tilts the lens until the Warden's hood is in the picture; `clear` (m): at a cut nobody but Zip and Mira stands in the picture nearer to the lens than that.
 - The pale arches round the court (ST4's still) are not the shell. They are the smoke walls beside the gate, which `restyleVeil` (court-paint.ts) took for the old flat veil. `src/city/way-out.ts`: they carry the mark it asks for. `src/first-run.ts`: `run=wall` puts the way back as walked (`putBack(whatStands({ at: 'seal' }))`). Waiting to be seen.
 - Looks: `_scratch_review/st2/queue.sh` (build out-p5): f-1920, f-844 (the scene), q-starts-1920 (the late starts and the crossing with hop=0), q-reach-844.
+
+## 25 December, 20:15
+
+- The Warden's scene seen whole at 1920x1080 and 844x390 (sheets `quality/st2/warden-scene-1920-before-and-now.jpg`, `warden-scene-844-before-and-now.jpg`). `edge` and `clear` keep a cut head and a child out of the shots.
+- `hop: false`: the gap is crossed on foot over what was said. Seen with `?hop=0`: bridge, kite, boat, watermelon at 1920; bridge, watermelon at 844.
+- THE BLACK COURT (found by SB3): the lens stood inside the smoke beside the door with the court behind it. Shown by hiding the smoke (lit) and hiding the Gate's face (still dark). Mend: `uAway` in `src/city/way-out.ts`: the smoke thins to nothing for a lens inside or past it. Seen at 1920 all round, the shell shut and open.
+- `run=wall` stands past the gap: no smoke, no shell there. To test the court after the loss use `run=warden` (about 110 s to the shell).
+- D2-01, D2-04 (code review): written in `play.ts`, `trap-place.ts` (the getter `opener`), `court-emptied.ts`; type check clean. D2-05 goes with `hop: false`.
+- `src/kit/payoff.ts` is as committed again: a petal I wrote there made not-a-number points (a power of a number just under 0), and it is the old game's code. The jury's flat pieces (V4-41, V5-57) come from somewhere else, not found.
+- Written, waiting for a look: her page's back (`page-kept.ts`, `play-loss.ts`, go together); `pieces-place.ts` `signMark.place` +.22 (SB3 decides).
+- 20:25: her page's back seen in his hand (844); D2-04 seen (844, `run=gate` in full colour from the first still); the black court mended at 844 too.
+- For later (small): from the door's side, with the shell shut, the whole court stands in full colour, because the thin place keeps the colour of what is behind it (`through` in `court-emptied.ts`). It should do so only for a lens on the court's side, without a jump as the lens passes.
