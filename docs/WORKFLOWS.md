@@ -225,6 +225,8 @@ long job is started detached and polled, because one call that waits about 100 s
 
 ## 7. Blind play-test
 
+**26 December 2026, Desmic.** A scarce or outside tester (Gemini through Antigravity, Astra, Skydive, a person) plays on the RTX at High, never on the Intel chip: "yes, also spending it on intel card was bad idea, rtx could have flagged many defects" (about blind run 59, which played in stills at Low). Start the play server with `VL_GPU=1 VL_QUALITY=high` through the look lock, and record the session so that a watching model can see the same play in motion afterwards. The Intel lane is for scripts and logic checks.
+
 **18 December 2026, Desmic’s direction.** Finish a coherent pass before spending a fresh player's first look. For Bellweather, the next full pass runs from the title to arrival at Blossom. Use focused automation during iteration. The developer plays the intended build through ordinary controls before handing it to a fresh player. Repeat the blind session when changes could materially alter the experience or when a disputed finding genuinely needs a second opinion. The older per-change cadence in QUALITY-SYSTEM.md is superseded.
 
 Use a fresh agent with no inherited conversation, implementation, intended solutions, prior ratings or author prompts. For direct computer use, supply just the playable tab, a neutral persona and instructions to play naturally, stop freely and describe the stopping point. No debug controls, source or design documents. Use the same player for the interview. Collect unprompted recall first, then ask about their own actions and expectations. Save their account before showing intent or discussing fixes. A premature stop is evidence. Keep the reason and last input, and leave unseen sections unscored.

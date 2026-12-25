@@ -15,7 +15,12 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - ST4's second list (two bare stones in the still water after the credits, the kite as a board, both hands on a bird's line) was read by six readers and not landed: eleven rows, one of them laying an umbrella or a small boat on its side on the first ride. Back with ST4.
 - The opening film's level (MU1): 14 LU under the morning, now 5.2 under, with the strike 6.3 dB over the stars after a half-second held breath; measured in the real game, heard by nobody. The first version had flattened the strike; the supervisor asked for the blow back at the cost of a little level.
 - JB1 rehearsed the title and the seal on `f7c7e7e`: the title's glitch seen in motion for the first time (the world in the tears, in register), the seal passed in one take. Six new rows; three builders took them (TG1, ST1, ST4).
-- Running at 03:11: ST4 (the eleven rows), ST1 (five rows in the morning), TG1 (a new player's first strong glitch). The uncut walk and his next copy follow.
+- The title's first strong glitch for a new player now has the court behind the eyes, and a weak tear can no longer cut the strong one short (TG1, `60ed43c`).
+- Desmic, about 03:57, on the Gemini play run: "spending it on intel card was bad idea, rtx could have flagged many defects". Outside testers play on the RTX at High from now on.
+- **Skydive played** (blind run 60, about 04:10, started by Desmic, on a fresh copy of `60ed43c`): three minutes, 6 out of 10. The first word becoming a thing clicked at once; then it rode a dragon and could not get off, and stopped. The code agrees: the only way off was the stick held back while low. RD1 has it. No sound was captured, so the game is still unheard.
+- Readers went through ST1's morning mends (three rows back to ST1) and ST4's mended stones and the new ring on the waiting ride (twelve rows back to ST4, three of them things a player would meet at once).
+- Desmic, about 04:35: Astra is back, for visual and audio work; use it through the Codex command line (the app needs his "allow" each time), and watch its usage limit.
+- Running at 04:23: RD1 (the way off a ride), ST4 (the twelve rows), ST1 (the three rows). The next copy follows the three landings.
 
 ## Friday 25 December 2026
 

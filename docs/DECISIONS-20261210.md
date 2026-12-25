@@ -904,3 +904,8 @@ The supervisor's call inside it (his to overrule): a player with nothing saved a
 - **W, A, S and D: checked before anything is built.** JB1's rehearsal reported them typing into his line; the line already takes a held W, A, S or D standing alone in it as a step after 260 ms (task SB3, for PH1-R12), so a script that taps the key types letters. The walk holds the key and reports; a new input scheme is not started on a script's evidence.
 - **The credits stay as Desmic set them** ("Claude and GPT, the agents who made this possible"); a builder asked whether the Gemini play-tester belongs there.
 
+## 26 December 2026, about 03:58: Desmic on the Gemini tester
+
+- Asked "was gemini any useful?", he was told: yes as a fresh pair of eyes (four of the five rows mended in the morning that night came from it), no for sound, and one short play run takes two thirds of a week's allowance; the plan is for Gemini to watch the recording of each milestone copy and to play once per milestone. His answer (typed): "yes, also spending it on intel card was bad idea, rtx could have flagged many defects".
+- So: a scarce or outside tester plays on the RTX at High and is recorded. Blind run 59 played on the Intel chip at Low, in stills, which was the supervisor's choice to keep the RTX look windows for builders. The next Gemini play run is after the allowance resets on 1 January 2027, on the RTX.
+
