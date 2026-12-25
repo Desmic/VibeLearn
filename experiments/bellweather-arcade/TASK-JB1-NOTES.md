@@ -132,3 +132,12 @@ None.
 - `quality/jb1/tonight-1484eae/`: three parts under 9 MB, one file of 26.9 MB, 300 stills. Not listened to.
 - Copied over `_scratch_review/skydive/game`; two files of the older build are left there (`characters/zip-hero.glb`, `.json`), nothing was removed.
 - Ledger: W1225-07, -08 seen mended; -09 not settled; -10 still there (8.9 s).
+
+## 25 December, the level to its end: a4d7ab4, b-750a1e285a40
+
+- Built alone into `_scratch_review/jb1/game-c` (`steps/a4-build.sh`; tsc 0, build 0); `game-b` keeps b-1666945ae6d5.
+- `feel-frames.mjs`: new last part `home` (`--to home`): logs each line of the last picture, then in the court says one new word (`--last <word>`, else watermelon), looks toward the Gate. `--thumb`: he is walked by a thumb on the stick (touch window); words are still typed, and he is not steered on the wave.
+- 1920x1080, film to the court after the credits, uncut, no page error. Game times: Warden 220, words 298, shell open 339, dark ended 399, door 415, gap 424 (first try), pool 492, seal 557, ride 573, Gate 630, lab 661, name 678, credits 684 to 705, court 709, end 739. 844x390 from `run=wall` to the same end, no page error.
+- Sound: mean -23.0 dB, peak -4.9 dB, -19.4 LUFS. Not listened to.
+- `quality/jb1/tonight-a4d7ab4/`: six pieces under 4.4 MB, one file of 26 MB, `stills/` (337), `stills-844/`. The build is copied over `_scratch_review/skydive/game`; nothing answered on 8177.
+- Found: W1225-JB1-01 (the Gate's face is gone from its isle after the credits), W1225-JB1-02. In the recording of the film older frames come back after newer ones (about 109.5 and 113 s of the video): recorder or game not settled.

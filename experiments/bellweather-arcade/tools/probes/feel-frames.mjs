@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { openGame, takeLock, logicRun } from './lib/player.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const PARTS = ['film', 'play', 'scene', 'shell', 'words', 'way', 'pool', 'seal', 'wall', 'gate'];
+const PARTS = ['film', 'play', 'scene', 'shell', 'words', 'way', 'pool', 'seal', 'wall', 'gate', 'home'];   // (task JB1) `home`: the name, the credits, and the court again
 const START = { film: { film: null }, play: { film: 0 }, scene: { film: 0, run: 'warden' }, wall: { film: 0, run: 'wall' }, gate: { film: 0, run: 'gate' } };
 const from = arg('from', 'scene'), to = arg('to', from === 'scene' ? 'shell' : 'gate'), size = arg('size', '1920x1080'), out = arg('out', 'quality/jb1/feel');
 const only = arg('only', '').split(',').filter(Boolean), deepAt = arg('deep', '').split(',').filter(Boolean);
@@ -64,6 +64,10 @@ const byKeys = g => { nPage++; const name = `${nPage}`;
       if (!at) { g.log('the picture is not under the mouse anywhere:', id); return set(...ids); } g.log('MOUSE taps the picture', id, at.map(Math.round)); await g.page.mouse.click(at[0], at[1]); await g.wait(700); }
     await g.page.keyboard.press('Enter'); return true; };
   const every = +arg('every', 0); if (every) { let busy = false; const tick = setInterval(async () => { if (busy || stillOn || g.closed) return; busy = true; try { await g.still('tick'); } catch { /* the page is going */ } busy = false; }, every), cl = g.close; g.close = async () => { clearInterval(tick); g.closed = true; for (let i = 0; i < 20 && busy; i++) await new Promise(r => setTimeout(r, 200)); const l = await g.ev(() => window.__ffLong ?? []).catch(() => []); pages.push({ page: name, long: l }); return cl(); }; } return g; };
+/** (task JB1) `--thumb`, for a touch window: he is walked by a thumb on the stick (left of the picture), never by keys */
+async function thumbs(g) { const cdp = await g.page.context().newCDPSession(g.page), [vw, vh] = size.split('x').map(Number), X = vw * .16, Y = vh * .66, R = 54, send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  g.steer = async (x, z) => { const s = await g.ev(() => { const a = window.__arcade.snapshot(); return { p: a.position, c: a.camera }; }); let fx = s.p[0] - s.c[0], fz = s.p[2] - s.c[2]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl; let dx = x - s.p[0], dz = z - s.p[2]; const d = Math.hypot(dx, dz); if (d < .5) return d; dx /= d; dz /= d;
+    await send('touchStart', X, Y); await send('touchMove', X + (dx * -fz + dz * fx) * R, Y - (dx * fx + dz * fz) * R); await g.wait(d > 2 ? 420 : 170); await send('touchEnd'); return d; }; g.log('HE IS WALKED BY A THUMB'); }
 const hands = g0 => { const g = KEYS ? byKeys(g0) : g0, go = g.goTo; g.goTo = async (...a) => { for (let i = 0; i < 3; i++) { if (await g.ev(() => !!window.__vlDream.line.isOpen)) { await g.page.keyboard.press('Escape'); await g.wait(300); } if (await go(...a)) return true; if (!(await g.ev(() => !!window.__vlDream.line.isOpen))) return false; g.log('NOTE his say line opened under the walk; again'); } return false; };
   const set = g.setRow, open = () => g.ev(() => window.__vlPlay.pieces.wheel.isOpen); g.setRow = async (...ids) => { if (KEYS || !(await g.ev(() => !!window.__vlLeap))) return set(...ids); for (let i = 0; i < 4 && !(await open()); i++) { await g.page.keyboard.down('KeyF'); await g.wait(560); await g.page.keyboard.up('KeyF'); await g.wait(900); } return set(...ids); }; return g; };
 const label = s => g.ev(s => { window.__ff.label = s; }, s);
@@ -193,10 +197,17 @@ const WAY = {
     const white = () => ['gate', 'end'].includes(window.__vlRun.phase); let near = 99; if (from !== 'gate') for (const t0 = Date.now(); Date.now() - t0 < 40000 && near > .6 && !(await has(white));) near = await g.steer(2.5, -56);
     if (!(await until('gate', white, 40000))) return false; await g.wait(2500); await place('the Gate', { walk: false }); if (LOOK) { g.log('its face', await g.ev(() => window.__vlGateFace ? { heard: window.__vlGateFace.heard, now: window.__vlGateFace.now } : null)); await snaps('gate', () => window.__vlRun.phase === 'end', 60000, 2500); } if (!(await until('the lab', () => window.__vlRun.phase === 'end', 60000))) return false; await label('the lab'); return snaps('lab', () => window.__vlRun.labDone, 90000, 3500);
   },
+  async home() {   // (task JB1) after the lab: the name and the credits, nothing pressed; then the court is his: one new word, and a look toward the Gate
+    let was = ''; for (const t0 = Date.now(); Date.now() - t0 < 120000 && !(await has(() => window.__vlRun.phase === 'after'));) { const t = await g.ev(() => [...document.querySelectorAll('div')].filter(d => /^(clamp|\d)/.test(d.style.fontSize) && d.parentElement?.children.length === 3 && +getComputedStyle(d).opacity > .9 && d.innerText).map(d => d.innerText).join(' / ')); if (t !== was) { was = t; g.log('ON THE LAST PICTURE', t); if (LOOK) await shot('last-' + t.slice(0, 20)); } await g.wait(400); }
+    const S = () => g.ev(() => { const s = window.__arcade.snapshot(); return { phase: window.__vlRun.phase, at: s.position.map(v => +v.toFixed(1)), lens: s.camera.map(v => +v.toFixed(1)), things: window.__vlPlay.things.map(t => t.word), face: window.__vlGateFace?.now?.state, held: window.__vlDebug.held() }; });
+    if (!(await until('home in the court', () => window.__vlRun.phase === 'after', 5000))) return false; await g.wait(3500); g.log('HOME', await S()); await shot('home'); const n = await g.ev(() => window.__vlPlay.things.length), w = arg('last', 'watermelon');
+    await g.say(w); await g.wait(5000); await shot('home-said'); g.log('SAID AT HOME', w, await S()); const made = await g.ev(([w, n]) => window.__vlPlay.things.length > n || window.__vlPlay.things.some(t => t.word?.includes(w)), [w, n]); if (!made) g.log('NOTHING CAME of', w);
+    await g.lookAt(0, 46, null); await g.wait(3500); await shot('home-toward-the-gate'); g.log('LOOKS TOWARD THE GATE', await S()); await g.goTo(0, 4.5, 9000); await g.wait(2500); await g.lookAt(-1, -6, null); await g.wait(3000); await shot('home-the-court'); g.log('THE END OF THE WALK', await S()); return made;
+  },
 };
 
 try {
-  g = await openGame({ root: arg('root', 'out'), out: LOOK ? out + '/' + from : out, size, query, trace: LOOK, stills: LOOK, prep }); hands(g); if (!REAL) g.log('NOT A TIMING RUN: this says whether the way holds. Every number is withheld.');
+  g = await openGame({ root: arg('root', 'out'), out: LOOK ? out + '/' + from : out, size, query, trace: LOOK, stills: LOOK, prep }); hands(g); if (process.argv.includes('--thumb')) await thumbs(g); if (!REAL) g.log('NOT A TIMING RUN: this says whether the way holds. Every number is withheld.');
   await g.ev(recorder); await label('the start');
   // (--look) where to go on when a part stops: the next part that has a start of its own
   const NEXT = { film: ['play', { film: 0 }], play: ['scene', { film: 0, run: 'warden' }], scene: ['pool', { film: 0, pf3: 'inward' }], shell: ['pool', { film: 0, pf3: 'inward' }], words: ['pool', { film: 0, pf3: 'inward' }], way: ['pool', { film: 0, pf3: 'inward' }], pool: ['seal', { film: 0, pf3: 'seal' }], seal: ['wall', { film: 0, run: 'wall' }], wall: ['gate', { film: 0, run: 'gate' }] };
