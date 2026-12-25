@@ -227,7 +227,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
 
   /** the tide is home: what it means */   // (task DU1)
   function settle() {   // (task DU1)
-    judged = false; const v = result; result = null; heldFor = restFor = 0;   // (task DU1)
+    judged = false; const v = result; result = null; heldFor = restFor = triedFor = 0;   // (task DU1)
     if (!v) { go('gather'); return; }   // (it met nobody) (task DU1)
     if (v.won) {   // (task DU1)
       const r = rings[rings.length - 1 - bands]; bands++; losses = 0; if (r) $.fx.burst(seal.at.clone().setY($.g() + 2.4), 30, 2.4, '#eef0f3'); sfx.fracture(bands - 1); win().__vlZipV3?.express?.('delight', .4); $.later(2, () => win().__vlZipV3?.express?.(null, .6)); note('band out', { bands });   // (task DU1)
@@ -246,6 +246,16 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     const d = 3.2, k = part === 'gather' ? Math.min(1, t / gatherSecs()) : part === 'run' ? 1 : 0, flies = OFFER.does[shape] === 'flies', y = flies ? 1.5 * k + .12 * Math.sin(clock * 3) * k : front > d ? (shape === 'high' ? height * .8 : TIDE.low) + .04 * Math.sin(clock * 4) : 0;   // (task DU1)
     page.visible = true; p.copy(at(midX + 1.7, d, .05 + y)); page.position.lerp(p, page.userData.on ? Math.min(1, dt * 5) : 1); page.userData.on = true; page.rotation.set(-Math.PI / 2 + (flies ? .5 * k * Math.sin(clock * 2.3) : .12 * Math.sin(clock * 3)), 0, .4 + (flies ? clock * .6 * k : 0));   // (task DU1)
   }   // (task DU1)
+  // (task ST3) while he goes to a fallen letter, shoves it or steps up on it, the water waits, as it does while he writes: `TRY` s in all for one tide, so that nobody holds it off by pushing letters about
+  /** `EDGE` m from the seal's foot a letter he shoves goes no farther, and he steps up on it there: it was shoved against the seal, where he stands still and can never get up */
+  const TRY = 6, EDGE = 1.5; let triedFor = 0, tryTill = 0, nearest = 1e9;
+  function watchFeet(dt: number) {   // (task ST3)
+    const z = o.zip(); let d = 1e9, shoves = false; for (const b of $.blocks.blocks) { const q0 = b.m.position; if (!onStone(q0, 1)) continue; b.idle = 0; b.life = Math.max(b.life, b.age + 6); /* while the water is up they keep their size (a letter gone small stands lower than the low water) and do not crumble: it leaves the letters, and one that went from under him let the high wave come to him by itself */ if (b.shove > 0) { shoves = true; if (q0.z < foot + EDGE) { q0.z = foot + EDGE; b.shove = .8; } } d = Math.min(d, Math.hypot(q0.x - z.x, q0.z - z.z)); }
+    const comes = dt > 0 ? (nearest - d) / dt : 0; nearest = d; if (d < 3.2 && (shoves || comes > .5 && comes < 12)) tryTill = clock + .5;
+  }
+  const trying = (dt: number) => { if ($.standY !== null || clock >= tryTill || triedFor >= TRY) return false; if (!triedFor) note('waits', { for: 'his feet' }); triedFor += dt; return true; };   // (task ST3)
+  /** (task ST3) the word he stands on, whichever tide it fell in: the letters of its row that still lie there; null off the letters */
+  const stoodOn = () => { if ($.standY === null) return null; const z = o.zip(); let best: (typeof $.blocks.blocks)[number] | null = null, bd = .5; for (const b of $.blocks.blocks) { const d = Math.hypot(b.m.position.x - z.x, b.m.position.z - z.z); if (d < bd) { bd = d; best = b; } } return best && $.blocks.blocks.filter(b => b.row === best!.row).map(b => b.ch).join(''); };
   const gatherSecs = () => TIDE.gather * Math.min(TIDE.kindest, Math.pow(TIDE.kinder, losses));   // (task DU1)
 
   /** what he does: a thing made, a word fallen, a walk down into its reach */   // (task DU1)
@@ -262,8 +272,9 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
   const quiet = () => { const x = $.things.filter(here).pop(); return !!x && still(x); };   // (task DU1)
   function meet() {   // (task DU1)
     judged = true; ask = false; /* (what he does from here on calls the next one) */ if (!onStone(o.zip(), 1) && !fromFar) { letters = null; return; } /* (task ST3, C2) he has walked off to the bridge since: it finds nobody, whatever stands there. But a word said from where he stands there is met */ const all = standing(), best = all.length ? judgeAll(shape, all.map(cardOf), height) : null;   // (task DU1)
-    if (best?.v.won || (best && !letters)) { begin(best!.v, all.find(x => x.word === best!.c.word && x.props === best!.c.props) ?? null); return; }   // (task DU1)
-    if (letters) { begin(judgeLetters(shape, letters.bs.map(x => x.ch).join(''), $.standY !== null && $.standY > $.g() + .2), null); letters = null; return; }   // (task DU1)
+    const on = stoodOn(), holds = !!on && judgeLetters(shape, on, true).won;   // (task ST3)
+    if (best?.v.won || (best && !letters && !holds /* (task ST3) */)) { begin(best!.v, all.find(x => x.word === best!.c.word && x.props === best!.c.props) ?? null); return; }   // (task DU1)
+    if (letters || on) { begin(judgeLetters(shape, on ?? letters!.bs.map(x => x.ch).join(''), !!on), null); letters = null; return; }   // (task DU1; task ST3: the word he stands on, also one from a tide before)
     if (!wet(o.zip())) return;   // (nobody there: it goes home, and nothing is counted) (task DU1)
     begin({ rule: { how: 'swept', when: {}, him: false, it: 'stays', seen: TIDE_NOTHING.seen, why: '' }, won: false, topped: false, wrote: TIDE_NOTHING.wrote }, null);   // (task DU1)
   }   // (task DU1)
@@ -283,16 +294,17 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)
       const may = $.phase === 'words' && near && $.inwardPlace.active && (was?.() ?? true) && !scene && !quiet();   // (task DU1)
-      if (!may && !deed && !result /* (task ST3, M3) what is decided is counted, wherever he runs */ && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = judged = false; result = null; heldFor = restFor = 0; /* (task ST3, C4) the next tide is a new one */ tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
+      if (!may && !deed && !result /* (task ST3, M3) what is decided is counted, wherever he runs */ && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = judged = false; result = null; heldFor = restFor = triedFor = 0; /* (task ST3, C4) the next tide is a new one */ tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
       if (part === 'away') { go('gather'); wasWet = false; if (!met) { met = true; say(VOICE_LINES[0].text, 3.6); note('first tide'); } }   // (task DU1)
-      if (!deed) listen(); const arriving = !!fresh, slow = !deed && (typing() || arriving) ? TIDE.slow : 1;   // (task DU1)
+      watchFeet(dt); /* (task ST3) */ if (!deed) listen(); const arriving = !!fresh, slow = !deed && (typing() || arriving) ? TIDE.slow : 1;   // (task DU1)
       if (part === 'last') { t += dt; if (clock >= endAt) { done = true; tide.set(null); win().__vlZipLook?.(null); note('done'); } tide.tick(dt); return; }   // (task DU1)
-      if (part === 'gather') { t += dt * slow; const k = Math.min(1, t / gatherSecs()); tide.set({ id: shape, part: 'gather', k, height }); if (k >= 1 && ask && !arriving) { go('run'); sfx.whoosh(); note('comes', { tide: shape, height: +height.toFixed(2) }); } }   // (task DU1)
+      if (part === 'gather') { t += dt * slow; const k = Math.min(1, t / gatherSecs()); tide.set({ id: shape, part: 'gather', k, height }); if (k >= 1 && ask && !arriving && !trying(dt) /* (task ST3) */) { go('run'); sfx.whoosh(); note('comes', { tide: shape, height: +height.toFixed(2) }); } }   // (task DU1)
       else if (part === 'run') {   // (task DU1)
         const inWet = wet(z), reach = inWet ? dOf(z) : PLACE.out, stop = Math.max(1, reach - .35), k0 = t / TIDE.run, front = shape === 'pull' ? 9 * k0 : tide.front; let hold = false;   // (task DU1)
         const all = standing(), first = Math.min(reach, ...all.map(x => Math.max(2.4 /* (task ST3: the wave is under way before it meets him; was 1.2) */, dOf(x.members[0].holder.position)))), waits = shape === 'pull' ? 2.4 : Math.min(stop, first - .2);   // (task ST3, C1) it waits short of whichever it would reach first, him or a thing that stands there
         if (!judged && !deed) {   // (task DU1)
           if ((typing() || arriving) && front >= waits /* (task ST3, C1) */ && heldFor < TIDE.hold) { hold = true; heldFor += dt; }   // (it waits before his feet while he writes) (task DU1)
+          else if (front >= waits && trying(dt)) hold = true;   // (task ST3)
           else if (losses >= OFFER.rest && front >= waits /* (task ST3, C1) */ && restFor < OFFER.restSecs) { hold = true; restFor += dt; }   // (the fourth time it stops by itself, and only then comes on) (task DU1)
         }   // (task DU1)
         if (!hold) t += dt * slow; const k = Math.min(1, t / TIDE.run); tide.set({ id: shape, part: 'run', k, height });   // (task DU1)
