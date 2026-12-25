@@ -88,6 +88,20 @@ of humanity's own section tries to find purpose and meaning in one thing it's tr
 of scarcity. The fun is the surface and what the player does; the weight is underneath [2]. The detail is in the
 [world bible](WORLD-BIBLE.md) and [YEAR-4000](YEAR-4000.md).
 
+**Nothing here has to be kept in being by saying it (Desmic, 25 December 2026, on a call).** The world bible's first
+rule said a thing stays solid only while someone keeps saying it, and that what nobody says frays away. His words:
+"I think that rule doesn't make any sense." "I mean, keep saying it. I think it's going too far." "How can you
+expect some human to keep saying the words again and again so that it doesn't dissolve back into nothingness?" He
+had it flagged so that any telling which ties story and world together drops it. So: things are said into being, and
+a made thing stays. The town's morning saying and the festival's first line (section 4, [23]) are things people do
+because they love them, never upkeep; and what the Warden takes is the voices, not the ground under the town (both
+the supervisor's reading, his to overrule). **His idea of the same call, parked, not yet an ask to build:** "Also,
+another power or feature of this word could be, removing things from the world. So things go back to the quantum
+field excitation. As energy, rather than being matter." "that would make sense and also could help us design further
+gameplay elements. That we could use later. Or even in the first level." The game already has a small form of it:
+the player can unsay a thing he made, and it thins and goes. This would be its reason, and more play could be built
+on it.
+
 **Accepted by Desmic on 19 December** ("All of it."), from five ideas put to him on the call:
 - What is precious there is inward: attention, being truly heard, a word nobody has said yet.
 - The festival is joyful on the surface, and Zip's close-up empathy shows the quiet weight each person carries.
@@ -154,7 +168,7 @@ of scarcity. The fun is the surface and what the player does; the weight is unde
   unbearable; and if Zip comes to agree, there is nothing left for the researchers to choose between.
 - **He leaves the way out (Desmic, 21 December).** "he doesn't trap someone in a puzzle which cannot be solved. He purposefully gives an opening in that puzzle so that it can be solved." "He desperately wants to be corrected. He is in state of confusion, but he doesn't show that." He has near-magical power over the place ("ultimate power kind of thing") and could shut Zip in for good; every time, he leaves one opening, and it is the one thing in the trap that is his own doing. It is acted and never said: the tired calm holds, and the opening is the only sign of what is under it. Read with [7]: aloud he argues so that Zip will agree; underneath he hopes Zip will not. Both are true of him at once.
 - **Why nobody in town can beat him, and why the System made someone new [23].** The Warden learnt from everything
-  the town has ever said, and the town says itself again every morning (the morning saying; the festival's first line is the one new thing each year). He knows it by heart: anything a townsperson
+  the town has ever said, and the town says itself again every morning (the morning saying; the festival's first line is the one new thing each year; a custom they love, not upkeep: section 2). He knows it by heart: anything a townsperson
   says, he has already answered. Zip is the one voice he has not read. That is the in-world reason for an arrival,
   and it is why the unexpected word is the thing that gets past him. **Read with Desmic's "designed to search for truth" [32]:** the word that gets past the Warden is one that is *true and that he never predicted*. He knows everything the town has said and nothing of what it meant; an odd word that is not true is only noise, and he has an answer for noise. Zip's engine offers the likeliest word; the truth-seeker is the one who looks, feels, and sometimes does not take it.
 - **Why the world does not stop him [8].** The System governs by listening and consent and has no force to use. A

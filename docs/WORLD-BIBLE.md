@@ -44,6 +44,17 @@ proportions, value design), never a look to copy.
 
 ## 1. Our twist: matter is held up by being said
 
+**25 December 2026 · Dropped by Desmic: that a thing stays solid only while someone keeps saying it, and that what
+nobody says frays away.** His words on a call, when this rule was read to him: "I think that rule doesn't make any
+sense." "I mean, keep saying it. I think it's going too far." "How can you expect some human to keep saying the
+words again and again so that it doesn't dissolve back into nothingness?" Asked whether to flag it so that the
+telling which ties story and world together drops it: "Yes, flag it." What stands (the supervisor's reading, his to
+overrule): things here are said into being, and a made thing stays; nobody keeps it in being. This page is left as
+it was written, as he asked for old pages. Wherever it rests on fraying, on upkeep by saying, on "fraying" as a
+state of matter, or on the festival as the night the town says itself again "so nothing frays", it is not the world
+any more. Read [the story](THE-STORY.md) section 2 and [YEAR-4000](YEAR-4000.md) section 3 ("Where a made thing
+comes from").
+
 Bellweather is a sky town inside a training simulation where speech compiles into matter. That is the premise; the
 twist is what follows from it, and it is what makes this world ours:
 
