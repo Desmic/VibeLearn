@@ -26,6 +26,14 @@ export const COURT_SEAT = {
   blooms: [[-7.95, 4.9, .4], [-6.5, 4.75, .42], [-5.05, 4.85, .3]].map(([x, z, h]) => ({ at: [x, 1.22, z], r: [.4, h, .3], way: 'rise', n: 16, size: [.1, .16], tone: .1 })) as MassSpec[],
 };
 
+/** (task ST1, V3-53) the seat along the planter's front, a wave of stone with a rolled lip (it was a grey slab with a square end), and the cloths on it.
+ *  Whoever sits here first in the morning lays a cloth down, and leaves it for whoever comes next. */
+export const COURT_SEAT_STONE = {
+  x: [-9.03, -3.87], stone: '#f4e2ca',
+  /** its outline, [z, y], from the wall over the seat and the lip to the foot */ line: [[5.3, .82], [5.45, .8], [5.7, .79], [5.92, .815], [6.03, .85], [6.1, .83], [6.12, .76], [6.05, .68], [5.88, .58], [5.72, .42], [5.66, .26], [5.7, .11]] as [number, number][],
+  /** [x, half its width, how far it hangs (outline steps), its colour, its stripes] */ cloths: [[-7.7, .52, 8.1, '#e8604a', '#ffd9a0'], [-5.15, .36, 7.3, '#2f8f96', '#fff0d2']] as [number, number, number, string, string][],
+};
+
 /** the two folded kites: where each hangs, its span, its skins, its turn */
 export const COURT_LOOSE_KITES = [
   { at: [-9.7, 4.3, 6.6], span: 1.05, ink: '#fff0be', fold: '#e8503a', tail: '#e8503a', turn: .5 },

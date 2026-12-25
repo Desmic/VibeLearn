@@ -221,8 +221,9 @@ export function buildPoolLife(o: PoolLifeOpts) {
 
   // ── the frog: its own four letters, alive. (It was a letter creature nobody set in motion: its letters lay on one spot, and with SY1's feet undrawn it was a green half-ball) ──
   function makeFrog(gr: T.Group): PoolThing['anim'] {   // (task IN1, IN1-R2)
-    const D = POOL.frog, c = letterCreature({ word: 'frog', plan: D.plan, colour: D.colour, seed: 7 }); c.root.scale.setScalar(D.scale); gr.add(c.root); c.tick(0, o.camera); let last = -1;
-    return (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; const hop = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)); c.root.position.y = D.up + o.water() - o.ground() /* (task ST3) it sits on pads */ + hop * .45; c.tick(dt, o.camera, hop > .05 ? 2 : 0); };
+    const D = POOL.frog, c = letterCreature({ word: 'frog', plan: D.plan, colour: D.colour, seed: 7 }); c.root.scale.setScalar(D.scale); gr.add(c.root); c.tick(0, o.camera); let last = -1, down = 0, was = 0;
+    return (t, poke) => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; const hop = Math.max(0, Math.sin(Math.min(1, poke) * Math.PI)); /* (task ST3) it ducks under when words he has to read stand where it sits, and comes up again */ const duck = gr.userData.duck ? 1 : 0; if (duck !== was) { was = duck; const p = gr.position; ring(p.x - .5, p.z, .5, 1.8, 1); ring(p.x + .45, p.z, .4, 1.5, .8); } down += (duck - down) * Math.min(1, dt * 7); c.root.visible = down < .96; c.root.scale.setScalar(D.scale * (1 - .6 * down));
+      c.root.position.y = D.up + o.water() - o.ground() /* (task ST3) it sits on pads */ + hop * .45 - down * .9; c.tick(dt, o.camera, hop > .05 ? 2 : 0); };
   }
 
   // ── the keeper's lodge by the seal: its door open, a lit room inside ──

@@ -424,7 +424,7 @@ export function buildDream(o: DreamOpts) {
     get limit() { return o.cityDelivery ? Infinity : D.limit; },
     get seedsLit() { return seeds.filter((s, i) => s.visible && i < D.limit - made.filter(m => m.fray < 0).length).length; },
     tick(dt: number) {
-      clock += dt; fx.tick(dt); line.tick(dt); limits?.tick(dt); play?.tick(dt);
+      clock += dt; fx.tick(dt); line.tick(dt); if (stopMic && !line.isOpen) { stopMic(); stopMic = null; } /* (task SY1, B1-09) however the line was closed, nobody listens any more */ limits?.tick(dt); play?.tick(dt);
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); e.fn(); }
       for (let i = compiling.length - 1; i >= 0; i--) if (!compiling[i].tick(dt)) compiling.splice(i, 1);
       for (const f of [...falls]) { f.t += dt; faceCamera(f.m, o.camera); if (f.t < 1.2) f.m.rotation.z = Math.sin(f.t * 9) * .06 * f.t; else { f.m.position.y -= (f.t - 1.2) * dt * 8; f.m.rotation.z += dt * 2; } if (f.t > 2.8) { root.remove(f.m); falls.splice(falls.indexOf(f), 1); } }

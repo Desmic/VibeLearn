@@ -41,7 +41,7 @@ export const ZIP_TAKES: Record<number, ZipTake> = {
     speak: { jaw: .7, hold: { smileR: .8, smileL: .3, squint: .35, browUpR: .85 }, beat: { face: { browUpR: .3, browUpL: .25, wide: .25 }, head: [.05, 0, -.05] } },
     // his weight on one leg, the hips swung out over it, the shoulders the other way, one hand easy and a little behind
     stance: { Hips: [0, .14, -.09], Spine: [0, -.05, .06], Chest: [-.02, -.09, .07], UpperArmR: [-.12, 0, -.04], LowerArmR: [.18, 0, 0], UpperArmL: [.06, 0, .06] }, hips: [-.035, -.004, 0],
-    look: { tilt: -.1, turn: .3 } },
+    look: { tilt: -.16, turn: .6 } },
   2: { name: 'First Morning',
     rest: { face: { browUp: 1, wide: 1, open: .3, pucker: .1 }, head: [.16, 0, .05], chest: [-.04, 0, 0], blinkEvery: [2, 4] },
     say: {

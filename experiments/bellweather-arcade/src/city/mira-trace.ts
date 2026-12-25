@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { glowTexture } from '../kit/letter-creature';
 
-export const MIRA_TRACE = { size: .86, water: [2.75, -31.95] /* (task ST3) clear of the frog's pads */ as [number, number], face: [-.98, 1.3] as [number, number], away: [2.6, -57.5] as [number, number], fly: 3.6, out: 3.4, wake: .95 };
+export const MIRA_TRACE = { size: .86, water: [2.75, -31.95] /* (task ST3) clear of the frog's pads */ as [number, number], face: [-.75, .86] /* (task ST3) under the last row of what the seal says */ as [number, number], away: [2.6, -57.5] as [number, number], fly: 3.6, out: 3.4, wake: .95 };
 
 function picture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 640;  const x = c.getContext('2d')!; x.fillStyle = '#fbf3e4'; x.scale(4 / 3, 4 / 3); x.fillRect(0, 0, 384, 480);

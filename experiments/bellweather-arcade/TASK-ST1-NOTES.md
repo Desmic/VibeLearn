@@ -106,3 +106,16 @@ The brief's own list. After the loss a lantern stays where it is put (the dark i
 - In the checkout, not seen: her close shot (`mira-welcome.ts`), the floor's wet places weaker and the one by the stream out (`first-words-ground.ts`), far people as figures (`city/city.ts`, V6-19), the long seat's stone and cloths (`city/court-bed.ts`, `first-words-court-bed.ts`, V3-53), the bridge's rails warmer (`first-words-dream-bridge.ts`).
 - Next: a bridge said near the stream lies along it. Written and taken out again (about 18:55: `_scratch_review/st1/p54.py`, `acrossStream` in `city/play.ts`): the supervisor wants the general question first, where a said thing lands relative to what is there.
 - Next: V2-04, flat teal strips outside the south-west parapet: owner not found yet (probe `in17/a0.mjs`, STRIPS).
+
+## 19:02 to 19:40
+- Seen at 1920x1080 (b-1b48cdcf36e9): Mira's page as one sheet in the wind (`city/mira-sheet.ts`, V2-28), her close shot, the bridge's warm rails, the far people as figures (close only), the teal stain gone, the long seat (the kit's old bench stuck through it).
+- In the checkout, not seen: all five wet discs of the floor out; the kit's bench out (`first-words-court-kit.ts`); the Old Bridge's stub in warm white light (V2-04: it was `kit:light_bridge`, teal); the morning's baker and child given something to do (`story.ts` placeFolk, `REPERTOIRES.baker/kid`, V2-34: nobody had ever called `idle` for them).
+- Next: `mira-welcome.ts` draws its own copy of the page she reads; it should take the drawing from `mira-sheet.ts`.
+- Next: V1-45, the kite is a painted model in red, before a red tree: another place or another paint.
+
+## 19:40 to 19:50
+- Seen at 844x390 (b-1cb004fcc81f): the long seat without the kit's bench, the floor without its wet discs, the Old Bridge's stub in warm light. The baker's hands were measured moving, the poses not looked at.
+- Not seen: those at 1920x1080 in this last form; the far people from the pool (two misses).
+- Jury file: 26 of 74 rows open. The waits (V1-49, V3-05, V3-06) are the morning clock's design and are left.
+- Next, in order: V1-45 (the red kite before the red tree), V2-36 (made things' plain facets beside painted people), V2-45 (the beds' leaf cards close up), V3-21 and V3-36 (people large or pressed together by the lens), V2-06 (the arch's half-thinned leg), the bridge across the stream (p54.py), the reed bed and the fern bed as circles.
+- No clips recorded; the lines that fell silent and the new lines are listed in the final report.

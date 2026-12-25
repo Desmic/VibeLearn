@@ -19,9 +19,11 @@ export interface SaidThing {
   /** the nature of each word it was made from, before any float or size (the town keeps quiet beside `still`) */ natures: string[];
   body: { plan: string; colour: string; scale: number }; puzzled: string | null;
   /** '' : nothing said */ line: SaidLine;
-  /** it stands on this one of the same line, or on the thing made before */ on: number | 'last' | null;
+  /** it stands on this one of the same line, on the thing made before, or on one that stands there already */ on: number | 'last' | There | null;   // (task SY1, B1-03)
   /** it is doing this */ doing: string | null; /** sad: it walks low */ low: boolean;
 }
+/** (task SY1, B1-03) a thing that stood there before the line, by its name ("the cat"); `worn`: what goes on it is worn */
+export interface There { there: string; worn: boolean }
 export interface Standing { word: string; means?: string; painted?: boolean; count?: number; /** one of its words only stands there */ still?: boolean }
 export interface SaidContext {
   /** what he made last, if it still stands, and all that stands (oldest first) */ last?: Standing | null; standing?: Standing[];
@@ -43,7 +45,7 @@ export type Said = { why: string } & (
   | { do: 'undo'; target: string | 'last' | 'all' | null; line: SaidLine }
   | { do: 'doing'; doing: string; who: 'zip' | 'last'; /** the thing that does it, when it was named */ target: string | null; line: SaidLine }
   | { do: 'sky'; turn: SkyTurn | null; colour: string | null; line: SaidLine }
-  | { do: 'make'; things: SaidThing[]; /** the last thing goes onto this one */ lastOn: number | null; /** the last thing becomes this */ instead: boolean; name: string | null; sky: { turn: SkyTurn; colour: string | null } | null });
+  | { do: 'make'; things: SaidThing[]; /** the last thing goes onto this one */ lastOn: number | There | null; /** things that stood there already, set on something (B1-03) */ moved?: { word: string; on: number | 'last' | There }[]; /* (task SY1) */ /** the last thing becomes this */ instead: boolean; name: string | null; sky: { turn: SkyTurn; colour: string | null } | null });
 
 const NONE: SaidLine = { text: '', direction: '' };
 const set = (s: string) => new Set(s.split(',')), CAT = new Set(PARTS), WEAR = new Set(WORN), HOLD = new Set(HOLDS), PLACE = new Set(HERE);
@@ -101,7 +103,7 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
       if (REL[w] && !lex(w)) { takeSky(); const R = REL[w]; if (!(w === 'and' && (cur < 0 || mods.length))) rel = R; else rel ??= cur >= 0 ? R : null; copula = false; continue; }
       if (COPULA.has(w)) { copula = true; continue; }
       if (Object.hasOwn(GROUPS, w) && !(w === 'some')) { group = GROUPS[w]; continue; } if (w === 'some') continue;
-      const m = modOf(r); if (m) { if (skip) { skip = false; continue; } if (copula && cur >= 0) out[cur].mods.push(m); else mods.push(m); continue; }
+      const m = modOf(r) ?? (/^(bigger|biggest|larger|largest)$/.test(w) ? { scale: 1.8 } : /^(smaller|smallest)$/.test(w) ? { scale: .5, tiny: true } : null); /* (task SY1, B1-04) "a bigger kite" is a big one */ if (m) { if (skip) { skip = false; continue; } if (copula && cur >= 0) out[cur].mods.push(m); else mods.push(m); continue; }
       if (fillers.has(w) && !isThing(r.word)) continue;
       if (skip) { skip = false; continue; }
       if (doings.has(w) && (cur >= 0 || reads.length > 1)) { if (cur >= 0 && !rel) out[cur].doing = doings.get(w)!; else doing = doings.get(w)!; continue; }
@@ -175,7 +177,7 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
     if (plainAnswer || reply) { if (hushed) return quiet('an answer, too soon after'); const a = plainAnswer ? once(plainAnswer) : c.heard?.(reply!.text) ? NONE : say(reply!.text, reply!.direction); return { do: 'answer', why: plainAnswer ? 'an answer' : 'the lexicon’s answer', line: a }; }
 
     // a thing taken back
-    const un = UNDO.exec(core);
+    const goes = /^make (.+) go$/.exec(core), un = goes && !skyOf(goes[1]) ? null : UNDO.exec(core);   // (task SY1, B1-02) "make it go" sets it going; only a sky is made to go
     if (un) {
       const rest = (un.slice(1).find(Boolean) ?? '').replace(/^(?:(?:the|a|an|my|that|this|all|all the|those|these|of)\s+)+(?=\S)/, '').trim(), sk = skyOf(rest); if (sk) return c.sky ? { do: 'sky', turn: null, colour: null, why: 'the sky let go', line: NONE } : { do: 'nothing', why: 'no such sky' };
       if (/^stop\b/.test(core)) return quiet('stop, and nothing to stop');
@@ -227,10 +229,14 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
     const instead = become && !!last && P.parts.length === 1; if (!instead && last && P.lastSeen && P.parts.length === 1 && (WEAR.has(P.parts[0].r.word) || WEAR.has(P.parts[0].r.means))) P.parts[0].on = 'last';
     if (last && stands(last) && (instead || P.lastOn !== null || P.parts.some(p => p.on === 'last' && (solemn(last) || WEAR.has(p.r.word) || WEAR.has(p.r.means))))) return leave(last);   // (mend 25 Dec)
     // a word that only stands there wears nothing and is set on nothing; on a grave one nothing is set either
-    let things = P.parts.map(p => thingOf(p, c, hush)), lastOn = instead ? null : P.lastOn;
+    let things = P.parts.map(p => thingOf(p, c, hush)), lastOn: number | There | null = instead ? null : P.lastOn; const moved: { word: string; on: number | 'last' | There }[] = [];   // (task SY1, B1-03)
+    // (task SY1, B1-03) "a hat on the cat", and a cat stands there: it is that one, not a second
+    const words = (ask ? ask[1] : asked).split(' '), at = P.parts.map((p, i) => !instead && !p.several && (p.on !== null || P.lastOn === i || P.parts.some(q => q.on === i)) && words.slice(Math.max(0, p.r.from - 1 - p.mods.length), p.r.from).some(w => /^(the|that|this|my)$/.test(w)) ? named(p.r, c) : null), left = at.find(s => stands(s)); if (left) return leave(left);
     { const still = (n: SaidThing | undefined) => !!n?.natures.includes('still'), worn = (t: SaidThing) => WEAR.has(t.means) || WEAR.has(t.word), was = things; for (const t of was) if (still(t)) t.on = null;
-      things = was.filter(t => !(typeof t.on === 'number' && still(was[t.on]) && worn(t))); for (const t of things) if (typeof t.on === 'number') { const under = was[t.on]; t.on = graveOf(under.means) || !things.includes(under) ? null : things.indexOf(under); } if (lastOn !== null) { const under = was[lastOn]; lastOn = graveOf(under.means) || !things.includes(under) ? null : things.indexOf(under); } }
-    return { do: 'make', things, lastOn, instead, name: null, sky: P.sky, why: P.parts.length > 1 ? 'several things' : 'a thing' };
+      things = was.filter((t, i) => !at[i] /* (task SY1, B1-03) */ && !(typeof t.on === 'number' && still(was[t.on]) && worn(t)));
+      const to = <N,>(n: number | N, wears: boolean): number | N | There | null => { if (typeof n !== 'number') return n; const under = was[n], s = at[n]; return s ? { there: s.word, worn: wears } : graveOf(under.means) || !things.includes(under) ? null : things.indexOf(under); };   // (task SY1, B1-03)
+      was.forEach((t, i) => { const s = at[i], on = s ? to(t.on, worn(t)) : null; if (s && on !== null) moved.push({ word: s.word, on }); }); for (const t of things) t.on = to(t.on, worn(t)); lastOn = to(lastOn, false); }   // (task SY1, B1-03)
+    return { do: 'make', things, lastOn, moved, /* (task SY1, B1-03) */ instead, name: null, sky: P.sky, why: P.parts.length > 1 ? 'several things' : 'a thing' };
 
     /** a name: it stands there as it was written, and he says it */
     function nameSaid(raw: string, ws: string[], silent: boolean): Said {

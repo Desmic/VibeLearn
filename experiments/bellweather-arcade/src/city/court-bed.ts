@@ -2,7 +2,7 @@ import * as T from 'three';
 import { buildPaintedMasses } from '../kit/painted-foliage';
 import { WIND } from '../kit/wind';
 import { quality } from '../quality';
-import { COURT_BED, COURT_LOOSE_KITES, COURT_MARK, COURT_SEAT } from '../worlds/first-words-court-bed';
+import { COURT_BED, COURT_LOOSE_KITES, COURT_MARK, COURT_SEAT, COURT_SEAT_STONE } from '../worlds/first-words-court-bed';
 import { PF_DETAIL, PF_WIND } from '../worlds/first-words-foliage';
 
 // (task ST1) The court's round bed, planted (it was brown soil with a trowel in it), the leaves of the long stone seat, and two kites that
@@ -39,6 +39,20 @@ export function buildCourtBed(scene: T.Scene, round: (x: number, z: number, r: n
   // ── the long seat's leaves ──
   const seat = new T.Group(), lens = new T.Vector3(0, 99, 0); let low = 1; root.add(seat);   // (they bow down before a lens that comes right up behind them, so that he is seen)
   seat.add(buildPaintedMasses(COURT_SEAT.masses, COURT_SEAT.leaves, PF_WIND, { detail, name: 'court-seat-leaves', seed: 21 }), buildPaintedMasses(COURT_SEAT.blooms, COURT_SEAT.bloom, PF_WIND, { detail, name: 'court-seat-blooms', seed: 22 }));
+  // ── the seat's stone, and the cloths left on it (V3-53) ──
+  { const L = COURT_SEAT_STONE, [x0, x1] = L.x, path = new T.CatmullRomCurve3(L.line.map(([z, y]) => new T.Vector3(0, y, z))), end = L.line.length - 1;
+    const sheet = (nx: number, nk: number, at: (u: number, k: number, out: T.Vector3) => void, tint?: (u: number, k: number) => string) => {
+      const p: number[] = [], c: number[] = [], ix: number[] = [], q = new T.Vector3(), col = new T.Color();
+      for (let i = 0; i <= nx; i++) for (let k = 0; k <= nk; k++) { at(i / nx, k / nk, q); p.push(q.x, q.y, q.z); if (tint) { col.set(tint(i / nx, k / nk)); c.push(col.r, col.g, col.b); } }
+      for (let i = 0; i < nx; i++) for (let k = 0; k < nk; k++) { const a = i * (nk + 1) + k, b = a + nk + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); if (tint) g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+    // (the ends turn in to the wall in a quarter round, so there is no cut face)
+    const stone = new T.Mesh(sheet(48, 30, (u, k, q) => { path.getPoint(k, q); const e = Math.min(1, Math.min(u, 1 - u) * (x1 - x0) / .2), r = Math.sqrt(1 - (1 - e) * (1 - e)); q.z = 5.3 + (q.z - 5.3) * r; q.y = .11 + (q.y - .11) * (.9 + .1 * r); q.x = x0 + (x1 - x0) * u; }), lam(L.stone, { side: T.DoubleSide }));
+    stone.name = 'court-seat-stone'; stone.castShadow = stone.receiveShadow = true; root.add(stone);
+    for (const [x, half, hang, ink, line] of L.cloths) {
+      const m = new T.Mesh(sheet(24, 26, (u, k, q) => { const s = u * 2 - 1, t = (.4 + (hang - .4 + Math.sin(u * 9) * .12) * k) / end, n = path.getTangent(Math.min(1, t)); path.getPoint(Math.min(1, t), q); const lift = .014 + Math.max(0, k - .7) * .05 * (1 + Math.sin(u * 14)); q.z += n.y * -lift; q.y += n.z * lift; q.x = x + s * half * (1 + .04 * Math.sin(k * 7)); },
+        (u, k) => Math.abs(k - .1) < .03 || Math.abs(k - .86) < .035 || Math.abs(k - .93) < .012 || Math.abs(Math.abs(u - .5) - .44) < .02 ? line : ink), lam('#ffffff', { vertexColors: true, side: T.DoubleSide }));
+      m.name = 'court-seat-cloth'; m.castShadow = m.receiveShadow = true; root.add(m); } }
   // ── two folded kites, nobody holding them ──
   const kites = COURT_LOOSE_KITES.map((K, n) => {
     const p: number[] = [], c: number[] = [], v = (x: number, y: number, z: number) => new T.Vector3(x, y, z), nose = v(0, .22, .09), keel = v(0, -.34, .21);

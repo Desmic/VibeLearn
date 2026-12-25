@@ -147,7 +147,7 @@ export function buildPlay(o: PlayOpts) {
     spec: o.spec, kinds, root, camera: o.camera, world, things, zip: o.zip, ground: g, clock: () => clock, all: () => phase === 'all',
     last: () => $.lastMade, setLast: t => { $.lastMade = t as Thing; }, bark, later, quietTown: () => { townT = Infinity; },
     makeCreature: (w, m, as) => $.makeCreature(w, m, as), makePainted: (r, w, m, as) => $.makePainted(r, w, m, as), unmake: (t, l) => $.unmake(t as Thing, l), act: a => $.act(a),
-    another: (t, obj, c, size) => $.another(t as Thing, obj, c, size), joins: () => $.joinPlace, /* (task SY1, B2-01) */ buildThing: r => o.buildThing(r), burst: (at, n, v, c) => fx.burst(at, n, v, c),
+    another: (t, obj, c, size) => $.another(t as Thing, obj, c, size), joins: () => $.joinPlace, wear: (m, t) => { $.arrive(m as Member, t as Thing, t.word, true); }, /* (task SY1, B2-01, B1-07) */ buildThing: r => o.buildThing(r), burst: (at, n, v, c) => fx.burst(at, n, v, c),
   });
   // ── (task LN1, AV4-P03, P04) where a thing goes in the powerful minutes: whole in the player's picture (city/play-place.ts) ──
   /** the player's own view as it last stood behind him, kept from him */

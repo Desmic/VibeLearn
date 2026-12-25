@@ -93,7 +93,7 @@ export function buildJoinPlace(h: JoinHost) {
   };
   function tickKit(dt: number) {
     now += dt; for (const w of [...waiting]) if (now >= w.at) { waiting.splice(waiting.indexOf(w), 1); w.run(); }
-    for (const p of [...hops]) { p.k += dt / .46; const u = Math.min(1, p.k), y = p.m.inner; y.position.y = Math.sin(u * Math.PI) * p.high / Math.max(.2, p.m.holder.scale.x); if (u >= 1 || !p.m.holder.parent || p.m.body.frozen) { y.position.y = 0; hops.splice(hops.indexOf(p), 1); } }
+    for (const p of [...hops]) { p.k += dt / .46; const u = Math.min(1, p.k), y = p.m.inner; const low = (y.userData.rest as number | undefined) ?? 0; /* (task SY1, B2-03) a bridge rests raised */ y.position.y = low + Math.sin(u * Math.PI) * p.high / Math.max(.2, p.m.holder.scale.x); if (u >= 1 || !p.m.holder.parent || p.m.body.frozen) { y.position.y = low; hops.splice(hops.indexOf(p), 1); } }
     for (const b of [...bitsOf]) { b.t += dt; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); const g = h.ground() + .03; if (b.m.position.y < g) { b.m.position.y = g; b.v.set(b.v.x * .4, Math.abs(b.v.y) * .3, b.v.z * .4); b.s.multiplyScalar(.4); } b.m.rotation.x += b.s.x * dt; b.m.rotation.y += b.s.y * dt; if (b.t > b.life - .4) b.m.scale.multiplyScalar(Math.pow(.02, dt)); if (b.t > b.life) { b.m.removeFromParent(); (b.m.material as T.Material).dispose(); bitsOf.splice(bitsOf.indexOf(b), 1); } }
     for (const g of [...glows]) { g.t += dt; const u = Math.min(1, g.t / g.secs); g.s.scale.setScalar(g.size * (.25 + .75 * Math.sqrt(u))); (g.s.material as T.SpriteMaterial).opacity = .5 * Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u); if (u >= 1) { g.s.removeFromParent(); (g.s.material as T.Material).dispose(); glows.splice(glows.indexOf(g), 1); } }
   }

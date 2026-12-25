@@ -72,7 +72,7 @@ import { buildLabCutin } from './title';
 import { LAB_CUTINS, LAB_STATUS } from './worlds/first-words-lab';
 import { buildCourtWarden } from './warden-figure';
 import { buildFirstRun, type FirstRun } from './first-run';
-import { WARDEN_COURT, WARDEN_TAKES } from './worlds/first-words-court-acting';
+import { REPERTOIRES as MORNING_REPS /* (task ST1) */, WARDEN_COURT, WARDEN_TAKES } from './worlds/first-words-court-acting';
 import { WAKE, MORNING_WORDS, MORNING_NEED, FIRST_MAKE, MORNING_FOLK, SAY_SPOTS, PETAL_SPLASH, BELL_BOT, SHIELD_HOLD, ATTACK_ACTS, FIRST_CATCH, SAY_HOLD, MIRA_WORDS, MIRA_TRAY, MIRA_LADDER, MIRA_SENTENCE_STATION, MIRA_SENTENCE_RULES, MIRA_REACT, MIRA_ZIP_REACT, SHIELD_WORD, ARCH_REVEAL, ATTACK_GRAB, MOON_WATCH, ATTACK_TRADE, ATTACK_CASE, type SaySpot } from './worlds/first-words-opening';
 
 // (task P1-S) the attack's fray (world bible 1: what nobody says frays; its colour drains): a greyed copy of the morning,
@@ -247,7 +247,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       if (morningFolk.has(f.id)) continue;
       const p = o.person(f.seed); if (!p) return;
       p.root.position.set(f.at[0], .13, f.at[1]); p.root.rotation.y = f.face; p.root.scale.setScalar(f.scale); p.speaker = f.speaker;
-      (scene.getObjectByName('painted-life') ?? scene).add(p.root); o.solid(f.at[0], f.at[1], .36 * f.scale); morningFolk.set(f.id, p);
+      (scene.getObjectByName('painted-life') ?? scene).add(p.root); o.solid(f.at[0], f.at[1], .36 * f.scale); morningFolk.set(f.id, p); (p as unknown as { idle?: (n: unknown) => void }).idle?.((MORNING_REPS as Record<string, unknown>)[f.id] ?? null);   // (task ST1, V2-34)
     }
   };
   const tickFolk = (dt: number) => {

@@ -36,8 +36,8 @@ export const COURT_KIT_LOOKS: KitLooks = {
   kit_glyphline: { color: '#8ff0dc', light: true, glow: 1.3, map: TEX + 'glyphline.jpg', mapLow: TEX + 'glyphline-256.jpg', metres: 1, crawl: .05 },
   // (P1-K2) the light bridge's deck: a sheet of live light seen through, its scan lines faint; and where it frays, dim
   // lattice (never glowing) that comes and goes
-  kit_lightdeck: { color: '#14c4b4', light: true, glow: .8, opacity: .45, map: TEX + 'hardlight.jpg', mapLow: TEX + 'hardlight-256.jpg', metres: .25 },
-  kit_lattice: { color: '#5e9c96', light: true, glow: .9, flicker: 2.2 },
+  kit_lightdeck: { color: '#ffe3ae' /* (task ST1, V2-04) was '#14c4b4': flat teal glass; now the warm white of the bridge the woman says in the film */, light: true, glow: 1, opacity: .4, map: TEX + 'hardlight.jpg', mapLow: TEX + 'hardlight-256.jpg', metres: .25 },
+  kit_lattice: { color: '#ffd59a' /* (task ST1) was '#5e9c96' */, light: true, glow: .9, flicker: .8 /* (task ST1) was 2.2: nothing frays now */ },
 };
 
 /** kit materials that fade by the lens and between the lens and Zip (canopy.ts clearSight 'dither') */
@@ -59,7 +59,7 @@ export const COURT_KIT_PLACES: KitPlace[] = [
   { piece: 'lamp', at: [-8.45, .13, 2.85], yaw: 0, optional: true },
   // two ribbon benches: one in front of the planter (in place of its stone seat), one at the courtyard's west edge with its
   // back to the drop (P1-K had both at the planter; the west one stood half a metre in front of a waiting townsperson)
-  { piece: 'bench', at: [-5.35, .13, 5.72], yaw: 0 },
+  // (task ST1, V3-53) { piece: 'bench', at: [-5.35, .13, 5.72], yaw: 0 }: the grey slab with the square end; the planter has its own long seat again (city/court-bed.ts)
   { piece: 'bench', at: [-8.25, .13, 1.25], yaw: Math.PI / 2, optional: true },
   // the promenade's banners hang from shepherd's crooks of bellbrass in place of their navy poles (the crook only: no light)
   ...([[-8.2, 8.9, 0], [8.5, 9.1, Math.PI], [-8.2, -10.6, Math.PI], [8.2, -6.7, Math.PI]] as const).map(([x, z, yaw]) =>

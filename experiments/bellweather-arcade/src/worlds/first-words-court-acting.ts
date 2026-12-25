@@ -410,6 +410,10 @@ export const REPERTOIRES: Record<string, Piece[]> = {
   ],
   /** (the folk of AN3, now with more than one thing each) the one at the outlook: arms folded, shifting, a look round */
   view: [{ clip: 'Waiting', hold: [8, 14] }, { clip: 'WaitArms', hold: [6, 11] }, { clip: 'BreatheShort', once: true, pace: [.85, .95], weight: .7 }, { clip: '', hold: [2.5, 5], weight: .6 }],
+  /** (task ST1, V2-34) the baker in front of Zip as he wakes: nobody had given them anything to do, and they stood with their arms a little out through the whole morning */
+  baker: [{ clip: 'HandsOnHips', hold: [6, 10], weight: 1.4 }, { clip: 'WaitIdle', hold: [5, 8] }, { clip: 'HandsOnHips', hold: [3, 4.5], over: 'ShadeEyes', overPace: .8, overLoop: false, weight: .8 }, { clip: 'WaitArms', hold: [5, 8], blend: [1, 1.4], weight: .9 }, { clip: 'BreatheShort', once: true, pace: [.85, .95], weight: .6 }],
+  /** and the child at the outlook, who cannot stand still for long */
+  kid: [{ clip: 'WaitIdle', hold: [3, 6], pace: [1.05, 1.2] }, { clip: 'Waiting', hold: [3, 5], pace: [1.1, 1.2] }, { clip: '', hold: [1.5, 3], weight: .5 }],
   /** under the canopy: hands on the hips, waiting, shifting */
   canopy: [{ clip: 'HandsOnHips', hold: [7, 12] }, { clip: 'WaitIdle', hold: [6, 11] }, { clip: 'Waiting', hold: [5, 9], weight: .7 }, { clip: '', hold: [2, 4], weight: .5 }],
 };

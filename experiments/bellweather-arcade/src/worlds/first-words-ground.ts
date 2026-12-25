@@ -60,10 +60,10 @@ export const COURT_GROUND: GroundSpec = {
   thread: { color: '#ffcf7a', k: .45, at: .72 },
   walks: { lines: [[[-1.3, 9.4], [-1.1, 6.6], [-.6, 4.2], [-.9, 1.4], [.6, -2.4], [1.1, -6]], [[-.6, 4.2], [2.8, 1.8], [5.8, .6]], [[-.9, 1.4], [-3.4, .1], [-7.4, .8]]], w: .62, k: .5 },
   // by the channel's near kerb, under its spill, a worn hollow before him, one past the water, one by the west bed
-  wet: [[-.1, 5.2, .5, .24, .1], [2.75, 7.0, .5, .3, .9], [-2.15, 7.0, .46, .24, -.5], [2.5, 2.3, .62, .3, .3], [-3.6, 1.7, .6, .26, .2]],
+  wet: [] /* (task ST1, V2-39) five smooth discs that held the colours over them: they read as stains, teal by the stream, grey and crimson on the red path (were [-.1, 5.2, .5, .24, .1], [2.75, 7.0, .5, .3, .9], [-2.15, 7.0, .46, .24, -.5], [2.5, 2.3, .62, .3, .3], [-3.6, 1.7, .6, .26, .2]) */,
   holds: { tree: [-7, -4.1, 7, 6.8], limb: [4.8, 2.5, 2.6] /* (task GP1, GP1-R6: the first bough of GREAT_TREE) */, treeLit: '#e0486a', treeDeep: '#7c1840', wallX: 13, wallTop: 17, wall: '#25b4c4', wallDeep: '#177f9f' /* (task GP1: was #0c6f94; the wet places read as holes in the joined build) */, sky: '#6fb0ee', skyLow: '#d8c0dc' },
   shade: { bough: 4.6, high: 4.2, falls: [] },   // (none: PT1's tree throws its real shadow, and every tier draws the sun's shadow map)
   leaves: { drifts: [[-4.1, 6.3, 1.0, 34], [-6.6, 1.2, 1.2, 34], [3.1, 6.2, .55, 14], [-3, -1.1, 1.1, 22], [-1.5, 6.8, 3.2, 20], [1.5, 1.5, 4, 22]],
     colors: ['#d8323a', '#ee5a3c', '#b41f46', '#f58a4c'], size: [.085, .15], clear: [[[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-6.5, 3.05]], .62], off: OA_BEDS, stir: { r: .75, from: 1.6 } },
-  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .28 /* (task ST1) was .13: the shaded floor of the first view was near black violet */, sweepLift: .7, wet: .68 /* (task GP1: was .56) */, held: .8, day: [3.19, 1] },
+  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .28 /* (task ST1) was .13: the shaded floor of the first view was near black violet */, sweepLift: .7, wet: .68 /* (task GP1: was .56) */, held: .5 /* (task ST1) was .8: discs of teal and crimson lay on the floor */, day: [3.19, 1] },
 };

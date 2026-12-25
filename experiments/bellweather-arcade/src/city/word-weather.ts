@@ -91,8 +91,8 @@ export function buildWordWeather(o: WordWeatherOpts) {
     /** the sky turns. The same again stays longer; another takes its place */
     turn(turn: SkyTurn, colour: string | null = null) {
       if (o.taken?.()) return false; build(turn, colour);
-      if (on?.turn === turn) { const s = S[turn]; on.t = Math.min(on.t, s.come * smooth(on.k)); on.leaving = null; on.gusts = 0; on.colour = colour; return true; }
-      finish(); on = { turn, t: 0, k: 0, leaving: null, gusts: 0, beats: 0, colour }; if (turn === 'rain') bowT = -1; o.sound?.(turn, true); return true;
+      if (on?.turn === turn) { const s = S[turn]; on.t = Math.min(on.t, s.come * smooth(on.k)); on.leaving = null; on.gusts = 0; on.beats = Math.floor(on.t / S.music.beat); /* (task SY1, B2-02) */ on.colour = colour; return true; }
+      finish(); on = { turn, t: 0, k: 0, leaving: null, gusts: 0, beats: 0, colour }; if (turn === 'rain' && bowT >= 0) bowT = Math.max(bowT, S.rain.bow); /* (task SY1, B1-06) the last rain's bow fades as the new rain comes */ o.sound?.(turn, true); return true;
     },
     /** it lets go, by degrees; `now`: at once */
     letGo(now = false) { if (now) { finish(); bowT = -1; show(bow, 0); return; } if (on && on.leaving === null) on.leaving = on.k; if (on) on.t = S[on.turn].come + S[on.turn].stay; },

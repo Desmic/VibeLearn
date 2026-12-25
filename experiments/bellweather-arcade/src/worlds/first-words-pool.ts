@@ -7,7 +7,7 @@
 
 export const POOL = {   // (task IN1)
   /** the heron: its root this far under the water (its feet do not show), its own yaw (three-quarter to the way he comes), how far its neck turns */
-  heron: { at: [3.95, -33.05] as [number, number], yaw: -1.25, under: .14, neck: 1.75, /** the strike: s into the clip it touches, and where, out from its root */ hitAt: 2.27, reach: .6, top: 1.62 },
+  heron: { at: [3.45, -33.45] as [number, number], yaw: -1.25, under: .14, neck: 1.75, /** the strike: s into the clip it touches, and where, out from its root */ hitAt: 2.27, reach: .6, top: 1.62 },
   /** the small boat with its lamp, along the rim */
   boat: { at: [.9, -32.6] as [number, number], yaw: -.6, bob: .02, sway: .035, top: 1.72 },
   /** the fisher: his seat, how far the rod's tip is raised (rad), where the rod sits in the hand, how much larger than modelled the float is drawn */

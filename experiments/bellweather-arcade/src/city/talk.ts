@@ -11,7 +11,7 @@ import { lettersHome, placeFollowers, spellAt, wordBody, type Homing } from '../
 import { seatOf } from '../kit/made-things';
 import { bodyOf, graveOf, puzzledSort } from '../worlds/first-words-lexicon';
 import { HUSHED, MORE, STUFF_COLOUR /* (task SY1, B2-01) */, TAKEN_BACK } from '../worlds/first-words-said';
-import { saidReader, type Said, type SaidLine, type SaidMods, type SaidThing } from './said';
+import { saidReader, type There /* (task SY1, B1-03) */, type Said, type SaidLine, type SaidMods, type SaidThing } from './said';
 import { buildWordWeather } from './word-weather';
 
 interface Size { r: number; lo: number; hi: number }
@@ -28,6 +28,7 @@ export interface TalkHost {
   /** one more of a thing, in a place of its own */ another: (t: TThing, obj: T.Object3D, creature: LetterCreature | null, size: { radius: number; height: number }) => TMember;
   unmake: (t: TThing, toLetters: boolean) => void; act: (a: 'bigger' | 'smaller' | 'ride') => void;
   /** (task SY1, B2-01) what was joined out of a row has a body of its own making (city/join-place.ts): its word is not in the catalogue */ joins: () => { is(t: unknown): boolean; another(t: unknown): { body: T.Object3D; radius: number; height: number; creature: any }; recolour(m: { inner: T.Object3D }, colour: string): void };
+  /** (task SY1, B1-07) it wears the maker's mark, on the body it has now */ wear: (m: TMember, t: TThing) => void;
   buildThing: (r: FreeRead) => { body: T.Object3D; height: number; radius: number }; burst: (at: T.Vector3, n: number, v: number, colour: string) => void;
 }
 const easeUp = (k: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
@@ -66,9 +67,14 @@ export function buildTalk(o: TalkHost) {
 
   // ── things made, one on another ──
   const riders: { t: TThing; on: TThing; worn: boolean }[] = [];
+  /** it is let go of what it stood on */
+  function letDown(r: (typeof riders)[number]) { riders.splice(riders.indexOf(r), 1); if (!r.t.gone) for (const m of r.t.members) if (m.body.mode === 'owned') { m.body.mode = (r.t.props.flies ?? 0) >= .5 ? 'hover' : (r.t.props.floats ?? 0) >= .5 ? 'float' : r.t.kind === 'follows' ? 'follow' : 'ground'; m.body.landed = false; } }   // (task SY1, B1-03: from tickRiders)
+  /** one set on another; a thing stands on one thing, and never on what stands on it */
+  function seat(t: TThing | null, on: TThing | null, worn: boolean) { if (!t || !on || t === on || t.gone || on.gone) return; for (const r of [...riders]) if (r.t === t || r.t === on && r.on === t) letDown(r); riders.push({ t, on, worn }); }   // (task SY1, B1-03)
   function make(s: Extract<Said, { do: 'make' }>) {
     const before = byName(null), made: (TThing | null)[] = [], from = s.instead ? before : null; let at = 0;
     if (from) { const p = from.members[0].holder.position; o.burst(p.clone().setY(p.y + .8), 16, 1.2, '#fff2c8'); o.unmake(from, false); }
+    const there = (n: number | 'last' | There | null) => n && typeof n === 'object' ? byName(n.there) : null, under = s.things.map(th => there(th.on)), lastUnder = there(s.lastOn), moved = (s.moved ?? []).map(m => ({ t: byName(m.word), m, on: there(m.on) }));   // (task SY1, B1-03: found before anything new bears the same name)
     // (what others stand on comes first)
     const order = s.things.map((_, i) => i).sort((a, b) => (typeof s.things[a].on === 'number' ? 1 : 0) - (typeof s.things[b].on === 'number' ? 1 : 0));
     for (const i of order) { const th = s.things[i], had = o.last();
@@ -78,14 +84,15 @@ export function buildTalk(o: TalkHost) {
       looks.set(t, { mods: th.mods, phrase: th.phrase, means: th.means, as: th }); if (th.puzzled) puzzled++;
       if (th.line.text && at < 1) { speak(th.line, .1); at++; }   // (one remark a line, for the first that has one)
     }
-    s.things.forEach((th, i) => { const t = made[i], on = th.on === 'last' ? before : typeof th.on === 'number' ? made[th.on] : null; if (t && on && !on.gone) riders.push({ t, on, worn: th.on === 'last' || typeof th.on === 'number' && th.on < i }); });
-    if (s.lastOn !== null && before && !before.gone && made[s.lastOn]) riders.push({ t: before, on: made[s.lastOn]!, worn: false });
-    const last = made[0]; if (last && !last.gone) o.setLast(last);   // ("it" is what the line was about)
+    s.things.forEach((th, i) => { const t = made[i], on = th.on === 'last' ? before : typeof th.on === 'number' ? made[th.on] : under[i]; seat(t, on, typeof th.on === 'number' ? th.on < i : th.on === 'last' || !!th.on?.worn); });   // (task SY1, B1-03)
+    for (const { t, m, on } of moved) seat(t, m.on === 'last' ? before : typeof m.on === 'number' ? made[m.on] : on, typeof m.on !== 'object' ? m.on === 'last' : m.on.worn);   // (task SY1, B1-03)
+    if (s.lastOn !== null) seat(before, typeof s.lastOn === 'number' ? made[s.lastOn] : lastUnder, false);   // (task SY1, B1-03)
+    const last = made[0] ?? moved[0]?.t; /* (task SY1, B1-03) */ if (last && !last.gone) o.setLast(last);   // ("it" is what the line was about)
     if (s.sky) weather.turn(s.sky.turn, s.sky.colour);
   }
   function tickRiders(dt: number) {
     for (const r of [...riders]) {
-      if (r.t.gone || r.on.gone) { riders.splice(riders.indexOf(r), 1); if (!r.t.gone) for (const m of r.t.members) if (m.body.mode === 'owned') { m.body.mode = (r.t.props.flies ?? 0) >= .5 ? 'hover' : (r.t.props.floats ?? 0) >= .5 ? 'float' : r.t.kind === 'follows' ? 'follow' : 'ground'; m.body.landed = false; } continue; }
+      if (r.t.gone || r.on.gone) { letDown(r); continue; }   // (task SY1)
       if (r.t.t < .35 || r.t.members.some(m => m.body.frozen)) continue;
       r.t.members.forEach((m, i) => { const b = r.on.members[Math.min(i, r.on.members.length - 1)], n = r.on.members.length > 1 ? 1 : r.t.members.length, k = b.holder.scale.x, size = m.s.r * (m.grow?.to ?? m.holder.scale.x), most = b.s.r * (b.grow?.to ?? k) * (r.worn ? .5 : .85) / Math.max(1, n * .7);
         if (m.body.mode !== 'owned') { m.body.mode = 'owned'; const to = m.holder.scale.x; if (size > most) m.grow = { from: to, to: (m.grow?.to ?? to) * Math.max(.3, most / size), t: 0, dur: .5 }; }
@@ -104,7 +111,7 @@ export function buildTalk(o: TalkHost) {
       t.members.forEach((mm, i) => o.later(.12 + i * .06, () => { if (t.gone || mm.body.frozen) return; const p = mm.holder.position;
         if (mm.creature) { if (m.colour) mm.creature.setColour(m.colour); mm.creature.pulse(); }
         else if (o.joins().is(t)) { const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) o.joins().recolour(mm, c); }   // (task SY1, B2-01)
-        else { const b = o.buildThing({ ...reading(t, m), scale: 1 }).body, was = mm.inner.children.slice(); for (const c of was) mm.inner.remove(c); mm.inner.add(b); (mm as { wings?: unknown }).wings = undefined; }
+        else { const b = o.buildThing({ ...reading(t, m), scale: 1 }).body, was = mm.inner.children.slice(); for (const c of was) mm.inner.remove(c); mm.inner.add(b); (mm as { wings?: unknown }).wings = undefined; o.wear(mm, t); /* (task SY1, B1-07, B2-04) */ }
         const now = mm.grow?.to ?? mm.holder.scale.x; mm.grow = { from: now * .8, to: now, t: 0, dur: .45 };
         for (const h of [.25, .75]) o.burst(q.copy(p).setY(p.y + (mm.s.lo + (mm.s.hi - mm.s.lo) * h) * now).clone(), 9, .9, paint); }));
       sfx.pop();
@@ -118,7 +125,7 @@ export function buildTalk(o: TalkHost) {
     for (let i = 0; i < n; i++) o.later(i * .13, () => { if (t.gone || !o.all()) return; const seed = t.id * 13 + t.members.length; let mm: TMember;
       if (o.joins().is(t)) { const b = o.joins().another(t); mm = o.another(t, b.body, b.creature, b); const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) { if (b.creature) b.creature.setColour(c); else o.joins().recolour(mm, c); } }   // (task SY1, B2-01)
       else if (t.painted) { const b = o.buildThing({ ...reading(t, m), scale: 1 }); mm = o.another(t, b.body, null, b); } else { const c = body(t.word, t.kind, m.colour, seed, L.as); mm = o.another(t, c.root, c, c.extent); }
-      mm.grow!.dur = .5; const p = mm.holder.position; o.burst(p.clone().setY(p.y + .5), 6, .7, m.colour ?? '#fff2c8'); t.facts.count = t.members.length; sfx.pop(); });
+      if (mm.grow) mm.grow.dur = .5; /* (task SY1, B1-08) what comes in light has its size at once */ const p = mm.holder.position; o.burst(p.clone().setY(p.y + .5), 6, .7, m.colour ?? '#fff2c8'); t.facts.count = t.members.length; sfx.pop(); });
   }
 
   // ── taken back: it draws in, and its letters go into his hand, the last one first ──
@@ -139,11 +146,12 @@ export function buildTalk(o: TalkHost) {
   const doing = new Map<TThing, { what: string; until: number }>();
   function tickDoing() {
     for (const [t, d] of doing) { const left = d.until - o.clock(), off = t.gone || left <= 0, k = off ? 0 : Math.min(1, left * 2), c = o.clock();
-      for (const m of t.members) { if (m.body.frozen) continue; const f = m.body.phase; if (d.what === 'jump') m.inner.position.y = Math.abs(Math.sin(c * 5 + f)) * .7 * k; else if (d.what === 'dance') { m.inner.position.y = Math.abs(Math.sin(c * 6.2 + f)) * .16 * k; m.inner.rotation.z = Math.sin(c * 6.2 + f) * .16 * k; if (!m.creature) m.inner.rotation.y = Math.sin(c * 3.1 + f) * .6 * k; } else m.inner.rotation.z = Math.sin(c * 2.4) * .07 * k; if (d.what === 'sing' && !off && Math.random() < .02) m.creature?.pulse(); }
+      for (const m of t.members) { if (m.body.frozen) continue; const f = m.body.phase, low = (m.inner.userData.rest as number | undefined) ?? 0; /* (task SY1, B1-10) a bridge rests raised */ if (d.what === 'jump') m.inner.position.y = low + Math.abs(Math.sin(c * 5 + f)) * .7 * k; else if (d.what === 'dance') { m.inner.position.y = low + Math.abs(Math.sin(c * 6.2 + f)) * .16 * k; m.inner.rotation.z = Math.sin(c * 6.2 + f) * .16 * k; if (!m.creature) m.inner.rotation.y = Math.sin(c * 3.1 + f) * .6 * k; } else m.inner.rotation.z = Math.sin(c * 2.4) * .07 * k; if (d.what === 'sing' && !off && Math.random() < .02) m.creature?.pulse(); }
       if (off) doing.delete(t); }
   }
 
   const api = {
+    /** (task SY1, B1-05) it stands on something he set it on: nobody else moves it */ seated: (t: unknown) => riders.some(r => r.t === t && !r.on.gone),
     body, weather, log, get busy() { return home.busy; }, get company() { return companyT > 0; },
     /** a line, in the player's words. False: not his to answer here (after the loss the play reads it as before) */
     hear(text: string): boolean {

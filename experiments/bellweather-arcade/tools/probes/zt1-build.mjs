@@ -22,9 +22,9 @@ const FACE = Math.PI - .45;
 const talk = async (g, w, secs = .35) => { await g.ev(w => window.__vlZipV3.mouth(w), w); await live(g, secs); };
 const AH = { open: .85, wide: .1, round: .1, closed: 0, teeth: .1 }, EE = { open: .4, wide: .8, round: 0, closed: 0, teeth: .5 };
 try {
-  for (const [take, parts] of [[1, 'stance,edge,lids'], [0, 'stance'], [1, 'turn,talk,idle,hush'], [1, 'seal']]) {
+  for (const [take, parts] of [[1, 'stance,edge,lids'], [0, 'stance'], [1, 'turn,talk,idle,hush'], [1, 'seal'], [1, 'fix'], [2, 'face'], [3, 'face'], [4, 'face']]) {
     const T = 't' + take, WANT = parts.split(',').filter(x => todo.split(',').includes(x)); if (!WANT.length) continue; DO.splice(0, 99, ...WANT);
-    await game({ film: 0, take }, async g => {
+    await game({ film: 0, take, ...(parts === 'seal' ? { run: 'warden', pf3: 'seal' } : {}) }, async g => {
       const at = await g.at(); if (!DO.includes('idle')) await g.ev(() => { window.__vlZipNotices.hold('zt1'); });
       if (take === 1 && DO.includes('turn')) {   // the colour split: the same frozen instant with one thing changed at a time
         await g.page.exposeFunction('zt1note', s => g.log(s)); const w = g.page.waitForFunction(() => /firstMade|delight/.test(window.__vlZipV3.state().expression ?? ''), null, { timeout: 60000, polling: 'raf' });
@@ -36,7 +36,7 @@ try {
         await g.ev(() => { window.__sun = []; window.__vlDebug.scene.traverse(o => { if (o.isDirectionalLight) { window.__sun.push([o, o.intensity]); o.intensity = 0; } }); }); await shot(g, 'turn-nosun', L); await g.ev(() => { for (const [o, k] of window.__sun) o.intensity = k; });
         await shot(g, 'turn-play', null); await size(g, 844, 390); await shot(g, 'turn-play844', null); await size(g, 1920, 1080); await g.ev(() => window.__arcade.hold(false)); await g.wait(7000);
       }
-      await stand(g, at, FACE, true); const L = await lensFor(g, .33, .3), M = await lensFor(g, .15, .3, .16);
+      if (!DO.includes('seal')) await stand(g, at, FACE, true); const L = await lensFor(g, .33, .3), M = await lensFor(g, .15, .3, .16);
       const zt = () => g.ev(async () => { const a = await import('/src/zip/zip-v3.js'), b = await import('/src/kit/live-shadow.js'); window.__zt = { turn: a.ZIP_FACE_TURN, stand: b.STAND_IN_LIGHT }; });
       const sun = k => g.ev(k => { window.__sun ??= []; if (!window.__sun.length) window.__vlDebug.scene.traverse(o => { if (o.isDirectionalLight) window.__sun.push([o, o.intensity]); }); for (const [o, i] of window.__sun) o.intensity = i * k; }, k);
       if (DO.includes('edge')) {   // the sun square on one cheek: the painted edge must fall down the middle of his face
@@ -48,13 +48,21 @@ try {
         if (DO.includes('lids')) { await g.ev(() => window.__vlZipV3.express('closed', .1)); await live(g, 1); await shot(g, 'lids-side', E); await g.ev(() => window.__zt.turn.value.set(.06, .2, 1)); await shot(g, 'lids-side-oldturn', E); await g.ev(() => window.__zt.turn.value.set(0, .8, .15)); }
       }
       if (DO.includes('seal')) {   // V6-20: where he stands before the seal's stone, in profile, voiceless and not, the head's light as it was and as it is
-        await zt(); await g.ev(() => { const A = window.__arcade; A.hold(true); A.pose(2.5, -38.4, 0, .12, 3.4, 0); window.__vlZipV3.settleTurn(); window.__vlZipLook(null); A.simulate(4); });
+        await g.until('scene over', () => window.__vlRun.phase === 'after', 150000); await g.ev(() => { const v = window.__arcade.snapshot().view; window.__arcade.pose(2.5, -38, 0, v.pitch, v.zoom, 0); }); await g.wait(3000);
+        await zt(); await g.ev(() => { window.__arcade.hold(true); window.__vlZipV3.settleTurn(); }); g.log('at', JSON.stringify(await g.at())); g.log('body', JSON.stringify(await g.ev(() => window.__vlZipV3.state())).slice(-700)); await shot(g, 'seal-play', null);
         const head = own => g.ev(own => window.__vlDebug.zipRig.root.traverse(o => { if (o.name === 'ZipHead' && o.isMesh) window.__vlFigureLight.set(o, { own }); }), own);
         for (const [side, a] of [['left', Math.PI / 2], ['right', -Math.PI / 2]]) { const P = await lensFor(g, .3, a);
           for (const [n, turn, own] of [['old', [.06, .2, 1], .1], ['oldturn', [.06, .2, 1], .4], ['new', [0, .8, .15], .4]]) { await g.ev(t => window.__zt.turn.value.set(...t), turn); await head(own); await shot(g, `seal-${side}-${n}`, P); } }
         await size(g, 844, 390); await shot(g, 'seal-new844', await lensFor(g, .3, Math.PI / 2)); await size(g, 1920, 1080);
       }
       if (DO.includes('lids')) { await stand(g, at, FACE, true); const E = await lensFor(g, .42, 0); await g.ev(() => window.__vlZipV3.express('loss', .1)); await live(g, 1); await shot(g, 'lids-loss', E); await g.ev(() => window.__vlZipV3.express('closed', .1)); await live(g, 1); await shot(g, 'lids-shut', E); await size(g, 844, 390); await shot(g, 'lids-shut844', E); await size(g, 1920, 1080); await g.ev(() => window.__vlZipV3.express(null, .1)); await live(g, 1); }
+      if (DO.includes('face')) { await shot(g, `${T}-face`, L); g.log('take', take, JSON.stringify(await g.ev(() => window.__vlZipV3.state())).slice(0, 300)); }
+      if (DO.includes('fix')) {   // the lower teeth in the silent call, the lids open and shut, the turn to look
+        await shot(g, 'fix-open', await lensFor(g, .42, 0)); await g.ev(() => window.__vlZipV3.express('closed', .1)); await live(g, 1); await shot(g, 'fix-shut', await lensFor(g, .42, 0)); await g.ev(() => window.__vlZipV3.express(null, .1)); await live(g, 1);
+        for (const n of ['call', 'gape']) { await g.ev(n => window.__vlZipV3.express(n, .2), n); await live(g, 1.6); const C = await lensFor(g, .42, .3); await shot(g, `fix-${n}`, C); await size(g, 844, 390); await shot(g, `fix-${n}844`, C); await size(g, 1920, 1080); } await g.ev(() => window.__vlZipV3.express(null, .1)); await live(g, 1); await talk(g, AH); await shot(g, 'fix-ah', L); await talk(g, null, 1);
+        await stand(g, at, 0, false); await shot(g, 'fix-ahead', null); for (const [n, a] of [['left', .8], ['right', -.8]]) { await g.ev(a => { const r = window.__vlDebug.zipRig.root, p = r.position, y = r.rotation.y; window.__vlZipLook(p.clone().set(p.x - Math.sin(y + a) * 4, p.y + 1.2, p.z - Math.cos(y + a) * 4)); }, a); await live(g, 2); await shot(g, `fix-look-${n}`, null); }
+        await size(g, 844, 390); await shot(g, 'fix-look-right844', null); await size(g, 1920, 1080); await g.ev(() => window.__vlZipLook(null));
+      }
       if (DO.includes('talk')) {
         await shot(g, `${T}-rest-close`, L); await talk(g, AH); await shot(g, `${T}-ah-close`, L); await shot(g, `${T}-ah-talk`, M); await talk(g, EE); await shot(g, `${T}-ee-close`, L);
         await size(g, 844, 390); await talk(g, AH); await shot(g, `${T}-ah-talk844`, M); await size(g, 1920, 1080); await talk(g, null, 1);

@@ -37,6 +37,10 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - The seal's haze, rings and shade go out before the floor. The blank slabs are the keeper's folds. The near fold is half as high. The lens at the seal stands at 4.9 m (was 4) and looks higher.
 - The ring: its words are read where they stand, not on their way; what may follow comes after the line has landed; none stands on a head. A line at the pool hangs beside the seal where there is room.
 - Lodge wall: with the lens box on, two of nine views near the door look steeply down (his feet cut). A lower place would have to be chosen by the camera in main.ts.
+- After 18:30 (landed in 84ae646): a solid circle round the red tree shut the east bank and lock 3 could not be reached; the circle is out, the tree farther out. Never landed with the fault.
+- A new circle waits 1.2 s after the last has gone. A held E, a held number key and a thumb resting on the stick no longer speak for him (code review D1-01, D1-04, D1-05, D1-06).
+- After 84ae646, in the checkout: the frog ducks under while words to read stand where it sits (`pool-life.ts`, `userData.duck`); the heron stands clear of the rod; the mark shows a pad's own button (C-01, `handTouchMark` from ride-place.ts); Mira's page is held lower on the seal, clear of its last row.
+- Not mended: pale chips on the tree's trunk (its model, V5-40); the small words over him after the seal (SB3, V6-23).
 
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.

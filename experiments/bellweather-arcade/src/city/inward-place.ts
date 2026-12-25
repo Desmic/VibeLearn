@@ -2,12 +2,12 @@ import * as T from 'three';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
 import type { Ngram } from '../kit/ngram';
-import { addWalkRegion, addSolidCircle } from '../facade';   // (task QI1)
+import { addWalkRegion, addSolidCircle } from '../facade'; import { handTouchMark } from './ride-place'; /* (task ST3, C-01) */   // (task QI1)
 import { buildQuietIsles } from './quiet-isles';   // (task QI1)
 import { glyph, setHolo } from '../kit/holo'; import { inked } from './quiet-signs';   // (task SB3)
 import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
-import { inwardRing, litWord, lockOfLight, touchMark, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
+import { inwardRing, litWord, lockOfLight, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
 import { quality } from '../quality';   // (task QI1)
 import { inputMode } from '../kit/input-mode'; import { ribbonEdges, ribbonMaterial } from '../kit/ribbon-bridge'; import { buildMiraTrace } from './mira-trace';   // (task ST3)
 import { buildPoolLife, type PoolLife, type PoolPerson } from './pool-life'; import { inwardHelp } from '../kit/inward-help'; import { POOL_HELP, POOL_ONE_GUESS } from '../worlds/first-words-pool'; import { creatureSound } from './living-sounds';   // (task IN1)
@@ -320,10 +320,10 @@ export function buildInward(o: InwardOpts) {
     }
   }
   // (task ST3) the one thing for the hand: a small mark at the head of the line he is near enough to touch (a key's letter with a keyboard, a ring spreading for a finger)
-  const mark = touchMark('E'); root.add(mark.root);   // (task ST3)
+  const mark = handTouchMark() /* (task ST3, C-01) */; root.add(mark.root);   // (task ST3)
   function tickMark(dt: number) {   // (task ST3)
     const S = api.active && !flying.length && !speech.length ? near() : null, on = !!S && !!S.box && S.preK > .5; if (on) { const V = viewAt(o.camera, S!.pre.position, preV), f = Math.max(PRE.least, PRE.height * V.h); mark.root.position.copy(S!.pre.position).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), (S!.box!.x0 - S!.box!.x1) / 2 * V.w - f * .95); mark.root.quaternion.copy(o.camera.quaternion); mark.size(f * 1.25); }   // (task ST3)
-    mark.tick(dt, on, !inputMode.touch);   // (task ST3)
+    mark.tick(dt, on); /* (task ST3, C-01) the hand that is playing decides what it shows */   // (task ST3)
   }   // (task ST3)
   // (task ST3) Zip minds: he turns to whoever speaks and listens, his face opens when the word the circle wants comes up on his ring, he lights up when it goes home and winces when it does not
   let minds = 0, knew = false; const mind = (face: string | null, act: string | null, secs: number, look?: T.Vector3) => { const v = Z.__vlZipV3 as unknown as { express?(n: string | null, s?: number): void; act?(n: string | null, o?: object): void } | null; v?.express?.(face, .3); if (act) v?.act?.(act, { blend: .3, secs }); if (look) Z.__vlZipLook?.(look); letGo ??= Z.__vlZipNotices?.hold?.('pool') ?? null; minds = clock + secs; };   // (task ST3)
@@ -453,7 +453,7 @@ export function buildInward(o: InwardOpts) {
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
+      ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ { const F = srcs.find(q => q.s.look === 'frog'), b = F && open && !api.forceOpen && Math.hypot(z.x - F.at.x, z.z - F.at.z) > tapReach(F) ? frogBox()[0] : undefined; if (F) F.obj.userData.duck = !!b && ring.words.some(w => w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0); } /* (task ST3) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       locks.forEach((L, i) => { L.root.visible = api.active && (L.opened || (i === opened && dPool < PRE.near + 1.5)); L.tick(dt, o.camera, i === opened, L.opened ? 1 : lockSeen[i]); });   // (task ST3) one circle: the next comes when this one is answered
       tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind(); trace.tick(dt, { active: api.active, solved, opening: api.opening, near: dPool });   // (task ST3)
       // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him

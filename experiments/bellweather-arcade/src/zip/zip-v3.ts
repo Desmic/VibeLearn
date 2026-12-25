@@ -203,6 +203,7 @@ function easeTeeth(g: T.BufferGeometry, ease: number) {
   for (let i = 0; i < p.count; i++) if (uv.getX(i) > .95 && uv.getY(i) > .95) row.push(i);
   if (!row.length) return; const top = Math.max(...row.map(i => p.getY(i))), half = Math.max(...row.map(i => Math.abs(p.getX(i))));
   const up = row.filter(i => p.getY(i) > top - .0056), low = Math.min(...up.map(i => p.getY(i)));
+  for (const i of row) if (p.getY(i) <= top - .0056) p.setY(i, p.getY(i) - .0056 - ease * .5 * Math.pow(Math.abs(p.getX(i)) / half, 2.5));   // (task ZT1, ZT1-D4) the lower row sits behind the lip: a sliver of it showed in the silent call, a pale bar cut square
   for (const i of up) { const w = Math.pow(Math.abs(p.getX(i)) / half, 2.5), y = p.getY(i); if (y < low + .0004) p.setY(i, y + ease * w); }
 }   // (task ZT1)
 

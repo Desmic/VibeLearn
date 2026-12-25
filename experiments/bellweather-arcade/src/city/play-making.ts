@@ -151,6 +151,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   function another(t: Thing, obj: T.Object3D, c: LetterCreature | null, size: { radius: number; height: number }) {   // (task SY1)
     const first = t.members[0], A = $.placed() ? $.placeAsk() : null, mm = member(t, obj, c, A ? first.holder.position.clone() : spot(size.radius), size, first.grow?.to ?? first.holder.scale.x, $.sideOn(), .6);   // (task SY1)
     if (A) { const p: { x: number; y: number; z: number; yaw?: number } = $.placeFor(A, $.sizeAt(mm), t.props); if (p.yaw !== undefined) mm.holder.rotation.y = p.yaw; mm.holder.position.x = p.x; mm.holder.position.z = p.z; $.settleAt(mm, p); }   // (task SY1)
+    if (!c && $.spanning(t.props)) mm.inner.position.y = mm.inner.userData.rest = .06 - mm.s.lo; arrive(mm, t, t.word);   // (task SY1, B1-08, B1-10)
     return mm;
   }
   // ── (task MW1) every made thing wears the one mark and comes the one way (kit/made-look.ts); ?mark=0: as before ──
@@ -214,7 +215,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
       const b = o.buildThing(one);
       if (A) {   // (task LN1) each has a place of its own in the picture; what flies starts at the ground under it, whole
         const s = $.measure(b.body); if (!i && $.spanning(props)) { const B = $.placeAsk(t, s.r); A.taken = B.taken; A.stands = B.stands; } /* (task WL1) */ const by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: Math.min(1, 1.3 / Math.max(.1, s.r), 1.9 / Math.max(.1, s.hi - s.lo)) } : $.placeWhole(A, s, props, $.isGrave(word)), p = w.p /* (task WL1) */, up = $.airy(props), to = new T.Vector3(p.x, $.g() + (up ? (by ? .55 : .1) /* (task MI1: in the picture from its first moment) */ - Math.min(0, s.lo) : 0), p.z); $.noteAt(word, w); /* (task WL1) */ at ??= to.clone().setY($.g());
-        const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, w.k, p.yaw ?? /* (task WL1) */ $.sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); if ($.spanning(props)) mm.inner.position.y = .06 - s.lo; /* (task WL1, WL1-R3: its planks lay level with the paving, and only the rails were seen) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props)) $.makeWay(mm, t); /* (task WL1) */ if (i) mm.grow!.dur = .5 + i * .05;
+        const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, w.k, p.yaw ?? /* (task WL1) */ $.sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); if ($.spanning(props)) mm.inner.position.y = mm.inner.userData.rest /* (task SY1, B1-10) */ = .06 - s.lo; /* (task WL1, WL1-R3: its planks lay level with the paving, and only the rails were seen) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props)) $.makeWay(mm, t); /* (task WL1) */ if (i) mm.grow!.dur = .5 + i * .05;
         if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at).setY(0);
         if (!arrive(mm, t, word)) { if (!i) $.twin(b.body); /* (task QM1, QM1-R1) */ o.compile(b.body, word); } /* (task MW1) */ continue;
       }
@@ -339,7 +340,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const z = o.zip(), yaw = o.zipYaw(), right = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     for (const t of $.things) {
       if (t.gone || t.members.some(m => m.body.frozen)) continue;
-      if (t.kind === 'eats') {
+      if (t.kind === 'eats' && !$.talk.seated(t) /* (task SY1, B1-05) set on a table it stays there */) {
         // it hops to his hand and he carries it a while, then it goes in three bites
         if (t.t > 1.3 && t.t < 7.8) t.members.forEach((m, i) => { if ($.riding?.m === m) return; m.body.mode = 'owned'; const hand = z.clone().addScaledVector(right, .55 + i * .3).setY(z.y + .8 + (i % 3) * .12 + Math.sin($.clock * 3 + i) * .03); m.holder.position.lerp(hand, Math.min(1, dt * 5)); });
         for (const bite of [5.6, 6.4, 7.2]) if (t.t >= bite && t.t - dt < bite) { for (const m of t.members) { m.grow = { from: m.holder.scale.x, to: m.holder.scale.x * .6, t: 0, dur: .14 }; $.fx.burst(m.holder.position.clone(), 8, .6, '#ffcf8a'); } sfx.pop(); }
