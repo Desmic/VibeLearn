@@ -139,3 +139,5 @@ All fifteen read against the files as they stood: every one was a real fault. Wh
 - **B1-09** `dream/dream.ts` tick: once the line is shut, however it was shut, the recogniser is stopped.
 How they were tried: `sy1-said.mjs` (its first group), `sy1-dry.mjs` (its last part), `sy1-mends.mjs` (the running game; the rows are made by the play's test hook `rowOf`, not by the wheel).
 Open from 24 December, not touched now: "youre annoying" still makes a creature YOURE.
+Runs (Intel chip, 844x390, no page error in any): `_scratch_review/sy1/mends1.txt` (B1-01), `mends2.txt` (B2-01), `mends3.txt` and `mends5.txt` (the rest). In mends3 and mends4 the two NO lines on the mark are my probe's: "car" is letters and carries its mark another way.
+Not tried: B1-09 (needs a microphone), a joined thing's hop under a bridge (B2-03), a recoloured thing at the loss (B1-07), a recolour while a deed runs (B2-01).

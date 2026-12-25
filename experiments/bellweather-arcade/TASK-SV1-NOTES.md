@@ -76,13 +76,7 @@ Land it together with the title's Continue, not before.
 - main.ts: Start leaves the old story's save alone on this level; Continue; the tab's name (PH1-R5); an address that is already that address reloads (PH1-R18, both places); `__vlShadowRedraw` (AS1-R5); no graphics card over the play (`gpu-hint`, `gpu-toast`), Settings keeps the way to the fast card; a city that did not come says so (PH1-D5); quality and "Return to title" write the save first.
 - Not in it: MI1-D1's line (it is in `mi1-wire.py`), RD1's lines (its own script), UI1's `kept()` line (below).
 
-What a return does today, before the others' entries exist:
-- Morning: it begins again from its start. On today's `src` without his things (they would count as his and call the Warden). On JB1's chain, where MI1's `hersMakes` is, the newest six things stand again, but Mira still starts from the top.
-- What Mira makes is not told from what he makes in the save, so on that chain her things can be among the six.
-- Shell: the closing is heard and its line said. After the shell is open the trap reads `off`, so until the dark is solved nothing new is saved at that place; the old save stands.
-- Pool half done: the locks stand shut again. Pool done: he has what it gave, but the locks stand shut and the save does not call it done.
-- Seal open: the way is open and his voice is back, but the seal's own state still says `waiting`; the save stays at `seal` and is not lowered.
-- A first word already said aloud: the sound stays a little thin until LW1's entry.
+(What a return does today: see "Third part". The list that stood here was from before the others' entries existed.)
 
 Checks, 24 December (Claude Opus 5.6):
 - `sv1-places.mjs`: 51 of 51. `places.txt` is the new print.
@@ -102,20 +96,10 @@ Checks, 24 December (Claude Opus 5.6):
 - SV1-D8: the stale file names in `keeping.ts` and here.
 Each but D8 has a check in `tools/probes/sv1-places.mjs`.
 
-## For MI1
-- (There already in `mi1`'s part of JB1's chain; keep it on `$`.) `$.hersMakes(f: () => void): void` runs `f`; whatever `$.say` or `$.act` makes in it stands, and is not counted as his (no `made`, no `acts`, no Warden, no bark). Used by `putBackThings`.
-- (There, but it does not ask yet.) `$.openWelcome(): void` begins Mira's scene and the clock, now; it asks `$.takeMorning()` once and starts from what that gives (`mira`, `page`, `own`, `his`, `done`, `leaves`; null: from the top). `takeMorning` sets `$.playT` and `$.caught` itself. The ways in are `MiraBack`, listed under "Entries needed".
+## For MI1, IN1, TS4, LW1: nothing is asked any more
+All are there (25 December): `hersMakes`, `openWelcome` with `takeMorning`, `inwardPlace.restore`, `trap.restore`, `seal.restoreOpen`, `spokenBefore`.
 ## For AF1
-- `$.lose({ quiet: true })`: the loss without its line, its white letters and `onLost`.
-- `$.sceneLeaves(): void`: the world as the scene leaves it, at once and silent, ending in `phase = 'after'`.
-- `$.passScene(): void`: from any step of the scene to its end at once: `lose()` if it has not been, `sceneLeaves()`, `trap.close()`; timers still under way let go. Called when the hold closes.
-## For IN1
-- `$.inwardPlace.restore({ opened, solved })`, called after `enable()`: the locks as they stood, no sound, line or burst.
-- `$.seal.restoreOpen()`: `state = 'won'`, open, hidden, `inward.sealed = true`, `openBeyond()`; no `onWon`, sound or line.
-## For TS4
-- `$.trap.restore('closed' | 'open')`: `closed` as after `close()` at `k = 1`, with its wall and her page at the thin place, no swell, no line; `open` = `state = 'open'`, nothing drawn, no wall.
-## For LW1
-- `$.spokenBefore(): void`: his first word aloud was said in an earlier sitting: `released = true`, `breath = false`, `aloudArmed = false`, the sound whole.
+- `$.lose({ quiet: true })`, `$.sceneLeaves()`, `$.passScene()`: as asked on 24 December, still optional (`resume.ts` does the work with the scene's own steps).
 ## For UI1 (`src/lost-screen.ts`; land it with this script, not before)
 - line 1: `import { savedGame } from './save';   // (task SV1)`; line 9: `const kept = () => !!savedGame();   // (task SV1)` (this replaces the two lines proposed on 23 December)
 ## For GT2
@@ -128,16 +112,36 @@ Each but D8 has a check in `tools/probes/sv1-places.mjs`.
 ## PH1-D5: whose is it
 Not `keeping.ts`: it only writes and reads the save, and runs once the level is in play. The city already reports it: `city.ready` gives `null` when it could not load (`city/city.ts`, its last `catch`), and `main.ts` threw that away in its wait for the place. The line is in main.ts, in my script: `null` before the first picture calls `couldNotLoad()`. If the failure comes after 25 s the game has opened, and it still says nothing. One missing person (MI1-D10) is not covered: that is the loader of people's.
 
-## Shots for the joined run
-`VL_CHIP=intel node tools/probes/sv1-reload.mjs <joined copy>/out ../../_scratch_review/sv1/reload` (from the game folder; 844x390; the Intel chip; one window; its own browser profile, given a save made by the probe). It ends with `SV1 RELOAD n of n as they should be`.
-It presses Continue on a save by the water, opens a lock, reloads, presses Continue, compares what stands, walks on, and uses "Back to safe ground". Without IN1's `restore` the line `opened` fails, and is meant to.
-Stills: the title with its row, a few seconds after Continue, before the reload, after it. On the RTX later: each place after Continue beside the same place reached by playing.
+## The run that proves a return
+`node tools/lock.mjs logic SV1 -- node tools/probes/sv1-reload.mjs <build>/out quality/sv1/reload [place,place]` (844x390, the Intel chip, muted, a profile of its own). About 16 minutes for all; places: rail, chase, back, given, hanging, shell, out, dark, door, gap, pool, seal, aloud, end, then run=wall. It ends with `SV1 RELOAD n of n as they should be`.
 
 ## Proposal: what a returning player is shown (nobody's decision yet)
 Nothing written. The lab's light lifts on him with his back to us, already looking the way he was going. After a breath he glances round at the lens's side, as at somebody who has come back, and turns to the way again. The player may walk at once; the first step ends it. In the morning Mira does the same if she is near. It fits "looks and gestures only"; the look itself would be ZP1's.
 
-## Not seen
-A browser at all: the storage in the check is a stand-in. Whether each ground is clear of people or of the camera's obstacles (the points are the level's own or `tools/wholerun.mjs`'s).
+## Third part, 25 December (Claude Opus 5.6): the code review's rows
+Rows A-02, A-03, A-04, A-06, D1-02, D1-03, D2-02, D2-03 of `qa/reviews/code-review-20261225.md`: all stood as written; their status is there.
+Changed: `run/resume.ts`, `city/play-return.ts`, `run/keeping.ts` (mine); and marked lines in
+- `city/seal-place.ts`: `restoreOpen`, a block at the end of `api`.
+- `run/return.ts`: `spokenBefore`. `run/morning.ts`: `takeUp`. `run/morning-clock.ts`: `from`. `city/mira-welcome.ts`: `again`, `api.takeUp`, one line in `tick`.
+- `city/play-page.ts`: the setter of `pageState` (put back as caught, the letter stays away). `city/way-out.ts`: `restore`.
+- `city/play.ts`: one line, `putBackThings` hands on the page. `first-run.ts` and `inward-place.ts`: nothing.
 
-## Next
-JB1 runs `sv1-wire.py` last on the joined copy; then the reload run above.
+Checks: types 0 errors; `sv1-places.mjs` 54 of 54; `sv1-reload.mjs` 116 of 116 on the build in `_scratch_review/sv1/copy`. MI1's clock table (`mi1-clock-table.mjs`) says 2 rows are not as expected; it says the same with the clock as it was before this part.
+
+### SV1-R1 to R11 (`qa/reviews/review-SV1-2.md`)
+- R1 (Start pressed by mistake replaces a late save): open. It needs a question at Start or a second slot, which is a choice about the title.
+- R2, R3: mended (things, Mira and clock come back; TS4's `restore`). R4: mended (`now()` is true when his place is there to come back to). R5: mended in part: the reload run goes through `resume.ts`, `play-return.ts` and `readWindow`.
+- R6: mended (`safeSpot` is 'stay' while the seal has him). By reading only. The tide before the duel is not counted.
+- R7, R8: open, small. Raise `V` in `keeping.ts` with every new place.
+- R9: a stray press does nothing (the hold is 1.4 s). Held walking keys no longer count. By reading only.
+- R10: not a fault as I see it: the film's mark says he need not watch it again, and a skipped film is that too.
+- R11, GT2-R11: mended by others (ST4: only his feet or his word bring the Gate). At `end`, 6 s after Continue the run still stood at `after`; longer was not waited.
+- PH1-D5: mine; as written below, nothing new. JG1's jump over an unsolved gap: not tried.
+
+### Seen and not mended
+- Mira's loose page beyond the seal (A-04, 3).
+- At the `dark` save he is set down right at the shut door, and says "Rude." (the play's own `door-stop` line) within 6 s of Continue. Left as it is.
+- Morning: her twelve, the mother and the one on her shoulder are not put back.
+
+## Not seen
+The RTX, full size, sound by ear, a phone. A save made by playing up to a place (the probe laid them in; `given` and `seal` were also reloaded from the save the game wrote). A return from the middle of the ride on the wave or of the seal's duel. A change of quality in the middle.

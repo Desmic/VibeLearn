@@ -3,6 +3,7 @@ import { mountRide, gridRoom, lensBack, type HeightGrid, type MountRide, type Mo
 import { bender, climber, layDeck, thingBody, thingShape, type Deck, type Shape, type ThingBody } from '../kit/thing-body';
 import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, type MountKind } from '../worlds/first-words-rides';
 import { touchMark, viewAt } from '../kit/inward-ring'; import { inputMode } from '../kit/input-mode';   // (task RD1, 25 Dec, 16:10)
+import { HAND_SIGNS } from '../worlds/first-words-hand-signs';   // (task RD1, C-01)
 import { SKY_ROOM } from '../worlds/first-words-sky-room';
 
 // (task RD1, the whole file) Ride it, climb it, cross it: what Zip can do with his own body on the things he makes.
@@ -65,6 +66,12 @@ export function skyRoom(ground: number, data = SKY_ROOM.data): Room {
   const S = { ...SKY_ROOM, data }, n = S.nx * S.nz, raw = S.data ? Uint8Array.from(atob(S.data), c => c.charCodeAt(0)) : new Uint8Array(0), layer = (k: number, none: number) => Float32Array.from({ length: n }, (_, i) => { const v = raw[k * n + i]; return v === undefined || v === 255 ? none : S.from + v * S.step; });
   const g: HeightGrid = { x0: S.x0, z0: S.z0, cell: S.cell, nx: S.nx, nz: S.nz, low: layer(0, -1e9), under: layer(1, 1e9), top: layer(2, -1e9) };
   return gridRoom(g, ground);
+}
+
+/** (task RD1, C-01) the mark by a thing his hand can touch, for the hand that is playing (kit/input-mode.ts, as the hand's signs ask it): a key's letter, the pad's own button for the same thing (HAND_SIGNS.take), or the spreading ring of a finger */
+export function handTouchMark() {
+  const root = new T.Group(), key = touchMark('E'), pad = touchMark((HAND_SIGNS.take.pad as { key: string }).key); root.add(key.root, pad.root);
+  return { root, size(h: number) { key.size(h); pad.size(h); }, tick(dt: number, on: boolean) { const P = inputMode.pad; key.tick(dt, on && !P, !inputMode.touch); pad.tick(dt, on && P, true); } };
 }
 
 export function buildRidePlace(o: RideHost) {
@@ -191,7 +198,7 @@ export function buildRidePlace(o: RideHost) {
   const pushWay = () => { const s = o.input(), c = o.camera as T.PerspectiveCamera; c.getWorldDirection(tmp); const l = Math.hypot(tmp.x, tmp.z) || 1, fx = tmp.x / l, fz = tmp.z / l, k = Math.min(1, Math.hypot(s.x, s.y)), n = Math.hypot(s.x, s.y) || 1; return { x: (fx * s.y - fz * s.x) / n * k, z: (fz * s.y + fx * s.x) / n * k }; };
 
   // ── a mount he stands by is offered, and only his own touch gets him on (task RD1, 25 Dec, 16:10; it came down to him as he walked, and walking on took him for a ride he had not asked for) ──
-  const mark = touchMark('E'), markAt = new T.Vector3(), markV = new T.Vector3(); o.root.add(mark.root); let offered: RideThing | null = null; const resting = new Map<unknown, T.Vector3>();
+  const mark = handTouchMark() /* (C-01) */, markAt = new T.Vector3(), markV = new T.Vector3(); o.root.add(mark.root); let offered: RideThing | null = null; const resting = new Map<unknown, T.Vector3>();
   function tickOffer(dt: number) {
     const z = o.zip(), was = offered; offered = null; let bd = 1e9;
     if (!R && o.open()) for (const t of o.things()) { if (t.gone || t.t < 1.6 || (t.props.carries ?? 0) < .5 || !o.free(t)) continue; const m = t.members[0], p = m.holder.position; if (m.body.mode === 'owned' || m.body.frozen || m.grow || m === setDownBy && clock - setDownAt < 1.5) continue;
@@ -202,11 +209,14 @@ export function buildRidePlace(o: RideHost) {
       const k = d - (t === was ? .5 : 0); if (d < OFFER.reach + m.body.radius * .5 && k < bd) { bd = k; offered = t; } }
     if (offered) { const p = offered.members[0].holder.position; markAt.set(p.x + (z.x - p.x) * .35, clamp(p.y - .2, g() + 1.2, g() + 2.4), p.z + (z.z - p.z) * .35); }
     const V = viewAt(o.camera, markAt, markV); if (offered && markV.z > -.8) offered = null;
-    mark.root.position.copy(markAt); mark.root.quaternion.copy(o.camera.quaternion); mark.size(Math.max(.2, OFFER.size * V.h)); mark.tick(dt, !!offered, !inputMode.touch);
+    mark.root.position.copy(markAt); mark.root.quaternion.copy(o.camera.quaternion); mark.size(Math.max(.2, OFFER.size * V.h)); mark.tick(dt, !!offered);
   }
   const getOn = () => { const t = offered; if (!t || R || !o.open()) return false; offered = null; note('asked on: ' + t.word); o.mount(t); return true; };
   window.addEventListener('keydown', e => { if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || (document.activeElement as HTMLElement | null)?.matches?.('input,textarea') || document.querySelector('.context-act:not([hidden])')) return; if (getOn()) e.preventDefault(); });
-  window.addEventListener('pointerdown', e => { if (!offered || !(e.target instanceof HTMLCanvasElement)) return; const b = e.target.getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) < OFFER.tap && getOn()) { e.stopPropagation(); e.preventDefault(); } }, true);
+  window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap) return;
+    if (!stick) { if (getOn()) { e.stopPropagation(); e.preventDefault(); } return; }
+    // (task RD1, C-03) over the thumb stick's corner a quick press is a tap on the ring, and a push is still the stick's (as the words round him have it, play-guesses.ts)
+    const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) getOn(); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }, true);
 
   // ── his own bridge ──
   type Bridge = { t: RideThing; m: RideMember; k: number; state: 'lies' | 'open' | 'gave' | 'limp'; from: T.Vector3; q: T.Quaternion; s: T.Vector3; to: T.Vector3; tq: T.Quaternion; ts: T.Vector3; deck: Deck | null; bend: ReturnType<typeof bender> | null; crossed: () => void; mid: (() => void) | null; done: boolean; back: T.Vector3; gaveU: number; weak: boolean; limp: number };
@@ -265,7 +275,7 @@ export function buildRidePlace(o: RideHost) {
   }
 
   return {
-    log, get riding() { return !!R; }, get ride() { return R?.ride ?? null; }, get step() { return R?.step ?? null; }, get bridge() { return bridge; }, foot, stands, room, get feetY() { return feetY; }, /** (task RD1, 25 Dec, 16:10) the word of the mount he may get on now */ get offered() { return offered?.word ?? null; }, /** he may speak from its back: a ride of his own, in the court */ get mayTalk() { return !!R && R.step === 'fly' && !R.goal && !R.sent; }, /** it waits where a ride left it: nobody else moves it on */ rests: (m: unknown) => { const p = resting.get(m); return !!p && (m as RideMember).place === p; }, get markAt() { return offered ? markAt.toArray() : null; }, get size() { return R?.size ?? null; }, get yaw() { return lastYaw; },
+    log, get riding() { return !!R; }, /** (task RD1, C-06) where the one who rides is while it carries him (null: his own feet, or his leap, say it): for what he can touch from its back */ get rider() { return R?.step === 'fly' ? o.zip() : null; }, get ride() { return R?.ride ?? null; }, get step() { return R?.step ?? null; }, get bridge() { return bridge; }, foot, stands, room, get feetY() { return feetY; }, /** (task RD1, 25 Dec, 16:10) the word of the mount he may get on now */ get offered() { return offered?.word ?? null; }, /** he may speak from its back: a ride of his own, in the court */ get mayTalk() { return !!R && R.step === 'fly' && !R.goal && !R.sent; }, /** it waits where a ride left it: nobody else moves it on */ rests: (m: unknown) => { const p = resting.get(m); return !!p && (m as RideMember).place === p; }, get markAt() { return offered ? markAt.toArray() : null; }, get size() { return R?.size ?? null; }, get yaw() { return lastYaw; },
     /** this thing's parts are moved here now */
     drives: (m: unknown) => R?.m === m,
     /** may a steered ride begin where he stands: only the court has a sky and a landing (RD1-R2). Elsewhere the play's own ride, a loop round him, does it */

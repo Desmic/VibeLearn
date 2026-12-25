@@ -5,7 +5,7 @@ import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP
 import { meets } from '../kit/word-kind';
 import { glowTexture } from '../kit/letter-creature';
 import { boxIn, placeInView, type Box, type Size } from './play-place';
-import { festivalLetter } from './festival';
+import { festivalLetter } from './festival'; import { windPage } from './mira-sheet';   // (task ST1)
 import { PLAY_ACT_LOOK, PLAY_PAGE, PLAY_LINES, PLAY_MISS_MARK } from '../worlds/first-words-play';
 import { holdTongues } from '../painted-life';
 import type { Member, PlayCtx, Thing } from './play-ctx';   // (task SP1)
@@ -83,11 +83,13 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
       const A = $.placeAsk(t); for (const w of t.members) if (w !== m) $.takeUp(A, w, w.place ?? w.holder.position); $.settleAt(m, placeInView(A, $.sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: m.body.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep: [...keep, ...$.gateBox()] })); $.signs.stays(m.body); $.movedAt.set(m, $.clock); } }   // (task PL1)
   }
   /** (task PL1, P10) the page can be found at play distance: never smaller in the picture than a hand held up, the air dark behind it and a warm light on it, larger and brighter as it is caught; and his eyes are on it */
+  let inWind: ReturnType<typeof windPage> | null = null;   // (task ST1)
   function dressPage(dt: number) {
     const on = pageState === 'loose' || (pageState === 'caught' && letter.at.y > -40), env = $.root.getObjectByName('Mira’s festival letter'), up = !!catcher || pageState === 'caught'; pageFlash = Math.max(0, pageFlash - dt * 1.6);   // (task PL1)
     const scene = () => (window as any).__vlRun?.phase === 'scene';   // (task QM1, PL1-R1) with the Warden there his eyes are the scene's: the page still flying took them, and its dark hung in the air
     if (pageLook !== (pageState === 'loose' && pageT > .8 && $.phase === 'all' && !scene())) { pageLook = !pageLook; if (!pageLook && !scene()) $.later(.9, () => scene() /* (task QM1, PL1-R1) */ || (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(null)); }   // (task PL1)
     if (pageLook) (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(letter.at);   // (task PL1)
+    if (on && env) (inWind ??= windPage(env)).tick(dt);   // (task ST1, V2-28) a page, not an envelope
     if (!on || !env?.visible || scene() /* (task QM1, PL1-R1) */) { if (pageAir) pageAir.dark.visible = pageAir.light.visible = false; return; }   // (task PL1)
     const cam = o.camera as T.PerspectiveCamera, d = cam.position.distanceTo(letter.at), brought = catcher?.at !== undefined && catcher.k - catcher.at > CATCH.hold, want = brought ? 1 : /* (task QM1, PL1-R6) as it comes to his side it is a page again */ Math.max(1, Math.min(2, (up ? .085 : .07) * 2 * d * Math.tan(cam.fov * Math.PI / 360) / .49)); if (pageState === 'loose') pageS += (want - pageS) * Math.min(1, dt * 4);   // (task PL1)
     const k = pageState === 'caught' ? env.scale.x : 1; env.scale.setScalar(k * pageS * (1 + pageFlash * .25));   // (task PL1)
@@ -150,7 +152,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
     tell('pageCaught', { how: C.how, word: C.t.word }); /* (task ZP1) */ $.api.onPageCaught?.(C.how, C.t.word);
   }
   return {   // (task SP1)
-    get pageState() { return pageState; }, set pageState(v) { pageState = v; }, letter, pagePos, get catcher() { return catcher; }, loosePage, bringPage /* (task MI1) */,
+    get pageState() { return pageState; }, set pageState(v) { pageState = v; if (v === 'caught') bare = true; /* (task SV1) put back as caught (a saved morning): it is put away already, and does not fly in again */ }, letter, pagePos, get catcher() { return catcher; }, loosePage, bringPage /* (task MI1) */,
     get chaser() { return chaser; }, set chaser(v) { chaser = v; }, checkPage, get pageLook() { return pageLook; }, dressPage, tickPage,
   };
 }

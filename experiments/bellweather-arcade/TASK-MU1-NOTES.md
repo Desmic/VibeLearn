@@ -15,6 +15,10 @@ Written by claude-opus-5-6. Nobody has heard any of this; every number is from `
 - G1225-03, the taking. `taken()` is one held tone that lifts .45 of a semitone and stops; seven, one every .64 s; each talker goes silent as its tone begins (`soundscape.ts` FOLK has a seventh). The low note under the scene, a D that sank, is now a level E above it.
 - G1225-04. `bare`: the shut place has his tune's notes one at a time. G1225-05: `chase` and `caught`, which lands within a quarter of a second of the catch.
 - His tune: `TUNE`, eight bars, E G A then F sharp (the raised fourth). Whole in the morning, resting on E; bare in the shut place; upside down at the pool, a piece an answer (`mirrored`); whole and up to the C at his first word; wide on the wave with a `crest` when he is near the top; asked by horns and answered at the Gate (`gate`).
+- The chops at 323, 343 and 360 s: the crack in `sfx.fracture()`, with the music falling 14 dB within a second under it. The crack is softer (.36 to .2, 2 ms) and the chord lands with it; the music now stays within about 5 dB for 2 s.
+- The townspeople's talk under the Warden: 1.7 -> 7, so -28 to -34 LUFS (it was about -50).
+- Largest jumps in the walk render: 360.4, 342.6, 323.2 s the stone's crack; 69.4 s a glass thing made; the next (52.3, 37.7 s, five times smaller) the felt piano's own strokes. No cut notes among them.
+- For listening, score alone: `quality/mu1/score-20261225-*.mp3` and `score-20261225.txt`. The whole walk's numbers: `quality/mu1/walk-render-20261225.txt`.
 - New made sound: `drum`. Most players at once 71 (was 49): not measured on a phone.
 - Fault of mine: the probe's stand-in for the play lacked `world`, which `tickLivingSounds` reads, so the walk render stood still from 17:08 to 17:58. It now ends at the first page error.
 

@@ -35,7 +35,7 @@ export const RUN_WARDEN = {
     // (task ST2) was zip [-1.6, 1.45, -3.4], toWarden: Zip and Mira were two tufts of hair at its foot. Now from further back and tilted (`crown`), all three whole: the small two in her dome, and him over them
     wide: { over: [-1.3, 1.1, -4] as V3, crown: .8, lens: 60, push: .04, clear: 3.9 },
     /** (task ST2) the words are taken: from his side, the two in her dome and the street behind them, their words lifting off (it was `faces`, a fixed place without Zip or Mira in it) */
-    take: { face: [.2, 1.5, 4.3] as V3, aim: [.4, 1.12, 0] as V3, lens: 38, push: .05, clear: 3.6, things: 5.6 },
+    take: { face: [.2, 1.5, 4.3] as V3, aim: [.4, 1.12, 0] as V3, lens: 38, push: .05, clear: 4.3, things: 5.6 /* (task ST2) a child stood before him */ },
     mira: { mira: [.15, 1.35, 1.7] as V3, at: [0, 1.32, 0] as V3 },
     goes: { zip: [.35, .7, -2.4] as V3, toWarden: true },
     /** (round 2) the reverse on her decision: over Zip's shoulder to her face; held while she steps out, the empty place in frame */

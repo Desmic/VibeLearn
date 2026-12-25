@@ -754,7 +754,7 @@ export function buildPlay(o: PlayOpts) {
     root, world, talk /* (task SY1) */, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, said: t.said, /* (task SV1) */ kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: $.pageState, at: $.pagePos.toArray().map(v => +v.toFixed(2)), ground: $.groundPage && $.pageState === 'ground' ? $.groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
-    get metCount() { return metCount; }, get heard() { return heard; }, putBack: (s: Standing) => putBack($, s), putBackThings: (k: KeptThing[]) => putBackThings($, k),   // (task SV1)
+    get metCount() { return metCount; }, get heard() { return heard; }, putBack: (s: Standing) => putBack($, s), putBackThings: (k: KeptThing[], page?: 'hers' | 'caught') => putBackThings($, k, page),   // (task SV1)
     get problems() { return $.problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
     /** (task TS4) the letters of the word that fell last loosen upward, together, and are gone: what they spelled is about to stand */
     takeUp() { const last = Math.max(...blocks.blocks.map(b => b.row ?? 0)), bs = blocks.blocks.filter(b => (b.row ?? 0) === last); if (!bs.length) return false; const mid = bs.reduce((v, b) => v.add(b.m.position), new T.Vector3()).divideScalar(bs.length);   // (task TS4)

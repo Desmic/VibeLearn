@@ -210,6 +210,11 @@ export function buildWayOut(n: WayOutNeeds) {
     root, log, get walls() { return U.uOpen.value; }, get tugging() { return tug >= 0; }, get counts() { return { known: Object.fromEntries(known), here: Object.fromEntries(Object.entries(at).map(([k, a]) => [k, { here: +a.here.toFixed(1), step: a.step }])) }; },
     /** an idea has opened something (the shell counts) */
     used(where: string, t: { word: string; facts: Record<string, number>; members: unknown[] }, how = where) { const k = key(t), idea = n.pair?.(t) ? undefined : W.thought[how]; if (idea && !known.has('~' + idea)) known.set('~' + idea, where); if (!known.has(k)) known.set(k, where); },
+    /** a saved game comes back: [place, how it was opened]. The ideas are known again, and what the dark had kept is in the court, its lamps lit; no sound, no line */   // (task SV1)
+    restore(by: [string, string][]) {   // (task SV1)
+      for (const [where, how] of by) { const idea = W.thought[how]; if (idea && !known.has('~' + idea)) known.set('~' + idea, where); if (where !== 'dark') continue;   // (task SV1)
+        if (!lamps.length) buildLamps(); for (const l of lamps) l.at = -9; litAt = clock; hat.visible = true; hatT = 1.09; }   // (task SV1)
+    },   // (task SV1)
     /** (asked before a right answer opens a place) false: this very idea has opened something already, and the place answers it by half */
     fresh(id: WayPlaceId, how: string, t: WayThing) {
       const k = key(t), idea = n.pair?.(t) ? undefined : W.thought[how]; if (!known.has(k) && !(idea && known.has('~' + idea))) return true;   // 

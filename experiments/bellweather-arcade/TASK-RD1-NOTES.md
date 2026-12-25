@@ -207,3 +207,11 @@ The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
 6. In the court: "dragon", ride by stick: getting on, a bank, a dive, held back to land, off. Film.
 7. "bridge" at the gap, walked: at the near end, halfway, across. Then "steps": walked up. Do frames keep coming (RD1-D6)?
 8. By the seal: "dragon", then "ride" within 5 s: the old loop round him; he stays there.
+
+## The code review's rows (task RD1, 25 Dec, evening): A-01, C-01, C-03, C-05, C-06
+- Riding is no longer shut for good: `endRide` only ends the ride he is on. Whether a ride may begin is asked each time (`courtHis`, play-rides.ts): not from the first step to the Gate until he stands in the court again, not on the wall, not in a scene, not while paused.
+- `handTouchMark()` (ride-place.ts): the ring with E, the pad's button (HAND_SIGNS.take) or a finger's ring. A quick press on the ring over the thumb stick's corner counts as a tap.
+- `rides.rider`: where he is while a mount carries him, for the high bell (court-place.ts needs one line, HP1).
+- Probe: `node tools/lock.mjs logic RD1 -- node tools/probes/rd1-again.mjs --root <build>/out --out <folder> [--only home,shut,pause,pad,stick,bell]` (home first: the Gate, the credits, then the rest in the free court). Builds b-34702ae20b38; logs `_scratch_review/rd1/again2.log`, `again3.log`. In again2 the pad line is WRONG by the probe's fault (a stick counts only after it was seen at rest); again3 has it right.
+- RD1-D8, open: the height map (first-words-sky-room.ts, made 24 Dec 03:21) seems to be older than the high stone: over it there is no wall above about 5.2 m, so a ridden kite likely flies through the stone by the bell. The map is remade by `rd1-logic.mjs --only room --room`. After that the bell must be tried again from a ride.
+- Not run: the time between the wall and the Gate; the tap in the stick's corner.

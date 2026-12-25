@@ -57,12 +57,16 @@ export interface MorningSays {   // (task MI1)
   held: string;
 }
 
-export function morningClock(N: MorningNumbers, C: ComeNumbers) {   // (task MI1)
+/** a morning taken up again: how far it was. `leaves`: she has left the rail (null: she has not); `hung`: her last line was up, and hangs again */   // (task SV1)
+export interface MorningFrom { t: number; own: number; his: number; done: number; leaves: Leaves | null; hung: boolean }   // (task SV1)
+
+export function morningClock(N: MorningNumbers, C: ComeNumbers, from: MorningFrom | null = null) {   // (task MI1) (task SV1: `from`)
   const never = -1e9; let t0 = 0, text = '', textAt = never, madeAt = never, stirAt = 0, made = 0, acts = 0, said = 0, gathered = 0, wheelAt = never;
   let own = 0, his = 0, done = 0, looseAt = never, tryAt = never, givenAt = never, idle = 0, floor = false, hangAt = never;
   let leaves: Leaves | null = null, hung = false, whole = false, virgin = false, carry = false, arrived = false, growAt = never, sentAt = never, downAt = never, comes: Comes | null = null, owed: Comes | null = null, upAt = never, up = false;   // (task MI1, HP1-R2) `owed`: he was called while the player was off the paving
   const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
   const out: MorningSays = { mira: null, hang: false, down: false, bring: false, comes: null, held: '' };
+  if (from) { t0 = stirAt = madeAt = from.t; own = from.own; his = from.his; done = from.done; leaves = from.leaves; hung = out.hang = from.hung; }   // (task SV1) (what he makes, does and says is counted from 0 again; his own time and what he had done stand)
 
   return {   // (task MI1)
     get says() { return out; },

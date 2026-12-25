@@ -18,6 +18,7 @@ export interface RunReturn {
   readonly openShot: () => void;
   readonly openNow: () => Shot | null;
   readonly ahead: () => T.Vector3;
+  /** a saved game comes back and his first word aloud was said before: nothing is held, nothing waits for it */ readonly spokenBefore: () => void;   // (task SV1)
 }
 
 export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
@@ -58,7 +59,9 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
     const to = $.tmp.set(O.to[0] - openFrom.x, 0, O.to[1] - openFrom.z).normalize(), r = $.side.set(-to.z, 0, to.x), u = ($.t - openAt) / O.secs;   // (task PS1)
     openV.pos.copy(openFrom).addScaledVector(to, -O.back + O.drift * u).addScaledVector(r, O.right).setY(z.y + O.up); openV.look.copy(openFrom).addScaledVector(to, O.ahead).addScaledVector(r, O.aim).setY(z.y + O.lookUp); return openV; };   // (task PS1)
   const ahead = () => { const z = o.zip(), y = o.zipYaw(); return new T.Vector3(z.x - Math.sin(y) * 2, z.y, z.z - Math.cos(y) * 2); };
+  const spokenBefore = () => { aloudArmed = breath = false; released = true; aloudUntil = -1; $.quietTo = 0; $.state.quiet = 0; $.quietRate = 1 / A.release; };   // (task SV1)
   return {   // (task SP1)
+    spokenBefore,   // (task SV1)
     get sealOpenAt() { return sealOpenAt; }, set sealOpenAt(v) { sealOpenAt = v; }, A, get aloudArmed() { return aloudArmed; },
     get breath() { return breath; }, get released() { return released; }, get aloudUntil() { return aloudUntil; }, regainSpeech, aloud,
     get openAt() { return openAt; }, set openAt(v) { openAt = v; }, openShot, openNow, ahead,

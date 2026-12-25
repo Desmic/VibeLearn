@@ -712,6 +712,15 @@ function airy(m: T.Material, U: Record<string, T.IUniform>) {
   const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + '|vl-city-air2';
 }
 
+/** (task ST1, V6-19) somebody far off, 1.72 m: the instance's colour is their cloth; hair, skin and the sash are painted in */
+function farFigure() {
+  const paint = (g: T.BufferGeometry, at: (y: number) => [number, number, number]) => { const q = g.index ? g.toNonIndexed() : g, n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(at(q.attributes.position.getY(i)), i * 3); q.setAttribute('color', new T.BufferAttribute(c, 3)); q.deleteAttribute('uv'); return q; };
+  const robe = new T.LatheGeometry(([[.27, 0], [.25, .12], [.17, .62], [.125, .98], [.15, 1.12], [.195, 1.34], [.17, 1.42], [.06, 1.47], [.05, 1.53]] as [number, number][]).map(([r, y]) => new T.Vector2(r, y)), 9); robe.scale(1, 1, .72);
+  const head = new T.SphereGeometry(.1, 8, 6); head.scale(.9, 1.15, 1); head.translate(0, 1.6, .01); const hair = new T.SphereGeometry(.115, 8, 6); hair.scale(1, 1, 1.05); hair.translate(0, 1.65, -.035);
+  const arm = (s: number, x: number, y: number, z: number) => { const a = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(.17 * s, 1.37, 0), new T.Vector3(.27 * s, 1.14, .02), new T.Vector3(x, y, z)), 4, .042, 5); return a; };
+  return mergeGeometries([paint(robe, y => y > 1.44 ? [.5, .3, .22] : y > .93 && y < 1.06 ? [1.5, 1.05, .6] : y < .2 ? [.7, .7, .75] : [1, 1, 1]), paint(head, () => [.55, .33, .24]), paint(hair, () => [.16, .1, .14]), paint(arm(-1, -.2, .86, .1), y => y < .92 ? [.5, .3, .22] : [.92, .92, .95]), paint(arm(1, .3, 1.12, .3), y => y < 1.14 ? [.5, .3, .22] : [.92, .92, .95])]);
+}
+
 /** the ribbon bridges: a deck of hard light (seen through) between two cream edge ribbons that curl at both ends, and people
  *  as far dots standing on the decks (one instanced draw) */
 function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Material, people: number, tier: CityTier) {
@@ -757,11 +766,12 @@ function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Mat
   if (low.length) add(low, ribbonMaterial(), 'inward-bridge-ribbons').renderOrder = 0;   // (task ST3)
   let dots = 0;
   if (spots.length) {
-    // a person at 100 m is a dot: a small capsule, its colour from the palette (shadow ink, cream, coral, violet)
-    const g = new T.CapsuleGeometry(.22, .9, 2, 6); g.translate(0, .67, 0);
-    const im = new T.InstancedMesh(g, new T.MeshLambertMaterial({ color: '#ffffff' }), spots.length); im.name = 'city-people'; im.userData.city = true;
+    // (task ST1, V6-19) a far person is a figure: a robe that widens to the feet, shoulders, a head, one arm out along the way they look (they were capsules, and read as pills from the pool)
+    const g = farFigure();
+    const im = new T.InstancedMesh(g, new T.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, side: T.DoubleSide }), spots.length); im.name = 'city-people'; im.userData.city = true;
     const m = new T.Matrix4(), cols = CITY_LOOK.people.map(c => new T.Color(c));
-    spots.forEach((p, i) => { m.makeTranslation(p.x, p.y, p.z); im.setMatrixAt(i, m); im.setColorAt(i, cols[i % cols.length]); });
+    const turn = new T.Quaternion(), tall = new T.Vector3(); /* (task ST1) */
+    spots.forEach((p, i) => { m.compose(p, turn.setFromAxisAngle(up, i * 2.4), tall.setScalar(.92 + (i * .37 % 1) * .2)); im.setMatrixAt(i, m); im.setColorAt(i, cols[i % cols.length]); });
     im.computeBoundingSphere(); root.add(im); dots = spots.length;
   }
   return { count: CITY_BRIDGES.length, people: dots, draws: 3 + (dots ? 1 : 0) };

@@ -83,7 +83,9 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   }
 
   // ── riding ──
-  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean /* (task PL1) */; steered?: boolean /* (task RD1) */ } | null = null, rideShut = false;   // (task PL1)
+  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean /* (task PL1) */; steered?: boolean /* (task RD1) */ } | null = null;   // (task PL1)
+  /** (task RD1, A-01, C-05) is the court his? Asked each time, never kept: the run holds him from the first step to the Gate till he stands in the court again, and on the wall of water; a card that stops the game holds him too */
+  const courtHis = () => { const W = window as unknown as { __vlRun?: { phase: string; wall?: { riding: boolean } } }, R = W.__vlRun, c = o.host.classList; return !(R && (R.phase === 'gate' || R.phase === 'end' || R.wall?.riding)) && !c.contains('cutscene') && !c.contains('is-paused'); };
   // (task RD1) riding, climbing and crossing on his own feet (city/ride-place.ts); ?rides=0: as before
   const ridesOn = new URLSearchParams(location.search).get('rides') !== '0', heldStill = () => $.hushed || $.inwardPlace.open || o.line.isOpen || !!(window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene';
   let place: ReturnType<typeof buildRidePlace> | null = null, offFloor: (() => void) | null = null;
@@ -92,14 +94,14 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   /** (built when first asked for: it needs the play's root, which is made after this part) */
   const ridePlace = () => place ??= buildRidePlace({
     camera: o.camera, root: $.root, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, input: () => heldStill() && !riding ? { x: 0, y: 0 } : o.input?.() ?? { x: 0, y: 0 }, ride: o.ride, lift: o.lift, solid: o.solid, floor: setExtraFloor, also: gapWay.frame, /* (task PB1, PL1-D2) the door's frame is in the way of what flies */
-    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), open: () => ridesOn && !riding && !rideShut && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
+    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), open: () => ridesOn && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
     seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
     act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
-    if (riding || rideShut /* (task PL1) */) return;
+    if (riding || !courtHis() /* (task PL1; task RD1, A-01) */) return;
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
     // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
     const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
@@ -115,9 +117,9 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     if (ridesOn && !path && ridePlace().here() /* (RD1-R2) */) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it
     tell('rideBegan', { thing: t }); /* (task ZP1) */ sfx.whoosh(); if (!t.natures?.includes('still')) $.bark(PLAY_LINES.ride, 2); /* (task QM1, WK1-R2) */ $.town(PLAY_TOWN.ride, from);
   }
-  /** (task PL1, CR3a-03) no more rides from here on. If he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
+  /** (task PL1, CR3a-03; task RD1, A-01: it ends this ride and shuts nothing, `courtHis` does that for as long as the run holds him) if he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
   function endRide(then: () => void) {
-    rideShut = true; const R = riding; if (!R) return false;   // (task PL1)
+    const R = riding; if (!R) return false;   // (task PL1)
     if (R.steered) { R.then = then; ridePlace().end(); return true; }   // (task RD1) it brings him down
     const p0 = R.m.holder.position.clone(), to = R.from.clone().setY($.g()); R.path = k => p0.clone().lerp(to, k * k * (3 - 2 * k)); R.k = 0; R.dur = Math.max(.5, Math.min(1.5, p0.distanceTo(to) / 4)); R.down = true; R.then = then; return true;   // (task PL1)
   }

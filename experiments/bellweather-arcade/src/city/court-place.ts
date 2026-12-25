@@ -293,7 +293,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   }
 
   // (task HP1) the stone over the rail; its bell is heard by the ear (SD1's bellSound) and by the court's people (CT1's rang)
-  const high = buildHighPlace(root, { him: () => W.__vlLeap?.pose ?? null, onRing: (hard, at) => { bellSound(hard, at); W.__vlTown?.rang?.(); } }); W.__vlHigh = high;
+  const high = buildHighPlace(root, { him: () => W.__vlPlay?.rides?.rider ?? W.__vlLeap?.pose ?? null /* (task RD1, C-06) from a mount's back too */, onRing: (hard, at) => { bellSound(hard, at); W.__vlTown?.rang?.(); } }); W.__vlHigh = high;
 
   // ── the pieces ──
   const galleryK = { value: OA_GALLERY.day };

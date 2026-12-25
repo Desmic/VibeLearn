@@ -208,7 +208,7 @@ function runSound(s: Soundscape, dt: number) {
     const i = step ? ['hush', 'offer', 'joke', 'either', 'stung', 'dome'].includes(step) ? 1 : ['take', 'drain', 'refuse', 'give', 'own', 'mine', 'look', 'seen', 'fall', 'gone', 'loss', 'after'].includes(step) ? 2 : 0 : 0;
     if (i === 1) folkK = Math.max(RUN_SOUND.hushed, folkK - dt * RUN_SOUND.fall);
     if (i === 2) { if (takeAt < 0) { takeAt = clock; takenN = 0; } const n = RUN_SOUND.taken.length; while (takenN < n && clock - takeAt >= RUN_SOUND.taken[takenN]) { s.taken(n - 1 - takenN); takenN++; } folkK = Math.min(folkK, RUN_SOUND.hushed); /* (task MU1, G1225-03) whose voice it is goes silent as its tone begins; the last leaves nothing */ }
-    s.folk(i === 2 ? 1 - takenN / RUN_SOUND.taken.length : 1, 3.2 * folkK); /* (task MU1: 1.7; the talk is what is heard once the music has gone, so it is known whose voices go) */ // (nothing else is left to cover them)
+    s.folk(i === 2 ? 1 - takenN / RUN_SOUND.taken.length : 1, 7 * folkK); /* (task MU1: 1.7; the talk is what is heard once the music has gone, so it is known whose voices go) */ // (nothing else is left to cover them)
   } else if (phase === 'after' || phase === 'gate' || phase === 'end') { folkK = 0; s.folk(0); }
   else { folkK = 1; takeAt = -1; s.folk(null); }
   wasPhase = phase; wasStep = step;

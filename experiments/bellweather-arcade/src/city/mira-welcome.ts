@@ -329,6 +329,14 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       last = 'none'; shot = null; air.fade(.9); feel = 'happy'; yield* wait(1);
     }
   }
+  /** a saved morning is taken up again: she stands by him, and it goes on from there. `chase`: the wind takes her page (again); `back`: it is caught, and she comes for it; `given`, `hanging`: it is his, and the clock has her last line */   // (task SV1)
+  let owed: 'chase' | 'back' | 'given' | 'hanging' | null = null;   // (task SV1)
+  function* again(from: NonNullable<typeof owed>): Step {   // (task SV1)
+    const [x, z] = placeBy(2.2, 1.35), h = o.zip(); m.position.x = x; m.position.z = z; m.rotation.y = Math.atan2(-(h.x - x), -(h.z - z)); faceAt = h; who?.play(null);   // (task SV1)
+    if (who) { wasAct0 = true; who.act = hands; } m.userData.welcoming = true;   // (task SV1)
+    if (from === 'chase') { letterIn = 'left'; toL = 1; yield* wait(1.4); yield* blow(); return yield* after(); }   // (task SV1)
+    return yield* from === 'back' ? after() : stay();   // (task SV1)
+  }   // (task SV1)
   let held = false;   // (task MI1)
   const boxAt = (p: T.Vector3) => { v.copy(p).project(cam); if (v.z >= 1) return null; const H = innerHeight, x = (v.x * .5 + .5) * innerWidth, y = (.5 - v.y * .5) * H, k = H / (2 * Math.max(.5, cam.position.distanceTo(p)) * Math.tan(cam.fov * Math.PI / 360)), s = air.size; return { x0: x - s.w * k / 2, y0: y - s.h * k / 2, x1: x + s.w * k / 2, y1: y + s.h * k / 2, k }; };   // (task MI1)
   let lift = 0; const base = new T.Vector3();   // (task MI1) `base`: her line's place before it is lifted
@@ -370,6 +378,8 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     // ── what the morning's clock says (task MI1) ──
     setOut() { if (on || dead) return; on = true; run = scene(); run.next(); },
     hang() { hangs = true; }, down() { hangs = false; },
+    /** a saved morning is taken up again (run/morning.ts): as soon as her model can act */   // (task SV1)
+    takeUp(from: NonNullable<typeof owed>) { if (on || dead) return; owed = from; stage = from === 'chase' ? 'chase' : from === 'back' ? 'back' : 'near'; if (from !== 'chase') blown = caught = true; given = from === 'given' || from === 'hanging'; },   // (task SV1)
     tick(dt: number) {   // (task MI1)
       if (dead) { if (going >= 0 && dt > 0) { going += dt; if (last !== 'none') inPicture(); /* (MI1-D12: the lens may still move) */ air.tick(dt, cam); } return; }   // (the scene's first moments: her line stands white)
       if ((window as unknown as { __vlPeopleLost?: Set<string> }).__vlPeopleLost?.has('mira') && !document.getElementById('loading')?.dataset.held) couldNotLoad();   // (task MI1, MI1-R21: put up again when a lost picture came back and took it down) (the morning cannot go on without her)
@@ -377,6 +387,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       if (floor && !refused && near() > TM.follow) { away += dt; if (away > TM.away) refused = true; } else if (!refused) away = 0;
       if (stage === 'comes' && near() < 3) hush = true;   // (no new voice starts as she reaches him)
       if (nameT > 0) { nameT -= dt; if (!on || !path.length) { if (!on) { m.userData.directed = { look: zipHead.copy(o.zip()).setY(o.zip().y + 1.35), feel: 'curious' }; if (nameT <= 0) delete m.userData.directed; } } }
+      if (owed && !on && who?.ready) { on = true; run = again(owed); owed = null; run.next(); }   // (task SV1)
       if (!on) { was.copy(o.zip()); return; }
       headAt.copy(m.position).setY(m.position.y + 1.45);
       if (run && run.next(dt).done) run = null;
