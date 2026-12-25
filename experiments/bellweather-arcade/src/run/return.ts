@@ -2,7 +2,7 @@
 // thing he says aloud.
 import * as T from 'three';
 import { FIRST_RUN } from '../worlds/first-words-run';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import type { RunCtx, Shot } from './run-ctx';   // (task SP1)
 
 export interface RunReturn {
@@ -42,7 +42,7 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
   // his face out at 1920x1080); the joy fills his body as the lens goes back to the wide
   const aloud = (toward: T.Vector3, then?: () => void, bg: T.Vector3 | null = null) => {
     if (!aloudArmed) { if (bg) { $.nearShot(toward, A.face, bg); $.express('delight', .5); o.zipPulse?.(A.near.pulse); $.later(A.face, () => { $.express(null, 1.4); o.feel('happy', 2.4); }); } then?.(); return false; }
-    aloudArmed = false; aloudUntil = $.t + A.rest; if (!bg) o.quietAll(); /* (task PS1, AV4 S04: no line left up across the cut) */ $.nearShot(toward, A.face, bg); $.express('wonder', .25); o.zipPulse?.(A.near.pulse);
+    aloudArmed = false; tell('firstAloud'); /* (task ZP1) */ aloudUntil = $.t + A.rest; if (!bg) o.quietAll(); /* (task PS1, AV4 S04: no line left up across the cut) */ $.nearShot(toward, A.face, bg); $.express('wonder', .25); o.zipPulse?.(A.near.pulse);
     $.later(A.beat, () => { then?.(); breath = false; released = true; $.quietTo = 0; $.quietRate = 1 / A.release; o.music?.hold?.(1, A.release); $.later(bg ? 1.25 : .9, () => { sfx.cadence(); $.later(1.1, () => sfx.chime()); }); /* (task SN2) G05: after his line, not on its first syllable */ });
     $.later(A.face, () => o.feel('happy', 2.4));
     $.later(A.beat + A.delight, () => $.express('delight', .5));

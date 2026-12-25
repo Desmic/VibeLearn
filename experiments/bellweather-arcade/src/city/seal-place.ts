@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from 'three'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { litWord, viewAt, type LitWord } from '../kit/inward-ring';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
@@ -188,7 +188,7 @@ export function buildSeal(o: SealOpts) {
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {
         duel = createSealDuel({ reads: SEAL.reads, zip: o.engine, ribbonLen: 8, air: [] });
         o.inward.forceOpen = true; o.inward.duelSay = w => { syncAir(); const r = duel!.exchange ? duel!.say(w) : null; if (r && state === 'exchange') endExchange(r); return mouth(); };
-        say(SEAL_LINES.meet, 4); set('meet'); o.inward.settle();
+        say(SEAL_LINES.meet, 4); set('meet'); o.inward.settle(); tell('sealMeets', { at: mouth() }); /* (task ZP1) */
       }
       if (state === 'meet' && clock - stateAt > 4.6) beginExchange();
       if (state === 'exchange' && duel) {

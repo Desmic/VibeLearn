@@ -2,7 +2,7 @@
 // off to the side of the gap, what a thing does at a place a step at a time, the far landing.
 import * as T from 'three';
 import { buildRidePlace } from './ride-place'; import { addExtraFloor } from '../facade'; import * as made from '../kit/made-things'; import { MADE_MOVES as MOVES } from '../worlds/first-words-made';   // (task RD1)
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { addWalkRegion } from '../facade';
 import { PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES } from '../worlds/first-words-play';
 import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)
@@ -56,7 +56,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     $.blocks.lay(bs, places); const mid = edge.clone().addScaledVector(dir, PLAY_STONES.width / 2);
     crossing = { mid, dir, from: $.clock, until: ok ? Infinity : $.clock + PLAY_STONES.shot.short };
     if (!ok) { $.later(1.4, () => { $.bark(PLAY_LINES['stones-short'], 2.8); const last = bs[bs.length - 1]; $.flare(() => last.m.position.clone(), PLAY_MISS_MARK.long); }); return; }
-    P.solved = true; P.how = 'stones'; $.solvedCount++; $.way.solved('gap', 'stones', null); /* (task PB1) */ ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
+    tell('solved', { place: P.p.id, how: 'stones' }); /* (task ZP1) */ P.solved = true; P.how = 'stones'; $.solvedCount++; $.way.solved('gap', 'stones', null); /* (task PB1) */ ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
     if (!gapWay.hop) { gapWay.lie(bs); crossing.until = $.clock + PLAY_STONES.shot.short; $.later(1.2, () => $.bark(PLAY_LINES.stones, 2.8)); return; }   // (task PB1) his own feet, or a leap; the lens shows him the way and is his again
     $.later(1.2, () => { $.bark(PLAY_LINES.stones, 2.8);
       const path = [o.zip().clone(), ...(o.zip().z > -10.85 ? [new T.Vector3(far.x, $.g(), -10.95)] : []) /* (task PB1, PL1-D2) */, ...places.map(p => p.clone().setY($.g() + .04)), far.clone()];
@@ -113,7 +113,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     m.body.mode = 'owned'; if ($.chaser?.m === m) $.chaser = null;   // (task PL1: it went on chasing the page with him on it)
     riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? out /* (task PL1) */ ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, $.g(), p.z); }), seat, then };
     if (ridesOn && !path && ridePlace().here() /* (RD1-R2) */) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it
-    sfx.whoosh(); if (!t.natures?.includes('still')) $.bark(PLAY_LINES.ride, 2); /* (task QM1, WK1-R2) */ $.town(PLAY_TOWN.ride, from);
+    tell('rideBegan', { thing: t }); /* (task ZP1) */ sfx.whoosh(); if (!t.natures?.includes('still')) $.bark(PLAY_LINES.ride, 2); /* (task QM1, WK1-R2) */ $.town(PLAY_TOWN.ride, from);
   }
   /** (task PL1, CR3a-03) no more rides from here on. If he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
   function endRide(then: () => void) {
@@ -124,7 +124,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   const prevRide = new T.Vector3(), onIt = new T.Vector3();   // (task QM1, AS1-D1)
   function tickRide(dt: number) {
     if (riding!.steered) {   // (task RD1)
-      const R = riding!; if (ridePlace().tickRide(dt)) return; R.m.body.mode = modeOf(R.t); riding = null; setDown = R.m; R.then?.(); return;
+      const R = riding!; if (ridePlace().tickRide(dt)) return; tell('rideEnded', { why: 'done' }); /* (task ZP1) */ R.m.body.mode = modeOf(R.t); riding = null; setDown = R.m; R.then?.(); return;
     }
     const R = riding!; R.k = Math.min(1, R.k + dt / R.dur);
     const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.hypot(ahead.x - p.x, ahead.z - p.z) > 1e-3 ? Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z)) : R.yaw ?? o.zipYaw(); R.yaw = yaw;   // (task PL1: at the end nothing is ahead, and every ride set him down facing south)
@@ -132,7 +132,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     // (round 2, AV1 #5) what carries him stays a size that leaves him in the frame: a big boat or kite eases down while he rides
     if (!R.down /* (task PL1) */) { const s0 = R.s0 ?? (R.s0 = R.m.holder.scale.x), cap = Math.min(s0, s0 * (seatOf(R.m.inner, onIt) ? 2.6 : 1.15) /* (task QM1, AS1-D1) what has a place to sit keeps its size: "ride" shrank the dragon */ / Math.max(.3, R.m.body.radius)); R.m.holder.scale.setScalar(s0 + (cap - s0) * Math.min(1, R.k * 5)); }
     o.ride(seatOf(R.m.inner, onIt) ? onIt.clone() : new T.Vector3(p.x, p.y + R.seat, p.z), yaw); prevRide.copy(p);   // (task QM1, AS1-D1) on its back, where its model says
-    if (R.k >= 1) { o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null; setDown = R.m;   // (task PL1)
+    if (R.k >= 1) { tell('rideEnded', { why: 'done' }); /* (task ZP1) */ o.ride(null); const fin = R.then; R.m.body.mode = R.t.props.flies! >= .5 ? 'hover' : R.t.props.floats! >= .5 ? 'float' : R.t.kind === 'follows' ? 'follow' : 'ground'; R.m.body.home.copy(p); R.m.body.landed = false; riding = null; setDown = R.m;   // (task PL1)
       // (round 2, AV1 #5) on landing it lifts off to one side and away from the lens, so it does not cover him
       { const z = o.zip(), cam = o.camera.position, toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize(), sd = new T.Vector3(toCam.z, 0, -toCam.x); R.m.body.home.copy(z).addScaledVector(sd, 2.6).addScaledVector(toCam, -1.6).setY(z.y + ((R.t.props.flies ?? 0) >= .5 ? 2.2 : 0)); }
       if (R.m.place) R.m.place.copy(R.m.body.home);   // (task LN1)

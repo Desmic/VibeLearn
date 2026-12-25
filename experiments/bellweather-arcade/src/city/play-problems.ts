@@ -2,7 +2,7 @@
 // spent, the dark, the door and the gap, what a thing lacks shown on it, the bells' strikes, Mira's pages along the way.
 import * as T from 'three';
 import { stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task QM1, AS1-R2)
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { readFree, type FreeRead } from '../kit/utter';
 import { meets } from '../kit/word-kind';
 import { glowTexture } from '../kit/letter-creature';
@@ -89,13 +89,13 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
     if ($.clock < solvedAt + 5 || $.clock < $.hisLine + .6 || o.guide.barking) return; lostWord = null; $.bark($.fill(PLAY_LINES['borrow-gone'], { w: L.w }), 2.4); }
   function meet(w: string, from: T.Vector3) {
     $.metCount.set(w, ($.metCount.get(w) ?? 0) + 1);
-    if ($.met.has(w)) return; $.met.add(w); $.borrowed.delete(w);
+    if ($.met.has(w)) return; $.met.add(w); $.borrowed.delete(w); tell('met', { word: w }); /* (task ZP1) */
     const slow = w === PLAY_PAGE.pageWord && $.pageState === 'read';
     flyWord(w, from, '#ffd36b', slow); const nth = $.met.size; $.later(slow ? 2.4 : .9, () => { sfx.chime(); $.bark($.fill(w === PLAY_PAGE.pageWord && nth === 1 ? PLAY_LINES['page-read'] : nth <= 2 ? PLAY_LINES.met : '', { w }), 2.8); });   // (task GI1: "Mine now." once; after that the word flying to him and its chime say it)
     if ($.phase === 'lost') $.phase = 'words';
   }
   function hear(words: string[], line: string, from: T.Vector3) {
-    $.engine.read(line);
+    $.engine.read(line); tell('heard', { words }); /* (task ZP1) */
     for (const w of words) if (!$.met.has(w)) { $.borrowed.set(w, BORROW_LIFE); flyWord(w, from, '#d79bff'); } else $.metCount.set(w, ($.metCount.get(w) ?? 0) + 1);
     $.later(3.4, () => $.bark($.fill(PLAY_LINES.heard, { w: words.find(w => !$.met.has(w)) ?? words[0] }), 2.6));
   }
@@ -182,7 +182,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
     if ($.pageState === 'ground' && $.groundPage) {
       const d = Math.hypot(z.x - $.groundPage.position.x, z.z - $.groundPage.position.z), k = .55 + Math.sin($.clock * 3) * .2 + ($.clock - $.lostAt > 6 ? .25 : 0);
       (($.groundPage.children[1] as T.Sprite).material as T.SpriteMaterial).opacity = k;
-      if (d < .75 && $.clock - $.lostAt > 2.5) { $.pageState = 'read'; $.engine.read('a kite only flies as long as somebody'); /* (task MI1: what stands on it) */ meet(PLAY_PAGE.pageWord, $.groundPage.position.clone().setY($.g() + .3)); }
+      if (d < .75 && $.clock - $.lostAt > 2.5) { $.pageState = 'read'; $.engine.read('a kite only flies as long as somebody'); /* (task MI1: what stands on it) */ meet(PLAY_PAGE.pageWord, $.groundPage.position.clone().setY($.g() + .3)); tell('pageRead'); /* (task ZP1) */ }
     }
     if ($.phase !== 'words' && $.phase !== 'lost') return;
     if ($.pageState !== 'read') return;
@@ -251,7 +251,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
       const no = P.p.refuse?.find(a => meets($.asks(t), a.when, t.facts)); if ($.way.wrong(P.p.id, t, no?.line ?? null)) return; /* (task PB1) the place answers it */ if (no) { $.later(1.2, () => $.bark(no.line, 3)); if (P.p.id === 'door' && door) { sfx.thud(); doorShake = .6; } }
       // a failure shows its reason: the answer it came nearest to, and the first thing it lacked, flare on it
       const why = no ? Object.keys(no.when)[0] : missing(t, P.p.answers);
-      if (why) { if (!no) { for (const m of t.members) $.signs.tries(m.body, P.p.at[0], P.p.at[2]); if (P.p.id === 'door') $.later(.35, () => { sfx.knock(.7); doorShake = Math.max(doorShake, .3); }); }   // (task GI1) it is seen to try
+      tell('tried', { place: P.p.id, thing: t, why }); /* (task ZP1) */ if (why) { if (!no) { for (const m of t.members) $.signs.tries(m.body, P.p.at[0], P.p.at[2]); if (P.p.id === 'door') $.later(.35, () => { sfx.knock(.7); doorShake = Math.max(doorShake, .3); }); }   // (task GI1) it is seen to try
         if (P.p.id === 'gap' && (t.props.spans ?? 0) >= .3) $.sag(t); $.later(.5, () => flare(topOf(t), PLAY_MISS_MARK[why] ?? 'none')); }
     }
   }
@@ -284,7 +284,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   function solve(P: typeof problems[number], how: string, t: Thing, line: string) {
     { const own = $.joinPlace.at(t as any, P.p.id, P.p.answers); if (own) ({ how, line } = own); }   // (task JN1)
     $.way.solved(P.p.id, how, t);   // (task PB1)
-    P.solved = true; P.how = how; solvedCount++; solvedAt = $.clock; /* (task LN1) */ $.signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], $.g() + 1.8, P.p.at[2])); /* (task GI1) */ if (!($.ridesOn && P.p.id === 'gap' && how === 'span')) /* (task RD1: said halfway over) */ $.later(.8, () => $.bark(line, 3));
+    tell('solved', { place: P.p.id, how, thing: t }); /* (task ZP1) */ P.solved = true; P.how = how; solvedCount++; solvedAt = $.clock; /* (task LN1) */ $.signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], $.g() + 1.8, P.p.at[2])); /* (task GI1) */ if (!($.ridesOn && P.p.id === 'gap' && how === 'span')) /* (task RD1: said halfway over) */ $.later(.8, () => $.bark(line, 3));
     if (how === 'latch' || how === 'slip') $.later(1.15, () => sfx.latch());
     else if (P.p.id === 'dark') $.later(.31, () => sfx.lift());
     else $.later(.42, () => sfx.cadence());

@@ -5,7 +5,7 @@ import { FIRST_RUN } from '../worlds/first-words-run';
 import type { Directed } from '../people/real-people';
 import { glyph, setHolo } from '../kit/holo';
 import { inked } from '../city/quiet-signs';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { buildWardenLeaves } from './warden-leaves';   // (task AF1)
 import { buildPageKept } from '../city/page-kept';   // (task AF1)
 import { buildShellSaysNo } from '../city/shell-says-no';   // (task AF1)
@@ -168,7 +168,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
 
   // ── the scene's steps ──
   const STEPS = $.F.steps;
-  const doStep = (id: string) => {
+  const doStep = (id: string) => { tell('step', { id }); /* (task ZP1) */
     const z = o.zip(), lf = o.life();
     if (id === 'stop') {
       // the making stops half-formed: the play holds where it is; nothing can be said; the sound starts to leave

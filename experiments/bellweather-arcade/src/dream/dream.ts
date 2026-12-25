@@ -398,7 +398,7 @@ export function buildDream(o: DreamOpts) {
       return made.some(m => m.fray < 0 && m.t >= compileLook.secs * .7 && m.deck?.(x, z));
     },
     root, line, known, log, get limits() { return limits; }, get made() { return made; }, get play() { return play; },
-    get isOpen() { return line.isOpen; }, get riding() { return !!riding; },
+    get isOpen() { return line.isOpen; }, get riding() { return !!riding; }, get listening() { return !!stopMic; }, /* (task ZP1) */
     /** the line could open now (tests wait for it) */
     get canSay() { return canOpen(); },
     /** the marks on the line's words now (tests) */

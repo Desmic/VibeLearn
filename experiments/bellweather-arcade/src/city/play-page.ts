@@ -1,7 +1,7 @@
 // Mira's page in the wind (split from play.ts by task SP1; first owner: MI1): it comes loose, wanders, is chased and caught in three
 // beats, and is dressed so it can be found at play distance.
 import * as T from 'three';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { meets } from '../kit/word-kind';
 import { glowTexture } from '../kit/letter-creature';
 import { boxIn, placeInView, type Box, type Size } from './play-place';
@@ -35,7 +35,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
   function loosePage(from?: T.Vector3) {   // (task MI1)
     if (pageState !== 'waiting' || $.phase !== 'all') return; pageState = 'loose'; pageT = 0; pageOff = from ? from.clone().sub($.tmp3.set(4.7, 2.3, -10.1)) : null; /* (task MI1) */ $.bark(PLAY_LINES['page-loose'], 3.2);
     sfx.paper();
-    pageTarget.set(PLAY_PAGE.centre[0], 3.4, PLAY_PAGE.centre[2]);
+    pageTarget.set(PLAY_PAGE.centre[0], 3.4, PLAY_PAGE.centre[2]); tell('pageLoose'); /* (task ZP1) */
   }
   /** (task LN1, AV4-P07) what can go and get it is after it from the moment it is made, while the wind still carries the page in from the rail */
   let chaser: { t: Thing; m: Member } | null = null;
@@ -147,7 +147,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
     $.root.getObjectByName('Mira’s festival letter')?.scale.setScalar(1);   // (task QM1, PL1-R3) for one frame it was drawn at the square of its size
     letter.catchBy(({ fetch: 'kite', snag: 'canopy', stick: 'bloom', hold: 'chase', lift: 'lift', block: 'chase', sing: 'music' } as Record<string, any>)[C.how] ?? 'chase');
     $.later(.7, () => $.bark(C.line, 3)); /* (task PL1: once the page is his, not over it) */ $.fx.burst(pagePos.clone(), 24, 1.4, '#ffce76');
-    $.api.onPageCaught?.(C.how, C.t.word);
+    tell('pageCaught', { how: C.how, word: C.t.word }); /* (task ZP1) */ $.api.onPageCaught?.(C.how, C.t.word);
   }
   return {   // (task SP1)
     get pageState() { return pageState; }, set pageState(v) { pageState = v; }, letter, pagePos, get catcher() { return catcher; }, loosePage, bringPage /* (task MI1) */,

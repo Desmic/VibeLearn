@@ -1,7 +1,7 @@
 // The play's making (split from play.ts by task SP1; first owner: SY1): what a line says (acts, modifiers, the head word), the thing it
 // makes, creature or painted, the acts on it, what it eats and puzzles over.
 import * as T from 'three';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { materialOf } from '../worlds/first-words-sound';
 import { dressMade, landingRings, makeMade, type Arrival } from '../kit/made-look'; import { MADE_LANDINGS, MADE_MARK, MADE_MARK_PLACES } from '../worlds/first-words-made-look';   // (task MW1)
 import { graveOf as graveWord } from '../worlds/first-words-lexicon'; import { readWords as wordsOf } from '../kit/utter'; import { madeSound } from './living-sounds';   // (task SD1, MW1)
@@ -76,7 +76,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   let after: (() => void) | null = null;   // (task JB1) what follows a line once its thing is made (CT1's `beside`)
   function say(text: string) { after = null; sayLine(text); const f = after as (() => void) | null; after = null; f?.(); }   // (task JB1)
   function sayLine(text: string) {   // (task JB1)
-    $.sayGen++;
+    $.sayGen++; if (!hers) tell('said', { text }); /* (task ZP1) */
     if ($.inwardPlace.open) { $.inwardPlace.sayTyped(text); return; }   // (task PF3: here he can only say what is offered)
     if ($.phase === 'all' && !hers) { nSaid++; $.api.onSaid?.(text); }   // (task MI1) (task WO1) the run hears the first thing he says aloud once his words are back
     const words = freeWords(o.spec, text), content = words.filter(w => !$.fillers.has(w));
@@ -231,7 +231,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (stayBy) letGo(); if (alone && $.isGrave(t.word)) stayBy = { t, z: o.zip().clone() };   // (task QM1, WK1) a grave word: he looks at it and stays
     if ($.detail?.thing) $.glide.start($.MAKING.back, $.MAKING.over, undefined, $.MAKING.rate /* (task CM2) */);   // (task LN1, CR2-04: a second making cut the first one's shot off)
     $.detail = null;
-    if (hers) { inRow || ($.pageState === 'loose' && $.checkPage(t)); return; }   // (task MI1) somebody else's: not counted as his, and the town is not told
+    if (hers) tell('made', { thing: t, by: () => null }); /* (task ZP1) */     if (hers) { inRow || ($.pageState === 'loose' && $.checkPage(t)); return; }   // (task MI1) somebody else's: not counted as his, and the town is not told
     nMade++;   // (task MI1)
     if ($.phase === 'all' && $.madeCount === 0) {
       const origin = o.zip().clone();
@@ -243,6 +243,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const says = !t.painted || ['dragon', 'dog', 'cat', 'bird', 'fish'].includes(t.word) ? [...PLAY_TOWN.made, ...PLAY_TOWN.alive] : PLAY_TOWN.made;   // (task QM1, AS1-R20)
     if ($.phase === 'all') { if ($.madeCount === 0) $.later(1.8, () => $.town(says, at)); else $.town(says, at); $.madeCount++; $.madeAt = $.freeT; }
     if (!alone) /* (task QM1, WK1, SY1) */ tellZip(t);   // (task PL1)
+    if (!inRow) tell('made', { thing: t }); /* (task ZP1) */
     if (inRow) return;   // (task PL1, CR3a-04: a row was asked before its other pieces had lent it what they are) makeRow asks, once, when it is whole
     if ($.phase === 'words') $.checkProblems(t);
     if ($.pageState === 'loose') $.checkPage(t);
@@ -281,6 +282,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (still && (a === 'many' || a === 'ride')) { const z = o.zip(), near = $.things.slice().reverse().find(u => !u.gone && !u.natures?.includes('still') && Math.hypot(z.x - u.members[0].holder.position.x, z.z - u.members[0].holder.position.z) < 9 /* (task QM1, QM1-R2) the words are offered within 6 m, and a dragon had flown on by the time one was said */);   // (task QM1, QM1-R2) an older thing beside him, the one the word is offered for, takes it
       if (!near) { const at = t.members[0].holder.position, eyes = (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook; eyes?.(at.clone().setY(at.y + Math.min(1.2, $.sizeAt(t.members[0]).hi * .6))); $.later(1.6, () => { if (!$.pageLook && (window as any).__vlRun?.phase !== 'scene') eyes?.(null); }); return; }   // (task QM1, QM1-R10) nothing it can act on: he turns his head to the thing, and says nothing
       t = near; }   // (task QM1, QM1-R2)
+    tell('acted', { thing: t, act: a }); /* (task ZP1) */
     if (!hers) { nActs++; /* (task MI1) */ if ($.phase === 'all') $.api.onActed?.(townThing(t), a); }   // (task CT1)
     if (a === 'bigger') t.facts.scale = Math.max(1.8, (t.facts.scale ?? 1) * 1.8); if (a === 'smaller') t.facts.scale = Math.min(.4, (t.facts.scale ?? 1) * .4);   // (task CT1)
     if (a === 'bigger' && !startled && !still /* (task QM1, WK1-R2) */) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }

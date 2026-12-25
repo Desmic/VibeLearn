@@ -1,6 +1,6 @@
 import { dressMade } from '../kit/made-look'; import { MADE_MARK, MADE_MARK_PLACES } from '../worlds/first-words-made-look';   // (task MW1)
 import * as T from 'three';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import type { Guide } from '../guide';
 import { graveOf } from '../worlds/first-words-lexicon'; /* (task WL1) */ import { readFree, readWords, freeWords, spaceOf, type FreeRead, type UtterSpec } from '../kit/utter';
 import { buildWordKind, type Props } from '../kit/word-kind';
@@ -748,7 +748,7 @@ export function buildPlay(o: PlayOpts) {
     rides: $.ridePlace, /* (task RD1) */ 
     get riding() { return !!$.riding; }, endRide: $.endRide, /* (task PL1) */ newestThing: $.newestThing, takeThing: $.takeThing, /* (task RD1) */
     get blocks() { return blocks.blocks.map(b => [b.ch, +b.m.position.x.toFixed(2), +b.m.position.y.toFixed(2), +b.m.position.z.toFixed(2)]); }, get standing() { return $.standY; }, get hopping() { return !!$.hop; },
-    get fan() { return [...$.fanGlyphs.keys()]; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = $.fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); $.pv.copy(m.position).project(o.camera); $.onDown({ clientX: r.left + ($.pv.x * .5 + .5) * r.width, clientY: r.top + (-$.pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
+    get fan() { return [...$.fanGlyphs.keys()]; }, /** (task HN1) where a word round him stands (null: not shown): a pad's light goes to it */ fanAt(key: string) { const m = $.fanGlyphs.get(key); return m?.visible ? m.getWorldPosition(new T.Vector3()) : null; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = $.fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); $.pv.copy(m.position).project(o.camera); $.onDown({ clientX: r.left + ($.pv.x * .5 + .5) * r.width, clientY: r.top + (-$.pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     /** (task LN1) keep the words he could say back for `s` seconds, or until a letter is typed */ holdFan(s: number) { $.fanHold = clock + s; },
     joins: $.joinPlace, get rowAt() { return $.rowAt; }, get playClock() { return clock; },   // (task JN1)
     /** (task PB1) */ way, edge, get gapWay() { return $.gapWay; }, rowOf: (ws: string[]) => $.makeRow(ws.map(word => ({ word, kind: 'thing' }))), unmakeAll() { for (const t of [...things]) if (!t.gone) $.unmake(t, false); },
@@ -762,7 +762,7 @@ export function buildPlay(o: PlayOpts) {
     /** (task WO1) a line he says with all his words (the run listens for the first one after they come back) */
     onSaid: null as null | ((text: string) => void),
     /** (task WO1) the space opens: every word is his again (the say line makes as in the morning; the town's voice stays away) */
-    regain() { if (phase !== 'lost' && phase !== 'words') return; phase = 'all'; regained = true; madeCount = Math.max(1, madeCount); },
+    regain() { if (phase !== 'lost' && phase !== 'words') return; phase = 'all'; regained = true; tell('regained'); /* (task ZP1) */ madeCount = Math.max(1, madeCount); },
     get regained() { return regained; },
     /** (round 2) the first thing made (the run shows his face near) */
     onFirstMade: null as null | ((at: T.Vector3) => void),
@@ -821,7 +821,8 @@ export function buildPlay(o: PlayOpts) {
       if (phase === 'all' && !wallQuiet /* (task LW1) */ && $.pageState === 'waiting') { const L = PLAY_PAGE.loose; if (!(window as unknown as { __vlMira?: { keeps: boolean } }).__vlMira?.keeps /* (task MI1) */ && ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone)) $.loosePage(); }
       // (round 2) while the story holds a close lens on people, the play's tags and marks stand down
       if (hushed !== hushShown) { hushShown = hushed; for (const S of $.sources) if (S.word) S.word.visible = !hushed; for (const q of $.puzzled.values()) q.visible = !hushed; for (const m of $.fanGlyphs.values()) m.visible = !hushed; }
-      if (hushed) for (const d of $.drifts) d.m.visible = false;
+      if (hushed) for (const d of $.drifts) d.m.visible = false; 
+      tell('playTick', { dt }); /* (task ZP1) */
     },
     /** (round 2) hide the play's word tags and marks while a story lens is on people; bring them back after */
     hush(on: boolean) { hushed = on; },

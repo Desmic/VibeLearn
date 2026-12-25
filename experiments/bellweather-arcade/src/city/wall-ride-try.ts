@@ -25,7 +25,7 @@ export async function tryWallRide() {
   await useClipFiles('acting', 'zipRide');
   const story = P.__vlStory!, dbg = P.__vlDebug!, play = P.__vlPlay!, zip = dbg.zipRig, keys = new Set<string>(); let ride: WallRide | null = null, forced: { x: number; y: number } | null = null, drag: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   const stick = () => {
-    if (forced) return forced; const k = (...n: string[]) => +n.some(c => keys.has(c));
+    if (forced) return forced; { const h = (window as unknown as { __vlHands?: { stick(): { x: number; y: number } } }).__vlHands?.stick(); if (h && (h.x || h.y)) return h; } /* (task HN1) */ const k = (...n: string[]) => +n.some(c => keys.has(c));
     const x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'); if (x || y) return { x, y };
     if (drag) { const r = 54, l = Math.hypot(drag.dx, drag.dy), g = l > r ? r / l : 1; return { x: drag.dx * g / r, y: -drag.dy * g / r }; } return { x: 0, y: 0 };
   };

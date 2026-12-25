@@ -4,6 +4,8 @@ import { buildLakeWall, type LakeWall } from '../kit/lake-wall';
 import { loaderFor } from '../kit/kit';
 import { again } from '../kit/again';   // (task WL1)
 import { cameraSolids } from '../facade';
+import { buildHighPlace } from './high-place';   // (task HP1)
+import { bellSound } from './living-sounds';   // (task SD1, HP1)
 import { clearSight } from '../canopy';   // (task CM1)
 import { buildPaintedTree, massMarks } from '../kit/painted-foliage';   // (task PT1)
 import { GREAT_TREE, GREAT_TREE_LANDS, PF_DETAIL } from '../worlds/first-words-foliage';   // (task PT1)
@@ -284,6 +286,9 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     bench(root);
   }
 
+  // (task HP1) the stone over the rail; its bell is heard by the ear (SD1's bellSound) and by the court's people (CT1's rang)
+  const high = buildHighPlace(root, { him: () => W.__vlLeap?.pose ?? null, onRing: (hard, at) => { bellSound(hard, at); W.__vlTown?.rang?.(); } }); W.__vlHigh = high;
+
   // ── the pieces ──
   const galleryK = { value: OA_GALLERY.day };
   const placeMat = (m: T.MeshStandardMaterial, kind: PlaceKind) => {
@@ -429,7 +434,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     tick(dt: number) {
       time += dt; tickWall(); ground.tick(time, dt, W.__vlZipAt as T.Vector3 | undefined);   // (task GP1) (GP1-R4: his speed is worked out in there)
       galleryK.value = OA_GALLERY.day + (OA_GALLERY.dusk - OA_GALLERY.day) * Math.min(1, o.dusk());
-      tickWalkers(dt); treeFx?.tick(dt);
+      tickWalkers(dt); treeFx?.tick(dt); high.tick(dt); /* (task HP1) */
     },
   };
   // captures draw without the frame loop: the wall's light follows the mood before each draw too

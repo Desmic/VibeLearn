@@ -1,7 +1,7 @@
 // The play's loss (split from play.ts by task SP1; first owner: AF1): what stops half made and goes white, what he made set aside for the
 // Warden's scene, Mira's page on the ground; and, built after the row (buildShell), the Warden's shell over the court.
 import * as T from 'three';
-import { guardOf } from '../kit/utter';
+import { guardOf } from '../kit/utter'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { letterCreature, glowTexture, type LetterCreature } from '../kit/letter-creature';
 import { type RowThing } from './pieces-place';
 import { buildTrap } from './trap-place';
@@ -63,7 +63,7 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
       }
       $.later(.3 + Math.random() * 1.2, () => { const ms = t.members.filter(m => m.made); if (!ms.length) $.unmake(t, true); else ms.forEach((m, i) => m.made!.leave(1.2, i ? undefined : () => $.unmake(t, true))); });   // (task MW1) paint goes back to light from the end that came last, the stroke last of all, and only its letters fall
     }
-    if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; }
+    if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; tell('rideEnded', { why: 'scene' }); /* (task ZP1) */ }
     if ($.pageState === 'loose' && !$.catcher) $.pageState = 'waiting';
     // every word goes
     $.ribbon.length = 0; $.met.clear(); $.borrowed.clear();
@@ -73,7 +73,7 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
     // the way out closes, and the places words are met are there to find
     $.setupProblems(); $.setupSources();
     $.later(1.4, () => $.bark(PLAY_LINES.lost, 3));
-    $.api.onLost?.();
+    tell('lost'); /* (task ZP1) */ $.api.onLost?.();
   }
   let lostAt = 0;
   // (task PL4, Astra's AV1: the player's cloud and star stood in front of the Warden's mask) for a directed scene, what he has
@@ -99,7 +99,7 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
   /** (task MI1) the scene's first cut: it is aside with the rest at once, and out of the Warden's pictures (a piece of it stood at their edge) until the loss */
   function settleHalf() { for (const t of halves) for (const m of t.members) { m.body.mode = 'owned'; m.holder.position.copy(settleSpot(settledN++)); m.holder.scale.setScalar(Math.min(m.holder.scale.x, .32)); m.holder.visible = false; } }   // (task MI1)
   function settle(away: T.Vector3) {
-    settled = true; settleAway.copy(away); if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; }
+    settled = true; settleAway.copy(away); if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; tell('rideEnded', { why: 'scene' }); /* (task ZP1) */ }
     for (const t of $.things) { if (t.gone || halves.has(t) /* (task MI1) */) continue;
       for (const m of t.members) { const to = settleSpot(settledN++);
         m.body.mode = 'owned'; m.grow = null;

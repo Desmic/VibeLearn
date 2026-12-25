@@ -1,7 +1,7 @@
 // The play's rows of pieces (split from play.ts by task SP1; first owner: AR1): a row read and made by the play's own making, and the
 // arranging game it comes from.
 import * as T from 'three';
-import { readFree, type FreeRead } from '../kit/utter';
+import { readFree, type FreeRead } from '../kit/utter'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { type Props } from '../kit/word-kind';
 import { buildPiecesPlace, type RowThing } from './pieces-place';
 import { PLAY_ACTS } from '../worlds/first-words-play';
@@ -57,7 +57,7 @@ export function buildRows($: PlayCtx): PlayRows {   // (task SP1)
   function asks(t: Thing): Record<string, number> { return joinPlace.asks(t as any) ?? t.props; }   // (task JN1)
   function makeNamed(name: string, mods: Mods, modWords: string[]): boolean {   // (task JN1) said aloud it is the thing its row makes, not its letters
     const J = joins ? rows.named(name) : null; if (!J) return false;
-    $.inRow = true; const t = joinPlace.make(J, mods, modWords); $.inRow = false;   // (asked below, once its deed is done, as a row is)
+    $.inRow = true; const t = joinPlace.make(J, mods, modWords); $.inRow = false; tell('made', { thing: t }); /* (task ZP1) */   // (asked below, once its deed is done, as a row is)
     joinPlace.ask(t as any, () => { if ($.phase === 'words') $.checkProblems(t as any); if ($.pageState === 'loose') $.checkPage(t as any); }); return true;
   }
   function makeRow(row: RowPiece[]) {
@@ -70,7 +70,7 @@ export function buildRows($: PlayCtx): PlayRows {   // (task SP1)
     if (!J) for (const [k, x] of Object.entries(r.lend)) t.props[k] = Math.max(t.props[k] ?? 0, x);
     if (r.lenders.length && !J) t.label = [...r.lenders, t.label].join(' ');
     const acts = J ? J.mods.filter(w => PLAY_ACTS[w] && !$.isMod(w)).map(w => PLAY_ACTS[w]) : r.acts;   // (task JN1: a word that became part of a thing is not done to it)
-    for (const a of acts) $.act(a); if (J?.how === 'alone') joinPlace.others(J, t as any);
+    if (r.head || J) tell('made', { thing: t, row: true }); /* (task ZP1) */ for (const a of acts) $.act(a); if (J?.how === 'alone') joinPlace.others(J, t as any);
     $.inRow = false; const ask = () => { if ($.phase === 'words') $.checkProblems(t); if ($.pageState === 'loose') $.checkPage(t); };   // (task PL1, CR3a-04)
     if (acts.length) $.later(.8, () => joinPlace.ask(t as any, ask)); else joinPlace.ask(t as any, ask);   // (task PL1: asked once; what swells or multiplies is seen to first)
     return { t: t as unknown as RowThing, head: r.head, lenders: r.lenders, joined: !!J, motion: J ? joinPlace.motionOf(J) : undefined };   // (task JN1)

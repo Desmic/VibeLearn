@@ -378,7 +378,7 @@ export function buildInward(o: InwardOpts) {
     },
     openBeyond() { quiet.thaw(1, !quiet.told); /* (task QI1) */ beyond.visible = true; addWalkRegion(S.at[0], S.at[1], 1.6); for (const [x, z, r] of INWARD_WAY.beyond) addWalkRegion(x, z, r); },
     touch: (id: string) => { const S = srcs.find(x => x.s.id === id); if (S) touch(S); return !!S; },
-    sayGhost,
+    sayGhost, /** (task HN1) where a guess stands on his ring */ ghostAt: (w: string) => ring.ghostAt(w),
     /** a line typed or said while the ring is open: only a ghost can be said */
     sayTyped(text: string) { const ws = wordsOf(text); const w = ws[ws.length - 1]; if (!w) return; if (!sayGhost(w)) o.bark('', 0); },
     onHeard: null as null | ((line: string, id: string) => void),

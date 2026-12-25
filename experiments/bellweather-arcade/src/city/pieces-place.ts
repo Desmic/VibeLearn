@@ -6,6 +6,7 @@ import { holoMaterial } from '../kit/holo';
 import { CANOPY_FOCUS, CANOPY_HEAD } from '../canopy';   // (task TS2)
 import { ZIP_FORM } from '../zip-rig';
 import { listen, recogniserClass } from '../kit/say-line';
+import { inputMode } from '../kit/input-mode';   // (task JB1)
 import { PIECE_PICTURES, PIECE_MOMENTS, PIECE_KINDS, PIECE_WORDS, PIECE_LINES, PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 
 // The arranging game in the first level (task AG1; docs/briefs/task-AG1.md, docs/THE-WHOLE-GAME.md 2.9 to 2.11), played
@@ -286,6 +287,17 @@ export function buildPiecesPlace(o: PiecesOpts) {
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onLost, true); window.addEventListener('blur', onLost);   // (task PL1)
   window.addEventListener('wheel', onWheel, { capture: true, passive: false }); window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
 
+  // (task JB1, JB1-D8) shut in the shell, his chest is the way to his words, and since the leap took Space nothing said so. Standing still, the ring on it
+  // breathes; for a player on keys the key's own letter stands in it, painted in light. It goes at the first press. Once the wheel has been opened it waits longer.
+  let signK = 0, signT = 0, signIdle = 0, opened = false;   // (task JB1)
+  const signKey = wordsOfLight('F', .5); signKey.renderOrder = 38; signKey.name = 'sign-F'; signKey.visible = false; root.add(signKey);   // (task JB1)
+  function tickSign(dt: number) {   // (task JB1)
+    if (wheel.isOpen) opened = true; const shut = !!o.hushLines?.(), free = shut && !hold && !wheel.isOpen && !o.line.isOpen && !o.busy(), can = list().length > 0 || gather.holdK > .3 /* (a moment to be held, before he has any word) */; if (!shut) opened = false;
+    signIdle = !free || still <= .1 ? 0 : can ? signIdle + dt : signIdle; signT += dt; signK += ((can && signIdle > (opened ? 9 : 1.6) ? 1 : 0) - signK) * Math.min(1, dt * (hold || wheel.isOpen ? 12 : 3));
+    const on = signK > .02 && !inputMode.touch && !inputMode.pad; signKey.visible = on; if (!on) return;
+    const L = wheel.layout, r = o.host.getBoundingClientRect(), tall = Math.max(96, Math.min(r.width, r.height) * .24) * L.wpp /* (the letter is about a third of its picture) */; signKey.position.copy(chest()); signKey.quaternion.copy(o.camera.quaternion);
+    signKey.scale.setScalar(tall / .5 * (1 + .05 * Math.sin(signT * 2.4))); (signKey.material as T.MeshBasicMaterial).opacity = signK * (.82 + .18 * Math.sin(signT * 2.4));
+  }
   let costMs = 0, costN = 0, lastZ = o.zip().clone(), still = 0;
   const api = {
     root, gather, wheel,
@@ -336,7 +348,8 @@ export function buildPiecesPlace(o: PiecesOpts) {
       if (hold && !hold.fired) { const now = performance.now(); hold.t += Math.min(.25, Math.max(0, (now - (hold.at ?? now)) / 1000)); hold.at = now; /* (task PL1) a hold is counted in real time: the game's own runs slow when frames are long, and a hold of half a second on a slow phone opened nothing */ if (hold.t > .35) fireHold(); }
       if (!wheel.isOpen && !hold) gate.busy = false; else if (wheel.isOpen) gate.busy = true;
       flash = Math.max(0, flash - dt * 2.5); none = Math.max(0, none - dt * 1.6);   // (task TS4: none)
-      wheel.glow(Math.max(gather.holdK, flash, none * (.55 + .45 * Math.sin(none * 26)) /* (task TS4) */, hold && !hold.fired ? hold.t / .35 * .6 : 0));
+      tickSign(dt);   // (task JB1)
+      wheel.glow(Math.max(gather.holdK, flash, signK * (.62 + .22 * Math.sin(signT * 2.4)) /* (task JB1) */, none * (.55 + .45 * Math.sin(none * 26)) /* (task TS4) */, hold && !hold.fired ? hold.t / .35 * .6 : 0));
       wheel.tick(dt, list()); keepNamesOff(dt);   // (task TS2)
       micMark.visible = canListen && wheel.openness > .5; if (micMark.visible) { micPulse += dt; micMark.position.copy(micAt()); micMark.quaternion.copy(o.camera.quaternion); micMark.scale.setScalar((stopMic ? 1.15 + Math.sin(micPulse * 8) * .12 : 1) * wheel.layout.piece * .5 * wheel.layout.wpp / .26); }
       if (!wheel.isOpen && stopMic) { stopMic(); stopMic = null; }

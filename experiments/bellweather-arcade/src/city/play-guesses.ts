@@ -1,7 +1,7 @@
 // The play's guesses (split from play.ts by task SP1; first owner: IN1): the pool and the seal, his ribbon, the likely next words fanned
 // round him, and the tap that takes one.
 import * as T from 'three';
-import { sfx } from '../sfx';
+import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { readFree, freeWords, type FreeRead } from '../kit/utter';
 import { createNgram } from '../kit/ngram';
 import { glyph, setHolo } from '../kit/holo';
@@ -45,7 +45,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     setBack: to => { o.ride(to, 0); $.later(.1, () => o.ride(null)); },
     onWon: () => { inwardPlace.openBeyond(); $.api.onSealOpen?.(); } });   // (task PL4: the Gate asks what he is after; the run takes him there)
   seal.ready = () => ghostsOn;
-  function crossed() { inwardPlace.enable(); $.bounds[2] = -66; }
+  function crossed() { tell('crossed'); /* (task ZP1) */ inwardPlace.enable(); $.bounds[2] = -66; }
   const ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[] = [];
   const RIBBON_LEN = () => $.phase === 'all' ? PLAY_LIMITS.ribbon : 9;
   function pushRibbon(words: string[]) {
