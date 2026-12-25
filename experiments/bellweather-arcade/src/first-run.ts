@@ -10,6 +10,7 @@ import { buildGate, type RunGate } from './run/gate';   // (task SP1)
 import { buildReturn, type RunReturn } from './run/return';   // (task SP1)
 import { buildEarly, type RunEarly } from './run/early';   // (task SP1)
 import { buildMorning, type RunMorning } from './run/morning';   // (task SP1)
+import { buildComingBack, type RunResume } from './run/resume';   // (task SV1)
 import { buildWall, type RunWall } from './run/wall-way';   // (task RD1)
 import { buildTownLife, type TownLife, type TownThing } from './city/town-life';   // (task CT1)
 import type { FirstRunOpts, RunCore, RunCtx, Shot, V3 } from './run/run-ctx';   // (task SP1)
@@ -270,6 +271,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     const z = o.zip(); faceV.pos.copy(z).add(near.pos); faceV.look.copy(z).add(near.look); clearOf(faceV.pos, near.d0 + .5); return faceV; };
   expose<RunReturn>($, buildReturn($));   // (task SP1) run/return.ts
   expose<RunEarly>($, buildEarly($));   // (task SP1) run/early.ts
+  expose<RunResume>($, buildComingBack($));   // (task SV1) run/resume.ts
   expose<RunWall>($, buildWall($));   // (task RD1) run/wall-way.ts
   const api = {
     get phase() { return phase; },
@@ -306,6 +308,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     },
     /** test: bring him now */
     come: $.come,
+    /** "Back to safe ground" */ safeSpot: () => $.safeSpot(), /** he leaves by a menu: true when his place has been written */ keepNow: () => $.keepNow(),   // (task SV1)
     start(from?: string | null) {
       phase = 'play'; t = 0; $.playT = 0; o.clearGoal();
       o.teleport(F.start.zip[0], F.start.zip[1], F.start.yaw);
@@ -338,6 +341,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       if (from === 'wall') { phase = 'after'; const q = play() as unknown as { regain(): void; lose(): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.lose(); later(.6, () => { o.teleport(.6, -44.6, 0); /* (where the duel leaves him: 2.5, -50.6 hid JB1-D11) */ q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening
       // (task WO1) the shortcut delivers the Gate as the run does: his words back, the place holding its breath for his answer
       if (from === 'gate') { phase = 'after'; $.regainSpeech(); void $.gateFace?.load(); const go = () => { if ((new URLSearchParams(location.search).has('gt2hold') && !(window as any).__gt2go) || $.gateFace?.state === 'loading') later(.2, go); else $.toGate(); }; later(1, go); }   // (task GT2: the start ?run=gate waits for the face; gt2hold is the probe's)
+      $.keepFrom(from);   // (task SV1) ('back': Continue)
     },
     tick(dt: number) {
       t += dt; if (phase === 'scene') play()?.settleTick(dt);
@@ -396,6 +400,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       $.wallTick(dt);   // (task RD1)
       if (phase === 'after' && !$.wallHolds /* (task RD1) */ && $.sealOpenAt >= 0 && veilTo === 0 && t >= $.aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || (t - $.sealOpenAt > ($.aloudArmed ? $.A.silent : F.end.wait) && t >= $.aloudUntil + ($.released ? $.A.linger : 0))) { $.sealOpenAt = -1; $.toGate(); } }
       $.tickEarly();   // (task TS3)
+      $.tickBack(dt);   // (task SV1)
       $.tickStroll(dt); if ($.crossT >= 0) $.crossT += dt; if ($.endT >= 0) $.endT += dt; if ($.answerT >= 0) $.answerT += dt;   // (task GT1)
       if (phase === 'after') void $.gateFace?.load(); else if (phase === 'gate' || phase === 'end') $.gateFace?.tick(dt);   // (task GT2)
       if (phase === 'gate') { $.gateT += dt; if (!$.asked && $.gateT > $.GW.ask) $.ask(); }   // (task GT1)

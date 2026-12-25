@@ -22,6 +22,7 @@ export type Mods = { scale: number; colour: string | null; count: number; glow: 
 
 export interface PlayMaking {
   lastMade: Thing | null;
+  /** what is being said just now, for the things it makes */ saying: string;   // (task SV1)
   readonly addThing: (word: string, kind: string, props: Props, facts: Record<string, number>, painted: boolean, label: string) => Thing;   // (task JN1)
   readonly member: (t: Thing, obj: T.Object3D, creature: LetterCreature | null, at: T.Vector3, size: { radius: number; height: number }, base: number, yaw?: number, drop?: number, own?: any) => Member;   // (task JN1)
   readonly made: (t: Thing, at: T.Vector3) => void;   // (task JN1)
@@ -55,6 +56,7 @@ export interface PlayMaking {
 export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   const o = $.o;   // (task SP1)
   let lastMade: Thing | null = null, ids = 1;
+  let saying = '';   // (task SV1)
   function modsOf(words: string[]): Mods {
     const m: Mods = { scale: 1, colour: null, count: 1, glow: 0, float: false, long: false, tiny: false };
     for (const w of words) { const l = o.spec.lexicon[w] as any; if (PLAY_NUMBERS[w]) m.count = Math.max(m.count, PLAY_NUMBERS[w]); /* (task LN1: twelve lanterns were one) */ if (!l) continue;
@@ -80,6 +82,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if ($.inwardPlace.open) { $.inwardPlace.sayTyped(text); return; }   // (task PF3: here he can only say what is offered)
     if ($.phase === 'all' && !hers) { nSaid++; $.api.onSaid?.(text); }   // (task MI1) (task WO1) the run hears the first thing he says aloud once his words are back
     const words = freeWords(o.spec, text), content = words.filter(w => !$.fillers.has(w));
+    saying = content.join(' ');   // (task SV1)
     $.pushRibbon(words.filter(w => !$.fillers.has(w)));
     if (content.length) $.lastSentence = content.slice(0, 6);
     if ($.phase === 'all' && $.talk.hear(text)) return;   // (task SY1)
@@ -127,7 +130,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     return { holder, inner };
   }
   function addThing(word: string, kind: string, props: Props, facts: Record<string, number>, painted: boolean, label: string): Thing {
-    const t: Thing = { id: ids++, word, kind, props, facts, members: [], painted, t: 0, gone: false, label };
+    const t: Thing = { id: ids++, word, kind, props, facts, members: [], painted, t: 0, gone: false, said: saying /* (task SV1) */, label };
     $.things.push(t); lastMade = t;
     // the far limit (nothing runs out here, but there is one): the oldest frays into its letters
     const live = $.things.filter(x => !x.gone); if (live.length > PLAY_LIMITS.maxThings) { const old = live.find(x => x !== t && x !== $.riding?.t && x !== $.catcher?.t && !$.ridePlace.spans(x) /* (task RD1, RD1-R4) */); if (old) unmake(old, true); }   // (task PL1: never the one that carries him or has the page)
@@ -352,7 +355,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   return {   // (task SP1)
     get saidWords() { return saidWords; }, set saidWords(v) { saidWords = v; },   // (task CT1)
     get hisCounts() { return { made: nMade, acts: nActs, said: nSaid, rows: nRows }; }, hersMakes, get nRows() { return nRows; }, set nRows(v) { nRows = v; }, get rowWords() { return rowWords; }, set rowWords(v) { rowWords = v; },   // (task MI1)
-    get lastMade() { return lastMade; }, set lastMade(v) { lastMade = v; }, addThing, member, made /* (task JN1) */, modsOf, isMod, isThing, say, spot, wingsOf, creatureFor, makeCreature, makePainted, another, /* (task SY1) */
+    get lastMade() { return lastMade; }, /* (task SV1) */ get saying() { return saying; }, set saying(v) { saying = v; }, set lastMade(v) { lastMade = v; }, addThing, member, made /* (task JN1) */, modsOf, isMod, isThing, say, spot, wingsOf, creatureFor, makeCreature, makePainted, another, /* (task SY1) */
     get inRow() { return inRow; }, set inRow(v) { inRow = v; }, unmake, act, puzzled, tickKinds, tickMade, arrive, /* (task MW1) */ tickStayBy, /* (task QM1, WK1) */
   };
 }

@@ -1,5 +1,5 @@
 # (task JB1) wire scripts that stop beside another task's lines, run with the few texts changed that the other task has moved. For the joined copy only.
-#   python jb1-glue.py <copy>/src sy1|rd1|jg1|af1|pt1|ft1 [more words for that script]
+#   python jb1-glue.py <copy>/src sy1|rd1|jg1|af1|pt1|ft1|sv1 [more words for that script]
 # Their own files are not touched: the script is read, the texts below are replaced in it (each must be there exactly once, or this stops), and it runs.
 import sys, pathlib
 here = pathlib.Path(__file__).resolve().parent; src, what, more = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -31,6 +31,8 @@ G = {
     ('("    if (id === \'after\') { if ($.W) $.W.show(0); $.state.gaze = null;", "    if (id === \'after\') { leaves.leave(); /* (task AF1) */ $.state.gaze = null;"),',
      '("    if (id === \'after\') { $.townLife?.after(); /* (task CT1) */ if ($.W) $.W.show(0); $.state.gaze = null;", "    if (id === \'after\') { leaves.leave(); /* (task AF1) */ $.townLife?.after(); /* (task CT1) */ $.state.gaze = null;"),'),
   ]),
+  # SV1: UI1 has mended this line of the title already (supervisor, 25 December): that one swap goes
+  'sv1': ('sv1-wire.py', [("swap(n, 'act(g => { if (saved) g.resume(saved.at); lab.lifted(); });', 'act(g => lab.lifted(() => { if (saved) g.resume(saved.at); })); /* (task SV1, FS1-R13) */')", '')]),
 }
 name, pairs = G[what]; s = (here / name).read_text(encoding='utf-8')
 for a, b in pairs:

@@ -2041,7 +2041,9 @@ export function buildStory(scene: T.Scene, o: Opts) {
      *  a point, 'stay' (mid-flight: nothing to restart), or null (town entrance) */
     /** the pause menu's Restart: leave any open puzzle console first */
     interrupt() { run?.leaveWall(); /* (task RD1, LW1-R6) before he is placed */ if (miraEngine.active) miraEngine.close(); if (loomRing.active) loomRing.close(); if (lockRing.active) lockRing.close(); if (bardRing.active) bardRing.close(); if (knot.active) knot.close(); if (knot3.active) knot3.close(); if (loom.active) { loom.close(); if (beat === 'loom-puzzle') beat = 'loom'; } if (chime.active) { chime.close(); if (beat === 'chime-puzzle') beat = 'chime'; } if (engine.active) engine.close(); },
+    /** Continue on the first level: its own save, no film */ resumeLevel() { if (!run) return; beat = 'run'; run.start('back'); }, keepNow: () => !!run && run.keepNow(),   // (task SV1)
     safeSpot(): [number, number, number] | 'stay' | null {
+      if (run && beat === 'run') return run.safeSpot();   // (task SV1)
       if (duel?.active || beat === 'fly') return 'stay';
       if (beat === 'isle' || beat === 'to-loom') return [isle.landing.x - 1.2, isle.landing.z - 1.4, 0];
       if (beat.startsWith('loom') || beat === 'to-chime') return [LOOM_LAND.x, LOOM_LAND.z - 1.2, 0];

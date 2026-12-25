@@ -1,12 +1,11 @@
-import { save } from './save';
+import { savedGame } from './save';   // (task SV1)
 
 // (task UI1, FS1-R8) What stands on the page when there is no picture to draw on: the browser dropped the graphics, would not give any, or the city
 // did not load. It was bare browser text and a browser's button on black; it is the lab's own monitor (the title's, its settings'), its picture gone.
 // The style is in style.css (`.no-picture`). It is written into #loading, which the film, the lab and the pause card all leave in sight.
 
-/** is there anything kept to come back to? The first level does not save yet, and a save of the old game's is nothing to it: the task that gives the
- *  level a save changes this line (UI1-R10) */
-const kept = () => new URLSearchParams(location.search).get('level') !== 'city' && !!save.loadVerified();
+/** is there anything kept to come back to? `savedGame()` knows which save belongs to this page (UI1-R10, task SV1) */
+const kept = () => !!savedGame();   // (task SV1)
 
 /** the lines on the monitor; with `button`, its one lit row, which has the keys (a touch anywhere on the page does the same) */
 export function noPicture(l: HTMLElement, lines: string[], button?: string, small?: string) {

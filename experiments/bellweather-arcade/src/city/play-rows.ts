@@ -62,6 +62,7 @@ export function buildRows($: PlayCtx): PlayRows {   // (task SP1)
   }
   function makeRow(row: RowPiece[]) {
     const r = readRow(row); $.sayGen++; $.nRows++; $.rowWords = row.filter(p => p.kind !== 'moment').length; $.saidWords = row.map(p => p.word);   // (task MI1) (task CT1)
+    $.saying = row.filter(p => p.kind !== 'moment').map(p => p.word).join(' ');   // (task SV1)
     if ($.phase === 'all' && (r.head || ($.lastMade && !$.lastMade.gone))) $.api.onSaid?.(row.map(p => p.word).join(' '));   // (task PL1, CR3a-05: after the seal a making with the wheel was not heard as his first words)
     $.inRow = true;   // (task PL1)
     const J = joinOf(row); rowAt = $.clock;   // (task JN1; rowAt: the morning's clock reads it)

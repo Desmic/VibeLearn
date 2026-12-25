@@ -62,6 +62,8 @@ import { buildPage, type PlayPage } from './play-page';   // (task SP1)
 import { buildGuesses, type PlayGuesses } from './play-guesses';   // (task SP1)
 import { buildResume, type PlayResume } from './play-resume';   // (task SP1)
 import { buildRows, type PlayRows } from './play-rows';   // (task SP1)
+import { putBack, putBackThings } from './play-return';   // (task SV1)
+import type { KeptThing, Standing } from '../run/keeping';   // (task SV1)
 import type { Member, Phase, PlayCore, PlayCtx, Thing } from './play-ctx';   // (task SP1)
 import type { PlayWay } from './play-ctx'; import { buildWayOut } from './way-out'; import { buildGapEdge } from './gap-edge';   // (task PB1)
 
@@ -702,6 +704,7 @@ export function buildPlay(o: PlayOpts) {
   // ── part 3: words, met one by one ──
   const met = new Set<string>(), borrowed = new Map<string, number>(), metCount = new Map<string, number>();
   const engine = createNgram(2);
+  const heard: string[] = [], read0 = engine.read; engine.read = (line, weight) => { heard.push(line); return read0.call(engine, line, weight); };   // (task SV1) what his engine has read, for the save
   const canUse = (w: string) => met.has(w) || borrowed.has(w);
   expose<PlayGuesses>($, buildGuesses($));   // (task SP1) city/play-guesses.ts
   const params = new URLSearchParams(location.search);
@@ -738,9 +741,10 @@ export function buildPlay(o: PlayOpts) {
     placeLog, /* (task WL1) */ stoodSlow, /* (task QM1, CM2-R2: for its probe) */ barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     /** (task PL1, P09) the lens is showing what he made first, or on its way back from it; `leaveShot`: it need not */ get makingShot() { return phase === 'all' && !regained && madeCount > 0 && (!!detail?.thing || glide.active); }, leaveShot,   // (task PL1)
-    root, world, talk /* (task SY1) */, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
+    root, world, talk /* (task SY1) */, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, said: t.said, /* (task SV1) */ kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: $.pageState, at: $.pagePos.toArray().map(v => +v.toFixed(2)), ground: $.groundPage && $.pageState === 'ground' ? $.groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
+    get metCount() { return metCount; }, get heard() { return heard; }, putBack: (s: Standing) => putBack($, s), putBackThings: (k: KeptThing[]) => putBackThings($, k),   // (task SV1)
     get problems() { return $.problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
     /** (task TS4) the letters of the word that fell last loosen upward, together, and are gone: what they spelled is about to stand */
     takeUp() { const last = Math.max(...blocks.blocks.map(b => b.row ?? 0)), bs = blocks.blocks.filter(b => (b.row ?? 0) === last); if (!bs.length) return false; const mid = bs.reduce((v, b) => v.add(b.m.position), new T.Vector3()).divideScalar(bs.length);   // (task TS4)

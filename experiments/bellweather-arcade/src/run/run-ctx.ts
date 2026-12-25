@@ -10,6 +10,7 @@ import type { RunGate } from './gate';   // (task SP1)
 import type { RunReturn } from './return';   // (task SP1)
 import type { RunEarly } from './early';   // (task SP1)
 import type { RunMorning } from './morning';   // (task SP1)
+import type { RunResume } from './resume';   // (task SV1)
 import type { RunWall } from './wall-way';   // (task RD1)
 
 export type V3 = [number, number, number];
@@ -75,4 +76,4 @@ export interface RunCore {
 }
 
 /** everything, whatever file it lives in: `$.name` */
-export interface RunCtx extends RunCore, RunWarden, RunGate, RunReturn, RunEarly, RunMorning, RunWall /* (task RD1) */ {}
+export interface RunCtx extends RunCore, RunWarden, RunGate, RunReturn, RunEarly, RunMorning, RunWall /* (task RD1) */, RunResume /* (task SV1) */ {}

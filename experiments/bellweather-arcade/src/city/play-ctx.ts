@@ -31,7 +31,7 @@ export type Phase = 'all' | 'lost' | 'words';
 export interface Member { holder: T.Group; made?: import('../kit/made-look').Made | null; /* (task MW1) */ inner: T.Group; creature: LetterCreature | null; body: Body; base: number; grow: { from: number; to: number; t: number; dur: number } | null;
   /** (task LN1) its size at scale 1, its own place (what flies or floats comes back to it), a slide to a new one as it grows */
   s: Size; face?: number; wings?: T.Object3D[]; place: T.Vector3 | null; slide: { from: T.Vector3; to: T.Vector3 } | null }
-export interface Thing { id: number; word: string; kind: string; props: Props; facts: Record<string, number>; members: Member[]; painted: boolean; t: number; gone: boolean; label: string; natures?: string[] /* (task WK1) */ }
+export interface Thing { id: number; word: string; said?: string; /* (task SV1) what would make it again */ kind: string; props: Props; facts: Record<string, number>; members: Member[]; painted: boolean; t: number; gone: boolean; label: string; natures?: string[] /* (task WK1) */ }
 /** a place a word is met */
 export interface Source { s: PlaySource; done: boolean; obj: T.Object3D | null; at: T.Vector3; word: T.Mesh | null; anim: ((t: number) => void) | null }
 /** an open problem on the way */

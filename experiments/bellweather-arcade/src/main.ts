@@ -95,7 +95,8 @@ import { loadBodyKit, type BodyKit } from './kit/body-kit';
 import { GENERATED_BODIES } from './worlds/first-words-looks';
 import { loadProp } from './kit/kit';
 import { buildTitle } from './title';
-import { save, PLACE } from './save';
+import { save } from './save';
+import { levelRun, savedGame, straightBack } from './save';   // (task SV1)
 import { BUILD } from './build-info';
 import { buildUtterLab } from './utter-lab';
 import { UTTER_LAB, UTTER_LAB_SOURCES, UTTER_LAB_B, UTTER_LAB_B_SOURCES, UTTER_LAB_B_VARIANT } from './worlds/utter-lab';
@@ -196,7 +197,7 @@ if(facadeStudy){
   Object.assign(sun.shadow.camera,{left:-17,right:17,top:19,bottom:-19,far:65});sun.shadow.normalBias=.018;
   get('menu').querySelector('h1')!.textContent='Sunward Conservatory';
   renderer.domElement.setAttribute('aria-label','Explore the Sunward Conservatory entrance');
-  document.title='Bellweather — conservatory study';
+  document.title=levelRun()?'Bellweather · The First Words':'Bellweather — conservatory study';/* (task SV1, PH1-R5) */
   document.querySelector('.brand span')!.textContent='SUNWARD CONSERVATORY';
   get('hint').textContent='Explore the entrance · drag to look';
 }
@@ -1257,6 +1258,7 @@ let benchFrameHook:{before:()=>void,after:()=>void}|null=null;   // the benchmar
 // renderer.info counts the whole frame (task J: each post pass reset it, so High read "1 draw, 0 triangles"): reset once
 // here, at the start of the frame's drawing, and every pass (the pool's reflection, the AO's scene passes, the post quads) adds to it
 renderer.info.autoReset=false;
+(window as any).__vlShadowRedraw=()=>{renderer.shadowMap.needsUpdate=true};   // (task SV1) (AS1-R5) one redraw of the shadows, asked for when a standing thing is made, changed or gone
 const oneWalk=paintedParams.get('walk')!=='0';(window as any).__vlWalk=walkStats;
 function render(){
   renderer.info.reset();gate?.tick();if(newWarm){const t=performance.now();if(t>=newWarmAt){newWarmAt=t+250;newWarm.step()}}
@@ -1309,7 +1311,7 @@ if(paintedStudy){
   for(const [value,text] of names){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('role','radio');
     b.setAttribute('aria-checked',String(gfx.choice===value));b.className='gfx-option';
-    b.addEventListener('click',()=>{if(gfx.choice===value&&value!=='auto')return;saveChoice(value);const hv=(window as any).__vlVariant,extra=value==='auto'?'&auto=measure':'';if(hv)location.hash=`${hv}&quality=${value}${extra}`;else{const u=new URL(location.href);u.searchParams.set('quality',value);if(extra)u.searchParams.set('auto','measure');location.replace(u.toString())}});row.appendChild(b);
+    b.addEventListener('click',()=>{if(gfx.choice===value&&value!=='auto')return;if(!title?.active&&story?.keepNow())straightBack.ask();/* (task SV1) */saveChoice(value);const hv=(window as any).__vlVariant,extra=value==='auto'?'&auto=measure':'';if(hv)location.hash=`${hv}&quality=${value}${extra}`;else{const u=new URL(location.href);u.searchParams.set('quality',value);if(extra)u.searchParams.set('auto','measure');location.replace(u.toString())}});row.appendChild(b);
   }
   box.appendChild(row);
   // frame cap and resolution (task P): both kept in this browser; a cap never lowers the look
@@ -1339,7 +1341,7 @@ var menu:ReturnType<typeof menuTabs>|null=null;   // (var: pause() may run befor
 if(paintedStudy){
   const card=get('menu').querySelector('.menu-card') as HTMLElement;
   const toTitle=document.createElement('button');toTitle.id='to-title';toTitle.type='button';toTitle.textContent=story?'Return to title':'Back to the story';
-  toTitle.addEventListener('click',()=>goTo({}));get('resume').after(toTitle);
+  toTitle.addEventListener('click',()=>{story?.keepNow();/* (task SV1) */goTo({})});get('resume').after(toTitle);
   const game=[get('resume'),toTitle,get('recenter'),get('restart')];
   // Sound and Controls (Desmic, 7 Nov: "why don't we have settings in main menu?"; the title's Settings opens this tab)
   const sound=settingsPanel([{key:'volume.master',label:'Master',def:1,kind:'slider'},{key:'volume.music',label:'Music',def:1,kind:'slider'},{key:'volume.voices',label:'Voices',def:1,kind:'slider'},{key:'volume.effects',label:'Effects',def:1,kind:'slider'}],'Sound');
@@ -1378,7 +1380,7 @@ function flagButton():HTMLButtonElement|null{const u=flagUrl(navigator.userAgent
   b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u);b.textContent=GPU_TEXT.copied}catch{b.textContent=u}});return b}
 function gpuHintTick(now:number){
   if(hintDone===null){hintDone=!paintedStudy||captureMode||lazyDraw||!!paintedParams.get('bench');try{hintDone=hintDone||localStorage.getItem('bellweather.gpuhint')==='1'}catch{}}
-  if(hintDone||title?.active)return;
+  if(hintDone||title?.active||levelRun()/* (task SV1) no card over the play: the way to the fast card is in Settings */)return;
   if(hintLast&&now-hintLast<3000)hintFrames.push(now-hintLast);hintLast=now;
   if(!hintAt){hintAt=now;return}
   if(now-hintAt<12000||hintFrames.length<12)return;
@@ -1436,7 +1438,7 @@ function schedule(){if(captureMode)return;if(!raf&&!paused&&!document.hidden)raf
 function pause(v:boolean){paused=v;holdSound(v);/* (task FS1, CR3c-07) */appHost.classList.toggle('is-paused',v);if(v&&story){story.suspendVoice();const pn=story.placeName??'',bs=document.querySelector('.brand span'),h=get('menu').querySelector('h1');if(bs)bs.textContent=pn;if(h)h.textContent=pn||'Bellweather'}keys.clear();held.clear();guideTargetT=null;get('controls').inert=v;get('menu').hidden=!v;/* (task UI1) opened from the title it is a page of the lab's screen, the settings alone, and closing it gives the title its lit row back */const onTitle=!!(title??titleFirst?.title)?.active/* (UI1-R12) */;{const sb=document.getElementById('sound') as HTMLInputElement|null;if(sb)sb.checked=!sfx.muted/* (the title has a sound row of its own) */}get('menu').classList.toggle('from-title',v&&onTitle);if(v&&onTitle)get('menu').querySelector('h1')!.textContent='Settings';if(!v&&onTitle)document.querySelector<HTMLElement>('.title-menu [data-act=graphics]')?.focus({preventScroll:true});get('pause').textContent=v?'▶':'Ⅱ';if(v){menu?.show(onTitle?'settings':'game')/* (task UI1, UI1-R1) */;/* (task SW1) the card in the game's own hand: its buttons on the speech lines' paint (hud-world.ts) */void import('./hud-world').then(m=>m.paintPauseCard(get('menu')));/* (task GL1, Astra's AV3 pause.jpg) the old game's count of stray sparks of Zip's voice is no longer shown: this game has none, and the line was clipped at the card's foot on a phone */if(raf)cancelAnimationFrame(raf);raf=0;get(onTitle?'menu-back':'resume').focus()/* (task UI1) */}else{last=performance.now();schedule()}}
 
 {const mark=get('pause');let till=0;const set=()=>{const v=appHost.classList.contains('cutscene')&&performance.now()>till?'hidden':'';if(mark.style.visibility!==v)mark.style.visibility=v};new MutationObserver(set).observe(appHost,{attributes:true,attributeFilter:['class']});window.addEventListener('pointerdown',()=>{if(!appHost.classList.contains('cutscene'))return;till=performance.now()+2500;set();setTimeout(set,2550)},true)}/* (task SB1, W10) the pause mark is not drawn over a letterboxed shot; a touch brings it back for 2.5 s (Escape pauses as ever) */
-get('pause').addEventListener('click',()=>pause(!paused));get('resume').addEventListener('click',()=>pause(false));get('restart').addEventListener('click',()=>{if(crossing){location.reload();return}story?.interrupt();const spot=story?.safeSpot();if(spot==='stay'){pause(false);return}if(spot){zip.position.set(spot[0],(standingY0+groundLift),spot[1]);walkTarget=null;zip.rotation.y=spot[2];yaw=spot[2];pitch=arrivalPitch;zoom=startZoom();pause(false);updateLocation();cameraUpdate(1);render();announce('Returned to the landing.');return}zip.position.copy(arrival).setY((standingY0+groundLift));zip.rotation.y=0;camTurn.menu+=Math.abs(((0-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);yaw=0;pitch=arrivalPitch;zoom=startZoom();pause(false);updateLocation();cameraUpdate(1);render();announce(facadeStudy?'Returned to the conservatory entrance.':'Returned to the garden arcade.')});get('recenter').addEventListener('click',()=>{camTurn.menu+=Math.abs(((0-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);yaw=0;pitch=arrivalPitch;zoom=startZoom();cameraUpdate(1);if(!document.hidden)render()});get('reduced').addEventListener('change',e=>{reduced=(e.target as HTMLInputElement).checked})
+get('pause').addEventListener('click',()=>pause(!paused));get('resume').addEventListener('click',()=>pause(false));get('restart').addEventListener('click',()=>{if(crossing){location.reload();return}story?.interrupt();const spot=story?.safeSpot();if(spot==='stay'){pause(false);return}if(spot){zip.position.set(spot[0],(standingY0+groundLift),spot[1]);walkTarget=null;zip.rotation.y=spot[2];yaw=spot[2];pitch=arrivalPitch;zoom=startZoom();pause(false);updateLocation();cameraUpdate(1);render();announce(levelRun()?'Back to safe ground.':'Returned to the landing.')/* (task SV1) */;return}zip.position.copy(arrival).setY((standingY0+groundLift));zip.rotation.y=0;camTurn.menu+=Math.abs(((0-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);yaw=0;pitch=arrivalPitch;zoom=startZoom();pause(false);updateLocation();cameraUpdate(1);render();announce(facadeStudy?'Returned to the conservatory entrance.':'Returned to the garden arcade.')});get('recenter').addEventListener('click',()=>{camTurn.menu+=Math.abs(((0-yaw+Math.PI*3)%(Math.PI*2))-Math.PI);yaw=0;pitch=arrivalPitch;zoom=startZoom();cameraUpdate(1);if(!document.hidden)render()});get('reduced').addEventListener('change',e=>{reduced=(e.target as HTMLInputElement).checked})
 // the phone's own reduce-motion setting is the default; the checkbox in the pause menu overrides it
 ;{const mq=matchMedia?.('(prefers-reduced-motion: reduce)');if(mq?.matches){reduced=true;(get('reduced') as HTMLInputElement).checked=true}};get('route').addEventListener('click',()=>{if(paused)return;guideTargetT=nearestRoute(zip.position).t>.87?0:.96;announce(facadeStudy?(guideTargetT===0?'Walking back to the entrance.':'Walking to the inner courtyard.'):(guideTargetT===0?'Walking back to the arcade.':'Walking to the overlook pavilion.'))});
 
@@ -1557,7 +1559,7 @@ cameraUpdate(1);updateLocation();
 if(paintedStudy&&!paintedParams.get('capture')&&!paintedParams.get('bench')){const now=gpuName();let prev:string|null=null;try{prev=localStorage.getItem('bellweather.gpu');if(now&&!(cardChanged(prev,now)&&gfx.choice!=='high'&&titleFirst?.pressed)/* (task UI1, UI1-R38) */)localStorage.setItem('bellweather.gpu',now)}catch{/* no memory of the card here */}
   // (task UI1, UI1-R38) opening the page again would forget what was pressed on the early title: this visit goes on as it is, and the next one asks again
   if(cardChanged(prev,now)&&!(gfx.choice!=='high'&&titleFirst?.pressed)){try{localStorage.setItem('bellweather.gpu.toast',now)}catch{}(window as any).__vlCardChanged={from:prev,to:now};
-    if(gfx.choice!=='high'){saveChoice('auto');try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&quality=auto&auto=measure`;else{const u=new URL(location.href);u.searchParams.set('quality','auto');u.searchParams.set('auto','measure');location.replace(u.toString())}await new Promise(()=>{})}}}
+    if(gfx.choice!=='high'){saveChoice('auto');try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&quality=auto&auto=measure`;else{const u=new URL(location.href);u.searchParams.set('quality','auto');u.searchParams.set('auto','measure');if(u.href===location.href)location.reload();else/* (task SV1, PH1-R18) */ location.replace(u.toString())}await new Promise(()=>{})}}}
 // First visit on Auto: measure the device behind the loading screen; a device
 // that can hold High reloads straight into it (once; the result is kept).
 if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('capture')){
@@ -1565,7 +1567,7 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
   let bench:Awaited<ReturnType<typeof autoBenchmark>>|null=null;while(!bench){await pictureBack();const turn=timesLost,ratio=renderer.getPixelRatio(),lost=()=>turn!==timesLost||renderer.getContext().isContextLost();   // (task UI1)
     try{bench=await autoBenchmark(renderer,scene,camera)}catch(e){if(!lost())throw e;renderer.setPixelRatio(ratio)}if(lost()){bench=null;try{localStorage.removeItem('bellweather.graphics.auto2')}catch{}}}   // (task UI1)
   (window as any).__vlAutoBench=bench;
-  if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);location.replace(u.toString())}await new Promise(()=>{});}
+  if(bench.tier!==gfx.tier){const hv=(window as any).__vlVariant;if(hv)location.hash=`${hv}&auto=${bench.tier}`;else{const u=new URL(location.href);u.searchParams.set('auto',bench.tier);if(u.href===location.href)location.reload();else/* (task SV1, PH1-R18) */ location.replace(u.toString())}await new Promise(()=>{});}
   // (task UI1, UI1-R37) "auto=measure" has been answered: left in the address it was measured again at every reload, behind a black page
   if(paintedParams.get('auto')==='measure'&&!(window as any).__vlVariant){const u=new URL(location.href);u.searchParams.set('auto',bench.tier);history.replaceState(history.state,'',u)}   // (task UI1)
 }
@@ -1575,6 +1577,7 @@ if(paintedStudy&&gfx.choice==='auto'&&!autoWasMeasured()&&!paintedParams.get('ca
 // side by side. Timers that are due run first; asked again until nothing new is wanted (12 s at most)
 // (task WL1, ZN1-D5) the first picture waits for the place itself: on a slow load the great tree, the isles and the hall came ten seconds and more
 // after it, and the player stood in a bare court. All in within 25 s; past that the game opens with what there is
+if(levelRun()&&(city as any)?.ready)void(city as any).ready.then((s:unknown)=>{if(s===null&&!drawn)couldNotLoad()});   // (task SV1, PH1-D5) a city that did not come says so, while the page still loads
 if(paintedStudy&&!paintedParams.get('capture'))await Promise.race([Promise.all([(city as any)?.ready,(window as any).__vlCourtPlace?.ready].map(p=>Promise.resolve(p).catch(()=>{}))),new Promise(r=>setTimeout(r,25000))]);
 for(let n=-1;n!==timesLost;){await pictureBack();n=timesLost;   // (task UI1, UI1-R21, WL1-D3) no picture to draw on: the load waits for it, and builds the programs again
 if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));if(faders&&folkFade){adoptFaders(faders,scene,true);if(smoothFade)smoothFades(scene)}/* (task SM1: bodies that came in since the scan too) *//* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
@@ -1583,8 +1586,8 @@ performance.mark('vl:linked');
 render();drawn=true/* (task UI1) */;get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
- if(t){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
-if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')){const saved=save.loadVerified();if(titleFirst){/* (task FZ1) it has been up since the page opened; a press made meanwhile is answered now */title=titleFirst.title;story.titleView(true);titleFirst.ready({start:()=>{story.titleView(false);save.clear();story.start()},resume:at=>{story.titleView(false);story.start(at)},settings:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else{story.titleView(true);title=buildTitle({host:appHost,resume:saved?PLACE[saved.at]:null,onContinue:()=>{story.titleView(false);if(saved)story.start(saved.at)},onStart:()=>{story.titleView(false);save.clear();story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}}else story?.start();
+ if(t&&!levelRun()/* (task SV1) */){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
+if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')&&!straightBack.asked/* (task SV1) */){const saved=savedGame();/* (task SV1) */if(titleFirst){/* (task FZ1) it has been up since the page opened; a press made meanwhile is answered now */title=titleFirst.title;story.titleView(true);titleFirst.ready({start:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},resume:at=>{story.titleView(false);if(at)story.start(at);else story.resumeLevel()/* (task SV1) */},settings:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else{story.titleView(true);title=buildTitle({host:appHost,resume:saved?saved.name:null/* (task SV1) */,onContinue:()=>{story.titleView(false);if(saved?.at)story.start(saved.at);else if(saved)story.resumeLevel()/* (task SV1) */},onStart:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}}else if(story&&straightBack.asked){straightBack.done();story.resumeLevel()}/* (task SV1) */else story?.start();
 performance.mark(title?'vl:title interactive':'vl:play started');
 schedule();
 
