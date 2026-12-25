@@ -9,7 +9,7 @@ import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
 import { inwardRing, litWord, lockOfLight, touchMark, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
 import { quality } from '../quality';   // (task QI1)
-import { inputMode } from '../kit/input-mode'; import { ribbonEdges, ribbonMaterial } from '../kit/ribbon-bridge';   // (task ST3)
+import { inputMode } from '../kit/input-mode'; import { ribbonEdges, ribbonMaterial } from '../kit/ribbon-bridge'; import { buildMiraTrace } from './mira-trace';   // (task ST3)
 import { buildPoolLife, type PoolLife, type PoolPerson } from './pool-life'; import { inwardHelp } from '../kit/inward-help'; import { POOL_HELP, POOL_ONE_GUESS } from '../worlds/first-words-pool'; import { creatureSound } from './living-sounds';   // (task IN1)
 import { INWARD, INWARD_WAY, INWARD_LINES, SEAL, type InwardSource } from '../worlds/first-words-inward';
 
@@ -325,6 +325,7 @@ export function buildInward(o: InwardOpts) {
     const top = open && !solved && !api.forceOpen ? ghosts[0] : undefined, knows = !!top && !flying.length && ghosts.some(x => x.word === INWARD.locks[opened]?.word && x.usable && x.count === top.count);   // (task ST3)
     if (knows && !knew) mind('wonder', null, 3.2, locks[opened].root.position.clone()); knew = knows;   // (task ST3)
   }   // (task ST3)
+  const trace = buildMiraTrace({ root, ground: g, water: () => g() + .02, seal: new T.Vector3(S.at[0], g(), S.at[1]), ripple: (x, z, k) => pond.ripple(x, z, k), sound: () => sfx.whoosh() });   // (task ST3) Mira's page, going on ahead
   const timers: { t: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ t: clock + s, fn });
   /** he says a ghost (the only way he speaks here) */
@@ -373,7 +374,7 @@ export function buildInward(o: InwardOpts) {
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('keydown', onKey);
 
   const api = {
-    /** (task ST3) the seal's speakers hang out no lines now */ away: false, /** (task ST3) the seal gives way */ opening: false,
+    /** (task ST3) the seal's speakers hang out no lines now */ away: false, /** (task ST3) the seal gives way */ opening: false, trace,
     root, ribbon, srcs, locks, pool: pc, life, quiet, /* (task QI1) */ help,   // (task IN1)
     /** a saved game comes back: the locks as they stood, with no sound, line or burst (src/city/play-return.ts; called after enable()) */   // (task IN1)
     restore(s: { opened?: number; solved?: boolean }) { opened = s.solved ? locks.length : Math.max(0, Math.min(locks.length - 1, Math.floor(s.opened ?? 0))); solved = !!s.solved; if (opened) { listened = openedOnce = true; } closeAt = clock; for (let i = 0; i < opened; i++) { locks[i].hit(true); locks[i].tick(9, o.camera, false, 0); } },   // (task IN1)
@@ -437,7 +438,7 @@ export function buildInward(o: InwardOpts) {
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
       ring.keys = !inputMode.touch; ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       locks.forEach((L, i) => { L.root.visible = api.active && (L.opened || (i === opened && dPool < PRE.near + 1.5)); L.tick(dt, o.camera, i === opened, L.opened ? 1 : lockSeen[i]); });   // (task ST3) one circle: the next comes when this one is answered
-      tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind();   // (task ST3)
+      tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind(); trace.tick(dt, { active: api.active, solved, opening: api.opening, near: dPool });   // (task ST3)
       // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him
       for (const S of srcs) { S.poke += dt; S.stir += dt; const d = Math.hypot(z.x - S.at.x, z.z - S.at.z), on = api.active && d < tapReach(S) - (S.near ? -.4 : .1); if (on !== S.near) { S.near = on; if (on) { S.stir = 0; sfx.grain(); } S.look?.(on ? eyes : null); }
         if (awake) S.anim(clock, Math.min(S.poke, S.stir)); }   // (task IN1)
@@ -445,7 +446,7 @@ export function buildInward(o: InwardOpts) {
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(Math.max(1, .062 * viewAt(o.camera, f.m.position, preV).h / .28)); /* (task SB3) */
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },
-    dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent(); },   // (task IN1)
+    dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); trace.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent(); },   // (task IN1)
   };
   void o.fly;
   return api;

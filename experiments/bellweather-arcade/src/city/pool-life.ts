@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loaderFor, loadProp } from '../kit/kit';
 import { glowTexture, letterCreature } from '../kit/letter-creature';   // (task IN1)
 import { poseBase } from '../kit/pose-hold'; import { ribbonSeat } from '../kit/ribbon-bridge';   // (task ST3)
-import { lambertize } from '../painted';
+import { lambertize } from '../painted'; import { cameraSolids } from '../facade';   // (task ST3)
 import { POOL, POOL_AGAIN, POOL_FISH, POOL_OWN, POOL_STILL, POOL_WAIT, TOO_SOON } from '../worlds/first-words-pool';
 
 // The living pool (task IN1): the heron, the boat, the fisher and his rod, the lily, the sleeper and the keeper's lodge as things
@@ -222,8 +222,18 @@ export function buildPoolLife(o: PoolLifeOpts) {
   }
 
   // ── the keeper's lodge by the seal: its door open, a lit room inside ──
+  /** (task ST3) the lens stops at the lodge's walls: it was no solid of the camera's, so the lens went into its room and stayed there (seen by ST4) */
+  const solids: T.Object3D[] = [];
+  function solidLodge(gr: T.Group, s: T.Object3D) {
+    if (gone) return; gr.updateWorldMatrix(true, true); const inv = gr.matrixWorld.clone().invert(), b = new T.Box3(), one = new T.Box3();
+    s.traverse(c => { const m = c as T.Mesh; if (!m.isMesh) return; m.geometry.computeBoundingBox(); b.union(one.copy(m.geometry.boundingBox!).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, m.matrixWorld))); });
+    if (b.isEmpty()) return; const size = b.getSize(new T.Vector3()), at = b.getCenter(new T.Vector3());
+    const box = new T.Mesh(new T.BoxGeometry(size.x * .86, size.y, size.z * .86), new T.MeshBasicMaterial({ visible: false })); box.name = 'camera-proxy'; box.visible = false; box.position.copy(at); gr.add(box); box.updateWorldMatrix(true, false); cameraSolids.push(box); solids.push(box);
+  }
+  let gone = false;
   function makeLodge(gr: T.Group): PoolThing['anim'] {
-    let l: T.Object3D | null = null, r: T.Object3D | null = null; load('way/seal-lodge', s => { gr.add(s); l = s.getObjectByName('LeafL') ?? null; r = s.getObjectByName('LeafR') ?? null; const warm = glow('#ffbf73', 1.7, .34); warm.position.set(0, 1.15, .1); gr.add(warm); });
+    let l: T.Object3D | null = null, r: T.Object3D | null = null; load('way/seal-lodge', s => { gr.add(s); solidLodge(gr, s);   // (task ST3)
+      l = s.getObjectByName('LeafL') ?? null; r = s.getObjectByName('LeafR') ?? null; const warm = glow('#ffbf73', 1.7, .34); warm.position.set(0, 1.15, .1); gr.add(warm); });
     return (t, poke) => { const s = Math.sin(t * .7) * POOL.lodge.sway + Math.sin(Math.min(1, poke) * Math.PI) * .22; if (l) l.rotation.y = s; if (r) r.rotation.y = -s * .8; };
   }
 
@@ -320,7 +330,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
       for (const r of rings) { const k = (clock - r.at) / r.secs, on = k >= 0 && k < 1; r.m.visible = on; if (on) { r.m.scale.setScalar(.05 + r.size * Math.sqrt(k)); (r.m.material as T.MeshBasicMaterial).opacity = .62 * (1 - k) * (1 - k); } }
       const wind = Math.sin(clock * .8) * .035 + Math.sin(clock * 1.7) * .015; setting.reeds.children.forEach((r, i) => { r.rotation.z = wind * (1 + i * .2); r.rotation.x = wind * .6; });
     },
-    dispose() { home.removeFromParent(); },
+    dispose() { gone = true; for (const x of solids) { const i = cameraSolids.indexOf(x); if (i >= 0) cameraSolids.splice(i, 1); } home.removeFromParent(); },   // (task ST3)
   };
 }
 export type PoolLife = ReturnType<typeof buildPoolLife>;
