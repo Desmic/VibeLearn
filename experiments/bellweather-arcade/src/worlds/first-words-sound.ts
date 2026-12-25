@@ -80,7 +80,7 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   },
   // (task SN1) the quiet's voices (kit/soundscape.ts QuietSpec), set by measurement (tools/probes/sn1listen.mjs, the RTX, 20 Dec):
   // AV2: a falling note, a brief upper partial and a quieter return of warmth.
-  quiet: { note: { hz: 146.83, level: .0048, sink: -3, secs: 15 }, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 } },
+  quiet: { note: { hz: 329.63, level: .0026, sink: 0, secs: 15 } /* (task MU1, G1225-03: it was a D under the voice, sinking three semitones; now one level note, and it stays) */, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 } },
   direct: (s, dt) => runSound(s, dt),
   places: {
     // (task SN1) the court has people in it: small splashes at the pool and people about (SN2: and their talk, far off, no words in it)
@@ -148,7 +148,7 @@ export const RUN_SOUND = {
   roomIn: 2.4, roomCut: .2,
   /** (task SN2, W03) their speech: how many go on talking once the Warden is listened to (one stops after another, `fall` a second);
    *  then each one's word is taken, at these seconds after 'take', the last one alone */
-  hushed: .34, fall: .3, taken: [.15, .5, .82, 1.3, 1.75, 2.45, 3.7],
+  hushed: .8, fall: .12, taken: [.2, .84, 1.48, 2.12, 2.76, 3.4, 4.04],   // (task MU1, G1225-03) `hushed`: all seven talk on while he does, at this level; then counted out, one every .64 s
   /** (task SN2, S02) inside the seal the wind, the water and the music stand back, so the threat is what is heard */
   sealTrim: .72, sealFloor: .34,
 };
@@ -207,8 +207,8 @@ function runSound(s: Soundscape, dt: number) {
   if (phase === 'scene') {
     const i = step ? ['hush', 'offer', 'joke', 'either', 'stung', 'dome'].includes(step) ? 1 : ['take', 'drain', 'refuse', 'give', 'own', 'mine', 'look', 'seen', 'fall', 'gone', 'loss', 'after'].includes(step) ? 2 : 0 : 0;
     if (i === 1) folkK = Math.max(RUN_SOUND.hushed, folkK - dt * RUN_SOUND.fall);
-    if (i === 2) { if (takeAt < 0) { takeAt = clock; takenN = 0; } folkK = 0; while (takenN < RUN_SOUND.taken.length && clock - takeAt >= RUN_SOUND.taken[takenN]) { s.taken(takenN, 0, takenN === RUN_SOUND.taken.length - 1 ? .8 : 1); takenN++; } }
-    s.folk(folkK, 1.7); // (nothing else is left to cover them)
+    if (i === 2) { if (takeAt < 0) { takeAt = clock; takenN = 0; } const n = RUN_SOUND.taken.length; while (takenN < n && clock - takeAt >= RUN_SOUND.taken[takenN]) { s.taken(n - 1 - takenN); takenN++; } folkK = Math.min(folkK, RUN_SOUND.hushed); /* (task MU1, G1225-03) whose voice it is goes silent as its tone begins; the last leaves nothing */ }
+    s.folk(i === 2 ? 1 - takenN / RUN_SOUND.taken.length : 1, 3.2 * folkK); /* (task MU1: 1.7; the talk is what is heard once the music has gone, so it is known whose voices go) */ // (nothing else is left to cover them)
   } else if (phase === 'after' || phase === 'gate' || phase === 'end') { folkK = 0; s.folk(0); }
   else { folkK = 1; takeAt = -1; s.folk(null); }
   wasPhase = phase; wasStep = step;

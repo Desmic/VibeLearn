@@ -121,7 +121,7 @@ export function buildEngine(scene: T.Scene, o: Opts) {
   const coreHit = new T.Mesh(new T.SphereGeometry(.32, 8, 6), new T.MeshBasicMaterial({ visible: false })); coreGrp.add(coreHit);
   // the projection cone from Zip's chest to the ring
   const coneGeo = new T.CylinderGeometry(1, .05, 1, 28, 1, true); coneGeo.translate(0, .5, 0);
-  const cone = new T.Mesh(coneGeo, holoMaterial({ color: HOLO.found, opacity: .1, edge: 1.4, intensity: 1.2 })); cone.frustumCulled = false; world.add(cone);
+  const cone = new T.Mesh(coneGeo, holoMaterial({ color: HOLO.found, opacity: .1, edge: 1.4, intensity: 1.2 })); cone.frustumCulled = false; cone.visible = false; /* (task ST1) until it is opened: it stood at the world's middle, a see-through teal wedge on the court's floor (V3-43) */ world.add(cone);
   // the loop conduit: from the core around to the next empty slot
   const loopMat = holoMaterial({ color: HOLO.found, opacity: .9, intensity: 2.2, scan: 0, flow: 1 });
   let loopMesh: T.Mesh | null = null, loopCurve: T.CatmullRomCurve3 | null = null;

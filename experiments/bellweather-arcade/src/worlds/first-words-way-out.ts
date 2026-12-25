@@ -56,7 +56,7 @@ export const WAY_OUT = {
   },
   gap: {
     /** THE ONE SWITCH (JG1): true until the leap is in: letters that reach carry him over by themselves. false: he walks them, or leaps */
-    hop: true,   // (task ST2: false as soon as the walked crossing has been seen; ?hop=0 tries it)
+    hop: false,   // (task ST2: false as soon as the walked crossing has been seen; ?hop=0 tries it)
     /** the ground a solved gap has: from the sill to the far side (z), a disc every `step` m, `r` wide (his own half width, .34 m, comes off it); he is over
      *  past `landed`, and past `past` the letters go behind him */
     walk: { x: 2.5, from: -11.7, to: -17.5, step: .4, r: .8, landed: -17.6, past: -20.2 },

@@ -328,7 +328,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       const ease = (u: number) => { const c = u % 2, k = c < 1 ? c : 2 - c; return k * k * (3 - 2 * k); }, len = s.a.distanceTo(s.b), put = (u: number) => inSight(s.a.x + (s.b.x - s.a.x) * ease(u), s.a.z + (s.b.z - s.a.z) * ease(u));
       const aside = !alarm && put(s.u), greeting = (s.g.timer >= 0 || !!alarm || after) && !aside;   // (task SB3)
       // (task ST1) while Mira is with him nobody walks through their picture: who is under way near them turns back to the far end of the walk and waits there
-      const hers = !!mira.root.userData.herFloor && !!zip && Math.min(s.a.distanceTo(zip.pos), s.b.distanceTo(zip.pos)) < 5, farA = !!zip && s.a.distanceTo(zip.pos) > s.b.distanceTo(zip.pos), c2 = s.u % 2;
+      const hers = !!mira.root.userData.herFloor && !!zip && Math.min(s.a.distanceTo(zip.pos), s.b.distanceTo(zip.pos)) < 5 || !!(window as unknown as { __vlFilm?: { playing?: boolean } }).__vlFilm?.playing && !!zip && Math.min(s.a.distanceTo(zip.pos), s.b.distanceTo(zip.pos)) < 5 /* (the film's last picture is of him: one walked by its lens) */, farA = !!zip && s.a.distanceTo(zip.pos) > s.b.distanceTo(zip.pos), c2 = s.u % 2;
       if (hers) { if (farA ? c2 < 1 : c2 >= 1) s.u = 2 - c2; }
       const waits = hers && (farA ? s.u % 2 > 1.97 || s.u % 2 < .03 : Math.abs(s.u % 2 - 1) < .03);
       const paused = waits || !greeting && !!clear && shyOf(s, clear, dt);   // (task TS4)

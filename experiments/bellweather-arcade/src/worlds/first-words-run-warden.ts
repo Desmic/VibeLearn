@@ -68,7 +68,7 @@ export const RUN_WARDEN = {
     // (task ST2) further back and lower, and tilted to him: she is whole from her first step to her last. `clear`: nobody else between the lens and them (m)
     walk: { behind: [.75, 1.0, 4.3] as V3, ahead: [9, 4.25] as [number, number], crown: .8, lens: 60, clear: 4.6 },   // (task MF2)
     /** (task MR1, W07) his face as the light takes her: near, from under it, since he bows (`face`: to the side, up, out, m; `at` m up) */
-    loss: { ...AFTERMATH.reach.shot, things: 4 }, old: { lens: AFTERMATH.old.fov }, leaves: { lens: AFTERMATH.exits[AFTERMATH.exit].lens.fov, clear: 3.2 } /* (task ST2) */,   // (task AF1)
+    loss: { ...AFTERMATH.reach.shot, clear: 2.4, things: 4 }, old: { lens: AFTERMATH.old.fov }, leaves: { lens: AFTERMATH.exits[AFTERMATH.exit].lens.fov, clear: 3.2 } /* (task ST2) */,   // (task AF1)
     /** (task ZF1) a cut to Zip's face, three-quarter, as he sees her give her words away (task MR1: after her line and her
      *  look, not across them). The lens stands `turn` of the way from her toward the
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from

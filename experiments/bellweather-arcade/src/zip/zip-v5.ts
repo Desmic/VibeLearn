@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { loadZipV3, type ZipBuildOpts } from './zip-v3';
 import { figureAt } from './zip-body';
+import { ZIP_TAKE, ZIP_TAKES } from '../worlds/zip-takes';   // (task ZT1)
 import { loadZipV4, ZIP_V4_OPTS } from './zip-v4';   // (task ZM1, R3)
 import { ZIP_V4_EXPRESSIONS } from './zip-expressions';   // (task ZM1, R12)
 
@@ -26,16 +27,21 @@ const lidTop = (ax: number) => { let i = 1; while (i < LID.length - 1 && ax > LI
 const figure: typeof figureAt = (x, y, z, region, head, hair, J) => {
   if (head) {
     // (over 1: skin with no plates at all, kit/cell-skin.ts)
-    const ax = Math.abs(x), up = y - lidTop(ax), sm = T.MathUtils.smoothstep; if (z < -.03) { const lid = sm(ax, .0165, .0200) * (1 - sm(ax, .0640, .0700)) * sm(up, -.002, .003) * (1 - sm(up, .0165, .0215)); if (lid > .02) return [1, .1, .2, 1 + .3 * lid]; }   // (task ZM1, R1)
+    const ax = Math.abs(x), up = y - lidTop(ax), sm = T.MathUtils.smoothstep; if (z < -.03) { const lid = sm(ax, .0165, .0200) * (1 - sm(ax, .0640, .0700)) * sm(up, -.002, .003) * (1 - sm(up, .0165, .0215)); if (lid > .3) return [1, .1, .2, 1 + .3 * lid]; }   /* (task ZT1: .3 was .02: a bare rim round the lid) */   // (task ZM1, R1)
     const e = Math.hypot(x / .054, (y - 1.392) / .062), side = T.MathUtils.smoothstep(z, -.055, .0); return [1, .1, .2, Math.max(.28, 1 - T.MathUtils.smoothstep(e, .62, 1.12)) * (1 - side * .6)]; }
   if (hair) return [0, 1, 1, 0];   // (task ZM1)
   if (region > .7) return [0, .25, .1, 0];                       // (his neck)
   const f = figureAt(x, y, z, region, false, false, J), S = T.MathUtils.smoothstep, back = S(z, .0, .05) * S(y, .80, .92) * (1 - S(Math.abs(x), .19, .25)); return [back, f[1], f[2], 0];   // (task ZM1)
 };
 
+/** (task ZT1) his manner: the level's choice, or `take=0..4` in the address (0: as he was) */
+const askedTake = new URLSearchParams(location.search).get('take'), MANNER = ZIP_TAKES[askedTake === null || askedTake === '' ? ZIP_TAKE : +askedTake] ?? ZIP_TAKES[ZIP_TAKE];   // (task ZT1)
+const standing = (() => { const L = ZIP_V4_OPTS.life!, s = { ...L.stance }; for (const [n, r] of Object.entries(MANNER.stance ?? {})) { const b = s[n] ?? [0, 0, 0]; s[n] = [b[0] + r[0], b[1] + r[1], b[2] + r[2]]; } return { ...L, stance: s, stanceHips: MANNER.hips ?? L.stanceHips }; })();   // (task ZT1)
+
 export const ZIP_V5_OPTS: ZipBuildOpts = {
   ...ZIP_V4_OPTS, key: 'vl-zip-v5-', look: { fill: .1, rim: .12, normalScale: 1.5, tint: '#ffffff' },
   locksApart: .5,   // (task ZM1, D2)
+  take: MANNER, life: standing, faceTurn: [.0, .8, .15], teethEase: .0034,   // (task ZT1)
   cells: { paint: FACE_PAINT }, figure, lids: ZIP_V4_OPTS.lids, lidShapes: undefined, lidSlide: { squint: .2, wide: .13 }, eyeGlow: '#0a2c2c',
   // (brave, not worried: the mouth set and level, the brows down, the eyes narrowed) (task ZM1, R12)
   expressions: { ...ZIP_V4_EXPRESSIONS, resolve: { ...ZIP_V4_EXPRESSIONS.resolve, face: { browAngry: .8, press: .45, frown: .08, squint: .35 } } },   // (task ZM1, R12)

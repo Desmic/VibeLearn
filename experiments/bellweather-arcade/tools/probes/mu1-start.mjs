@@ -1,0 +1,8 @@
+// (task MU1) does the game start with this sound, and how loud is what comes out? The run from its morning, twenty seconds, every page error kept:
+//   VL_LOOK=1 VL_GPU=1 node tools/probes/mu1-start.mjs <build>/out <out folder> [query]
+import { openGame, takeLock } from './lib/player.mjs';
+const [root, out, q = 'film=0'] = process.argv.slice(2), back = await takeLock('mu1');
+const prep = async page => { page.on('pageerror', e => console.log('STACK', e.stack)); await page.addInitScript(() => { const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (to, ...a) { if (to instanceof AudioDestinationNode && !(this instanceof AnalyserNode)) { const an = this.context.createAnalyser(); an.fftSize = 32768; c.call(this, an); (window.__an ??= []).push(an); } return c.call(this, to, ...a); }; }); };
+try { const g = await openGame({ root, out, query: Object.fromEntries(new URLSearchParams(q)), prep }); console.log('IT STARTS');
+  for (let i = 0; i < 8; i++) { await g.wait(2500); console.log(JSON.stringify(await g.page.evaluate(() => ({ piece: window.__vlScore?.piece, section: window.__vlScore?.section, dropped: window.__vlScore?.dropped, ctx: (window.__an ?? []).map(a => { const x = new Float32Array(a.fftSize); a.getFloatTimeDomainData(x); let p = 0, e = 0; for (const v of x) { p = Math.max(p, Math.abs(v)); e += v * v; } return [a.context.state, 'peak', +(20 * Math.log10(p + 1e-9)).toFixed(1), 'rms', +(10 * Math.log10(e / x.length + 1e-12)).toFixed(1)].join(' '); }) })))); }
+  await g.still('starts'); await g.close(); } catch (e) { console.log('NOT STARTED', String(e).slice(0, 400)); } finally { back(); }

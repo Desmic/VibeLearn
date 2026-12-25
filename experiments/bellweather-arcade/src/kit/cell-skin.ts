@@ -66,10 +66,10 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
   ${atlas ? '' : 'vec4 big = cPlate(cP / SB); float S = SB; vec4 pl = big;'}   // (task ZM1)
   ${(low && !face) || atlas ? '' : `if (vCellF.y + (big.x - .5) * .5 < .5) { pl = cPlate(cP / SF); S = SF; }`}   // (task ZM1)
   float vis = 1. - smoothstep(.22, .75, px / S), aa = px / ${atlas ? 'SB' : 'S'};   // (task ZM1)
-  ${face ? 'float lid = clamp((vCellF.w - 1.) * 4., 0., 1.); keep = min(keep, 1.); float visF = vis; vis *= 1. - lid;' : ''}   // (task ZM1, R1: skin that is drawn out as a lid carries no plates: they would be stretched into streaks)
+  ${face ? 'float lid = clamp((vCellF.w - 1.) * 4., 0., 1.); keep = mix(min(keep, 1.), .35, lid); float visF = vis;' : ''}   // (task ZM1, R1: skin that is drawn out as a lid carries no plates: they would be stretched into streaks) (task ZT1: not any more: they are laid on it where it now is, vCellP below)
   ${(atlas || face) && !low ? `// (task ZM1, his words of 22 Dec: millions of them) the cells double in size as he goes from the lens, so they are always seen as cells: never one flat plate
   float sz = clamp(log2(max(px * 3.4 / .0026, 1.)), 0., 2.), sf = smoothstep(.25, .75, fract(sz)), SC = .0026 * exp2(floor(sz)); vec4 cell = cPlate(cP / SC); if (sf > .001) cell = mix(cell, cPlate(cP / (SC * 2.)), sf); SC *= 1. + sf;   // (task ZM1)
-  float cellK = (1. - smoothstep(.24, .62, px / SC)) * (1. - keep * .8) * ${face ? '.5 * (1. - lid)' : '1.'};   // (task ZM1)
+  float cellK = (1. - smoothstep(.24, .62, px / SC)) * (1. - keep * .8) * ${face ? 'mix(.5, .9, lid)' : '1.'};   // (task ZM1)
   ${atlas ? 'pl.w = max(0., pl.w + (cell.x - .5) * .15 * cellK * smoothstep(.0, .05, pl.w));' : ''}   // (task ZM1: a plate's edge is a row of them, not a cut)` : ''}   // (task ZM1)
   ${atlas ? `float calm = ${low ? '0.' : 'vCellF.x * cellK'}; normal = normalize(mix(normal, nonPerturbedNormal, calm * .75)); pl.xyz = mix(pl.xyz, vec3(.5), calm * .8);` : ''}   // (task ZM1: one skin of cells, not scales; ZM1-R21, R24: only as far as the cells are there to be seen, or nothing takes the plates' place)
   // -- the lean of the flock: a slow front that turns as it goes --
@@ -92,7 +92,7 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
   // -- colour --
   vec3 lightC = mix(cLight, cWarm, smoothstep(.45, .95, pl.y) * .75) * (.9 + .2 * pl.z), deepC = cDeep * (.72 + .6 * pl.z);
   lightC = mix(lightC, mix(cLight, cWarm, .45), 1. - vis);
-  vec3 paint = ${atlas ? 'vec3(1.)' : face ? 'mix(vec3(1.), clamp(diffuseColor.rgb / cPaint, 0., 1.35), mask)' : 'clamp(diffuseColor.rgb / cPaint, 0., 1.35)'};   // (task ZM1)
+  vec3 paint = ${atlas ? 'vec3(1.)' : face ? 'mix(vec3(1.), clamp(diffuseColor.rgb / cPaint, 0., 1.35), mask * (1. - .6 * lid))' : 'clamp(diffuseColor.rgb / cPaint, 0., 1.35)'};   // (task ZM1)
   ${head && atlas ? 'lightC *= mix(1., mix(.58, 1.1, smoothstep(.0, .6, vCellTip)), smoothstep(0., .06, vCellTip));' : head ? 'if (vPatField.x > 5.) { float strand = .82 + .18 * sin(cP.x * 190. + cP.z * 150. + sin(cP.y * 60.) * 1.6); lightC *= mix(.46, 1.06, smoothstep(.0, .75, vCellTip)) * strand; }\n  lightC = mix(lightC, cLight, keep * .8) * paint; deepC *= paint;' : 'lightC *= mix(1., clamp(dot(paint, vec3(.333)), .55, 1.15), .35);'}   // (task ZM1)
   vec3 base = mix(deepC, lightC, up);
   float ndv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
@@ -178,7 +178,9 @@ export function createCellSkin(pat: LivingPatterns, o: { low?: boolean; paint: T
       m.onBeforeCompile = (sh, r) => {
         prev?.call(m, sh, r); Object.assign(sh.uniforms, U); if (sculpt && 'plates' in sculpt) { sh.uniforms.cPlateMap = { value: sculpt.plates }; sh.uniforms.cFormMap = { value: sculpt.form }; }   // (task ZM1)
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cellForm; uniform float cThin; varying vec3 vCellP, vCellN; varying vec4 vCellF; varying float vCellTip;')
-          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCellP = position; vCellN = normal; vCellF = cellForm; vCellTip = ${head ? 'crownTip' : '0.'}; transformed -= normal * cThin * (1. - cellForm.w);`);
+          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCellP = position; vCellN = normal; vCellF = cellForm; vCellTip = ${head ? 'crownTip' : '0.'}; transformed -= normal * cThin * (1. - cellForm.w);`)
+          // (task ZT1) skin drawn out as a lid takes its cells from where it has come to, so they are never stretched: a shut lid is scaled like the face round it
+          .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>' + (face ? '\nvCellP = mix(position, transformed, clamp((cellForm.w - 1.) * 4., 0., 1.));' : ''));   // (task ZT1)
         // (the plates draw the lines themselves: they need to know where each lies)
         sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance += livingPatterns();', '').replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + (atlas ? 'uniform sampler2D cPlateMap, cFormMap;\n' : '') + HEAD)   // (task ZM1)
           .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>

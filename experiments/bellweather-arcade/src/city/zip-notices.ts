@@ -14,6 +14,7 @@ import * as T from 'three';
 import { useClipFiles } from '../people/clip-library';
 import type { ActOpts } from '../zip/zip-motion';
 import { NOTICE_FILES, NOTICE_GAP, NOTICE_HANDS, NOTICE_HEARS, NOTICE_MADE, NOTICE_MARK, NOTICE_MOMENTS, NOTICE_OWN, NOTICE_PAGE, NOTICE_POOL, NOTICE_REST, NOTICE_STILL, type NoticeAct, type NoticeAnswer, type NoticeTurn } from '../worlds/first-words-zip-notices';
+import { ZIP_IDLES } from '../worlds/zip-takes';   // (task ZT1)
 import { STRIDE_SPEEDS } from '../worlds/first-words-stride';   // (task FT1 decides how fast he moves)
 
 /** the part of a made thing this reads (play.ts Thing) */
@@ -92,6 +93,7 @@ export function buildZipNotices(o: ZipNoticesOpts) {
   // (the player's letters: `heeds` his face is his listening one; `burst` its bright first moment; `besideTill` a look round in the middle of an answer)
   let talked = false, heeds = false, burst = false, burstAt = -1e9, litAt = -1e9, besideTill = -1; const keyLight = new T.Color(H.light);
   let owed: { id: string; at: At; till: number } | null = null, lostAt = 1e9, read = false, loneAt = -1e9;
+  const I = ZIP_IDLES; let idleAt = -1, idleN = 0;   // (task ZT1)
   let rest: { id: string; at: At; till: number } | null = null, restNext = 0, restN = 0;
   const lens = () => o.camera.getWorldPosition(spot).setY(spot.y + H.up);
   function placeOf(t: NoticedThing): At { const at = new T.Vector3(); let has = false; return () => { const m = t.members?.[0]; if (m && !t.gone) { m.holder.getWorldPosition(at); at.y += Math.max(.15, Math.min(3, (m.s?.hi ?? 1) * m.holder.scale.y * .6)); has = true; } return has ? at : null; }; }
@@ -195,6 +197,12 @@ export function buildZipNotices(o: ZipNoticesOpts) {
     if (!pageLoose && !riding && !looked() && still > NOTICE_POOL.after && !low()) { const P = NOTICE_POOL, x = Math.max(P.x[0], Math.min(P.x[1], z.x)), q = Math.max(P.z[0], Math.min(P.z[1], z.z)), d = Math.hypot(x - z.x, q - z.z);
       if (d > .05 && d < P.near && offNose(x, q) < P.off) { const w = new T.Vector3(x + (x - z.x) / d * .35, P.y, q + (q - z.z) / d * .35); if (moment('mirror', () => w)) return; } }
     if (hurt && read && !pageLoose && !riding && !looked() && still > NOTICE_OWN.after && clock - lostAt > NOTICE_OWN.since && moment('hands')) return;
+    // (task ZT1) nothing to do: a small act of his own. Not hurt, not looked at, not while a line is being said to him or a thing he made is new
+    if (still === 0) idleAt = -1;
+    if (idleAt < 0) idleAt = clock + I.after;
+    if (clock > idleAt && still > I.after && !hurt && !low() && !pageLoose && !riding && !looked() && !theirs.face && !talking && clock - typedAt > I.after && clock - madeAt > I.after && clock > theirs.bodyTill) {   // (task ZT1)
+      const pick = I.acts.map((_, i) => I.acts[(idleN + i) % I.acts.length]).find(a => still > (a.still ?? 0) && (!a.made || firstDone));   // (task ZT1)
+      if (pick) { idleN = I.acts.indexOf(pick) + 1; idleAt = clock + pick.turn.secs + I.gap[0] + Math.random() * (I.gap[1] - I.gap[0]); eyesTo(null); show(pick.id, pick.turn, () => null); return; } }   // (task ZT1)
     // an ordinary pause
     if (rest) { if (clock > rest.till || still === 0) { rest = null; eyesTo(null); restNext = clock + R.between[0] + Math.random() * (R.between[1] - R.between[0]); } else eyesTo(rest.at()); return; }
     if (own.look) eyesTo(null);

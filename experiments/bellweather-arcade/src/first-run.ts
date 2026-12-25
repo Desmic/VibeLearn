@@ -317,9 +317,9 @@ export function buildFirstRun(o: FirstRunOpts) {
       // (task HT1, AV4-F09: a cut of 150 degrees on control, then his line at once) the film's last picture becomes the player's view: the lens
       // goes round him from where the film left it. The film looks at his face and the walk looks past his back, so it is an arc, not a line
       let line = F.start.line;
-      { const G = (play() as unknown as { glide?: LensGlide } | null)?.glide, P = play() as unknown as { crowdGoes?: () => void } | null, S = FILM.shots[FILM.shots.length - 1], K = S.keys[S.keys.length - 1];
+      { const G = (play() as unknown as { glide?: LensGlide } | null)?.glide, P = play() as unknown as { crowdGoes?: (eye?: T.Vector3, ahead?: T.Vector3) => void } | null, S = FILM.shots[FILM.shots.length - 1], K = S.keys[S.keys.length - 1];
         if (G && !from && (window as unknown as { __vlFilm?: { handed?: boolean } }).__vlFilm?.handed && Array.isArray(K.p) && Array.isArray(K.l)) {
-          P?.crowdGoes?.();   // (the game's own camera stands already: the view that is coming)
+          { const y = F.start.yaw, d = F.start.lens?.[0] ?? 6, a = new T.Vector3(-Math.sin(y), 0, -Math.cos(y)); P?.crowdGoes?.(new T.Vector3(F.start.zip[0], 2, F.start.zip[1]).addScaledVector(a, -d), a); }   // (task ST1)   // (the game's own camera stands already: the view that is coming)
           G.start(F.start.arrive, F.start.over, { pos: new T.Vector3(...(K.p as V3)), look: new T.Vector3(...(K.l as V3)), fov: (K as { fov?: number }).fov ?? 56 }); G.after(0); line = F.start.arrive + F.start.settled; } }
       later(line, () => { if (phase === 'play') play()?.openLine(); });
       const p = play() as unknown as Record<string, unknown> | null;
@@ -332,7 +332,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         { const say = p.say as (s: string) => void; p.say = (s: string) => { $.listen(s); say(s); }; }   // (task TS3)
         p.onSaid = () => { if (phase === 'after' && $.sealOpenAt >= 0 && !$.wallHolds) wordAt = t; /* (task ST4) */ if ($.aloudArmed && (phase === 'after' || phase === 'gate')) $.aloud($.ahead()); };
         // (round 2, ZC4) the first making: his delight, seen near
-        p.onFirstMade = () => { express('delight', .35); later(3, () => express(null, 1)); faceV.cut = ++cut; };
+        p.onFirstMade = () => { express('firstMade', .35); /* (task ZT1: his take's own, or delight) */ later(3, () => express(null, 1)); faceV.cut = ++cut; };
         // the court's people see what he makes (one near looks and laughs, one sitting near stands and claps); the thing stays the play's
         town = buildTownLife({ scene: o.scene, camera: o.camera, zip: o.zip, more: () => (o.more?.() ?? []) as never });   // (task CT1)
         p.onMade = (_at: T.Vector3, thing: TownThing) => { if (phase === 'play') town?.made(thing); };   // (task CT1)

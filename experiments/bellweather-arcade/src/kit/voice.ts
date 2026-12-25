@@ -108,7 +108,7 @@ export function createVoice(cast: VoiceCast, opts: { base: string; audio: AudioO
     const buf = await decode(key); if (!buf) return null;
     const { ctx, master } = a, c = cast[speaker], fx = o.fx ?? c.fx ?? 'none', t0 = ctx.currentTime + .02;
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const out = ctx.createGain(); out.gain.value = (c.gain ?? 1) * (o.gain ?? 1) * 1.6 * setting('volume.voices', 1);
+    const out = ctx.createGain(); out.gain.value = (c.gain ?? 1) * (o.gain ?? 1) * 1.05 /* (task MU1, G1225-01: 1.6 before the whole mix was raised 7.5 dB; they come out about 4 dB louder than they were) */ * setting('volume.voices', 1);
     const pan = ctx.createStereoPanner(); pan.pan.value = Math.max(-.7, Math.min(.7, o.pan ?? 0));
     out.connect(pan); pan.connect(master);
     const extra: AudioScheduledSourceNode[] = [];

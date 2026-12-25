@@ -149,7 +149,7 @@ export function themeNotes(t: ThemeSpec, arrangement: string, o: { reverse?: boo
 
 /** gains of each layer, set by measurement (4 Oct): voices peak ~0.3 on the master; music phrases
  *  sit about 10 dB under them, the ambience about 20 dB under (heard on a phone, never in the way) */
-export const LEVEL = { note: .1, bird: .05, chime: .04, drone: .05, wind: .16, water: .075, theme: .07, splash: .05, life: .05, voices: .07, taken: .2 };
+export const LEVEL = { note: .1, bird: .05, chime: .04, drone: .05, wind: .16, water: .075, theme: .07, splash: .05, life: .05, voices: .07, taken: .28 };
 /** (P1-M) `theme`: a written theme's line at level 1; measured 11 Dec (mixcheck): the full Peal arrangement ~6 dB under a
  *  voice, a few dB over the phrases */
 /** the music bed (phrases, layers, drone) while a written theme plays over it, and when the theme asks it to rest */
@@ -185,13 +185,14 @@ export function roomAway(ctx: AudioContext, secs: number) { const s = early; if 
 /** (task SC1) what one person sounds like when the film comes in on them */
 export type PersonSound = 'hum' | 'breath' | 'work';
 /** (task SN2) the people about: who talks, from where, how far off (the lowpass, Hz) */
-const FOLK: (Voice & { pan: number; far: number; secs: number })[] = [
-  { f0: 118, throat: 1, breath: .12, rate: 4.4, lively: 3.5, seed: 3, pan: -.55, far: 1500, secs: 13.7 },
-  { f0: 208, throat: 1.17, breath: .2, rate: 5, lively: 5, seed: 8, pan: .4, far: 1900, secs: 11.3 },
-  { f0: 96, throat: .96, breath: .16, rate: 3.7, lively: 3, seed: 14, pan: .75, far: 1200, secs: 16.1 },
-  { f0: 186, throat: 1.14, breath: .24, rate: 4.6, lively: 4.5, seed: 21, pan: -.2, far: 1500, secs: 14.9 },
-  { f0: 140, throat: 1.04, breath: .14, rate: 5.1, lively: 4.5, seed: 27, pan: -.85, far: 1300, secs: 12.6 },
-  { f0: 285, throat: 1.31, breath: .22, rate: 4.3, lively: 6, seed: 35, pan: .1, far: 2100, secs: 18.3 },
+const FOLK: (Voice & { pan: number; far: number; secs: number; /** (task MU1) the one tone left of it as it is taken (Hz) */ held: number })[] = [
+  { f0: 118, throat: 1, breath: .12, rate: 4.4, lively: 3.5, seed: 3, pan: -.55, far: 1500, secs: 13.7, held: 220 },
+  { f0: 208, throat: 1.17, breath: .2, rate: 5, lively: 5, seed: 8, pan: .4, far: 1900, secs: 11.3, held: 392 },
+  { f0: 96, throat: .96, breath: .16, rate: 3.7, lively: 3, seed: 14, pan: .75, far: 1200, secs: 16.1, held: 196 },
+  { f0: 186, throat: 1.14, breath: .24, rate: 4.6, lively: 4.5, seed: 21, pan: -.2, far: 1500, secs: 14.9, held: 329.63 },
+  { f0: 140, throat: 1.04, breath: .14, rate: 5.1, lively: 4.5, seed: 27, pan: -.85, far: 1300, secs: 12.6, held: 261.63 },
+  { f0: 285, throat: 1.31, breath: .22, rate: 4.3, lively: 6, seed: 35, pan: .1, far: 2100, secs: 18.3, held: 440 },
+  { f0: 226, throat: 1.18, breath: .18, rate: 4.8, lively: 4.5, seed: 44, pan: .6, far: 1600, secs: 15.4, held: 293.66 },   // (task MU1) the seventh: seven are taken, so seven talk
 ];
 const T01 = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -261,7 +262,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     g.gain.value = 0; p.pan.value = v.pan; lp.connect(g); g.connect(p); p.connect(folkBus); folk[i] = { g, pan: v.pan, lp, buf, src: null }; };   // (task MU1)
   const askFolk = () => {
     if (folkAsked) return; folkAsked = true;
-    const jobs: [Made, (b: AudioBuffer) => void][] = [...FOLK.map((v, i) => [takenVoice(v, i === FOLK.length - 1 ? 1 : 1 + i % 2), b => { lost[i] = b; }] as [Made, (b: AudioBuffer) => void]),
+    const jobs: [Made, (b: AudioBuffer) => void][] = [...FOLK.map((v, i) => [takenVoice(v.held) /* (task MU1) */, b => { lost[i] = b; }] as [Made, (b: AudioBuffer) => void]),
       ...FOLK.map((v, i) => [murmur(v, v.secs * 1.7, [1.6, 6.5]), b => {
         hangFolk(i, b); /* (task MU1) */ }] as [Made, (b: AudioBuffer) => void])];
     const next = () => { const j = jobs[0]; if (!j) { folkDone = true; return; } const r = j[0].next(); if (r.done) { j[1](toBuffer(r.value)); jobs.shift(); } setTimeout(next, 12); };

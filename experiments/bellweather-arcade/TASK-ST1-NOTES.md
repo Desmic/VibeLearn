@@ -73,3 +73,29 @@ The brief's own list. After the loss a lantern stays where it is put (the dark i
 
 ### For Desmic's review (lines I wrote)
 - "The Old Bridge stops halfway. Best seat in town."; "Unsaid. Light again."; "That is {n} things. The oldest turns back to light."
+
+## 15:51 to 16:24
+- 15:51 the high stair: the tip curls like a wave's crest, the steps are shells (tops unchanged for highGround), coral shade, a round bronze bell. Seen at 844 (16:10); nobody has climbed it since.
+- 15:55 the loose orange and navy cloth under the tree was the old "Bakery wing": hidden by OA_PALETTE.hide, shown again every frame by story.ts. Gone at 844.
+- 16:00 the bark near black with burning edges (GREAT_TREE.wood). Seen at 844.
+- 16:10 the checkout alone seen at 844x390 (build of 16:00): first view to Mira's reading, twelve lanterns, stair, bells.
+- 16:13 a tiny umbrella shelters nobody, one umbrella to a person (city/play.ts, kit/company.ts); 16:15 a flock of lanterns spreads wider and higher (company.ts, said-looks). Not seen yet.
+- 16:22 the man of the glass flowers starts on his feet, looks at the water, and stands about 8 s between two flowers (perf 11 s to 17 s; `from` in kit/acting.ts). Not seen yet.
+- Told main at 16:14 that the 844 stills were saved before the command had written them; put right at 16:17.
+- The recording: `in12/a.mjs`, 1920x1080, `film=1`, VL_VIDEO to `_scratch_review/st1/video`.
+
+## 16:38 to 17:03
+- 16:35 ST2's five asks in the checkout (`p36.py`): SAID_BRIDGE; OA_COURT_BODY.notch and the hedge's `clear` (court-paint.ts); four voice keys ('Light! The dark folds back.' dropped); the mark down the crease; the two canopy posts and their collision taken out in the first level (facade.ts, OA_PALETTE.hide).
+- 16:35 Mira's last line: 2.6 s after it is written her lens lets go (`stay()` in mira-welcome.ts).
+- 16:53 to 16:58 the first recording, 1920x1080, from the film's last 3 s to the Warden: `quality/st1/film-to-warden-1920-first.webm` (92 MB, not for git).
+- 17:00 mended from it: the film's crowd leaves at 2.5 m/s (was 1.5), away from the first view's own place; the two loose kites out over the rim; an umbrella keeps out of the line from the lens to him.
+- Queued: `in13` (1920x1080, film=1): the hand-over, his face with the sun off (whose is the split?), twelve lanterns, twelve tiny umbrellas, the way out.
+
+## 17:03 to 18:00
+- The round bed moved to (-3.25, 1.35) (JB1: it stopped a player holding W, and stood in the Warden's lens); seen at 1920x1080 and 844x390. Its collision is three circles now, not two boxes.
+- The film's people (V1-01): they looked for one straight way out and stopped at the first wall. `kit/till-unseen.ts` finds a way round, and else to where they stand small and off the middle. Seen at 844x390; numbers changed since.
+- Strollers keep to the far end of their walk while the film plays (`painted-life.ts`).
+- The chase has a lens of its own; her shots keep 1.5 m from Zip (he thins from 1.45 m). Seen at 844x390.
+- `engine-holo.ts`: the old game's projector cone is hidden until opened (V3-43). The stream begins under the pool's rim (V2-39). The cloud is one heap (V3-40). Not seen.
+- `st1-open.mjs`: with `film=1` the film waits at 20 to 28 s until the page is ready (HA1's way), so a recording holds the scarf.
+- Next: the reed bed (-7.25, 2.95) and the oval fern bed with its bench (-4.6, 9.05) are registered as boxes though round: a push straight at them stops him.

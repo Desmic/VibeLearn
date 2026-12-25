@@ -24,7 +24,7 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
   stream: {
     // from the pool's west rim, north-west past the wake spot (it opens the first view), under the walks, west along the
     // north side of the long planter to the reed bed by the west wall
-    path: [[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-5.4, 3.2], [-6.5, 3.05]],
+    path: [[4.75, 7.35], /* (task ST1) it comes out from under the pool's rim: it ended before it, cut square (V2-39) */ [3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-5.4, 3.2], [-6.5, 3.05]],
     y: WATER_Y, width: .95, curb: .16, curbH: .07, speed: .55,
     // where the walks cross it: the bridge's walk north (x 1) and the wake spot's walk to the bare bed (x -.6)
     stones: [[.95, 3.92, .34], [1.3, 4.58, .32], [-.75, 3.86, .33], [-.45, 4.46, .3]],

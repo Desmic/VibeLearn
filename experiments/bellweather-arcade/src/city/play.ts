@@ -49,6 +49,7 @@ export interface PlayOpts {
   lift: (y: number) => void;
 }
 import { meshFirstHit } from '../kit/tri-bvh';   // (task CM2)
+import { company, type Kept } from '../kit/company'; import { SAID_WAYS } from '../worlds/first-words-said-looks';   // (task ST1)
 import { stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task QM1, AS1-R3, AS1-D1)
 import { quietSigns, QUIET } from './quiet-signs'; import { keepSight } from '../painted-life';   // (task GI1; keepSight: task SB3)
 import type { TownThing } from './town-life';   // (task CT1)
@@ -227,6 +228,14 @@ export function buildPlay(o: PlayOpts) {
       const A = placeAsk(u); for (const o2 of u.members) if (o2 !== q) takeUp(A, o2, o2.slide?.to ?? o2.place ?? o2.holder.position);
       const to = placeInView(A, sizeAt(q), { keep: [face, face, face, /* (task WL1) well clear of it */ ...gateBox()] }); q.place = new T.Vector3(to.x, to.y, to.z); q.slide = { from: q.holder.position.clone(), to: q.place }; q.grow = { from: q.holder.scale.x, to: q.grow?.to ?? q.holder.scale.x, t: 0, dur: .6 }; q.body.home.copy(q.place); } }
   }
+  // (task ST1) lanterns come along at his sides, an umbrella leans over whoever stands by it (kit/company.ts; which words: worlds/first-words-said-looks.ts)
+  const keep = company(root, { ground: g, onOpen: () => sfx.pop() });
+  function tickCompany(dt: number) {
+    const list: Kept[] = []; for (const t of things) { const way = t.gone ? undefined : SAID_WAYS[t.word]; if (!way) continue;
+      for (const m of t.members) { if (m.body.frozen || m.body.liftedBy || $.riding?.m === m || m === $.catcher?.m || (phase !== 'all' && way.way === 'tag') || (way.way === 'shelter' && m.body.height < 1.2) /* (task ST1) a tiny one shelters nobody: a dozen of them hid Mira's hands */ /* (after the loss a light stands where it was put: the dark is met with it) */) continue;
+        const k: Kept = { obj: m.holder, way, t: t.t }; list.push(k); if (keep.keeps(k) && m.body.mode !== 'owned') { m.body.mode = 'owned'; m.slide = null; } } }
+    const z = o.zip(); keep.tick(dt, list, z, o.camera.position, list.some(k => k.way.way === 'shelter') ? [z, ...(folkAll ?? []).filter(shown).map(f => new T.Vector3().setFromMatrixPosition(f.matrixWorld))] : []);
+  }
   const gateOff = new URLSearchParams(location.search).get('gatebox') === '0';   // (task WL1) (A/B: the gate counts for nothing)
   /** (task WL1, LN1-D6) the gate, as it stands in the player's picture: nothing made is stood before it */
   const gateBox = (): Box[] => { const G = PLAY_LIMITS.gate, z = o.zip(); if (gateOff) return []; view.getWorldDirection(nv); const l = Math.hypot(nv.x, nv.z) || 1; if (((G.at[0] - z.x) * nv.x + (G.at[1] - z.z) * nv.z) / l < 2) return [];   // (task WL1, WL1-R1) only while it stands well beyond him: under it or past it, its box fills the picture and nothing made could stand in sight
@@ -293,7 +302,7 @@ export function buildPlay(o: PlayOpts) {
   // (its place under everything else: `frameMaking()`, the hook after the game's camera). MAKING: the shots' clock and the glides' lengths, s
   const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { /** (task CM2) the lens holds still at least this long, and until the thing has grown (s) */ arrive: 1.2, answer: 3, end: 5.8, into: 1, across: 1.3, back: 1.1, over: .5, /** (task CM2) the lens's turn round him, most degrees a second; the letters' shot: how long (s) it goes in, and stands */ rate: 125, letters: .9, lettersEnd: 2.9 }; let glideDt = 0;
   // (task HT1) the film's crowd stands round him in its last picture: they walk off, and are gone once out of the picture
-  let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 1.5, turn: 4, open: (x, z) => o.walkable(x, z), mover: c => c.userData.person as Mover | undefined,
+  let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 2.1 /* (task ST1) was 1.5: they were still large in the first view as he was given to the player */, turn: 7, open: (x, z) => o.walkable(x, z), mover: c => c.userData.person as Mover | undefined,
     group: () => { if (!castObj) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; castObj = top.getObjectByName('film-cast') ?? null; } return castObj; } });
   /** (task PL1, P09) he speaks while his first making is being shown: the lens goes back to him, in its own eased move */
   function leaveShot() { if (!detail?.thing) return; detail = null; clearLens(null); glide.start(MAKING.back, MAKING.over, undefined, MAKING.rate /* (task CM2) */); }   // (task PL1)
@@ -739,7 +748,7 @@ export function buildPlay(o: PlayOpts) {
     return (window as any).__wl2 = { wayDoor, swifts, animal, said, tick(dt: number) { wayDoor.tick(dt); swifts.tick(dt); animal.tick(dt); } };
   })();
   const api = {
-    placeLog, /* (task WL1) */ stoodSlow, /* (task QM1, CM2-R2: for its probe) */ barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
+    placeLog, /* (task WL1) */ stoodSlow, /* (task QM1, CM2-R2: for its probe) */ barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: (eye?: T.Vector3, ahead?: T.Vector3) => { const c = o.camera; crowd.keep(o.zip(), eye ?? c.position.clone(), ahead ?? c.getWorldDirection(new T.Vector3())); } /* (task ST1) `eye`: where the first view will stand */, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     /** (task PL1, P09) the lens is showing what he made first, or on its way back from it; `leaveShot`: it need not */ get makingShot() { return phase === 'all' && !regained && madeCount > 0 && (!!detail?.thing || glide.active); }, leaveShot,   // (task PL1)
     root, world, talk /* (task SY1) */, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, said: t.said, /* (task SV1) */ kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
@@ -785,7 +794,7 @@ export function buildPlay(o: PlayOpts) {
       // (task LN1, CR2-02; task PL1) what he made in the closed shell is not asked when the shell goes: the dark would clear before he had met it.
       // A light still standing there answers when he comes up to the dark (`shining`); a bell does not ring itself (`leftIn`) (task PL1)
       if ($.trap.shut) $.heldShut = true; else if ($.heldShut && phase === 'words' && $.trap.state !== 'opening') { $.heldShut = false; for (const t of $.struck) $.way.used('shell', t); /* (task PB1) what opened the shell is known now */ for (const t of things) $.leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
-      talk.tick(dt); /* (task SY1) */ world.tick(dt, z); tickPlaces(dt); tickStanding(dt); /* (task QM1, CM2-R2) */ tickWarm(); /* (task QM1, QM1-R1) */ $.tickStayBy(); /* (task QM1, WK1) */ tickSight(dt); tickLow(dt) /* (task CM2) */; $.tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
+      talk.tick(dt); /* (task SY1) */ world.tick(dt, z); tickCompany(dt); /* (task ST1) */ tickPlaces(dt); tickStanding(dt); /* (task QM1, CM2-R2) */ tickWarm(); /* (task QM1, QM1-R1) */ $.tickStayBy(); /* (task QM1, WK1) */ tickSight(dt); tickLow(dt) /* (task CM2) */; $.tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
       for (const t of things) {
         if (t.gone) continue; t.t += dt;
         for (const m of t.members) {

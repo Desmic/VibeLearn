@@ -4,6 +4,7 @@
 // Audio starts on the first user gesture (browser rule); muting is remembered.
 
 import { onSetting } from './kit/settings';
+import { createLoudness, type Loudness } from './kit/loudness';   // (task MU1)
 
 let ctx: AudioContext | null = null, master: GainNode | null = null, fxBus: GainNode | null = null;
 /** (task FS1, CR3c-07) everything but the effects (the soundscape, the film, the voices) goes through here, so a pause can put it down */
@@ -58,6 +59,8 @@ async function first() {
   if (ok) { answered = true; const now = performance.now(), kept = early.filter(k => now - k.at < HOLD); early = []; if (!ensure()) return; waking = true; for (const f of renewed) f(); for (const k of kept) setTimeout(k.go, k.at - kept[0].at); }   // (task FS1, first sound)
   else if (ok === false) setTimeout(() => ensure(), 3000);
 }
+/** (task MU1, G1225-01) the whole game's level: raised, the rumble under 38 Hz gone, no peak above -1.5 dBFS (kit/loudness.ts) */
+export const LOUD: Loudness = { gain: 7.5, cut: 38, ceiling: -1.6 };
 const up = (c: AudioContext) => opening && c === ctx ? undefined : void c.resume().catch(() => { /* closed meanwhile */ });
 const goOn = (c: AudioContext) => { if (c === ctx && c.state !== 'running' && c.state !== 'closed' && !held && !document.hidden) up(c); };
 /** where a context cannot be moved (another browser), or is closed: a new one at the next sound, and whoever keeps nodes of the old one is told */
@@ -78,7 +81,7 @@ async function find(c: AudioContext) {
 export function onNewSound(f: () => void) { renewed.add(f); return () => renewed.delete(f); }
 const ensure = () => {
   if (!ctx && CHROME && !SINKS && !answered) { if (touched()) void first(); return null; }   // (task FS1, first key)
-  if (!ctx) { try { const c = ctx = new AudioContext(SINKS ? { sinkId: { type: 'none' } } as AudioContextOptions : undefined); if (SINKS) { lost = c; fresh = true; } /* (task FS1, first key) */ c.onstatechange = () => { if (c.state === 'running') waking = false; else if (c.state === 'closed') renew(c); }; /* (task FS1) */ c.addEventListener('error', () => void lose(c)); /* (task FS1, MU1-D2) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(ctx.destination); fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { SINKS = false; /* (task FS1, first sound): the next touch takes the way without it */ return null; } }
+  if (!ctx) { try { const c = ctx = new AudioContext(SINKS ? { sinkId: { type: 'none' } } as AudioContextOptions : undefined); if (SINKS) { lost = c; fresh = true; } /* (task FS1, first key) */ c.onstatechange = () => { if (c.state === 'running') waking = false; else if (c.state === 'closed') renew(c); }; /* (task FS1) */ c.addEventListener('error', () => void lose(c)); /* (task FS1, MU1-D2) */ master = ctx.createGain(); master.gain.value = muted ? 0 : .5 * vMaster; master.connect(createLoudness(ctx, ctx.destination, LOUD).input); /* (task MU1, G1225-01) */ fxBus = ctx.createGain(); fxBus.gain.value = vFx; fxBus.connect(master); world = ctx.createGain(); world.gain.value = held ? 0 : 1; world.connect(master); /* (task FS1) */ } catch { SINKS = false; /* (task FS1, first sound): the next touch takes the way without it */ return null; } }
   // (task FS1, CR3c-07, FS1-R7) a hidden page stays silent, and so does a held one: the pause menu makes no sound of its own, and a touch on it that woke the
   // clock let the world's sound run on unheard. Only a volume being moved wakes it (showWorld)
   if (fresh && touched()) { fresh = false; void begin(ctx); }   // (task FS1, first key)
@@ -346,7 +349,7 @@ export const sfx = {
   fracture(index: number) {
     // (task SN2, S05) stone gives once: one break, the weight behind it, and the whole slab ringing low after it, longer and deeper each time
     letGo(); const d = .12, i = Math.min(2, index), f = [204, 178, 149][i];
-    shaped(.014, { type: 'highpass', from: 1500, vol: .36, attack: .0006, delay: d }); shaped(.075, { from: 1050, to: 380, q: .7, vol: .34, attack: .001, delay: d });
+    shaped(.03, { type: 'highpass', from: 1500, vol: .2, attack: .002, delay: d }); /* (task MU1, G1225-02: .36 in .6 ms was the click the music seemed to be cut by) */ shaped(.075, { from: 1050, to: 380, q: .7, vol: .34, attack: .001, delay: d });
     osc(78 - 9 * i, .5 + .15 * i, { vol: .24, attack: .003, slide: -24, delay: d });
     for (const [k, v, s] of [[1, .072, 2.1], [1.53, .044, 1.6], [2.29, .03, 1.1], [3.17, .017, .7], [4.38, .01, .4]]) osc(f * k, s * (1 + .3 * i), { vol: v, attack: .002, delay: d });
     shaped(1.3, { type: 'lowpass', from: 850, to: 260, q: .5, vol: .05, attack: .3, delay: d + .18 });

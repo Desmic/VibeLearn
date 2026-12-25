@@ -3,6 +3,7 @@
 // once the intensity has reached it, so nothing starts in the middle of a phrase; a piece can also open its whole tone and level with it.
 // Lines have one of three roles, so that a scene can take the music apart: the `tune` stops at once, what `moves` stops at the bar, the `bed` thins
 // away last. Notes are sent about a second ahead on the audio clock, never on frames. Game-agnostic: the pieces and when they play are the game's.
+import { createLoudness, type Loudness } from './loudness';
 import { MADE_RANGE, createHall, createMadeBank, playMade, type MadeName } from './instruments';
 
 /** a pitch: a MIDI note, a chord of them (rolled if the line says so), or a rest */
@@ -33,7 +34,7 @@ export interface Piece {
   level?: number;
   /** with the intensity, from … to: the piece's level, and how open its tone is (Hz) */ swell?: [number, number]; open?: [number, number];
 }
-export interface PlayOpts { fade?: number; delay?: number; level?: number; intensity?: number; pan?: number; /** quicker (over 1) or slower than written */ pace?: number }
+export interface PlayOpts { /** begin at this section (default: the first in the order) */ at?: string; fade?: number; delay?: number; level?: number; intensity?: number; pan?: number; /** quicker (over 1) or slower than written */ pace?: number }
 
 /** the ways a piece fails its own shape: a line that does not fill its bars, a note its instrument has not got, a way to nowhere */
 export function pieceIssues(name: string, p: Piece) {
@@ -51,8 +52,8 @@ const T01 = (x: number) => Math.max(0, Math.min(1, x));
 /** how the bars of a phrase lean on, then hold back */
 const LEAN = [-.1, -.5, .05, 1];
 
-export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { secs?: number; dark?: number; level?: number }; ahead?: number; random?: () => number } = {}) {
-  const AHEAD = o.ahead ?? 1.1, rnd = o.random ?? Math.random, bank = createMadeBank(ctx), out = ctx.createGain(), hall = createHall(ctx, out, o.hall); out.connect(to);
+export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { secs?: number; dark?: number; level?: number }; loud?: Loudness; ahead?: number; random?: () => number } = {}) {
+  const AHEAD = o.ahead ?? 1.1, rnd = o.random ?? Math.random, bank = createMadeBank(ctx), out = ctx.createGain(), sum = o.loud ? createLoudness(ctx, out, o.loud).input : out, hall = createHall(ctx, sum, o.hall); out.connect(to);
   type Bus = { g: GainNode; send: GainNode; role: Role };
   type Live = { name: string; p: Piece; opts: PlayOpts; k: number; dry: GainNode; tone: BiquadFilterNode; wet: GainNode; buses: Map<string, Bus>; i: number; id: string; bar: number; at: number; end: number; in: boolean[]; gone: Partial<Record<Role, boolean>>; done: boolean; leaving: boolean; stand: Partial<Record<Role, number>>; /** the bed's last chord of each line */ last: Map<ScoreLine, { ms: number[]; vel: number; end: number }> };
   let cur: Live | null = null; const old: Live[] = [];
@@ -92,15 +93,18 @@ export function createScore(ctx: BaseAudioContext, to: AudioNode, o: { hall?: { 
     play(name: string, p: Piece, opts: PlayOpts = {}) {
       if (cur) { const was = cur; cur = null; fade(was, opts.fade ?? 1.5); }
       const t = ctx.currentTime, dry = ctx.createGain(), wet = ctx.createGain(), tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = -3; tone.frequency.value = p.open ? p.open[0] : 11000;
-      dry.gain.value = 0; wet.gain.value = 0; dry.connect(tone); tone.connect(out); wet.connect(hall.input);
-      const L: Live = { name, p, opts, k: opts.intensity ?? 0, dry, wet, tone, buses: new Map(), i: 0, id: p.order[0], bar: 0, at: t + .06 + (opts.delay ?? 0), end: t, in: [], gone: {}, done: false, leaving: false, stand: {}, last: new Map() };
+      dry.gain.value = 0; wet.gain.value = 0; dry.connect(tone); tone.connect(sum); wet.connect(hall.input);
+      const L: Live = { name, p, opts, k: opts.intensity ?? 0, dry, wet, tone, buses: new Map(), i: Math.max(0, p.order.indexOf(opts.at ?? p.order[0])), id: p.order[0], bar: 0, at: t + .06 + (opts.delay ?? 0), end: t, in: [], gone: {}, done: false, leaving: false, stand: {}, last: new Map() };
       const w = p.swell, v = (p.level ?? 1) * (opts.level ?? 1) * (w ? w[0] + (w[1] - w[0]) * L.k : 1); for (const g of [dry.gain, wet.gain]) g.setValueAtTime(v, t); if (p.open) tone.frequency.setValueAtTime(p.open[0] * (p.open[1] / p.open[0]) ** L.k, t);
-      cur = L; say(L.at, name, 'begins'); enter(L, p.order[0]); return true;
+      cur = L; say(L.at, name, 'begins'); enter(L, p.order[L.i]); return true;
     },
     /** 0 … 1; lines join and leave at their next notes, the tone and level (if the piece asks) move over about `secs` */
     intensity(k: number, secs = .8) { if (!cur || Math.abs(cur.k - T01(k)) < .004) return; cur.k = T01(k); shape(cur, secs / 3); },
     /** go to this section at the next bar not yet sent */
     go(id: string) { if (!cur || cur.id === id || !cur.p.sections[id]) return; const i = cur.p.order.indexOf(id); if (i < 0) return; cur.i = i; cur.done = false; enter(cur, id); },
+    /** one line said once over whatever plays, now, at `tempo`: an answer to something just done. Nothing if nothing plays */
+    over(l: ScoreLine, tempo: number, delay = 0) { const L = cur; if (!L || L.leaving) return; const spb = 60 / tempo, t0 = ctx.currentTime + .06 + delay, bus = busOf(L, l); let b = 0; say(t0, L.name, 'over it: ' + l.inst);
+      for (const [q, d, hard] of l.notes) { const t = t0 + b * spb; b += d; if (q === null) continue; const ms = Array.isArray(q) ? q : [q]; for (const m of ms) { const vel = T01(l.vel * (hard ?? 1)) / (ms.length > 1 ? ms.length ** .3 : 1), dur = (l.ring ?? d) * spb, r = playMade(ctx, bank, bus.g, l.inst, m, t, dur, vel, l.pan ?? 0, { attack: l.attack, release: l.release }); if (r.players) { load.push([t, r.end, r.players]); L.end = Math.max(L.end, r.end); if (keepNotes) notes.push({ t, dur, m, inst: l.inst, role: l.role, vel, piece: L.name }); } else dropped++; } } },
     /** stand back for something else (0 … 1 of each role), and come back (all 1) */
     back(k: Partial<Record<Role, number>>, secs = .8) { if (!cur || cur.leaving) return; cur.stand = k; for (const b of cur.buses.values()) b.g.gain.setTargetAtTime(k[b.role] ?? 1, ctx.currentTime, secs / 3); },
     /** the music goes apart: each role stops sending notes now and what still sounds of it is gone in that many seconds (a bed chord about to end is held on, so it does thin and is not cut) */

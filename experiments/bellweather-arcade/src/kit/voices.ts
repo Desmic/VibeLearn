@@ -86,12 +86,13 @@ export function* wonder(v: Voice, secs = 1.1): Made {
   return level(yield* speak(v, P, .5 + secs), .15);
 }
 
-/** a voice taken: a syllable or two of talk, and in the open middle of the next the sound itself goes up out of it: the mouth
- *  goes on, the breath goes on a little, and there is nothing in it */
-export function* taken(v: Voice, before = 2): Made {
-  const r = dice(v.seed + 21), P: Point[] = [{ t: 0, f: NASAL, voice: 0, breath: 0, hiss: 0, st: 0 }]; let t = .03;
-  for (let i = 0; i < before; i++) { const f = VOWELS[Math.floor(r() * VOWELS.length)]; P.push({ t, f: NASAL, voice: .35, breath: 0, hiss: 0, st: 1 }, { t: t + .06, f, voice: .85, breath: v.breath, hiss: 0, st: 2 - i }); t += .2 + .06 * r(); }
-  const f = OPEN; for (let i = 0; i <= 6; i++) { const u = i / 6; P.push({ t: t + u * .5, f: [f[0] - 120 * u, f[1] + 250 * u, f[2] + 200 * u], voice: .9 * (1 - u) ** 1.7, breath: v.breath + .6 * Math.sin(Math.PI * Math.min(1, u * .9)), hiss: 0, st: 1 + 5 * u * u }); }
-  P.push({ t: t + .55, f: VOWELS[2], voice: 0, breath: .22, hiss: .03, st: 6 }, { t: t + .95, f: VOWELS[2], voice: 0, breath: 0, hiss: 0, st: 6 });
-  return level(yield* speak(v, P, t + 1.25), .13);
+/** (task MU1) a voice taken, cleanly: nothing of the talk is left but one held tone, `hz`, which lifts a little and simply stops. No breath, no
+ *  slide, no end to the breath: it is the calm of it that says what is happening */
+export function* taken(hz: number, secs = .56): Made {
+  const R = VOICE_RATE, n = Math.round(secs * R), out = new Float32Array(n); let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const u = i / n, k = Math.max(0, (u - .6) / .4); ph += 2 * Math.PI * hz * 2 ** (.45 * k * k * (3 - 2 * k) / 12) / R;
+    out[i] = (Math.sin(ph) + .2 * Math.sin(2 * ph) + .07 * Math.sin(3 * ph)) * .19 * Math.min(1, i / (R * .05)) * (1 + .22 * k) * Math.min(1, (n - i) / (R * .009));
+  }
+  return out;
 }

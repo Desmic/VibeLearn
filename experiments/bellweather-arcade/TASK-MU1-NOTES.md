@@ -3,10 +3,36 @@
 Model: Claude Opus 5.6 (`claude-opus-5-6`). Brief: `docs/briefs/task-MU1.md`. Started 23 Dec 2026.
 Scratch: `_scratch_review/mu1/` (build copy `game-a`: its `node_modules` and `public` are links, never remove it recursively).
 
-**Nobody has heard any of this.** It was written and balanced by calculation, numbers and pictures. It is not in the shared game.
+**Nobody has heard any of this.** It was written and balanced by calculation, numbers and pictures. Since 25 Dec 2026 it plays in the shared game (`score=0` on the address turns it off).
 A phone's speaker was not tried. An outside listener should judge it before it is wired.
 
-## To land (unwired)
+## 25 December, evening: after Gemini's review (G1225-01 to -05)
+Written by claude-opus-5-6. Nobody has heard any of this; every number is from `mu1-render.mjs`, same script before and after.
+- The giggle, birds and babble Gemini heard are real, and none is the score: the `walk` render has the film's and the place's own sounds in it.
+- G1225-01, the level. New `src/kit/loudness.ts` (rumble cut under 38 Hz, a lift, quiet and loud drawn together, a ceiling), used on the whole game's sound (`LOUD` in `src/sfx.ts`, +7.5 dB, ceiling -1.6)
+  and on the score (`RUN_SCORE.loud`). Spoken clips x1.6 -> x1.05 in `src/kit/voice.ts`, so they end about 4 dB louder, not 7.5. The low strings have more between 200 and 800 Hz.
+- G1225-02, the seal. Three written exchanges (a pulse and two notes; walking, three notes; the whole line). Each breaks off on a struck chord that rings (`broken`), the last on one that carries a note to his voice (`gives`).
+- G1225-03, the taking. `taken()` is one held tone that lifts .45 of a semitone and stops; seven, one every .64 s; each talker goes silent as its tone begins (`soundscape.ts` FOLK has a seventh). The low note under the scene, a D that sank, is now a level E above it.
+- G1225-04. `bare`: the shut place has his tune's notes one at a time. G1225-05: `chase` and `caught`, which lands within a quarter of a second of the catch.
+- His tune: `TUNE`, eight bars, E G A then F sharp (the raised fourth). Whole in the morning, resting on E; bare in the shut place; upside down at the pool, a piece an answer (`mirrored`); whole and up to the C at his first word; wide on the wave with a `crest` when he is near the top; asked by horns and answered at the Gate (`gate`).
+- New made sound: `drum`. Most players at once 71 (was 49): not measured on a phone.
+- Fault of mine: the probe's stand-in for the play lacked `world`, which `tickLivingSounds` reads, so the walk render stood still from 17:08 to 17:58. It now ends at the first page error.
+
+## 25 December: switched on in the game
+- Wired by `tools/probes/mu1-wire.py` (compares each file again as it writes): `src/worlds/first-words-sound.ts` (the chooser, called on every sound tick), `src/worlds/first-words-score.ts`,
+  `src/run/wall-way.ts` (one line in the ride's tick). Type check of the checkout: exit 0. Start check on the Intel chip: build b-01c3cb65c20d, before the last two mends below.
+- What plays where: title and film their own sound; `morning` from the film's handing over; nothing from the Warden to the shell; `page` after her page is read; `farther` past the gap; `pool`; `seal`;
+  `word` at his first word aloud; `wall` on the ride; `word` again, lighter, at the Gate; nothing in the lab.
+- MU1-D3: the ride tells a height of 0 on the lake, so the piece ended before the lanterns and was silent under them. Mended; new section `still` there, his four notes one after another (`wallMusic(k, calm)`).
+- MU1-D4: Continue after his first word left the Gate without music. Mended in the chooser. By reading.
+- MU1-D5: one who rides without having spoken: the hold let go of for the ride was taken for his first word. Mended. By reading.
+- Older music that stays on purpose: Mira's written theme over a quiet chord of the morning; the Warden's, while the score is silent. The warm theme over the last picture is off while the score is on.
+- Left out: the town's murmur coming back at .4 after the shell, and the shell's closing swell. ST1's emptied court owns that quiet now.
+- SD1's `tickLivingSounds(dt, s, materialOf)` is called in `runSound` right after `clock += dt;` since 16:20.
+- Settled: R4, R9. R6: the rendered `walk` still has the scene's old times.
+- The recorded walk: `tools/probes/mu1-record.mjs` (with `mu1-tap.js`; feel-frames' way without stills), then `mu1-mux.py` (sound and picture into one file).
+
+## To land (unwired) (23 and 24 December, history)
 Paths from `experiments/bellweather-arcade/`. Nothing in the game imports the score yet, so landing this changes nothing a player hears.
 **Name the files; do not add `quality/mu1/` as a folder: it also holds seven WAVs, 155 MB, which stay out of git** (`mu1-render.mjs` makes them again).
 - New: `src/kit/score.ts`, `src/worlds/first-words-score.ts`, `tools/probes/mu1-render.mjs`, `tools/probes/mu1-small.mjs`, `tools/probes/mu1-build.sh`, `tools/probes/mu1-logic.mjs`,
