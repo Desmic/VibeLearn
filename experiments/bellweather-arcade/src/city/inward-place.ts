@@ -187,8 +187,12 @@ export function buildInward(o: InwardOpts) {
         pos.push(pt.x + side.x * o0, pt.y + y0, pt.z + side.z * o0, pt.x + side.x * o1, pt.y + y1, pt.z + side.z * o1); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals(); return gg; };
     const deck = new T.Mesh(strip(-w, w, 0, 0), new T.MeshBasicMaterial({ color: new T.Color('#bff0ff').multiplyScalar(.9), transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
-    beyond.add(deck);
-    beyond.add(new T.Mesh(ribbonEdges(curve, B.width), ribbonMaterial()));   // (task ST3) the same low ribbons as the two before it
+    // (task ST3, V7-16) seen from the water it ran on into the air and stopped at a cut edge: its light thins out to nothing before the end
+    const fades = <M extends T.Material>(m: M) => { m.transparent = true; m.onBeforeCompile = sh => { sh.uniforms.uGone = { value: new T.Vector2(A0.z + (B0.z - A0.z) * .04, A0.z + (B0.z - A0.z) * .56) };   // (task ST3)
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = (modelMatrix * vec4(position, 1.)).z;');   // (task ST3)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlong; uniform vec2 uGone;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\nfloat goneK = clamp((vAlong - uGone.x) / (uGone.y - uGone.x), 0., 1.); goneK = 1. - goneK * goneK * (3. - 2. * goneK); if (goneK < .01) discard; gl_FragColor.a *= goneK;'); }; m.customProgramCacheKey = () => m.name + '|fades'; return m; };   // (task ST3)
+    fades(deck.material); beyond.add(deck);   // (task ST3, V7-16)
+    beyond.add(new T.Mesh(ribbonEdges(curve, B.width), fades(ribbonMaterial())));   // (task ST3) the same low ribbons as the two before it
   }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──

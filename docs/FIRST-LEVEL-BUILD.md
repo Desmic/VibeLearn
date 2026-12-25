@@ -22,6 +22,8 @@ floating city"; this page is the definition of that.
 | 19 | **His isle** (proposed, [the whole game](THE-WHOLE-GAME.md) section 2.8). The skiff takes him to a bare isle readied for him. She writes a few things onto it; they stay. | Beside it, another bare isle. | **Settled 25 December, his to overrule:** a taste of it is built after ST4's parts, and Desmic judges it by standing on it ([the plan of 23 December](reviews/WHOLE-LEVEL-PLAN-20261223.md), section 3). Not built. |
 | 19 to 20 | Walks to the Gate. | The Gate asks every arrival one thing: "What are you after?" Zip: "I'll let you know." The lab: the monitor shows the ring with its bright and borrowed beads and two names beside it. Gus: "He's still learning. Once training ends, that stops." Pim: "Don't tell him." | Built (SC2, GT1): `src/first-run.ts`, `src/lab-scene.ts`. |
 
+**25 December (task ST3), correcting "Three exchanges" in minutes 15 to 17:** the seal now sends two tides, a low one and a high one, and Zip meets each with a thing the player says into being (`src/city/seal-contest.ts`); then one exchange of words opens the way. `contest=0` in the address brings the three exchanges back.
+
 **21 December (Desmic, by voice): read minutes 4 to 17 as one trap.** The Warden shuts Zip in and takes his
 *speech*, not his words: "What he loses is his ability to speak"; he "would use words and other things in his
 context". So where the table says "every word Zip has" and "Has nothing", read: he can no longer say things into

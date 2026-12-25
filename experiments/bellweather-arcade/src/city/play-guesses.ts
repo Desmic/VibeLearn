@@ -8,6 +8,7 @@ import { glyph, setHolo } from '../kit/holo';
 import { makeBead, type Bead } from '../kit/bead-look';
 import { buildInward, type MadePerson } from './inward-place';
 import { buildSeal } from './seal-place';
+import { buildSealContest } from './seal-contest';   // (task DU1) (task ST3)
 import { lettersOfLight } from '../kit/piece-wheel';
 import { PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
 import { PLAY_ACTS, PLAY_LIMITS, PLAY_ALL_TEXT, PLAY_STAPLES } from '../worlds/first-words-play';
@@ -17,6 +18,7 @@ import type { PlayCtx } from './play-ctx';   // (task SP1)
 export interface PlayGuesses {
   readonly inwardPlace: ReturnType<typeof buildInward>;
   readonly seal: ReturnType<typeof buildSeal>;
+  readonly contest: ReturnType<typeof buildSealContest>;   // (task DU1) (task ST3)
   readonly crossed: () => void;
   readonly ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[];
   readonly pushRibbon: (words: string[]) => void;
@@ -46,6 +48,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     setBack: to => { o.ride(to, 0); $.later(.1, () => o.ride(null)); },
     onWon: () => { inwardPlace.openBeyond(); $.api.onSealOpen?.(); } });   // (task PL4: the Gate asks what he is after; the run takes him there)
   seal.ready = () => ghostsOn;
+  const contest = buildSealContest($, seal);   // (task DU1) (task ST3) the round before the duel
   function crossed() { tell('crossed'); /* (task ZP1) */ inwardPlace.enable(); $.bounds[2] = -66; }
   const ribbon: { word: string; kind: 'met' | 'heard' | 'said' }[] = [];
   const RIBBON_LEN = () => $.phase === 'all' ? PLAY_LIMITS.ribbon : 9;
@@ -177,7 +180,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
   };
   window.addEventListener('pointerdown', onDown, true);
   return {   // (task SP1)
-    inwardPlace, seal, crossed, ribbon, pushRibbon, get lastSentence() { return lastSentence; }, set lastSentence(v) { lastSentence = v; }, fanGlyphs,
+    inwardPlace, seal, contest, /* (task DU1) (task ST3) */ crossed, ribbon, pushRibbon, get lastSentence() { return lastSentence; }, set lastSentence(v) { lastSentence = v; }, fanGlyphs,
     get ghostsOn() { return ghostsOn; }, set ghostsOn(v) { ghostsOn = v; }, get fanHold() { return fanHold; }, set fanHold(v) { fanHold = v; }, tickFan,
     pv, onDown,
   };

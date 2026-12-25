@@ -44,7 +44,7 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(along, y, z, 1.); up = y; d = f - d; }`,
     fragmentShader: `uniform float t, H, a; varying float d, up, along, crest, side; ${NOISE} ${SEEN}
       void main(){ float wave = step(.3, H), h = clamp(up / max(.4, H), 0., 1.);
-        vec3 deep = vec3(.02, .39, .49), mid = vec3(.06, .62, .71), pale = vec3(.37, .85, .82), foam = vec3(.96, .99, 1.);   // (task ST3) the wall of water's own colours
+        vec3 deep = vec3(.02, .30, .36), mid = vec3(.05, .55, .60), pale = vec3(.46, .90, .82), foam = vec3(.96, .99, .98);   // (task ST3) the wall of water's own colours
         // (task ST3) the sheet: clear and turquoise over the stone, slow nets of light in it, and lace where it ends: a bright edge, holes behind it
         float net = abs(n1(along * 1.7 + 2.2 * n1(d * 1.3 - t * .5)) - n1(d * 2.3 - t * .7 + 2. * n1(along * 1.4))), light = smoothstep(.09, .0, net);
         vec3 c = mix(mid, deep, smoothstep(.3, 3., d) * .7); c = mix(c, pale, light * .65);
@@ -91,8 +91,10 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
       if (id === 'pull') { film = part === 'gather' ? mix(PLACE.out + .6, 0, e) : 0; wet = part === 'gather' ? 1 : part === 'run' ? 1 : 1 - k; drag = part === 'gather' ? .25 + .75 * k : part === 'run' ? 1.8 : 0; a = 0; }
       api.front = id === 'pull' ? film : F; W.F.value = F; W.H.value = H; W.a.value = a; sheet.visible = id === 'low' && F > .03;
       if (id === 'high' && H > .05) {   // (task ST3) it swells up at the seal's foot, its lip goes over as it comes, and at the end of its run it falls into itself
-        const curl = part === 'gather' ? .12 * k + .3 * Math.max(0, k - .7) / .3 : part === 'run' ? .42 + .58 * ease(Math.min(1, k * 1.7)) : 1; wave.mesh.position.z = F - .3 * H; const h = api.him, dz = h ? h.z - root.position.z - wave.mesh.position.z : 9;
-        wave.set(clock, H, curl, part === 'home' ? Math.max(0, 1 - k * 2.6) : Math.min(1, k * 6 + (part === 'run' ? 1 : 0)), h ? { x: h.x - root.position.x, y: h.y - root.position.y + .9, r: .75, k: Math.max(0, Math.min(1, (.55 * H - dz) / .5)) } : undefined); } else wave.set(0, 0, 0);
+        const curl = part === 'gather' ? .15 + .4 * ease(k) : part === 'run' ? .55 + .45 * ease(Math.min(1, k * 1.7)) : 1; wave.mesh.scale.x = 1; wave.mesh.position.z = F - .3 * H; const h = api.him, dz = h ? h.z - root.position.z - wave.mesh.position.z : 9;   // (task ST3)
+        wave.set(clock, H, curl, part === 'home' ? Math.max(0, 1 - k * 2.6) : Math.min(1, k * 6 + (part === 'run' ? 1 : 0)), h ? { x: h.x - root.position.x, y: h.y - root.position.y + .9, r: .75, k: Math.max(0, Math.min(1, (.55 * H - dz) / .5)) } : undefined); }   // (task ST3)
+      // (task ST3) the low one is the same water: a small roll at the front of the sheet, which lies down as it goes home
+      else if (id === 'low' && F > .25) { wave.mesh.scale.x = wideAt(F) / PLACE.side; wave.mesh.position.z = F - .12; wave.set(clock, (TIDE.low + .16) * (part === 'gather' ? .55 + .45 * e : part === 'run' ? 1 : Math.max(0, 1 - k * 2.2)), .75, Math.min(1, F * 1.6)); } else wave.set(0, 0, 0);   // (task ST3)
       S.shade.value = shade; S.shadeK.value = shade ? 1 : 0; S.film.value = film; S.wet.value = wet; crumbs.visible = id === 'pull' && part !== 'home';
       if (crumbs.visible) { bits.forEach((b, i) => { b.r -= dt * b.v * drag * 1.6; if (b.r < .3) b.r = 5.8; P3.set(Math.sin(b.a) * b.r * .72, .1, Math.cos(b.a) * b.r); const out = Math.abs(P3.x) > wideAt(P3.z) - .2; S3.setScalar(out ? 0 : 1); Q.setFromEuler(E.set(-Math.PI / 2 + .35 * Math.sin(clock * 9 + i), 0, b.a)); crumbs.setMatrixAt(i, M.compose(P3, Q, S3)); }); crumbs.instanceMatrix.needsUpdate = true; }
     },
@@ -118,7 +120,7 @@ const DEED_SECS = 2.8;   // (task DU1)
 type Win = { __vlZipLook?: (w: T.Vector3 | null) => void; __vlZipV3?: { express?(n: string | null, s?: number): void; react?(n: string): void } | null; __vlWheel?: { busy: boolean }; __vlRun?: { phase: string }; __vlFilm?: { playing: boolean } };   // (task DU1)
 const win = () => window as unknown as Win;   // (task DU1)
 
-/** one entry; null without ?contest=1 */
+/** one entry; null with ?contest=0 (task ST3) */
 export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>) {   // (task DU1)
   if (new URLSearchParams(location.search).get('contest') === '0') return null;   // (task ST3: on wherever it is wired; it was off without contest=1)
   SEAL.exchanges.splice(0, SEAL.exchanges.length - 1);   // (the duel is its last exchange here: word against word, after this round) (task DU1)
@@ -266,6 +268,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     tick(dt: number) {   // (task DU1)
       clock += dt; tide.him = o.zip(); /* (task ST3) */ if (this.byHand) { tide.tick(dt); return; } tickInk(dt); if (bands && !seal.duel) keepBands();   // (task DU1)
       ($.inwardPlace as { away?: boolean }).away = !done && part !== 'away';   // (task ST3) while the water is up, the seal's two speakers keep their lines to themselves
+      if (!done && seal.state === 'won') this.skip();   // (task ST3) the way already stands open (a run taken up again past it): the water has nothing to ask
       park(dt); if (done) return;   // (task ST3: park)   // (task DU1)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)

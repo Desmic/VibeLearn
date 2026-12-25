@@ -43,11 +43,21 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - Not mended: pale chips on the tree's trunk (its model, V5-40); the small words over him after the seal (SB3, V6-23).
 
 - After 1484eae: the words the seal took lie larger on the way back (`seal-place.ts`, scale 1.7; they were small violet on purple stone).
-- The contest is not in the checkout. `python _scratch_review/st3/patch2.py --contest` writes its two wired files to `st3/try/src`; `bash tools/probes/st3-build.sh try` builds them.
+- (Before the landing of 25 Dec, 23:00.) The contest was not in the checkout. `python _scratch_review/st3/patch2.py --contest` writes its two wired files to `st3/try/src`; `bash tools/probes/st3-build.sh try` builds them.
 
 - Zip's quips at the seal come once per duel. "I'm Mira. Don't think. Finish it." at the pool or the seal is only the pf3 start: the morning's clock runs while the run's phase is "play", and a pf3 start never leaves it.
 
 - The contest built again on the checkout of 25 Dec, 21:19 (b-5da91c702735, still in `_scratch_review/st3/game-a/out`): kite over the low tide, boat over the high wave, the last exchange, the seal opens, at 844 and 1920, by a script. Recordings `quality/st3/*-contest-seal-*.webm`. My own faults with it: the high wave looks like a smooth lump of jelly, and whether choosing is fun has not been tried by anybody. The stop rule's two days end on 27 Dec.
+
+## The contest's second look (25 Dec, 22:30, builds b-e3b7ac146c92, b-3efc1417bab9 and those between, RTX, silent)
+- `src/kit/breaker.ts` rewritten: strokes drawn up the face in a few tones, a torn white crest in strands, warm light under the lip, a churned foot, drops worked out on the card. Two draws. Colours are the wall ride's (WALL_WATER's), light from `kit/water.ts`. ST4's files are untouched.
+- `src/city/seal-contest.ts`: the wave leans from the start of its gather; the low tide has a small roll of the same water at its front; the round is skipped when the seal already stands open (it began again at `?run=wall`; now `done`, nothing logged).
+- The words he may say: the same six, same order (newest first), same colour at the low tide, at the high wave and after a loss. Only what he last said is over his head. The short start shows no guessed words; on the real way they come from his last word, not from the tide. Not seen on the real way.
+- A wrong thing first: a lily against the low tide drinks and he is swept; stood a round longer it has roots and holds. A frog on the high wave surfs it, he is swept. A heron wades and he sits on it. Nothing made is lost.
+- 25 Dec, 23:00: wired into the checkout on the supervisor's word (play.ts, play-guesses.ts). Seen on the way in from the pool, b-bf94b2b7db4f, both sizes: lily first (swept), then the rooted lily holds the low tide, boat over the high wave, opens. Guesses: none with an empty line; after "a" frog and kite, after "the" boat. They come from the text, not the tide; the row stays (supervisor).
+- V7-16: the bridge past the seal thins out to nothing before its crest (`src/city/inward-place.ts`).
+- The new wave, High, 1920, alone, b-bf94b2b7db4f, processor 70 % busy at the end: frames 20.8 / 27.8 ms (median / 90 of 100) with it down, 20.8 / 27.7 with it up, 20.8 / 21.0 down again; card 8.3, 9.9, 8.7 ms median. Held still at its full height (2.5 m).
+- Not checked: sound, Medium and Low, a newcomer.
 
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
