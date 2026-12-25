@@ -26,7 +26,7 @@ export interface PiecesOpts {
   zip: () => T.Vector3; zipYaw: () => number; ground: () => number; walkable: (x: number, z: number) => boolean;
   bark: (s: string, secs?: number) => void;
   /** the play's own reading and making of a row (null: nothing to make it on) */
-  row: { make: (row: Piece[]) => { t: RowThing; head: string | null; lenders: string[] } | null; ghost: (row: Piece[]) => { obj: T.Object3D; at: T.Vector3 } | null };
+  row: { make: (row: Piece[]) => { t: RowThing; head: string | null; lenders: string[]; /** (task JN1) two pieces made a third thing */ joined?: boolean; motion?: string } | null; ghost: (row: Piece[]) => { obj: T.Object3D; at: T.Vector3 } | null };
   things: () => RowThing[];
   phase: () => string; words: () => string[];
   line: { readonly isOpen: boolean; close: (sent?: boolean) => void };
@@ -143,7 +143,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     const label = wordsOfLight(text, .42); root.add(label);
     if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(chest().y + 1.3), t: 0, lift: 0 }; return; }
     const mat = holoMaterial({ color: '#bfe8ff', opacity: .3, intensity: 1.3, edge: 1.6, scan: .8 });
-    g.obj.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { m.material = mat; m.castShadow = false; m.renderOrder = 12; } else if ((x as T.Sprite).isSprite) { const sm = (x as T.Sprite).material as T.SpriteMaterial; sm.opacity = .25; } });
+    g.obj.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { if (!m.userData.ownGhost) m.material = mat; /* (task JN1: a shape cut out of the dark stays dark) */ m.castShadow = false; m.renderOrder = 12; } else if ((x as T.Sprite).isSprite) { const sm = (x as T.Sprite).material as T.SpriteMaterial; sm.opacity = .25; } });
     g.obj.position.copy(g.at); root.add(g.obj);
     const box = new T.Box3().setFromObject(g.obj), top = Math.min(4.5, box.isEmpty() ? 1.2 : box.max.y - g.at.y);
     ghost = { obj: g.obj, label, at: g.at.clone().setY(g.at.y + top + .45), t: 0, lift: 0 };
@@ -163,13 +163,13 @@ export function buildPiecesPlace(o: PiecesOpts) {
     const r = o.row.make(row);
     wheel.clear(); wheel.open(false); clearGhost();
     if (!r) { o.bark(PIECE_LINES.none, 2.4); sfx.hmm(); return; }
-    const t = r.t, motion = row.map(p => p.adds?.motion).filter(Boolean).pop() as string | undefined, name = t.label || t.word;
+    const t = r.t, motion = r.joined ? r.motion : row.map(p => p.adds?.motion).filter(Boolean).pop() as string | undefined /* (task JN1) */, name = t.label || t.word;
     const y = o.zipYaw(), dir = new T.Vector3(-Math.sin(y), 0, -Math.cos(y));
     // (task PL1, R19) one motion a thing, however many it is: with one for each, twelve kites ran twelve times as fast. One that runs already runs on, the new way
     const same = motion ? movers.find(M => M.t === t && M.kind === motion) : undefined;   // (task PL1)
     if (same) { same.dir = dir; if (motion === 'run') { same.dur = same.k + 3.4; const on = running.get(same); if (on) for (const m of t.members) if (!on.has(m)) on.set(m, null); } } else if (motion) movers.push({ t, kind: motion, k: 0, dir, dur: motion === 'run' ? 3.4 : 1e9 });   // (task PL1)
     if (motion === 'lift') for (const m of t.members) { m.body.mode = 'hover'; m.body.hoverH = Math.max(m.body.hoverH, 3.2); m.body.landed = false; }
-    const line = !madeOnce ? PIECE_LINES.first : motion ? fill(PIECE_LINES[motion] ?? '', { t: name }) : r.lenders.length ? fill(PIECE_LINES.lend, { a: r.lenders[r.lenders.length - 1], t: r.head ?? name }) : '';
+    const line = r.joined ? '' /* (task JN1: it says its own, or nothing) */ : !madeOnce ? PIECE_LINES.first : motion ? fill(PIECE_LINES[motion] ?? '', { t: name }) : r.lenders.length ? fill(PIECE_LINES.lend, { a: r.lenders[r.lenders.length - 1], t: r.head ?? name }) : '';
     madeOnce = true; if (line && !o.hushLines?.()) setTimeout(() => { if (!o.busy()) o.bark(line, 2.8); }, 900);
     api.onMade?.(t, row);
   }

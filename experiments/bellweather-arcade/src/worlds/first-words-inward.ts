@@ -83,10 +83,10 @@ export const INWARD = {
   ],
   sources: [
     { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.6, -28.8], lines: ['Wake me at…'], reach: 1.5 },
-    { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [.6, -29.4], lines: ['Lily holds a frog, a…'], reach: 1.9 },
+    { id: 'lily', kind: 'thing', word: 'lily', look: 'lily', at: [1.2, -30.1], lines: ['At night, a bee, a frog, a frog, a…'], reach: 2.4 },   // (task IN1)
     { id: 'boat', kind: 'thing', word: 'boat', look: 'boat', at: [.9, -32.6], lines: ['The tide takes the boat home.'], reach: 2.1, yaw: .4 },
     { id: 'heron', kind: 'thing', word: 'heron', look: 'heron', at: [3.95, -33.05], lines: ['I fish at night, at night, at…'], reach: 1.6 },
-    { id: 'reed', kind: 'thing', word: 'reed', look: 'reed', at: [-.6, -35.0], lines: ['Reeds lean to the boat.'], reach: 1.6 },
+    { id: 'reed', kind: 'thing', word: 'reed', look: 'reed', at: [-.6, -35.0], lines: ['Boat rocks. Reeds lean to the boat.'], reach: 1.6 },   // (task IN1)
     { id: 'fisher', kind: 'person', look: 'fisher', at: [5.4, -31.0], lines: ['I fish at dawn.'], reach: 1.8, yaw: -1.5 },
   ] as InwardSource[],
 };

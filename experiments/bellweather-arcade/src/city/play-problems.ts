@@ -34,6 +34,7 @@ export interface PlayProblems {
   readonly problems: Problem[];
   readonly setupProblems: () => void;
   readonly checkProblems: (t: Thing) => void;
+  readonly door: T.Group | null;   // (task JN1)
   doorOpen: number;
   solvedCount: number;
   readonly struck: Set<Thing>;
@@ -46,6 +47,8 @@ export interface PlayProblems {
   readonly tickFlares: (dt: number) => void;
   readonly topOf: (t: Thing) => () => T.Vector3;
   heldShut: boolean;
+  /** (task PB1) the dark's smoke; somebody by a spot; the door is knocked on */
+  readonly darkMat: T.ShaderMaterial | null; readonly personNear: (at: T.Vector3) => T.Vector3 | null; readonly shakeDoor: (k: number) => void;   // (task PB1)
 }
 
 export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
@@ -242,9 +245,10 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
       if (P.solved || t.gone || !$.reached(P) /* (task PL1) */) continue;
       const near = t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius) || o.zip().distanceTo(new T.Vector3(P.p.at[0], o.zip().y, P.p.at[2])) < P.p.reach;
       if (!near) continue;
-      const ans = P.p.answers.find(a => meets(t.props, a.when, t.facts));
-      if (ans) { solve(P, ans.how, t, ans.line); return; }
-      const no = P.p.refuse?.find(a => meets(t.props, a.when, t.facts)); if (no) { $.later(1.2, () => $.bark(no.line, 3)); if (P.p.id === 'door' && door) { sfx.thud(); doorShake = .6; } }
+      const ans = P.p.answers.find(a => meets($.asks(t), a.when, t.facts));
+      if (ans && $.ridesOn && P.p.id === 'gap' && ans.how === 'span' && $.ridePlace.weak(t as any) && $.way.fresh(P.p.id, ans.how, t) /* (task PB1) */) { $.ridePlace.layBridge(t as any, () => {}); return; }   // (task RD1) it lies down all the same, and gives way under him
+      if (ans) { if ($.way.fresh(P.p.id, ans.how, t)) solve(P, ans.how, t, ans.line); return; }   // (task PB1) what has opened a place already is answered by half
+      const no = P.p.refuse?.find(a => meets($.asks(t), a.when, t.facts)); if ($.way.wrong(P.p.id, t, no?.line ?? null)) return; /* (task PB1) the place answers it */ if (no) { $.later(1.2, () => $.bark(no.line, 3)); if (P.p.id === 'door' && door) { sfx.thud(); doorShake = .6; } }
       // a failure shows its reason: the answer it came nearest to, and the first thing it lacked, flare on it
       const why = no ? Object.keys(no.when)[0] : missing(t, P.p.answers);
       if (why) { if (!no) { for (const m of t.members) $.signs.tries(m.body, P.p.at[0], P.p.at[2]); if (P.p.id === 'door') $.later(.35, () => { sfx.knock(.7); doorShake = Math.max(doorShake, .3); }); }   // (task GI1) it is seen to try
@@ -263,22 +267,24 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   const leftIn = new WeakSet<Thing>();
   function shining(P: typeof problems[number]): boolean {   // (task PL1)
     for (const t of $.things) { if (t.gone || t.members.some(m => m.body.frozen) /* (task QM1, PL1-R2) what the Warden stopped shines no more */ || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;   // (task PL1)
-      const ans = P.p.answers.find(a => (a.when.lights !== undefined || a.when.burns !== undefined) && meets(t.props, a.when, t.facts)); if (ans) { solve(P, ans.how, t, ans.line); return true; } }   // (task PL1)
+      const ans = P.p.answers.find(a => (a.when.lights !== undefined || a.when.burns !== undefined) && meets($.asks(t), a.when, t.facts)); if (ans && $.way.fresh(P.p.id, ans.how, t)) /* (task PB1) */ { solve(P, ans.how, t, ans.line); return true; } }   // (task PL1)
     return false;   // (task PL1)
   }
   function strikeOpen(t: Thing) {
     if ($.phase !== 'words' || heldShut || leftIn.has(t)) return;
     for (const P of problems) { if (P.solved || !$.reached(P) /* (task PL1) */ || !t.members.some(m => Math.hypot(m.holder.position.x - P.p.at[0], m.holder.position.z - P.p.at[2]) < P.p.reach + m.body.radius)) continue;
-      const ans = P.p.answers.find(a => a.when.rings !== undefined && meets(t.props, a.when, t.facts)); if (ans) solve(P, ans.how, t, ans.line); return; }
+      const ans = P.p.answers.find(a => a.when.rings !== undefined && meets($.asks(t), a.when, t.facts)); if (ans) { if ($.way.fresh(P.p.id, ans.how, t)) solve(P, ans.how, t, ans.line); else $.way.ringsAgain(P.p.id); } /* (task PB1) */ return; }
   }
   function missing(t: Thing, answers: { when: Record<string, number> }[]) {
     let best: string | null = null, bestHit = -1;
-    for (const a of answers) { const ks = Object.keys(a.when), have = (k: string) => ((t.props as any)[k] ?? t.facts[k] ?? 0) >= a.when[k];
+    for (const a of answers) { const ks = Object.keys(a.when), have = (k: string) => ($.asks(t)[k] ?? t.facts[k] ?? 0) >= a.when[k];
       const hit = ks.filter(have).length / ks.length, lack = ks.find(k => !have(k)); if (lack && hit > bestHit) { bestHit = hit; best = lack; } }
     return best;
   }
   function solve(P: typeof problems[number], how: string, t: Thing, line: string) {
-    P.solved = true; P.how = how; solvedCount++; solvedAt = $.clock; /* (task LN1) */ $.signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], $.g() + 1.8, P.p.at[2])); /* (task GI1) */ $.later(.8, () => $.bark(line, 3));
+    { const own = $.joinPlace.at(t as any, P.p.id, P.p.answers); if (own) ({ how, line } = own); }   // (task JN1)
+    $.way.solved(P.p.id, how, t);   // (task PB1)
+    P.solved = true; P.how = how; solvedCount++; solvedAt = $.clock; /* (task LN1) */ $.signs.worked(); holdTongues(6, new T.Vector3(P.p.at[0], $.g() + 1.8, P.p.at[2])); /* (task GI1) */ if (!($.ridesOn && P.p.id === 'gap' && how === 'span')) /* (task RD1: said halfway over) */ $.later(.8, () => $.bark(line, 3));
     if (how === 'latch' || how === 'slip') $.later(1.15, () => sfx.latch());
     else if (P.p.id === 'dark') $.later(.31, () => sfx.lift());
     else $.later(.42, () => sfx.cadence());
@@ -288,14 +294,14 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
       const m = t.members[0]; m.body.mode = 'owned'; const from = m.holder.position.clone(), to = new T.Vector3(P.p.at[0], $.g() + (how === 'latch' ? 2.9 : .1), P.p.at[2] - 1.2);
       $.moves.push({ t, m, k: 0, step: k => { m.holder.position.lerpVectors(from, to, Math.min(1, k / 1.2)); if (k < 1.2) return false; m.body.mode = (t.props.flies ?? 0) >= .5 ? 'hover' : 'ground'; m.body.home.copy(to); return true; } });   // (task PL1)
     }
-    if (P.p.id === 'gap') $.crossGap(t, how);
+    if (P.p.id === 'gap') $.crossGap(t, how, line);
   }
   function tickProblems(dt: number) {
     if (darkMat) { darkMat.uniforms.uT.value = $.clock;
       { const H = darkMat.uniforms.uH.value as T.Vector3, m = problems.find(x => x.p.id === 'dark')?.vis, e = o.camera.position, within = !!m && Math.abs(e.x - m.position.x) < H.x && Math.abs(e.y - m.position.y) < H.y && Math.abs(e.z - m.position.z) < H.z;
         darkMat.side = within ? T.BackSide : T.FrontSide; darkMat.depthTest = !within; }   /* (task TS1) the lens in the dark: it was gone, the front faces being behind it */
       const P = problems.find(x => x.p.id === 'dark'); if (P?.solved) darkMat.uniforms.uClear.value = Math.min(1, darkMat.uniforms.uClear.value + dt * .5); }
-    if (door) { const P = problems.find(x => x.p.id === 'door'); if (P?.solved) doorOpen = Math.min(1, doorOpen + dt * .7); doorShake = Math.max(0, doorShake - dt);
+    if (door) { const P = problems.find(x => x.p.id === 'door'); if (P?.solved && !((P.how === 'latch' || P.how === 'slip') && $.clock - solvedAt < 1.15) /* (task JN1: it is seen to go under, or over, a shut door: then the latch, then the leaf) */) doorOpen = Math.min(1, doorOpen + dt * .7); doorShake = Math.max(0, doorShake - dt);
       const leaf = door.userData.leaf as T.Group; leaf.rotation.y = doorOpen * 1.7 + Math.sin($.clock * 50) * doorShake * .03; }
     if ($.phase !== 'words' || $.shutIn()) return;   // (TS1: the way's own lines wait until he can reach it)
     const z = o.zip();
@@ -303,7 +309,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
       if (P.solved) continue;
       const d = Math.hypot(z.x - P.p.at[0], z.z - P.p.at[2]), here = d < (P.p.id === 'gap' ? 2.5 /* (task QM1, BP1-D4: 1.6, and the old stone stops him 2.25 m off) */ : 2.2) && $.reached(P);   // (task PL1)
       if (here && !heldShut && shining(P)) continue;   // (task PL1, CR3a-06)
-      if ($.signs.comes(P.p.id, here, d)) { if (P.stopSaid < 0) $.bark(PLAY_LINES[P.p.stop], 2.6); P.stopSaid = $.clock; if (P.p.id === 'door') { sfx.knock(.6); doorShake = .3; } }   // (task GI1: his line about it once; the door answers his hand each time he comes back to it)
+      if ($.signs.comes(P.p.id, here, d)) { if (P.stopSaid < 0) { $.bark(PLAY_LINES[P.p.stop], 2.6); if (P.p.id === 'dark') $.way.called(); /* (task PB1) */ } P.stopSaid = $.clock; if (P.p.id === 'door') { sfx.knock(.6); doorShake = .3; } }   // (task GI1: his line about it once; the door answers his hand each time he comes back to it)
     }
   }
 
@@ -328,8 +334,9 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   let heldShut = false;
   return {   // (task SP1)
     wayPages, tickWayPages, spendAll, BORROW_LIFE, tickLostWord, meet, hear, flying, tmp3, flyWord, sources, setupSources, drifts, tickWordsOn,
-    tickSources, problems, setupProblems, checkProblems, get doorOpen() { return doorOpen; }, set doorOpen(v) { doorOpen = v; },
+    tickSources, problems, setupProblems, checkProblems, get door() { return door; } /* (task JN1) */, get doorOpen() { return doorOpen; }, set doorOpen(v) { doorOpen = v; },
     get solvedCount() { return solvedCount; }, set solvedCount(v) { solvedCount = v; }, struck, strikeShut, leftIn, strikeOpen, solve, tickProblems,
+    get darkMat() { return darkMat; }, personNear, shakeDoor: k => { doorShake = Math.max(doorShake, k); },   // (task PB1)
     flare, tickFlares, topOf, get heldShut() { return heldShut; }, set heldShut(v) { heldShut = v; },
   };
 }

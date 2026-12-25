@@ -17,7 +17,7 @@ import type { RowThing } from './pieces-place';
 export function buildTrap(o: {
   root: T.Object3D; camera: T.Camera; ground: () => number; zip: () => T.Vector3;
   solid?: { add: (minX: number, maxX: number, minZ: number, maxZ: number) => unknown; remove: (h: any) => void };
-  things: () => RowThing[]; bark: (s: string, secs?: number) => void; burst: (at: T.Vector3, n: number, size: number, c: string) => void;
+  things: () => RowThing[]; /** (task JN1) what a thing answers with */ asks?: (t: RowThing) => Record<string, number>; bark: (s: string, secs?: number) => void; burst: (at: T.Vector3, n: number, size: number, c: string) => void;
   /** lay Mira's page at (x, z) */
   placePage: (x: number, z: number) => void;
   /** stand him at a point (he is put back inside if the shell closes with him outside it) */
@@ -191,7 +191,7 @@ export function buildTrap(o: {
     return (hit(z.x, z.z) ? 10 : 0) + folk.reduce((n, f) => { f.getWorldPosition(eyeAt); return n + (Math.hypot(eyeAt.x - z.x, eyeAt.z - z.z) > .1 && hit(eyeAt.x, eyeAt.z) ? 1 : 0); }, 0); };   // (task TS4)
   function drawIn(th: RowThing, s: T.Vector3) {   // (task TS4)
     const D = P.draw, z = o.zip(), was = seen.get(th); if (!was) { seen.set(th, Math.hypot(z.x - s.x, z.z - s.z) < D.by ? 'by' : 'off'); return; } if (was !== 'by') return; seen.set(th, 'drawn');   // (task TS4) (asked at its second look, half a second on: it has begun to stand)
-    const ans = P.answers.find(a => meets(th.props, a.when, th.facts)); if (!ans) return; stir = 1;   // (task TS4)
+    const ans = P.answers.find(a => meets(o.asks?.(th) ?? th.props, a.when, th.facts)); if (!ans) return; stir = 1;   // (task TS4)
     const m = th.members[0] as unknown as Borne, r = th.members[0].body.radius, at = m.holder.position;   // (task TS4)
     // where it is seen, nobody in its way, and nearest the opening (the data's order): one of the places round the thin place   // (task TS4)
     const spots = goes(th) || th.members.length !== 1 ? [] : D.at.map(([along, into], i) => { const x = s.x - seamDir.x * into - seamDir.z * along, w = s.z - seamDir.z * into + seamDir.x * along; return { x, z: w, i }; })   // (task TS4)
@@ -303,11 +303,11 @@ export function buildTrap(o: {
       for (const th of o.things()) {
         if (th.gone || before.has(th) /* (task TS4) */) continue;
         const near = th.members.some(m => Math.hypot(m.holder.position.x - s.x, m.holder.position.z - s.z) < P.reach + m.body.radius);
-        const w = seen.get(th), unseen = near && w !== 'off' && w !== 'drawn' && th.members.length === 1 && !goes(th) && P.answers.some(a => meets(th.props, a.when, th.facts)) && !(inPicture(th.members[0].holder.position) && clearLine(th.members[0].holder.position.x, th.members[0].holder.position.z, th.members[0].body.radius));   // (task TS4) (it would answer him from outside the picture, or from behind a post)
+        const w = seen.get(th), unseen = near && w !== 'off' && w !== 'drawn' && th.members.length === 1 && !goes(th) && P.answers.some(a => meets(o.asks?.(th) ?? th.props, a.when, th.facts)) && !(inPicture(th.members[0].holder.position) && clearLine(th.members[0].holder.position.x, th.members[0].holder.position.z, th.members[0].body.radius));   // (task TS4) (it would answer him from outside the picture, or from behind a post)
         if (!near || unseen) { drawIn(th, s); if (state !== 'closed') return; continue; }   // (task TS4)
-        const ans = P.answers.find(a => meets(th.props, a.when, th.facts));
+        const ans = P.answers.find(a => meets(o.asks?.(th) ?? th.props, a.when, th.facts));
         if (ans) { opener = th; /* (task TS4) */ setTimeout(() => o.bark(ans.line, 3), 600); api.open(ans.how); return; }
-        const no = P.refuse.find(a => meets(th.props, a.when, th.facts));
+        const no = P.refuse.find(a => meets(o.asks?.(th) ?? th.props, a.when, th.facts));
         // (task TS2, CR2-05) a thud each time a thing is brought here (not over and over while it lies here); his line about it once in P.again
         const came = t - (atSeam.get(th) ?? -99) > 1.2; atSeam.set(th, t);
         if (no && came) { if (t - refused > P.again) { refused = t; o.bark(no.line, 2.8); } api.thuds++; sfx.thud(); }

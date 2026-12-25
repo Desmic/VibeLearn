@@ -3,10 +3,12 @@
 import * as T from 'three';
 import { sfx } from '../sfx';
 import { materialOf } from '../worlds/first-words-sound';
+import { dressMade, landingRings, makeMade, type Arrival } from '../kit/made-look'; import { MADE_LANDINGS, MADE_MARK, MADE_MARK_PLACES } from '../worlds/first-words-made-look';   // (task MW1)
+import { graveOf as graveWord } from '../worlds/first-words-lexicon'; import { readWords as wordsOf } from '../kit/utter'; import { madeSound } from './living-sounds';   // (task SD1, MW1)
 import { readFree, freeWords, type FreeRead } from '../kit/utter';
 import { type Props } from '../kit/word-kind';
 import { bodyOf } from '../worlds/first-words-lexicon';   // (task QM1, WK1-D5)
-import { letterCreature, type LetterCreature } from '../kit/letter-creature';
+import type { LetterCreature } from '../kit/letter-creature'; import type { SaidThing } from './said';   // (task SY1)
 import { outOf, type Size, type Spot } from './play-place';
 import { glyph, HOLO } from '../kit/holo';
 import { PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_LIMITS, PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_NUMBERS } from '../worlds/first-words-play';
@@ -19,7 +21,10 @@ import type { Member, PlayCtx, Thing } from './play-ctx';   // (task SP1)
 export type Mods = { scale: number; colour: string | null; count: number; glow: number; float: boolean; long: boolean; tiny: boolean };
 
 export interface PlayMaking {
-  readonly lastMade: Thing | null;
+  lastMade: Thing | null;
+  readonly addThing: (word: string, kind: string, props: Props, facts: Record<string, number>, painted: boolean, label: string) => Thing;   // (task JN1)
+  readonly member: (t: Thing, obj: T.Object3D, creature: LetterCreature | null, at: T.Vector3, size: { radius: number; height: number }, base: number, yaw?: number, drop?: number, own?: any) => Member;   // (task JN1)
+  readonly made: (t: Thing, at: T.Vector3) => void;   // (task JN1)
   /** (task MI1) what is his, counted from the hand-over; what `hersMakes(f)` makes is another's */
   readonly hisCounts: { made: number; acts: number; said: number; rows: number };   // (task MI1)
   readonly hersMakes: (f: () => void) => void;   // (task MI1)
@@ -33,14 +38,17 @@ export interface PlayMaking {
   readonly say: (text: string) => void;
   readonly spot: (radius: number) => T.Vector3;
   readonly wingsOf: (m: Member, at: number[]) => T.Object3D<T.Object3DEventMap>[];
-  readonly creatureFor: (word: string, kind: string, colour: string | null, seed: number, still?: boolean /* (task QM1, WK1-D5) */) => LetterCreature;
-  readonly makeCreature: (word: string, m: Mods) => void;
-  readonly makePainted: (r: FreeRead, word: string, m: Mods) => void;
+  readonly creatureFor: (word: string, kind: string, colour: string | null, seed: number, still?: boolean /* (task QM1, WK1-D5) */, as?: SaidThing) => LetterCreature;   // (task SY1: `as`)
+  readonly makeCreature: (word: string, m: Mods, as?: SaidThing) => void;   // (task SY1)
+  readonly makePainted: (r: FreeRead, word: string, m: Mods, as?: SaidThing) => void;   // (task SY1)
+  /** (task SY1) one more of a thing that stands there, in a place of its own */
+  readonly another: (t: Thing, obj: T.Object3D, c: LetterCreature | null, size: { radius: number; height: number }) => Member;
   inRow: boolean;
   readonly unmake: (t: Thing, toLetters: boolean) => void;
   readonly act: (a: "bigger" | "many" | "ride" | "smaller") => void;
   readonly puzzled: Map<Thing, T.Mesh>;
   readonly tickKinds: (dt: number) => void;
+  readonly tickMade: (dt: number) => void; readonly arrive: (m: Member, t: Thing, word: string, here?: boolean) => boolean;   // (task MW1)
   readonly tickStayBy: () => void;   // (task QM1, WK1)
 }
 
@@ -74,6 +82,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const words = freeWords(o.spec, text), content = words.filter(w => !$.fillers.has(w));
     $.pushRibbon(words.filter(w => !$.fillers.has(w)));
     if (content.length) $.lastSentence = content.slice(0, 6);
+    if ($.phase === 'all' && $.talk.hear(text)) return;   // (task SY1)
     if ($.phase === 'lost') { const due = $.clock - lostLine > 6; $.dropLetters(text, () => $.bark(due ? PLAY_LINES.loose : '', 2.4)); lostLine = $.clock; return; }
     let usable = content;
     if ($.phase === 'words') {
@@ -95,6 +104,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if ($.phase === 'words' && usable.length >= 2 && head && usable.some(isMod)) $.later(1.6, () => { if (!saidTwo) { saidTwo = true; $.bark(PLAY_LINES['two-words'], 2.6); } });
     const beside = () => { const a = head && usable.length > 1 ? usable.filter(w => PLAY_ACTS[w] && !isThing(w)).map(w => PLAY_ACTS[w]).pop() : null; if (a && a !== 'ride' && lastMade && !lastMade.gone) act(a); };   // (task CT1) "bigger kite": it is made, and then made bigger
     after = beside;   // (task JB1)
+    if (head && $.makeNamed(head, mods, usable.filter(w => isMod(w) && !isThing(w)))) return;   // (task JN1: the name of a joined thing gives the thing)
     if (head && !isThing(head)) { makeCreature(head, mods); return; }
     // a painted thing (or modifiers alone: the catalogue's guess for them)
     const r = readFree(o.spec, [...usable.filter(w => isMod(w) && !(head && PLAY_NUMBERS[w])), ...(head ? [head] : [])].join(' '), { known: $.allKnown });
@@ -109,6 +119,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const free = (x: number, zz: number) => o.walkable(x, zz) && !$.things.some(t => !t.gone && t.members.some(m => m.body.mode !== 'hover' && m.body.mode !== 'float' && Math.hypot(m.holder.position.x - x, m.holder.position.z - zz) < (m.body.radius + radius) * .8));
     for (const [k, s] of [[1, 0], [1, 1], [1, -1], [1.4, 0], [1.3, 1.8], [1.3, -1.8], [.75, .8], [.75, -.8], [1.8, 0], [.5, 0]] as const) { const x = z.x + fx0 * d * k + fz0 * s, zz = z.z + fz0 * d * k - fx0 * s; if (free(x, zz)) return new T.Vector3(x, $.g(), zz); }
     for (const [k, s] of [[1, 0], [.75, .8], [.75, -.8], [.5, 0]] as const) { const x = z.x + fx0 * d * k + fz0 * s, zz = z.z + fz0 * d * k - fx0 * s; if (o.walkable(x, zz)) return new T.Vector3(x, $.g(), zz); }
+    for (const [k, s] of [[0, 1.4], [0, -1.4], [-.25, 1.5], [-.25, -1.5], [-.8, 1], [-.8, -1]] as const) { const x = z.x + fx0 * d * k + fz0 * s, zz = z.z + fz0 * d * k - fx0 * s; if (o.walkable(x, zz)) return new T.Vector3(x, $.g(), zz); }   // (task PB1, BP1-D2) what is before him is shut: beside him
     return new T.Vector3(z.x + fx0 * d, $.g(), z.z + fz0 * d);
   }
   function wrap(obj: T.Object3D, at: T.Vector3, yaw: number, base: number) {
@@ -119,7 +130,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const t: Thing = { id: ids++, word, kind, props, facts, members: [], painted, t: 0, gone: false, label };
     $.things.push(t); lastMade = t;
     // the far limit (nothing runs out here, but there is one): the oldest frays into its letters
-    const live = $.things.filter(x => !x.gone); if (live.length > PLAY_LIMITS.maxThings) { const old = live.find(x => x !== t && x !== $.riding?.t && x !== $.catcher?.t); if (old) unmake(old, true); }   // (task PL1: never the one that carries him or has the page)
+    const live = $.things.filter(x => !x.gone); if (live.length > PLAY_LIMITS.maxThings) { const old = live.find(x => x !== t && x !== $.riding?.t && x !== $.catcher?.t && !$.ridePlace.spans(x) /* (task RD1, RD1-R4) */); if (old) unmake(old, true); }   // (task PL1: never the one that carries him or has the page)
     return t;
   }
   function wingsOf(m: Member, at: number[]) { if (!m.wings) { const ms: T.Object3D[] = []; m.inner.traverse(x => { if ((x as T.Mesh).isMesh) ms.push(x); }); m.wings = at.map(i => ms[i]).filter(Boolean); } return m.wings; }
@@ -131,32 +142,59 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (own) inner.position.x = -s.cx;   // (task LN1: a bridge stands about its middle)
     t.members.push(m); return m;
   }
-  function creatureFor(word: string, kind: string, colour: string | null, seed: number, still = false) {
-    if (still) { const b = bodyOf(word, 'still'); return letterCreature({ word, plan: b.plan, colour: b.colour, seed, still: true }); }   // (task QM1, WK1-D5: "cancer" had eyes) lettering, and nothing that lives
-    const look = PLAY_BODIES[kind] ?? PLAY_BODIES.follows;
-    return letterCreature({ word, plan: look.plan, colour: colour ?? look.colour, seed });
+  function creatureFor(word: string, kind: string, colour: string | null, seed: number, still = false, as?: SaidThing) {   // (task SY1)
+    return $.talk.body(word, still && !as ? 'still' : kind, colour, seed, as);   // (task SY1; task QM1, WK1-D5: a still word is lettering, and nothing that lives)
   }
-  function makeCreature(word: string, m: Mods) {
-    const grave = $.isGrave(word);   // (task QM1, WK1) death, illness, grief: one, at full size, whatever else was said of it
-    const k = $.kinds.kindOf(word), kind = grave ? 'still' /* (task QM1, WK1) */ : m.float && k.kind !== 'flies' ? 'floats' : k.kind, n = grave ? 1 : m.count /* (task QM1, WK1) */, props = $.kinds.propsOf(word, kind);
+  function another(t: Thing, obj: T.Object3D, c: LetterCreature | null, size: { radius: number; height: number }) {   // (task SY1)
+    const first = t.members[0], A = $.placed() ? $.placeAsk() : null, mm = member(t, obj, c, A ? first.holder.position.clone() : spot(size.radius), size, first.grow?.to ?? first.holder.scale.x, $.sideOn(), .6);   // (task SY1)
+    if (A) { const p: { x: number; y: number; z: number; yaw?: number } = $.placeFor(A, $.sizeAt(mm), t.props); if (p.yaw !== undefined) mm.holder.rotation.y = p.yaw; mm.holder.position.x = p.x; mm.holder.position.z = p.z; $.settleAt(mm, p); }   // (task SY1)
+    return mm;
+  }
+  // ── (task MW1) every made thing wears the one mark and comes the one way (kit/made-look.ts); ?mark=0: as before ──
+  const marks = new URLSearchParams(location.search).get('mark') !== '0', isGraveWord = (w: string) => !!graveWord(w) || !!graveWord(wordsOf(o.spec, w).at(-1)?.means ?? w); let ringsOf: ReturnType<typeof landingRings> | null = null;
+  /** call it once a member stands where it goes and has its colours. `here`: it wears the mark and does not arrive (the many, all at once) */
+  function arrive(m: Member, t: Thing, word: string, here = false) {
+    if (!marks || isGraveWord(word) || (m.creature && t.natures?.includes('still'))) return false;   // (a grave word, or one that only stands there, is lettering: no light, no mark, no landing)
+    const c = m.creature, air = $.airy(t.props), material = materialOf(t.word, t.kind), land = MADE_LANDINGS[material]; ringsOf ??= landingRings($.root);
+    if (!here) { m.grow = null; m.holder.scale.setScalar(m.base); if (!air) { m.holder.position.y = $.g(); m.body.vel.set(0, 0, 0); m.body.landed = true; } }   // (it is there at its own size from the first moment; what it does before it lands is drawn, not moved)
+    c?.tick(.001, o.camera, 0);
+    m.made = makeMade({ obj: c ? c.root : m.inner.children[0], letters: c?.letters, look: MADE_MARK, place: MADE_MARK_PLACES[t.word], landing: land, weight: t.props.weight ?? .5, air, scale: m.base, here,
+      dressed: c || here || m !== t.members[0] ? undefined : () => $.twin(m.inner.children[0].children[0] ?? m.inner.children[0]), onLand: a => landed(m, a, land.dust, land.puff) });
+    if (!c && !here) o.compile(m.inner.children[0].children[0], word, { paint: false, along: m.made.along, secs: m.made.arrival.light / .45 });
+    return true;
+  }
+  /** it is down: the ground answers, what is light beside it jumps, what is under it is flattened (kit/thing-world.ts) */
+  function landed(m: Member, a: Arrival, dust: string, puff: number) {
+    const p = m.holder.position, f = a.force; if (!a.air || f > .3) ringsOf!.land(p.clone().setY($.g()), m.s.r * m.base * .8, f * puff * (a.air ? .6 : 1), dust);
+    if (!a.air) { m.body.landed = false; }   // (its weight is heard in madeSound, at `lands`: no thud of the play's own)
+    if (f > .2) for (const u of $.things) if (!u.gone && (u.props.weight ?? .5) < .5) for (const q of u.members) if (q !== m && q.made && Math.hypot(q.holder.position.x - p.x, q.holder.position.z - p.z) < m.body.radius + q.body.radius + 2.5) q.made.nudge(f * (a.air ? .6 : 1));
+  }
+  /** each frame, after the letters are laid */
+  function tickMade(dt: number) {
+    ringsOf?.tick(dt); const z = o.zip(), h = innerHeight * Math.min(devicePixelRatio, 1.5);
+    for (const t of $.things) if (!t.gone) for (const m of t.members) m.made?.tick(dt, h, Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z));
+  }
+  function makeCreature(word: string, m: Mods, as?: SaidThing) {   // (task SY1)
+    const grave = $.isGrave(as?.means ?? word) /* (task SY1: `means`) */;   // (task QM1, WK1) death, illness, grief: one, at full size, whatever else was said of it
+    const k = $.kinds.kindOf(as?.means ?? word), kind = grave ? 'still' /* (task QM1, WK1) */ : as?.kind ?? (m.float && k.kind !== 'flies' ? 'floats' : k.kind) /* (task SY1) */, n = grave ? 1 : m.count /* (task QM1, WK1) */, props = $.kinds.propsOf(as?.means ?? word, kind) /* (task SY1) */;
     if (m.glow && !grave /* (task QM1, WK1) */) props.lights = Math.max(props.lights ?? 0, .6 + m.glow * .2);
-    const base = grave ? 1 /* (task QM1, WK1) */ : Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? .6 : 1);
-    const t = addThing(word, kind, props, { count: n /* (task QM1, WK1) */, long: m.long ? 1 : 0, tiny: m.tiny && !grave /* (task QM1, WK1) */ ? 1 : 0, big: base > 2 ? 1 : 0, scale: grave ? 1 : m.scale /* (task CT1) */ }, false, word); t.natures = [grave ? 'still' /* (task QM1, WK1) */ : k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
+    const base = grave ? 1 /* (task QM1, WK1) */ : Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? as?.body.scale ?? .6 : 1);   // (task SY1)
+    const t = addThing(word, kind, props, { count: n /* (task QM1, WK1) */, long: m.long ? 1 : 0, tiny: m.tiny && !grave /* (task QM1, WK1) */ ? 1 : 0, big: base > 2 ? 1 : 0, scale: grave ? 1 : m.scale /* (task CT1) */ }, false, word); t.natures = as && !grave ? as.natures /* (task SY1) */ : [grave ? 'still' /* (task QM1, WK1) */ : k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
     const at = $.placed() ? new T.Vector3() : spot(1.2 * base), A = $.placed() ? $.placeAsk(t) : null;
     for (let i = 0; i < n /* (task QM1, WK1) */; i++) {
-      const c = creatureFor(word, kind, m.colour, t.id * 7 + i, !!t.natures?.includes('still') /* (task QM1, WK1-D5) */); if (A && !i && (c.plan === 'wall' || c.plan === 'deck') && c.extent.length * base > 3) { const B = $.placeAsk(t, c.extent.length / 2 * base); A.taken = B.taken; A.stands = B.stands; }   // (task WL1, WL1-R4) a word as wide as a wall takes its place, and the small things make way
+      const c = creatureFor(word, kind, m.colour, t.id * 7 + i, !!t.natures?.includes('still') /* (task QM1, WK1-D5) */, as /* (task SY1) */); if (A && !i && (c.plan === 'wall' || c.plan === 'deck') && c.extent.length * base > 3) { const B = $.placeAsk(t, c.extent.length / 2 * base); A.taken = B.taken; A.stands = B.stands; }   // (task WL1, WL1-R4) a word as wide as a wall takes its place, and the small things make way
       if (A) {   // (task LN1) each has a place of its own in the picture
         const k = base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1), by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: grave ? 1 /* (task JB1, MI1-D11) a grave word is never made smaller */ : Math.min(1, 1.3 / Math.max(.1, Math.max(c.extent.radius, c.extent.length / 2) * k), 1.9 / Math.max(.1, c.extent.height * k)) } : $.placeWhole(A, { r: (c.plan === 'wall' || c.plan === 'deck' ? c.extent.length / 2 : Math.max(c.extent.radius, c.extent.length / 2)) * k, lo: 0, hi: c.extent.height * k }, props, $.isGrave(word)), p = w.p, to = new T.Vector3(p.x, $.g(), p.z); if (!i) at.copy(to); $.noteAt(word, w);   // (task WL1)
-        const mm = member(t, c.root, c, to, c.extent, k * w.k, p.yaw ?? $.sideOn()); if (c.plan === 'deck') mm.inner.position.x = -c.extent.length / 2; /* (task WL1: it lies about its middle, as a painted one does) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props) && mm.s.r > 1.5) $.makeWay(mm, t); /* (task WL1) */ if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at); continue;
+        const mm = member(t, c.root, c, to, c.extent, k * w.k, p.yaw ?? $.sideOn()); if (c.plan === 'deck') mm.inner.position.x = -c.extent.length / 2; /* (task WL1: it lies about its middle, as a painted one does) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props) && mm.s.r > 1.5) $.makeWay(mm, t); /* (task WL1) */ if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at); arrive(mm, t, word); /* (task MW1) */ continue;
       }
       const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * 1.1, 0, (i % 2) * .8) : null;   // (task QM1, WK1)
       const mm = member(t, c.root, c, off ? at.clone().add(off) : at, c.extent, base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1));
-      if (off) mm.body.offset = off.clone();
+      if (off) mm.body.offset = off.clone(); arrive(mm, t, word);   // (task MW1)
     }
     made(t, at);
-    if (k.kind !== 'still' && !grave /* (task QM1, WK1) */) /* (task QM1, WK1-D9) "floating coffin" had his line about what floats */ $.bark($.fill(PLAY_LINES['creature-' + kind] ?? '', { w: word, k: kind }), 3);
+    if (!as /* (task SY1) */ && k.kind !== 'still' && !grave /* (task QM1, WK1) */) /* (task QM1, WK1-D9) "floating coffin" had his line about what floats */ $.bark($.fill(PLAY_LINES['creature-' + kind] ?? '', { w: word, k: kind }), 3);
   }
-  function makePainted(r: FreeRead, word: string, m: Mods) {
+  function makePainted(r: FreeRead, word: string, m: Mods, as?: SaidThing /* (task SY1) */) {
     const spec = o.spec.things[r.thing!];
     let kind = (spec.archetype === 'carry' ? PLAY_MOVES_KIND[spec.moves ?? 'roll'] : PLAY_ARCHETYPE_KIND[spec.archetype]) ?? $.kinds.kindOf(r.thing!).kind;
     if (m.float && kind !== 'flies') kind = 'floats';
@@ -166,7 +204,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (m.glow || (r.glow ?? 0) > 0) props.lights = Math.max(props.lights ?? 0, .6);
     if (m.tiny) props.weight = Math.min(props.weight, .2);
     const t = addThing(r.thing!, kind, props, { count: Math.max(1, r.count ?? 1, m.count) /* (task PL1, CR3a-12: twelve were made and one counted) */, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0, scale: r.scale ?? 1 /* (task CT1) */ }, true, r.thing!);
-    const one = { ...r, count: 1 } as FreeRead;
+    const one = { ...r, count: 1 } as FreeRead; if (as) t.natures = as.natures; /* (task SY1) */ Object.assign(t, { weak: !!r.weak || !!spec.weak, material: r.material ?? null });   // (task RD1: SY1 carries these over)
     const n = Math.max(1, r.count ?? 1, m.count), A = $.placed() ? $.placeAsk(t) : null;
     let at: T.Vector3 | null = null;
     for (let i = 0; i < n; i++) {
@@ -175,22 +213,21 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         const s = $.measure(b.body); if (!i && $.spanning(props)) { const B = $.placeAsk(t, s.r); A.taken = B.taken; A.stands = B.stands; } /* (task WL1) */ const by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: Math.min(1, 1.3 / Math.max(.1, s.r), 1.9 / Math.max(.1, s.hi - s.lo)) } : $.placeWhole(A, s, props, $.isGrave(word)), p = w.p /* (task WL1) */, up = $.airy(props), to = new T.Vector3(p.x, $.g() + (up ? (by ? .55 : .1) /* (task MI1: in the picture from its first moment) */ - Math.min(0, s.lo) : 0), p.z); $.noteAt(word, w); /* (task WL1) */ at ??= to.clone().setY($.g());
         const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, w.k, p.yaw ?? /* (task WL1) */ $.sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); if ($.spanning(props)) mm.inner.position.y = .06 - s.lo; /* (task WL1, WL1-R3: its planks lay level with the paving, and only the rails were seen) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props)) $.makeWay(mm, t); /* (task WL1) */ if (i) mm.grow!.dur = .5 + i * .05;
         if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at).setY(0);
-        if (!i) $.twin(b.body); /* (task QM1, QM1-R1) */ o.compile(b.body, word); continue;
+        if (!arrive(mm, t, word)) { if (!i) $.twin(b.body); /* (task QM1, QM1-R1) */ o.compile(b.body, word); } /* (task MW1) */ continue;
       }
       if (!at) at = spot(b.radius);
       const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * Math.max(1, b.radius * 2.2), 0, 0) : null;
       const mm = member(t, b.body, null, off ? at.clone().add(off) : at, { radius: b.radius, height: b.height }, 1, o.zipYaw() + Math.PI / 2, kind === 'bridges' ? 0 : 1.1);
       if (off) mm.body.offset = off.clone();
-      if (!i) $.twin(b.body);   // (task QM1, QM1-R1)
-      o.compile(b.body, word);
+      if (!arrive(mm, t, word)) { if (!i) $.twin(b.body); o.compile(b.body, word); }   // (task MW1)
     }
     made(t, at!);
-    if (r.guessed) $.bark(`${word}? …Near enough.`, 2.6);   // (task LN1, RP1's wording: it told what the player had just seen)
+    if (r.guessed && !as /* (task SY1) */) $.bark(`${word}? …Near enough.`, 2.6);   // (task LN1, RP1's wording: it told what the player had just seen)
   }
   function made(t: Thing, at: T.Vector3) {
     $.intoNear(t);   // (task CM2)
     const alone = !!t.members[0]?.creature && !!t.natures?.includes('still');   // (task QM1, WK1 and SY1: one test for both) a word that only stands there comes without a sound of making, a burst or his joy
-    if (!alone) { sfx.made(materialOf(t.word, t.kind)); $.fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made); }   // (task QM1, WK1, SY1)
+    if (!alone) { if (!isGraveWord(t.word)) { const w = t.members[0]?.made, a = w?.arrival, stop = madeSound(materialOf(t.word, t.kind), a && { lands: a.land, force: a.force, length: a.length }); /* (task SD1, MW1) */ if (w) w.hush = stop; else $.fx.burst(at.clone().setY(at.y + .6), 22, 1.8, HOLO.made); } /* (task MW1) a grave word comes without a sound; what arrives in light needs no sparks */ }   // (task QM1, WK1, SY1)
     if (stayBy) letGo(); if (alone && $.isGrave(t.word)) stayBy = { t, z: o.zip().clone() };   // (task QM1, WK1) a grave word: he looks at it and stays
     if ($.detail?.thing) $.glide.start($.MAKING.back, $.MAKING.over, undefined, $.MAKING.rate /* (task CM2) */);   // (task LN1, CR2-04: a second making cut the first one's shot off)
     $.detail = null;
@@ -239,6 +276,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   let startled = false;   // (supervisor, 20 Dec) the first time a thing of his swells, he jumps back from it (ZC5's recorded `startle`), once
   function act(a: 'bigger' | 'many' | 'ride' | 'smaller') {
     let t = lastMade!;   // (task QM1, QM1-R2)
+    for (const m of t.members) m.made?.wake();   // (task MW1) spoken to, its stroke wakes
     const still = !!t.natures?.includes('still');   // (task QM1, WK1-R2) a word that only stands there is left standing: no twelve of it, no ride
     if (still && (a === 'many' || a === 'ride')) { const z = o.zip(), near = $.things.slice().reverse().find(u => !u.gone && !u.natures?.includes('still') && Math.hypot(z.x - u.members[0].holder.position.x, z.z - u.members[0].holder.position.z) < 9 /* (task QM1, QM1-R2) the words are offered within 6 m, and a dragon had flown on by the time one was said */);   // (task QM1, QM1-R2) an older thing beside him, the one the word is offered for, takes it
       if (!near) { const at = t.members[0].holder.position, eyes = (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook; eyes?.(at.clone().setY(at.y + Math.min(1.2, $.sizeAt(t.members[0]).hi * .6))); $.later(1.6, () => { if (!$.pageLook && (window as any).__vlRun?.phase !== 'scene') eyes?.(null); }); return; }   // (task QM1, QM1-R10) nothing it can act on: he turns his head to the thing, and says nothing
@@ -273,9 +311,10 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         const ang = i / n * Math.PI * 2 + Math.random() * .3, r = 1.6 + Math.random() * 2.4, at = new T.Vector3(c0.x + Math.cos(ang) * r, $.g(), c0.z + Math.sin(ang) * r);
         const off = new T.Vector3(Math.cos(ang) * r, (Math.random() - .3) * 1.4, Math.sin(ang) * r);
         let mm: Member;
-        if (t.painted) { const r0 = readFree(o.spec, t.word, { known: $.allKnown }); const b = o.buildThing({ ...r0, count: 1 } as FreeRead); mm = member(t, b.body, null, at, { radius: b.radius, height: b.height }, first.base * .75, Math.random() * 6.3, 2.5 + Math.random() * 3); }
+        if ($.joinPlace.is(t as any)) { const b = $.joinPlace.another(t as any); mm = member(t, b.body, b.creature, at, { radius: b.radius, height: b.height }, first.base * .75, Math.random() * 6.3, 2.5 + Math.random() * 3); }   // (task JN1)
+        else if (t.painted) { const r0 = readFree(o.spec, t.word, { known: $.allKnown }); const b = o.buildThing({ ...r0, count: 1 } as FreeRead); mm = member(t, b.body, null, at, { radius: b.radius, height: b.height }, first.base * .75, Math.random() * 6.3, 2.5 + Math.random() * 3); }
         else { const c = creatureFor(t.word, t.kind, null, t.id * 13 + i); mm = member(t, c.root, c, at, c.extent, first.base * .7, Math.random() * 6.3, 2.5 + Math.random() * 3); }
-        mm.grow!.dur = .4 + i * .05;
+        mm.grow!.dur = .4 + i * .05; arrive(mm, t, t.word, true);   // (task MW1) each of the many wears the mark
         if (A) { const p = $.placeFor(A, $.sizeAt(mm), t.props); if ($.airy(t.props)) { const up = (i % 3) * 1.1; if (outOf(A.lens, { ...p, y: p.y + up }, $.sizeAt(mm)) <= 0) p.y += up; } /* (task QM1, AS1-R25: they hung in one band) */ if (p.yaw !== undefined) mm.holder.rotation.y = p.yaw; /* (task WL1) */ mm.holder.position.x = p.x; mm.holder.position.z = p.z; $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (mm.body.mode === 'follow') mm.body.offset = mm.place!.clone().sub(c0).setY(0); continue; }   // (task LN1: they came down round him, some between him and the lens)
         mm.body.offset = off; mm.body.home.copy(c0);
       }
@@ -300,7 +339,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         if (t.t > 1.3 && t.t < 7.8) t.members.forEach((m, i) => { if ($.riding?.m === m) return; m.body.mode = 'owned'; const hand = z.clone().addScaledVector(right, .55 + i * .3).setY(z.y + .8 + (i % 3) * .12 + Math.sin($.clock * 3 + i) * .03); m.holder.position.lerp(hand, Math.min(1, dt * 5)); });
         for (const bite of [5.6, 6.4, 7.2]) if (t.t >= bite && t.t - dt < bite) { for (const m of t.members) { m.grow = { from: m.holder.scale.x, to: m.holder.scale.x * .6, t: 0, dur: .14 }; $.fx.burst(m.holder.position.clone(), 8, .6, '#ffcf8a'); } sfx.pop(); }
         if (t.t >= 7.8 && t.t - dt < 7.8) { const line = PLAY_LINES.eaten; unmake(t, false); if ($.clock > $.hisLine) $.bark(line, 2.4); /* (task QM1, WK1-R24) it cut off what he says of the next word */ }
-      } else if (t.kind === 'confused') {
+      } else if (t.kind === 'confused' && !t.members[0].creature /* (task SY1: each is puzzled in its own way) */) {
         for (const m of t.members) { m.inner.rotation.z = Math.sin(t.t * 2.3 + m.base * 3) * .35; m.inner.rotation.y = Math.sin(t.t * .9 + m.base) * 1.3; }
         let q = puzzled.get(t); if (!q) { q = glyph('?', { height: .34, color: '#d9ccff', intensity: 2.4, backing: false }); $.root.add(q); puzzled.set(t, q); }
         const m0 = t.members[0]; q.position.copy(m0.holder.position).setY(m0.holder.position.y + Math.max(.5, m0.body.height) + .3 + Math.abs(Math.sin(t.t * 2.6)) * .12); q.quaternion.copy(o.camera.quaternion); q.rotation.z = Math.sin(t.t * 2) * .3;
@@ -311,7 +350,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   return {   // (task SP1)
     get saidWords() { return saidWords; }, set saidWords(v) { saidWords = v; },   // (task CT1)
     get hisCounts() { return { made: nMade, acts: nActs, said: nSaid, rows: nRows }; }, hersMakes, get nRows() { return nRows; }, set nRows(v) { nRows = v; }, get rowWords() { return rowWords; }, set rowWords(v) { rowWords = v; },   // (task MI1)
-    get lastMade() { return lastMade; }, modsOf, isMod, isThing, say, spot, wingsOf, creatureFor, makeCreature, makePainted,
-    get inRow() { return inRow; }, set inRow(v) { inRow = v; }, unmake, act, puzzled, tickKinds, tickStayBy, /* (task QM1, WK1) */
+    get lastMade() { return lastMade; }, set lastMade(v) { lastMade = v; }, addThing, member, made /* (task JN1) */, modsOf, isMod, isThing, say, spot, wingsOf, creatureFor, makeCreature, makePainted, another, /* (task SY1) */
+    get inRow() { return inRow; }, set inRow(v) { inRow = v; }, unmake, act, puzzled, tickKinds, tickMade, arrive, /* (task MW1) */ tickStayBy, /* (task QM1, WK1) */
   };
 }

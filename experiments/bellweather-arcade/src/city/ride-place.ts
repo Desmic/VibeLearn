@@ -26,6 +26,8 @@ export interface RideHost {
   solid?: { add: (x0: number, x1: number, z0: number, z1: number) => unknown; remove: (h: unknown) => void };
   /** a floor that is whatever this says at the moment */
   floor: (test: ((x: number, z: number) => boolean) | undefined) => void;
+  /** (task PB1) what has come to stand in the way since the height map was made (the door): it may raise `out` */
+  also?: (x: number, z: number, y: number, r: number, out: { floor: number; ceil: number }) => void;   // (task PB1)
   things: () => RideThing[];
   /** nobody else holds it (the page's catcher, a chase) */
   free: (t: RideThing) => boolean;
@@ -60,7 +62,7 @@ export function skyRoom(ground: number, data = SKY_ROOM.data): Room {
 
 export function buildRidePlace(o: RideHost) {
   // (the host's ground is the height his feet are at: it moves with every `lift`. The place is level: its own height is what it was before any)
-  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => inRoom.at(x, z, y, r, out) }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
+  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => { inRoom.at(x, z, y, r, out); o.also?.(x, z, y, r, out); } /* (task PB1) */ }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
   const log: { t: number; what: string }[] = []; let clock = 0; const note = (what: string) => { log.push({ t: +clock.toFixed(2), what }); if (log.length > 80) log.shift(); };
 
   // ── riding ──

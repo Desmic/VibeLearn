@@ -1,11 +1,13 @@
 // The play's rides and crossings (split from play.ts by task SP1; first owner: RD1): riding a thing, the stepping stones, the hop, the lens
 // off to the side of the gap, what a thing does at a place a step at a time, the far landing.
 import * as T from 'three';
+import { buildRidePlace } from './ride-place'; import { addExtraFloor } from '../facade'; import * as made from '../kit/made-things'; import { MADE_MOVES as MOVES } from '../worlds/first-words-made';   // (task RD1)
 import { sfx } from '../sfx';
 import { addWalkRegion } from '../facade';
 import { PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES } from '../worlds/first-words-play';
 import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)
 import type { Member, PlayCtx, Problem, Thing } from './play-ctx';   // (task SP1)
+import { dropWalkRegions } from '../facade'; import { buildGapWay } from './gap-way';   // (task PB1)
 
 export interface PlayRides {
   readonly hop: { path: T.Vector3[]; k: number; then: () => void } | null;
@@ -13,7 +15,7 @@ export interface PlayRides {
   readonly crossing: { mid: T.Vector3; dir: T.Vector3; from: number; until: number } | null;
   readonly frameCrossing: (cam: T.PerspectiveCamera) => boolean;
   readonly tickHop: (dt: number) => void;
-  riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean } | null;
+  riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean; steered?: boolean /* (task RD1) */ } | null;
   setDown: Member | null;
   readonly startRide: (t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) => void;
   readonly endRide: (then: () => void) => boolean;
@@ -24,8 +26,12 @@ export interface PlayRides {
   readonly tickMoves: (dt: number) => void;
   readonly sag: (t: Thing) => void;
   readonly ensureLanding: () => void;
-  readonly crossGap: (t: Thing, how: string) => void;
+  readonly crossGap: (t: Thing, how: string, line?: string) => void;
+  /** (task RD1) riding, climbing and crossing on his own feet (city/ride-place.ts); `?rides=0`: as before */
+  readonly ridePlace: ReturnType<typeof buildRidePlace>; readonly ridesOn: boolean;
   standY: number | null;
+  /** (task PB1) the way over a solved gap: his to walk or to leap, and he arrives once (city/gap-way.ts) */
+  readonly gapWay: ReturnType<typeof buildGapWay>;   // (task PB1)
   /** (task RD1) the newest thing he made that is there to be ridden, and s since it was made */
   readonly newestThing: () => { id: number; age: number } | null;
   /** (task RD1) the play lets go of it fully: it is in none of its lists, so nothing here writes its place, turn or size, hides it or blows it about (LW1-D3) */
@@ -34,6 +40,8 @@ export interface PlayRides {
 
 export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   const o = $.o;   // (task SP1)
+  // (task PB1) however he comes over, once
+  const gapWay = buildGapWay({ zip: o.zip, ground: () => $.g() /* (task JB1) not read before it is made */, add: addWalkRegion, drop: dropWalkRegions, solved: () => !!$.problems.find(x => x.p.id === 'gap')?.solved, carried: () => !!riding || !!hop, after: () => $.inwardPlace.active, door: () => !!$.door, over: () => { $.crossed(); $.api.onCrossed?.(); } });   // (task PB1)
   let hop: { path: T.Vector3[]; k: number; then: () => void } | null = null;
   function stones(chars: string[], P: typeof $.problems[number]) {
     const far = new T.Vector3(...PLAY_GAP_FAR); far.y = $.g();
@@ -48,10 +56,11 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     $.blocks.lay(bs, places); const mid = edge.clone().addScaledVector(dir, PLAY_STONES.width / 2);
     crossing = { mid, dir, from: $.clock, until: ok ? Infinity : $.clock + PLAY_STONES.shot.short };
     if (!ok) { $.later(1.4, () => { $.bark(PLAY_LINES['stones-short'], 2.8); const last = bs[bs.length - 1]; $.flare(() => last.m.position.clone(), PLAY_MISS_MARK.long); }); return; }
-    P.solved = true; P.how = 'stones'; $.solvedCount++; ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
+    P.solved = true; P.how = 'stones'; $.solvedCount++; $.way.solved('gap', 'stones', null); /* (task PB1) */ ensureLanding(); addWalkRegion(far.x, far.z, 2.4);
+    if (!gapWay.hop) { gapWay.lie(bs); crossing.until = $.clock + PLAY_STONES.shot.short; $.later(1.2, () => $.bark(PLAY_LINES.stones, 2.8)); return; }   // (task PB1) his own feet, or a leap; the lens shows him the way and is his again
     $.later(1.2, () => { $.bark(PLAY_LINES.stones, 2.8);
-      const path = [o.zip().clone(), ...places.map(p => p.clone().setY($.g() + .04)), far.clone()];
-      hop = { path, k: 0, then: () => { if (crossing) crossing.until = $.clock + PLAY_STONES.shot.rest; $.crossed(); $.api.onCrossed?.(); } }; });
+      const path = [o.zip().clone(), ...(o.zip().z > -10.85 ? [new T.Vector3(far.x, $.g(), -10.95)] : []) /* (task PB1, PL1-D2) */, ...places.map(p => p.clone().setY($.g() + .04)), far.clone()];
+      hop = { path, k: 0, then: () => { if (crossing) crossing.until = $.clock + PLAY_STONES.shot.rest; gapWay.arrive(); /* (task PB1) */ } }; });
   }
   // (task SW3, N03: the lens looked up between the gate's posts, and neither the stones forming nor his feet were seen) while a word
   // lays itself out over the gap and he crosses on it, the lens stands off to the side of the way: the stones one after another from
@@ -74,7 +83,20 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   }
 
   // ── riding ──
-  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean /* (task PL1) */ } | null = null, rideShut = false;   // (task PL1)
+  let riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean /* (task PL1) */; steered?: boolean /* (task RD1) */ } | null = null, rideShut = false;   // (task PL1)
+  // (task RD1) riding, climbing and crossing on his own feet (city/ride-place.ts); ?rides=0: as before
+  const ridesOn = new URLSearchParams(location.search).get('rides') !== '0', heldStill = () => $.hushed || $.inwardPlace.open || o.line.isOpen || !!(window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene';
+  let place: ReturnType<typeof buildRidePlace> | null = null, offFloor: (() => void) | null = null;
+  /** his bridge's floor, beside every other (facade.ts: addExtraFloor) */
+  const setExtraFloor = (f: ((x: number, z: number) => boolean) | undefined) => { offFloor?.(); offFloor = f ? addExtraFloor(f) : null; /* the same floor and how high it is there, for his leap (task JG1) */ (window as any).__vlExtraFloor = f ? (x: number, z: number) => { const B = place?.bridge, D = B?.state === 'open' ? B.deck : null; return D && f(x, z) ? D.height(D.where(x, z)[0]) : null; } : undefined; };
+  /** (built when first asked for: it needs the play's root, which is made after this part) */
+  const ridePlace = () => place ??= buildRidePlace({
+    camera: o.camera, root: $.root, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, input: () => heldStill() && !riding ? { x: 0, y: 0 } : o.input?.() ?? { x: 0, y: 0 }, ride: o.ride, lift: o.lift, solid: o.solid, floor: setExtraFloor, also: gapWay.frame, /* (task PB1, PL1-D2) the door's frame is in the way of what flies */
+    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), open: () => ridesOn && !riding && !rideShut && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
+    seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
+    act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
+    sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding || rideShut /* (task PL1) */) return;
@@ -90,15 +112,20 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
       const fx = -Math.sin(way), fz = -Math.cos(way), w = Math.min(.45, best * .2); out = k => { const u = k * Math.PI * 2, f = best * (1 - Math.cos(u)) / 2, s = Math.sin(u) * w; return new T.Vector3(from.x + fx * f - fz * s, $.g(), from.z + fz * f + fx * s); }; }   // (task PL1)
     m.body.mode = 'owned'; if ($.chaser?.m === m) $.chaser = null;   // (task PL1: it went on chasing the page with him on it)
     riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? out /* (task PL1) */ ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, $.g(), p.z); }), seat, then };
+    if (ridesOn && !path && ridePlace().here() /* (RD1-R2) */) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it
     sfx.whoosh(); if (!t.natures?.includes('still')) $.bark(PLAY_LINES.ride, 2); /* (task QM1, WK1-R2) */ $.town(PLAY_TOWN.ride, from);
   }
   /** (task PL1, CR3a-03) no more rides from here on. If he is on one it sets him down where he got on, in one short glide, and `then` follows; false: he was on none */
   function endRide(then: () => void) {
     rideShut = true; const R = riding; if (!R) return false;   // (task PL1)
+    if (R.steered) { R.then = then; ridePlace().end(); return true; }   // (task RD1) it brings him down
     const p0 = R.m.holder.position.clone(), to = R.from.clone().setY($.g()); R.path = k => p0.clone().lerp(to, k * k * (3 - 2 * k)); R.k = 0; R.dur = Math.max(.5, Math.min(1.5, p0.distanceTo(to) / 4)); R.down = true; R.then = then; return true;   // (task PL1)
   }
   const prevRide = new T.Vector3(), onIt = new T.Vector3();   // (task QM1, AS1-D1)
   function tickRide(dt: number) {
+    if (riding!.steered) {   // (task RD1)
+      const R = riding!; if (ridePlace().tickRide(dt)) return; R.m.body.mode = modeOf(R.t); riding = null; setDown = R.m; R.then?.(); return;
+    }
     const R = riding!; R.k = Math.min(1, R.k + dt / R.dur);
     const p = R.path(R.k), ahead = R.path(Math.min(1, R.k + .01)), yaw = Math.hypot(ahead.x - p.x, ahead.z - p.z) > 1e-3 ? Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z)) : R.yaw ?? o.zipYaw(); R.yaw = yaw;   // (task PL1: at the end nothing is ahead, and every ride set him down facing south)
     R.m.holder.position.set(p.x, p.y, p.z); R.m.holder.rotation.y = yaw + Math.PI / 2;
@@ -129,23 +156,26 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     const rim = new T.Mesh(new T.TorusGeometry(2.35, .06, 6, 40), new T.MeshLambertMaterial({ color: '#f1e2c4' })); rim.rotation.x = Math.PI / 2; rim.position.y = .02; landing.add(rim);
     landing.position.copy(far); $.root.add(landing);
   }
-  function crossGap(t: Thing, how: string) {
+  function crossGap(t: Thing, how: string, line = '') {
     const far = new T.Vector3(...PLAY_GAP_FAR); far.y = $.g();
     addWalkRegion(far.x, far.z, 2.4);
     ensureLanding();
-    const from = o.zip().clone(), m = t.members[0];
+    // (task RD1) his bridge waits for his own feet; what carries him over is the player's to steer
+    if (ridesOn && how === 'span') { gapWay.lie(); /* (task PB1) ground for a leap too */ ridePlace().layBridge(t as any, () => { gapWay.arrive(); /* (task PB1) */ }, () => $.bark(line, 3)); return; }
+    if (ridesOn) { $.later(1.2, () => { ridePlace().across(far); startRide(t, undefined, undefined, () => { gapWay.arrive(); /* (task PB1) */ }); }); return; }
+    const from = o.zip().clone(), m = t.members[0], inDoor = new T.Vector3(far.x, $.g(), -10.95), lead = from.z > inDoor.z + .1 ? from.distanceTo(inDoor) : 0, start = lead ? inDoor : from, lip = new T.Vector3(far.x, $.g(), -11.55);   // (task PB1, PL1-D2) by the middle of the doorway, whichever side he sets out from
     if (how === 'span') {
       // the made thing lies down across the gap, and he walks it
-      m.body.mode = 'owned'; const mid = from.clone().lerp(far, .5); m.holder.position.set(mid.x, $.g() - .05, mid.z); m.holder.rotation.y = Math.atan2(-(far.x - from.x), -(far.z - from.z)) + Math.PI / 2;
-      const len = from.distanceTo(far), box = new T.Box3().setFromObject(m.inner), L = Math.max(.5, box.max.x - box.min.x);
+      m.body.mode = 'owned'; const mid = lip.clone().lerp(far, .5); /* (task PB1) */ m.holder.position.set(mid.x, $.g() - .05, mid.z); m.holder.rotation.y = Math.PI / 2; /* (task PB1) */
+      const len = lip.distanceTo(far), box = new T.Box3().setFromObject(m.inner), L = Math.max(.5, box.max.x - box.min.x);   // (task PB1)
       m.holder.scale.set(len / L * m.holder.scale.x, m.holder.scale.y, Math.max(1, m.holder.scale.z)); m.grow = null; m.holder.position.x -= 0;
       m.inner.position.x = -(box.min.x + box.max.x) / 2 / m.holder.scale.x;
     }
-    $.later(1.2, () => startRide(t, k => { const p = from.clone().lerp(far, k * k * (3 - 2 * k)); p.y = $.g() + (how === 'span' ? 0 : Math.sin(k * Math.PI) * 2.2); return p; }, 3.4, () => { $.crossed(); $.api.onCrossed?.(); }));
+    $.later(1.2, () => startRide(t, k => { const all = lead + start.distanceTo(far), s = k * k * (3 - 2 * k) * all, a = lead ? Math.min(1, s / lead) : 1, b = Math.max(0, s - lead) / (all - lead), p = a < 1 ? from.clone().lerp(start, a) : start.clone().lerp(far, b); p.y = $.g() + (how === 'span' ? 0 : Math.sin(b * Math.PI) * 2.2); return p; }, 3.4 + lead * .25, () => { gapWay.arrive(); /* (task PB1) */ }));
   }
   let standY: number | null = null;
   // ── (task RD1) a thing lent to a ride that is not the play's (the wall of water) ──
-  const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t;
+  const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t && place?.bridge?.t !== (t as any) /* (RD1-R10) */;
   const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
   function takeThing(id: number) {   // (never his bridge: canGo)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
@@ -160,9 +190,10 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
       } };
   }
   return {   // (task SP1)
+    get ridePlace() { return ridePlace(); }, ridesOn,   // (task RD1)
     newestThing, takeThing,   // (task RD1)
     get hop() { return hop; }, stones, get crossing() { return crossing; }, frameCrossing, tickHop,
     get riding() { return riding; }, set riding(v) { riding = v; }, get setDown() { return setDown; }, set setDown(v) { setDown = v; }, startRide,
-    endRide, tickRide, modeOf, reached, moves, tickMoves, sag, ensureLanding, crossGap, get standY() { return standY; }, set standY(v) { standY = v; },
+    endRide, tickRide, modeOf, reached, moves, tickMoves, sag, ensureLanding, crossGap, get standY() { return standY; }, set standY(v) { standY = v; }, gapWay, /* (task PB1) */
   };
 }

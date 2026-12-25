@@ -111,7 +111,7 @@ export const BELL_FRAME_PLACES: KitPlace[] = [
 
 /** the outlook's railing (facade.ts's balustrade spans, on its plinth): bays of 1.5 m, posts with bell feet, threads of light */
 export const COURT_KIT_SPANS: KitSpan[] = [
-  { piece: 'rail', end: 'rail_end', from: [-3, -11.86], to: [8.72, -11.86], y: .235, bay: 1.5 },
+  { piece: 'rail', end: 'rail_end', from: [-3, -11.86], to: [1.2, -11.86], y: .235, bay: 1.4 }, { piece: 'rail', end: 'rail_end', from: [3.8, -11.86], to: [8.72, -11.86], y: .235, bay: 1.6 },   // (task PB1)
   { piece: 'rail', end: 'rail_end', from: [8.86, -11.72], to: [8.86, -3.5], y: .235, bay: 1.5 },
 ];
 

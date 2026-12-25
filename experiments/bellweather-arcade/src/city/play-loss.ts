@@ -61,9 +61,9 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
         for (const m of t.members) { m.body.frozen = true; m.grow = null; m.creature?.whiten(1); m.creature?.freeze(true); if (!m.creature) whitenObj(m.inner); frozen.push({ obj: m.holder, c: m.creature }); }
         continue;
       }
-      $.later(.6 + Math.random() * 1.5, () => $.unmake(t, true));
+      $.later(.3 + Math.random() * 1.2, () => { const ms = t.members.filter(m => m.made); if (!ms.length) $.unmake(t, true); else ms.forEach((m, i) => m.made!.leave(1.2, i ? undefined : () => $.unmake(t, true))); });   // (task MW1) paint goes back to light from the end that came last, the stroke last of all, and only its letters fall
     }
-    if ($.riding) { o.ride(null); $.riding = null; }
+    if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; }
     if ($.pageState === 'loose' && !$.catcher) $.pageState = 'waiting';
     // every word goes
     $.ribbon.length = 0; $.met.clear(); $.borrowed.clear();
@@ -91,15 +91,15 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
   const halves = new Set<PlayCtx['things'][number]>();   // (task MI1)
   /** (task MI1) what is still growing stops as far as it has come, white; true: there was one */
   function stopHalf() {   // (task MI1)
-    for (const t of $.things) { if (t.gone || t.t > 1 || !t.members.some(m => m.grow && m.grow.from < .02)) continue; halves.add(t);   // (task MI1)
-      for (const m of t.members) { if (m.creature && m.grow) m.holder.scale.setScalar(Math.max(m.holder.scale.x, m.grow.to * .8)); /* (one of letters is whole and only small: it stops near its size, or it is a speck) */ m.grow = null; m.slide = null; m.body.frozen = true; m.creature?.whiten(1); m.creature?.tick(.001, o.camera, 0); m.creature?.freeze(true); if (!m.creature) { let half = false; m.inner.traverse(x => { const d = x.userData.drawing as { done: boolean; hold(k: number, color: string): void } | undefined; if (d && !d.done) { d.hold(.52, '#e6ebf2'); half = true; } }); if (!half) whitenObj(m.inner); } frozen.push({ obj: m.holder, c: m.creature }); } }   // (task MI1)
+    for (const t of $.things) { if (t.gone || t.t > 1 || !t.members.some(m => m.made ? m.made.coming /* (task MW1) */ : m.grow && m.grow.from < .02)) continue; halves.add(t);   // (task MI1)
+      for (const m of t.members) { if (m.creature && m.grow) m.holder.scale.setScalar(Math.max(m.holder.scale.x, m.grow.to * .8)); /* (one of letters is whole and only small: it stops near its size, or it is a speck) */ if (m.made?.coming) m.made.hold('#e6ebf2'); /* (task MW1) */ m.grow = null; m.slide = null; m.body.frozen = true; m.creature?.whiten(1); m.creature?.tick(.001, o.camera, 0); m.creature?.freeze(true); if (!m.creature) { let half = false; m.inner.traverse(x => { const d = x.userData.drawing as { done: boolean; hold(k: number, color: string): void } | undefined; if (d && !d.done) { d.hold(.52, '#e6ebf2'); half = true; } }); if (!half && !m.made?.held /* (task MW1) */) whitenObj(m.inner); } frozen.push({ obj: m.holder, c: m.creature }); } }   // (task MI1)
     if (halves.size) $.fx.burst($.tmp3.set(0, 0, 0), 0, 0, '#e6ebf2');   // (the sparks of its making hang there, pale)   // (task MI1)
     return halves.size > 0;   // (task MI1)
   }
   /** (task MI1) the scene's first cut: it is aside with the rest at once, and out of the Warden's pictures (a piece of it stood at their edge) until the loss */
   function settleHalf() { for (const t of halves) for (const m of t.members) { m.body.mode = 'owned'; m.holder.position.copy(settleSpot(settledN++)); m.holder.scale.setScalar(Math.min(m.holder.scale.x, .32)); m.holder.visible = false; } }   // (task MI1)
   function settle(away: T.Vector3) {
-    settled = true; settleAway.copy(away); if ($.riding) { o.ride(null); $.riding = null; }
+    settled = true; settleAway.copy(away); if ($.riding) { $.ridePlace.abort(); /* (task RD1) */ o.ride(null); $.riding = null; }
     for (const t of $.things) { if (t.gone || halves.has(t) /* (task MI1) */) continue;
       for (const m of t.members) { const to = settleSpot(settledN++);
         m.body.mode = 'owned'; m.grow = null;
@@ -119,7 +119,7 @@ export interface PlayShell {
 export function buildShell($: PlayCtx): PlayShell {   // (task SP1)
   const o = $.o;   // (task SP1)
   // (task AG1 part 4) the Warden's trap: the shell over the court, its thin place where Mira's page lies (src/city/trap-place.ts)
-  const trap = buildTrap({ root: $.root, camera: o.camera, ground: $.g, zip: o.zip, solid: o.solid, things: () => $.things as unknown as RowThing[], bark: (s, secs) => $.bark(s, secs ?? 3),
+  const trap = buildTrap({ root: $.root, camera: o.camera, ground: $.g, zip: o.zip, solid: o.solid, things: () => $.things as unknown as RowThing[], asks: t => $.asks(t as any) /* (task JN1) */, bark: (s, secs) => $.bark(s, secs ?? 3),
     burst: (at, n, sz, c) => $.fx.burst(at, n, sz, c), placePage: (x, z) => { if ($.groundPage) $.groundPage.position.set(x, $.g(), z); }, put: p => { o.ride(p, o.zipYaw()); $.later(.1, () => o.ride(null)); },
     walkable: o.walkable, look: w => (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook?.(w) });
   $.shutIn = () => trap.shut;

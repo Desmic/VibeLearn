@@ -45,7 +45,9 @@ export interface DreamOpts {
   /** the ground's height now, and stand Zip this high (a thing to stand on) */
   groundY: () => number; lift: (y: number) => void;
   /** carry Zip: hold him at p (null: let go) */
-  ride: (p: T.Vector3 | null, yaw?: number) => void;
+  ride: (p: T.Vector3 | null, yaw?: number, lean?: number /* (task RD1) */) => void;
+  /** (task RD1) the one stick: x right, y forward */
+  input?: () => { x: number; y: number };
   solid?: { add: (minX: number, maxX: number, minZ: number, maxZ: number) => unknown; remove: (h: any) => void };
   /** nothing else has the floor now: no card, no ring, no shot, no ride; Zip free to act */
   free: (shown?: boolean /* (task PL1) his own making is what the lens is on */) => boolean;
@@ -195,7 +197,7 @@ export function buildDream(o: DreamOpts) {
       words: r.blocked ? [] : r.words.map(w => ({ word: w.word, read: w.read, as: w.as ?? null, fell: w.fell })), notes: [] as string[], t: +clock.toFixed(2) };
     log.push(entry);
     const tell = (lines: string[], from = .2) => { (entry.notes as string[]).push(...lines.filter(Boolean)); return say(lines, from); };
-    if (r.quiet) return;   // (task WK1, WK1-D2) a line of self-harm: no word of his and no sound (GUARD.silent, worlds/first-words-guard.ts)
+    if (r.quiet) { play?.talk.quiet(); /* (task SY1) no bright word after it */ return; }   // (task WK1, WK1-D2) a line of self-harm: no word of his and no sound (GUARD.silent, worlds/first-words-guard.ts)
     if (r.blocked) { sfx.hmm(); tell([L.blocked]); return; }
     if (r.empty) { sfx.hmm(); tell([L.empty]); return; }
     if (play) { sfx.speak(Math.min(6, text.split(/\s+/).length + 1)); play.say(text); return; }   // (task PF2)
@@ -493,8 +495,8 @@ export function buildDream(o: DreamOpts) {
   if (limits) (window as any).__vlLimits = limits;
   // (task PF2) the city level's play owns what is said there (?play=old: the earlier making)
   play = !o.crossing && !o.lab && new URLSearchParams(location.search).get('level') === 'city' && new URLSearchParams(location.search).get('play') !== 'old' ? buildPlay({
-    root, camera: o.camera, host: o.host, guide: o.guide, tier: o.tier, zip: o.zip, zipYaw: o.zipYaw, walkable: o.walkable, groundY: o.groundY, ride: o.ride, solid: o.solid,
-    spec: reader, buildThing: r => buildThing(r), compile: (obj, word) => { const c = compileObject(obj, compileLook, { word }); obj.userData.drawing = c; compiling.push(c); },   // (task QM2, MI1's line) `drawing`: it can be stopped half made
+    root, camera: o.camera, host: o.host, guide: o.guide, tier: o.tier, zip: o.zip, zipYaw: o.zipYaw, walkable: o.walkable, groundY: o.groundY, ride: o.ride, input: o.input /* (task RD1) */, solid: o.solid,
+    spec: reader, buildThing: r => buildThing(r), compile: (obj, word, how) => { const c = compileObject(obj, compileLook, { word, ...how /* (task MW1) */ }); obj.userData.drawing = c; compiling.push(c); },   // (task QM2, MI1's line) `drawing`: it can be stopped half made
     line: { open: () => openLine(false), get isOpen() { return line.isOpen; }, get text() { return line.text; }, setText: t => line.setText(t), close: (sent?: boolean) => line.close(sent), send: t => send(t) }, lift: o.lift,
   }) : null;
   return api;

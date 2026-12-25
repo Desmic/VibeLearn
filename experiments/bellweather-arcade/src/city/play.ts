@@ -1,3 +1,4 @@
+import { dressMade } from '../kit/made-look'; import { MADE_MARK, MADE_MARK_PLACES } from '../worlds/first-words-made-look';   // (task MW1)
 import * as T from 'three';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
@@ -35,13 +36,13 @@ import { PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS, PLAY_STOP, PLAY_LIMITS, PLAY_A
 export interface PlayOpts {
   root: T.Group; camera: T.Camera; host: HTMLElement; guide: Guide; tier: 'low' | 'medium' | 'high';
   zip: () => T.Vector3; zipYaw: () => number; walkable: (x: number, z: number) => boolean; groundY: () => number;
-  ride: (p: T.Vector3 | null, yaw?: number) => void;
+  ride: (p: T.Vector3 | null, yaw?: number, lean?: number) => void; input?: () => { x: number; y: number };   // (task RD1)
   solid?: { add: (minX: number, maxX: number, minZ: number, maxZ: number) => unknown; remove: (h: any) => void };
   spec: UtterSpec;
   /** the catalogue's painted thing for a reading */
   buildThing: (r: FreeRead) => { body: T.Object3D; height: number; radius: number; length: number };
   /** compile an object into being (the world's 1.6 s) */
-  compile: (obj: T.Object3D, word: string) => void;
+  compile: (obj: T.Object3D, word: string, how?: { paint?: boolean; along?: T.Vector3; secs?: number } /* (task MW1) */) => void;
   /** the say line: open it (returns false when it cannot), its text, put text in it */
   line: { open: () => boolean; readonly isOpen: boolean; readonly text: string; setText: (s: string) => void; close: (sent?: boolean) => void; send: (text: string) => void };
   /** stand Zip this high (a block he steps onto) */
@@ -52,7 +53,9 @@ import { stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../wo
 import { quietSigns, QUIET } from './quiet-signs'; import { keepSight } from '../painted-life';   // (task GI1; keepSight: task SB3)
 import type { TownThing } from './town-life';   // (task CT1)
 import { buildMaking, type PlayMaking } from './play-making';   // (task SP1)
+import { buildTalk } from './talk';   // (task SY1)
 import { buildRides, type PlayRides } from './play-rides';   // (task SP1)
+import { buildWayDoor } from './way-door'; import { buildSwifts } from './swifts'; import { buildGroundAnimal } from './ground-animal'; import { creatureSound } from './living-sounds';   // (task WL2)
 import { buildProblems, type PlayProblems } from './play-problems';   // (task SP1)
 import { buildLoss, type PlayLoss, buildShell, type PlayShell } from './play-loss';   // (task SP1)
 import { buildPage, type PlayPage } from './play-page';   // (task SP1)
@@ -60,6 +63,7 @@ import { buildGuesses, type PlayGuesses } from './play-guesses';   // (task SP1)
 import { buildResume, type PlayResume } from './play-resume';   // (task SP1)
 import { buildRows, type PlayRows } from './play-rows';   // (task SP1)
 import type { Member, Phase, PlayCore, PlayCtx, Thing } from './play-ctx';   // (task SP1)
+import type { PlayWay } from './play-ctx'; import { buildWayOut } from './way-out'; import { buildGapEdge } from './gap-edge';   // (task PB1)
 
 const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
 const pick = <X,>(a: X[]) => a[Math.floor(Math.random() * a.length)];
@@ -79,7 +83,7 @@ export function buildPlay(o: PlayOpts) {
     get townT() { return townT; }, set townT(v) { townT = v; }, get things() { return things; }, get hisLine() { return hisLine; },
     get sayGen() { return sayGen; }, set sayGen(v) { sayGen = v; }, get shutIn() { return shutIn; }, set shutIn(v) { shutIn = v; },
     get barkedAt() { return barkedAt; }, get bark() { return bark; }, get town() { return town; }, get world() { return world; },
-    get later() { return later; }, get view() { return view; }, get viewOff() { return viewOff; }, get viewed() { return viewed; },
+    get talk() { return talk; }, /* (task SY1) */ get later() { return later; }, get view() { return view; }, get viewOff() { return viewOff; }, get viewed() { return viewed; },
     get tickView() { return tickView; }, get placed() { return placed; }, get sizeAt() { return sizeAt; }, get airy() { return airy; },
     get spanning() { return spanning; }, get placeAsk() { return placeAsk; }, get takeUp() { return takeUp; }, get placeFor() { return placeFor; },
     get isGrave() { return isGrave; }, get placeWhole() { return placeWhole; }, get noteAt() { return noteAt; }, get settleAt() { return settleAt; },
@@ -135,6 +139,13 @@ export function buildPlay(o: PlayOpts) {
   const thingOf = (b: Body) => things.find(t => t.members.some(m => m.body === b)) ?? null;
   const queue: { t: number; fn: () => void; gen: number }[] = [];
   const later = (s: number, fn: () => void) => queue.push({ t: clock + s, fn, gen: sayGen });
+  // (task SY1) talking to him while he has all his words: src/city/talk.ts hears the line and uses these
+  const talk: import('./talk').Talk = buildTalk({
+    spec: o.spec, kinds, root, camera: o.camera, world, things, zip: o.zip, ground: g, clock: () => clock, all: () => phase === 'all',
+    last: () => $.lastMade, setLast: t => { $.lastMade = t as Thing; }, bark, later, quietTown: () => { townT = Infinity; },
+    makeCreature: (w, m, as) => $.makeCreature(w, m, as), makePainted: (r, w, m, as) => $.makePainted(r, w, m, as), unmake: (t, l) => $.unmake(t as Thing, l), act: a => $.act(a),
+    another: (t, obj, c, size) => $.another(t as Thing, obj, c, size), buildThing: r => o.buildThing(r), burst: (at, n, v, c) => fx.burst(at, n, v, c),
+  });
   // ── (task LN1, AV4-P03, P04) where a thing goes in the powerful minutes: whole in the player's picture (city/play-place.ts) ──
   /** the player's own view as it last stood behind him, kept from him */
   const view = new T.PerspectiveCamera(), viewOff = new T.Vector3(); let viewed = false, canopy: { at: T.Vector3; r: number }[] | null = null;
@@ -226,7 +237,7 @@ export function buildPlay(o: PlayOpts) {
     const c = o.camera.position;
     for (const t of things) { if (t.gone) continue; const flap = PLAY_FLAPS[t.word];
       for (const m of t.members) { const b = m.body, p = m.holder.position; if (b.frozen) continue;
-        stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed: b.speed, mode: b.mode, phase: b.phase });   // (task QM1, AS1-R3) its parts move: wings, neck, legs, tail
+        if (!$.ridePlace.drives(m as any)) /* (task RD1) */ stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed: b.speed, mode: b.mode, phase: b.phase });   // (task QM1, AS1-R3) its parts move: wings, neck, legs, tail
         if (flap && b.mode !== 'ground') $.wingsOf(m, flap).forEach((w, i) => { w.rotation.x = (i ? -1 : 1) * Math.sin(t.t * 9 + b.phase) * .7; });
         if (b.mode !== 'hover' && b.mode !== 'float') continue;
         if (m.place) { b.home.x += (m.place.x - b.home.x) * Math.min(1, dt * .8); b.home.z += (m.place.z - b.home.z) * Math.min(1, dt * .8); }
@@ -268,7 +279,7 @@ export function buildPlay(o: PlayOpts) {
   function twin(b: T.Object3D) { const c = b.clone(true); c.scale.setScalar(1e-4); c.position.copy(o.zip()); c.traverse(x => { x.frustumCulled = false; }); c.userData.until = clock + 8; warm.add(c); }   // (task QM1, QM1-R1)
   function tickWarm() {   // (task QM1, QM1-R1)
     for (const c of warm.children.slice()) if (clock > c.userData.until) warm.remove(c);   // (task QM1, QM1-R1)
-    if (!warmFirst.length || clock < warmAt || phase !== 'all') return; warmAt = clock + .3; const r = readFree(o.spec, warmFirst.shift()!, { known: allKnown }); if (r.thing && madeCount === 0) twin(o.buildThing({ ...r, count: 1 } as FreeRead).body);   // (task QM1, QM1-R1)
+    if (!warmFirst.length || clock < warmAt || phase !== 'all') return; warmAt = clock + .3; const r = readFree(o.spec, warmFirst.shift()!, { known: allKnown }); if (r.thing && madeCount === 0) { const b = o.buildThing({ ...r, count: 1 } as FreeRead).body; if (new URLSearchParams(location.search).get('mark') !== '0') dressMade(b, MADE_MARK, MADE_MARK_PLACES[r.thing]); twin(b); /* (task MW1) the paints it will wear */ };   // (task QM1, QM1-R1)
   }   // (task QM1, QM1-R1)
   // Two short reaction shots. Keep both subjects in frame, including an airborne first creation.
   // The shot ends on movement, another making or a directed scene. Never steer the player.
@@ -287,7 +298,7 @@ export function buildPlay(o: PlayOpts) {
     if (shot) { const r = frameShots(shot); if (r && detail?.thing) clearLens(shot.pos, 2.4); return r; }   // (task CM2) a place words are met, right by the lens, is not drawn: the streamer's reed stood before him
     const held = frameShots(); if ((window as any).__vlRun?.phase === 'scene') glide.stop();
     if (glide.active) (window as unknown as { __vlCourtScene?: { release(): void } }).__vlCourtScene?.release();   // (a passer-by does not take the lens in the middle of the move)
-    const moved = glide.after(Math.min(.1, glideDt) /* (the film's minute is not the move's) */); crowd.tick(o.camera as T.PerspectiveCamera, Math.min(.1, glideDt)); glideDt = 0; return held || moved;
+    const moved = glide.after(Math.min(.1, glideDt) /* (the film's minute is not the move's) */); crowd.tick(o.camera as T.PerspectiveCamera, Math.min(.1, glideDt)); glideDt = 0; const overEdge = !held && !moved && $.edge.frame(o.camera as T.PerspectiveCamera); /* (task PB1) */ return held || moved || overEdge;
   }
   /** (task CM2) the lens `D` m from him along `n`, at his chest: where it stands, what it looks at, and by how much the two do not fit (0: they do) */
   function bothFrom(z: T.Vector3, m: Member, cam: T.PerspectiveCamera, n: T.Vector3, D: number) {
@@ -342,6 +353,7 @@ export function buildPlay(o: PlayOpts) {
     return n;
   }
   function frameShots(shot?: { pos: T.Vector3; look: T.Vector3 }) {
+    if (!shot && $.ridesOn && (o.camera as T.PerspectiveCamera).isPerspectiveCamera && $.ridePlace.lens(o.camera as T.PerspectiveCamera)) return true;   // (task RD1) the lens of a ride
     // The run owns the first creation. Only loose letters use the post-camera hook.
     if ($.crossing && !shot && (o.camera as T.PerspectiveCamera).isPerspectiveCamera) return $.frameCrossing(o.camera as T.PerspectiveCamera);
     if (!detail) { clearLens(null); return false; }
@@ -657,6 +669,7 @@ export function buildPlay(o: PlayOpts) {
     const was = blocks.blocks.filter(b => !b.to && Math.hypot(b.m.position.x - z.x, b.m.position.z - z.z) > .8), way = crossedBy(ask, p, was.map(b => ({ x: b.m.position.x, z: b.m.position.z, r: blocks.size * Math.min(b.k ?? 1, PLAY_STONES.settle.to) / 2 }))).map(i => was[i].row), gone = was.filter(b => way.includes(b.row));
     gone.forEach((b, i) => { b.life = Math.min(b.life, b.age + .12 + i * .04); });
     const bs = blocks.drop(chars, new T.Vector3(p.x, ask.z.y + 1.4, p.z), nextColour(), new T.Vector3(-fz, 0, fx), PLAY_STONES.life, p.size); sfx.air(); newest = sight /* (task QM1, SB3-R2) */ = { bs, at: clock, ask }; for (const Q of front) folded.add(Q); /* (task LN1, CR2-01: added while the word was being weighed, tickFold let it out again the same tick) */ placedBy = { own: ownStill, view: ownView, depth: !!ask.depth, ...p };
+    if (phase === 'words') $.way.letters(bs);   // (task PB1)
     if (!framedLetters && phase === 'lost' && bs.length) {
       framedLetters = true;
       detail = { start: clock, origin: z.clone(), axis: new T.Vector3(fx, 0, fz), letters: bs }; glide.start(MAKING.letters, 0, undefined, MAKING.rate);   // (task CM2, AV5 P 242: a cut down to them)
@@ -695,6 +708,15 @@ export function buildPlay(o: PlayOpts) {
   expose<PlayResume>($, buildResume($));   // (task SP1) city/play-resume.ts
   expose<PlayRows>($, buildRows($));   // (task SP1) city/play-rows.ts
   expose<PlayShell>($, buildShell($));   // (task SP1) city/play-loss.ts
+  // (task PB1) the way out: what the dark, the door and the gap do about a wrong word, a wait and a wander; the end of the ground
+  const someone = (at: T.Vector3) => { let best: T.Vector3 | null = null, bd = 11; for (const f of (folkAll ?? []).filter(shown)) { const p = new T.Vector3().setFromMatrixPosition(f.matrixWorld), d = Math.hypot(p.x - at.x, p.z - at.z); if (d < bd && Math.abs(p.y - g()) < 2) { bd = d; best = p; } } return best; };   // (task PB1)
+  const isOpen = (id: string) => !!$.problems.find(x => x.p.id === id)?.solved;   // (task PB1)
+  const edge = buildGapEdge({ root, tier: o.tier, ground: g, zip: o.zip, open: () => phase === 'words' && isOpen('door') && !isOpen('gap') && !o.line.isOpen && !way.tugging, busy: () => !!$.crossing || !!$.riding || !!$.hop || !!detail || hushed || $.inwardPlace.open || (window as any).__vlRun?.phase === 'scene' });   // (task PB1)
+  const way = buildWayOut({ root, camera: o.camera, tier: o.tier, ground: g, zip: o.zip, walkable: o.walkable, solid: o.solid, pair: t => $.joinPlace.is(t as any), problems: () => $.problems, dark: () => $.darkMat, door: () => $.door, modeOf: t => $.modeOf(t as Thing), unmake: t => $.unmake(t as Thing, false),   // (task PB1)
+    say: (s, secs) => bark(s, secs), person: (who, at, line, secs) => { if (who !== 'Gardener') { const p = who === 'Dark' || who === 'Far side' ? at : someone(at) ?? at; o.guide.anchor(who, () => p.clone().setY(p.y < g() + .5 ? g() + 1.9 : p.y)); } o.guide.bark(who, line, secs); },   // (task PB1)
+    hear: $.hear, free: () => phase === 'words' && !shutIn() && !$.heldShut && !$.riding && !$.hop && !hushed && !$.inwardPlace.open, talking: () => !!(o.guide.barking || o.guide.speakingAt().length), shake: k => $.shakeDoor(k), ride: (p, yaw) => o.ride(p, yaw), stir: k => edge.stir(k),   // (task PB1)
+    gardener: () => { const S = $.sources.find(x => x.s.id === 'gardener'); return S ? { met: S.done, at: $.personNear(S.at) ?? S.at } : null; } });   // (task PB1)
+  expose<PlayWay>($, { way, edge });   // (task PB1)
   if (params.get('ag1') === 'trap') later(1.5, () => { $.lose(); $.trap.close(); });   // (test: the loss and the trap, no scene)
 
   /** (task CM2) for a talk's lens: a thing to touch (the old bell by the pool's bed) or a made thing on the ground stands on its line, or right by it: the talk by the
@@ -702,21 +724,34 @@ export function buildPlay(o: PlayOpts) {
   const barsLens = (from: T.Vector3, to: T.Vector3) => { const ax = to.x - from.x, az = to.z - from.z, L2 = ax * ax + az * az || 1;
     const on = (p: T.Vector3, r: number) => { const u = Math.max(0, Math.min(1, ((p.x - from.x) * ax + (p.z - from.z) * az) / L2)); return u < .75 && Math.hypot(from.x + ax * u - p.x, from.z + az * u - p.z) < r; };
     return $.sources.some(S => S.s.kind === 'touch' && !!S.obj?.visible && on(S.at, 1.3)) || things.some(t => !t.gone && !airy(t.props) && t.members.some(m => { const r = sizeAt(m).r; return r < 2.5 && on(m.holder.position, r + .3); })); };
+  // (task WL2) the door of the way, the swifts, the animal; ?wl2=0 leaves them out
+  const wl2 = params.get('wl2') === '0' ? null : (() => {
+    let old: T.Object3D | null = null; const said: string[] = [];
+    const quiet = () => (window as any).__vlRun?.phase === 'scene' || phase !== 'all';
+    const heard = (who: string, what: string, at: T.Vector3) => { creatureSound(who, what, at); said.push(`${$.clock.toFixed(1)} ${who} ${what} ${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)}`); if (said.length > 60) said.shift(); };
+    const wayDoor = buildWayDoor({ root, ground: $.g, old: () => old ??= root.getObjectByName('warden-door') ?? null, how: () => $.problems.find(P => P.p.id === 'door')?.how ?? '', solid: o.solid });
+    const swifts = buildSwifts({ root, camera: () => o.camera, zip: o.zip, ground: $.g, tier: o.tier, quiet, still: () => !!(window as any).__vlFilm?.playing, onSound: heard });
+    const animal = buildGroundAnimal({ root, zip: o.zip, ground: $.g, walkable: o.walkable, quiet, onSound: heard });
+    return (window as any).__wl2 = { wayDoor, swifts, animal, said, tick(dt: number) { wayDoor.tick(dt); swifts.tick(dt); animal.tick(dt); } };
+  })();
   const api = {
     placeLog, /* (task WL1) */ stoodSlow, /* (task QM1, CM2-R2: for its probe) */ barsLens, barred /* (task CM2; the second for its probe) */, frameMaking, /** (task HT1) the lens's own moves; `lensBack`: once a step, before the game's camera moves */ glide, crowdGoes: () => { const c = o.camera; crowd.keep(o.zip(), c.position.clone(), c.getWorldDirection(new T.Vector3())); }, lensBack: () => glide.back(), clearOf, freshWord, get dropCost() { return dropCost; }, get dropPeak() { return dropPeak; }, get placedBy() { return placedBy; },
     get framingLetters() { return !!detail?.letters; },
     /** (task PL1, P09) the lens is showing what he made first, or on its way back from it; `leaveShot`: it need not */ get makingShot() { return phase === 'all' && !regained && madeCount > 0 && (!!detail?.thing || glide.active); }, leaveShot,   // (task PL1)
-    root, world, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
+    root, world, talk /* (task SY1) */, get phase() { return phase; }, pieces: $.pieces, trap: $.trap, get things() { return things.filter(t => !t.gone).map(t => ({ word: t.word, kind: t.kind, painted: t.painted, members: t.members.length, facts: t.facts, props: Object.fromEntries(Object.entries(t.props).map(([k, v]) => [k, +v.toFixed(2)])), at: t.members[0].holder.position.toArray().map(v => +v.toFixed(2)) })); },
     get page() { return { state: $.pageState, at: $.pagePos.toArray().map(v => +v.toFixed(2)), ground: $.groundPage && $.pageState === 'ground' ? $.groundPage.position.toArray().map(v => +v.toFixed(2)) : null }; },
     get met() { return [...met]; }, get borrowed() { return [...borrowed.entries()]; },
     get problems() { return $.problems.map(P => ({ id: P.p.id, solved: P.solved, how: P.how })); },
     /** (task TS4) the letters of the word that fell last loosen upward, together, and are gone: what they spelled is about to stand */
     takeUp() { const last = Math.max(...blocks.blocks.map(b => b.row ?? 0)), bs = blocks.blocks.filter(b => (b.row ?? 0) === last); if (!bs.length) return false; const mid = bs.reduce((v, b) => v.add(b.m.position), new T.Vector3()).divideScalar(bs.length);   // (task TS4)
       blocks.lay(bs, bs.map(b => b.m.position.clone().lerp(mid, .3).setY(b.m.position.y + 1.05))); bs.forEach((b, i) => { b.life = Math.min(b.life, b.age + 1 + i * .08); }); return true; },   // (task TS4)
+    rides: $.ridePlace, /* (task RD1) */ 
     get riding() { return !!$.riding; }, endRide: $.endRide, /* (task PL1) */ newestThing: $.newestThing, takeThing: $.takeThing, /* (task RD1) */
     get blocks() { return blocks.blocks.map(b => [b.ch, +b.m.position.x.toFixed(2), +b.m.position.y.toFixed(2), +b.m.position.z.toFixed(2)]); }, get standing() { return $.standY; }, get hopping() { return !!$.hop; },
     get fan() { return [...$.fanGlyphs.keys()]; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = $.fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); $.pv.copy(m.position).project(o.camera); $.onDown({ clientX: r.left + ($.pv.x * .5 + .5) * r.width, clientY: r.top + (-$.pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     /** (task LN1) keep the words he could say back for `s` seconds, or until a letter is typed */ holdFan(s: number) { $.fanHold = clock + s; },
+    joins: $.joinPlace, get rowAt() { return $.rowAt; }, get playClock() { return clock; },   // (task JN1)
+    /** (task PB1) */ way, edge, get gapWay() { return $.gapWay; }, rowOf: (ws: string[]) => $.makeRow(ws.map(word => ({ word, kind: 'thing' }))), unmakeAll() { for (const t of [...things]) if (!t.gone) $.unmake(t, false); },
     say: $.say, lose: $.lose, loosePage: $.loosePage, kindOf: (w: string) => kinds.kindOf(w), act: $.act,
     /** (task PF3) the way after the gap: the inward place and the seal */
     get inward() { return $.inwardPlace; }, get ghostsOn() { return $.ghostsOn; }, get seal() { return $.seal; },
@@ -735,7 +770,7 @@ export function buildPlay(o: PlayOpts) {
     onMade: null as null | ((at: T.Vector3, thing: TownThing) => void),   // (task CT1)
     /** (task CT1) what he did to a thing he had made */ onActed: null as null | ((thing: TownThing, act: string) => void),
     /** (task MI1) what is his, counted from the hand-over; `hers(f)`: what f makes is another's */ get his() { return $.hisCounts; }, hers: $.hersMakes, get rowWords() { return $.rowWords; }, bringPage: $.bringPage, stopHalf: $.stopHalf, settleHalf: $.settleHalf, /** (test: nothing stands) */ clearAll() { for (const t of things) if (!t.gone) $.unmake(t, false); }, get halves() { return [...$.halves].map(t => ({ word: t.word, at: t.members[0].holder.position.toArray(), scale: +t.members[0].holder.scale.x.toFixed(2) })); },
-    settle: $.settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => { $.tickSettle(dt); tickFurl(dt, true); /* (task WL1) */ }, get pagesOn() { return $.wayPages.filter(p => p.state === 'shown').map(p => p.i); },
+    settle: $.settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => { wl2?.tick(dt); /* (task WL2) */ $.tickSettle(dt); tickFurl(dt, true); /* (task WL1) */ }, get pagesOn() { return $.wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
@@ -744,8 +779,8 @@ export function buildPlay(o: PlayOpts) {
       const z = o.zip();
       // (task LN1, CR2-02; task PL1) what he made in the closed shell is not asked when the shell goes: the dark would clear before he had met it.
       // A light still standing there answers when he comes up to the dark (`shining`); a bell does not ring itself (`leftIn`) (task PL1)
-      if ($.trap.shut) $.heldShut = true; else if ($.heldShut && phase === 'words' && $.trap.state !== 'opening') { $.heldShut = false; for (const t of things) $.leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
-      world.tick(dt, z); tickPlaces(dt); tickStanding(dt); /* (task QM1, CM2-R2) */ tickWarm(); /* (task QM1, QM1-R1) */ $.tickStayBy(); /* (task QM1, WK1) */ tickSight(dt); tickLow(dt) /* (task CM2) */; $.tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
+      if ($.trap.shut) $.heldShut = true; else if ($.heldShut && phase === 'words' && $.trap.state !== 'opening') { $.heldShut = false; for (const t of $.struck) $.way.used('shell', t); /* (task PB1) what opened the shell is known now */ for (const t of things) $.leftIn.add(t); }   // (task LN1, TS3-D6: the bell that opened the shell cleared the dark before he had met it) what stood in the shell does not answer the places outside by itself
+      talk.tick(dt); /* (task SY1) */ world.tick(dt, z); tickPlaces(dt); tickStanding(dt); /* (task QM1, CM2-R2) */ tickWarm(); /* (task QM1, QM1-R1) */ $.tickStayBy(); /* (task QM1, WK1) */ tickSight(dt); tickLow(dt) /* (task CM2) */; $.tickMoves(dt);   // (task LN1) (tickMoves: task PL1)
       for (const t of things) {
         if (t.gone) continue; t.t += dt;
         for (const m of t.members) {
@@ -756,12 +791,15 @@ export function buildPlay(o: PlayOpts) {
           if ($.trap.shut && m === t.members[0] && (t.props.rings ?? 0) >= .5 && t.t > .9 && !m.body.frozen && $.strikeShut(m.holder.position.clone().setY(m.holder.position.y + .5), 392 + (t.word.length % 5) * 60, !$.struck.has(t))) { $.struck.add(t); m.creature?.pulse(); }
         }
       }
+      $.tickMade(dt);   // (task MW1) after the letters are laid
       for (const f of $.frozen) { f.c?.tick(0, o.camera, 0); if (f.half) f.obj.visible = !o.host.classList.contains('cutscene'); }   // (task SB3, W15: in the scene its few pale letters peeped up from the edge of Mira's picture; it is there to be found after)
+      if ($.ridesOn) $.ridePlace.tick(dt);   // (task RD1)
       if ($.riding) $.tickRide(dt);
       if ($.hop) $.tickHop(dt);
       // letter blocks: pushed by his walk, and he stands on one he steps onto
       blocks.tick(dt, { at: z, vx: (z.x - lastZ.x) / Math.max(dt, 1e-4), vz: (z.z - lastZ.z) / Math.max(dt, 1e-4), feet: $.standY ?? g() });
-      if (!$.riding && !$.hop) { const top = blocks.standAt(z.x, z.z, $.standY ?? g()); if (top !== null && top > g() + .05) { if ($.standY !== top) { if ($.standY === null) blocks.press(z.x, z.z); $.standY = top; o.lift(top); } } else if ($.standY !== null) { $.standY = null; o.lift(g()); } }
+      const hisFeet = $.ridesOn && !$.riding && !$.hop && $.ridePlace.walk(dt);   // (task RD1) his bridge, a climb, what he stands on
+      if (!$.riding && !$.hop && !hisFeet) { const top = blocks.standAt(z.x, z.z, $.standY ?? g()); if (top !== null && top > g() + .05) { if ($.standY !== top) { if ($.standY === null) blocks.press(z.x, z.z); $.standY = top; o.lift(top); } } else if ($.standY !== null) { $.standY = null; o.lift(g()); } }
       $.tickPage(dt); $.dressPage(dt);   // (dressPage: task PL1)
       // a carrying or flying thing he walks onto takes him for a ride (the ride act, without a word)
       if (!$.riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (m === $.setDown) { if (d > 1.6 + m.body.radius) $.setDown = null; continue; } /* (task PL1) */ if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { $.startRide(t); break; } }
@@ -774,9 +812,9 @@ export function buildPlay(o: PlayOpts) {
         if (go >= 1) { f.m.removeFromParent(); $.flying.splice($.flying.indexOf(f), 1); fx.burst(to, 5, .5, '#ffd36b'); /* (task GI1: was 12) */ } }
       for (const f of [...$.flying]) { if (f.slow) continue; f.t += dt; const k = Math.min(1, f.t / .9), to = z.clone().setY(z.y + 1.6); f.m.position.lerpVectors(f.from, to, k * k); f.m.position.y += Math.sin(k * Math.PI) * .8; f.m.quaternion.copy(o.camera.quaternion); setHolo(f.m.material as T.Material, { opacity: signs.byLens(f.m, o.camera.position, 1 + Math.sin(k * Math.PI) * .3) }); /* (task SB3, CM1-D2: never large in the lens) */ if (k >= 1) { f.m.removeFromParent(); $.flying.splice($.flying.indexOf(f), 1); /* (task GI1) it goes in; no sparks */ } }
       lettersInSight();   // (task SB3)
-      $.inwardPlace.tick(dt); $.seal.tick(dt); $.tickWayPages(dt); $.pieces.tick(dt); $.trap.tick(dt);   // (task AG1)
+      $.inwardPlace.tick(dt); $.seal.tick(dt); $.tickWayPages(dt); $.pieces.tick(dt); $.joinPlace.tick(dt); /* (task JN1) */ $.trap.tick(dt);   // (task AG1)
       if ($.inwardPlace.open && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
+      $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); wl2?.tick(dt); /* (task WL2) */ $.way.tick(dt); $.edge.tick(dt); $.gapWay.tick(); /* (task PB1) */ $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       { const w = !!(window as any).__vlRun?.wall?.riding; if (w !== wallQuiet) wallQuiet = hushed = w; }   // (task LW1, LW1-D5) on the wall of water the court's tags and marks stand down
@@ -787,7 +825,7 @@ export function buildPlay(o: PlayOpts) {
     },
     /** (round 2) hide the play's word tags and marks while a story lens is on people; bring them back after */
     hush(on: boolean) { hushed = on; },
-    dispose() { window.removeEventListener('pointerdown', $.onDown, true); window.removeEventListener('keydown', $.onKey); root.removeFromParent(); },
+    dispose() { talk.dispose(); /* (task SY1) */ window.removeEventListener('pointerdown', $.onDown, true); window.removeEventListener('keydown', $.onKey); root.removeFromParent(); },
   };
   const lastZ = o.zip().clone();
   let hushed = false, hushShown = false, wallQuiet = false;   // (task LW1: the last)

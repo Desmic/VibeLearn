@@ -135,7 +135,7 @@ const WAY = {
     await g.goTo(3.6, 3.0); await g.wait(7500); await place('the gardener'); await g.goTo(1.7, -2.6); await g.wait(1200); await place('before the dark'); await g.say('bell'); await g.wait(4500);
     const lit = () => window.__vlPlay.problems.some(p => (p.id ?? p.p?.id) === 'dark' && p.solved);
     if (!(await has(lit))) { await g.goTo(-3.6, 2.2); await g.wait(1500); await g.goTo(1.7, -2.6); await g.say('star'); await g.wait(4500); } await shot('the dark lit');   // (PB1: a bell no longer opens the dark)
-    await g.goTo(3.0, -3.0); await g.wait(1500); await g.goTo(2.3, -6.5); await g.goTo(1.55, -8.55); await g.goTo(2.5, -9.6); await g.wait(1200); await shot('the door'); await g.say('bird'); await g.wait(5500); await shot('the door after a bird'); await g.goTo(2.5, -10.6); await place('at the gap'); await g.say('bridge');
+    await g.goTo(3.0, -3.0); await g.wait(1500); await g.goTo(2.3, -6.5); await g.goTo(1.55, -8.55); await g.goTo(2.5, -9.6); await g.wait(1200); await shot('the door'); await g.say('bird'); await g.wait(5500); await shot('the door after a bird'); await g.goTo(2.5, -10.6); await place('at the gap'); await g.say(arg('gap', 'bridge')); /* (task JB1, step 5) --gap <word>: what he says there */
     if (await has(() => !!window.__vlPlay.rides)) { await g.wait(5000); await g.goTo(2.5, -20, 30000); }   // (RD1: he crosses his bridge on his own feet)
     const ok = await until('gap crossed', () => !!window.__vlPlay.inward.active, 26000); await g.wait(2500); await shot('across'); return ok;
   },
@@ -143,7 +143,7 @@ const WAY = {
   async pool() {
     const T = async (id, ms = 3200) => { await g.touchWord(id); await g.wait(ms); }, W = async (...P) => { for (const p of P) await g.goTo(...p); };
     await W([1.2, -28.2]); await g.wait(1500); await T('lily', 3500); await place('his ring open', { walk: false }); await g.sayGhost('frog'); await g.wait(2500); await W([-.6, -29.6], [-1.1, -31.8]); await T('boat'); await W([-.5, -33.9]); await T('reed'); await g.sayGhost('home'); await g.wait(2500);
-    await W([1.6, -35.4], [4.4, -34.8], [5.9, -32.6], [5.9, -30.4]); await T('fisher'); await W([4.4, -28.6]); await T('frog'); await g.sayGhost('dawn'); await g.wait(2500);
+    await W([1.6, -35.4], [4.4, -34.8], [5.9, -32.6], [5.9, -30.4]); await T('fisher'); await W([4.4, -28.6]); await T('frog'); /* (task JB1, step 5: IN1-R1) dawn said on the tie, once */ const G = () => g.ev(() => window.__vlPlay.inward.ghosts.map(x => `${x.word} ${x.count ?? ''} rank ${x.rank}`)); g.log('offered at the last lock, first time', await G()); await shot('the last lock'); await g.sayGhost('dawn'); await g.wait(2500); g.log('dawn on the first asking', await has(() => window.__vlPlay.inward.solved) ? 'OPENED it' : 'did not open it');
     // (IN1: a word opens its lock only when it is the likeliest. "night" leads until the fisher and the frog are heard once more)
     for (let i = 0; i < 3 && !(await has(() => window.__vlPlay.inward.solved)); i++) { await W([5.6, -30.4]); await T('fisher', 3600); await W([4.4, -28.6]); await T('frog', 3600); g.log('offered', await g.ev(() => window.__vlPlay.inward.ghosts.map(x => `${x.word} ${x.rank}`))); await g.sayGhost('dawn'); await g.wait(2500); }
     const ok = await until('pool solved', () => window.__vlPlay.inward.solved, 12000); await shot('the pool answered'); await g.wait(4000); return ok;
@@ -174,7 +174,7 @@ const WAY = {
     await shot('his thing waits over the edge'); await g.wait(3000);
     if (process.argv.includes('--idle')) { for (let i = 0; i < 5; i++) { await g.wait(9000); await shot('standing-still-' + i); g.log('STANDS STILL', (i + 1) * 9 + 3, 's', await g.ev(() => ({ at: window.__arcade.snapshot().position.map(v => +v.toFixed(1)), riding: window.__vlRun.wall.riding, last: window.__vlRun.wall.log.slice(-2), held: window.__vlDebug.held() }))); if (await has(() => window.__vlRun.wall.riding)) break; } }   // (JB1-D11: a player who does nothing after the seal)
     if (!(await has(() => window.__vlRun.wall.riding))) for (const [x, z] of [[2.5, -46.4], [2.5, -49.5], [3, -53.4]]) { const ok = await g.goTo(x, z, 9000); g.log('toward the edge', x, z, ok); if (await has(() => window.__vlRun.wall.riding)) break; }
-    if (!(await until('on the wall', () => window.__vlRun.wall.riding, 30000))) { g.log('the way on to the wall so far', await g.ev(() => window.__vlRun.wall.log)); return false; } await label('the wall of water'); return snaps('wall', () => !window.__vlRun.wall.riding, 180000, 2500);
+    if (!(await until('on the wall', () => window.__vlRun.wall.riding, 30000))) { g.log('the way on to the wall so far', await g.ev(() => window.__vlRun.wall.log)); return false; } await label('the wall of water'); if (process.argv.includes('--ridestart')) { await g.wait(1500); await shot('the ride has begun'); return true; } return snaps('wall', () => !window.__vlRun.wall.riding, 180000, 2500);
   },
   async gate() {
     const white = () => ['gate', 'end'].includes(window.__vlRun.phase); let near = 99; if (from !== 'gate') for (const t0 = Date.now(); Date.now() - t0 < 40000 && near > .6 && !(await has(white));) near = await g.steer(2.5, -56);

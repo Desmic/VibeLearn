@@ -9,6 +9,7 @@ import { readable } from '../kit/inward-rules';
 import { createSealDuel, type SealDuel, type Outcome } from '../kit/seal-duel';
 import { SEAL, SEAL_LINES, SEAL_ZIP, INWARD_WAY } from '../worlds/first-words-inward';
 import type { Inward } from './inward-place';
+import { sealSurface } from './quiet-isles';   // (task QI1)
 
 // The seal the Warden left across the way (task PF3 part 4; docs/DUEL-OF-WORDS.md): a small duel of three exchanges.
 // It speaks one word a beat with its own next-word engine (kit/seal-duel.ts); its ghosts hang over it, what it is about
@@ -36,8 +37,7 @@ export function buildSeal(o: SealOpts) {
   // ── the seal (task PL4): the Warden's thing, quiet and pale: one large shallow disc like the discs of his ring, standing
   // across the way, a satin bowl in a pale band, one faint red point; round it three pale bands (the exchanges it has left);
   // the air about it pale, as if colour went thin there. No violet stone, no glowing eye. ──
-  const satin = new T.MeshStandardMaterial({ color: '#e4e8ee', roughness: .3, metalness: .12, emissive: '#e4e8ee', emissiveIntensity: .38 });
-  const bandM = new T.MeshStandardMaterial({ color: '#eef0f3', roughness: .5, metalness: .05, emissive: '#eef0f3', emissiveIntensity: .1, side: T.DoubleSide });
+  const surface = sealSurface(), satin = surface.face, bandM = surface.band;   // (task QI1)
   const disc = new T.Group(); disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
   let dotM: T.MeshBasicMaterial | null = null;   // (task SM1) its red point pales while there is writing on its face
   { // (round 2: it read as a grey ball) flat: a shallow pale face (a cap pressed nearly flat), a raised rim, a thin back plate,
@@ -163,7 +163,7 @@ export function buildSeal(o: SealOpts) {
   }
   function win() {
     unwrite(); /* (task SM1) */ giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
-    root.userData.opening = 1; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
+    root.userData.opening = 1; o.inward.quiet.thaw(1); /* (task QI1: the colour comes back) */ sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
   o.inward.onHeard = (line) => { if (state === 'exchange') o.inward.settle(); /* (task TS4, TS4-D2: he touches things again and again here; what he heard before gives up its lettering as the next line sets out, or the ring's words stand on one another) */ if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
 
@@ -175,7 +175,7 @@ export function buildSeal(o: SealOpts) {
     /** the words it is about to say */
     ghosts() { return duel ? duel.ghosts(3).map(x => x.word) : []; },
     tick(dt: number) {
-      clock += dt; tickHeld(dt); tickWriting(dt); const inked = Math.max(writeK, inkUp, held ? 1 : 0); if (dotM) dotM.opacity += (.85 * (1 - .8 * inked) - dotM.opacity) * Math.min(1, dt * 5);   // (task SM1)
+      clock += dt; tickHeld(dt); tickWriting(dt); const inked = Math.max(writeK, inkUp, held ? 1 : 0); surface.tick(dt, inked); /* (task QI1) */ if (dotM) dotM.opacity += (.85 * (1 - .8 * inked) - dotM.opacity) * Math.min(1, dt * 5);   // (task SM1)
       if (state === 'won' || (state === 'between' && clock - stateAt < 1.4)) o.inward.settle();   // (task TS4, TS4-D2) words still in the air when it ended are put away as they land: the last of them stood over its farewell
       const z = o.zip(), d = Math.hypot(z.x - at.x, z.z - at.z);
       // words lying about: walking by one gives it back

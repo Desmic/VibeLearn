@@ -2,12 +2,14 @@ import * as T from 'three';
 import { sfx } from '../sfx';
 import type { Guide } from '../guide';
 import type { Ngram } from '../kit/ngram';
-import { addWalkRegion } from '../facade';
+import { addWalkRegion, addSolidCircle } from '../facade';   // (task QI1)
+import { buildQuietIsles } from './quiet-isles';   // (task QI1)
 import { glyph, setHolo } from '../kit/holo'; import { inked } from './quiet-signs';   // (task SB3)
 import { glowTexture } from '../kit/letter-creature';
 import { ghostsOf, readable, wordsOf, type Ghost } from '../kit/inward-rules';
 import { inwardRing, litWord, lockOfLight, viewAt, type LitWord, type LockOfLight } from '../kit/inward-ring';
-import { styledWater, WaterMask } from '../kit/styled-water'; import { QUIET_POOL_WATER } from '../worlds/first-words-water'; import { quality } from '../quality';   // (task WL1)
+import { quality } from '../quality';   // (task QI1)
+import { buildPoolLife, type PoolLife, type PoolPerson } from './pool-life'; import { inwardHelp } from '../kit/inward-help'; import { POOL_HELP, POOL_ONE_GUESS } from '../worlds/first-words-pool'; import { creatureSound } from './living-sounds';   // (task IN1)
 import { INWARD, INWARD_WAY, INWARD_LINES, SEAL, type InwardSource } from '../worlds/first-words-inward';
 
 // The way after the gap (task PF3): a path to a quiet place by the water, where Zip looks inward (the ring, three locks,
@@ -167,14 +169,12 @@ export function buildInward(o: InwardOpts) {
   const g = o.ground;
   // ── the way (task PL4): the isles and the bridges are the city's (src/city/city.ts draws INWARD_WAY's); here only the pool
   // itself, a low stone lip round it, the seal's paving, and the bridge on past the seal, drawn once the seal is broken ──
-  const rimM = lam('#efe2c8');
+  const quiet = buildQuietIsles({ root, ground: g, tier: quality().tier });   // (task QI1)
   const P = INWARD_WAY.pool, pc = new T.Vector3(P.at[0], g(), P.at[1]);
-  const lip = new T.Mesh(new T.TorusGeometry(P.r + .1, .13, 10, 64), rimM); lip.rotation.x = Math.PI / 2; lip.scale.z = .55; lip.position.set(pc.x, g() + .03, pc.z); root.add(lip);
   // the water: still, a little light moving on it (task WL1, D1222-54: the same water as the lily pool's, in the lake's teal; it had a shader of its own, slate blue)
-  const waterMask = new WaterMask(pc.x - P.r - .2, pc.x + P.r + .2, pc.z - P.r - .2, pc.z + P.r + .2, 24); waterMask.paintCircle(pc.x, pc.z, P.r * .92, P.r * .16);   // (task WL1)
-  const pond = styledWater({ geometry: new T.CircleGeometry(P.r, 64).rotateX(-Math.PI / 2).translate(pc.x, g() + .02, pc.z), mask: waterMask, look: QUIET_POOL_WATER, tier: quality().tier, y: g() + .02, rippleSpeed: .5, seed: 21 });   // (task WL1)
+  const pond = quiet.water;   // (task QI1)
   const rings = [0, 1].map(() => { const r = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#dff8f2', transparent: true, depthWrite: false, opacity: 0 })); r.name = 'line-ring'; r.visible = false; r.renderOrder = 3; r.userData.at = -99; root.add(r); return r; }); let ringN = 0;   // (task WL1, WL1-R13) the rings a fishing line makes
-  pond.mesh.name = 'inward-pool'; root.add(pond.mesh); let ringAt = 0; const tip = new T.Vector3();   // (task WL1)
+  pond.mesh.name = 'inward-pool'; /* (task QI1: it is in the islands' own group) */ let ringAt = 0; const tip = new T.Vector3();   // (task WL1)
   const S = INWARD_WAY.seal;
   const beyond = new T.Group(); root.add(beyond); beyond.visible = false;
   {
@@ -192,10 +192,16 @@ export function buildInward(o: InwardOpts) {
   }
 
   // ── the things that speak (by the water; the seal's are placed here too and wired by the seal) ──
+  // the living pool: the heron, the boat, the fisher, the lily, the sleeper and the lodge as things that live there, and the one fish   // (task IN1)
+  const life: PoolLife | null = o.makers ? buildPoolLife({ root, camera: o.camera, onSound: creatureSound, listened: () => listened, pool: pc, r: P.r, ground: g, water: () => g() + .02, zip: o.zip, ripple: (x, z, k) => pond.ripple(x, z, k), burst: o.burst, thing: o.makers.thing, person: n => o.makers!.person(n) as unknown as PoolPerson | null,   // (task IN1)
+    tooSoon: (): boolean => api.active && !solved && !api.forceOpen && !api.sealed, seal: new T.Vector3(S.at[0], g(), S.at[1]), say: (who, line) => { o.guide.quiet('inward-' + who); o.guide.bark('inward-' + who, line, Math.max(3, line.length * .075), { anon: true }); } }) : null;   // (task IN1)
+  let listened = false, lifeDt = 0, awake = true;   // has he heard anybody at the water; the time the place has not lived through yet, while he is far from it (IN1-R7)   // (task IN1)
+  if (life) quiet.takeOver(life.setting);   // (task QI1)
   type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; /** (task GI1) s since he came within reach: it stirs, as it does when touched */ stir: number; near: boolean; look?: (at: T.Vector3 | null) => void; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
   const srcs: Src[] = [], eyes = new T.Vector3();
-  for (const s of [...INWARD.sources, ...SEAL.sources]) {
-    const p = (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);
+  const poolSources = new URLSearchParams(location.search).get('guesses') === '1' ? INWARD.sources.map(s => POOL_ONE_GUESS[s.id] ? { ...s, lines: POOL_ONE_GUESS[s.id] } : s) : INWARD.sources, help = inwardHelp(poolSources, POOL_HELP);   // (task IN1)
+  for (const s of [...poolSources, ...SEAL.sources]) {   // (task IN1)
+    const p = life?.made(s.look, s.at, s.yaw ?? Math.atan2(pc.x - s.at[0], pc.z - s.at[1])) || (o.makers && madeOf(s.look, o.makers, srcs.length * 31 + 7)) || propOf(s.look), at = new T.Vector3(s.at[0], g(), s.at[1]); p.obj.position.copy(at); p.obj.rotation.y = s.yaw ?? Math.atan2(pc.x - at.x, pc.z - at.z); root.add(p.obj);   // (task IN1)
     const name = 'inward-' + s.id; o.guide.anchor(name, () => { const S = srcs.find(x => x.name === name); return S && S.pre.userData.key ? S.pre.position.clone() : at.clone().setY(g() + p.top); });   // (task PS1: spoken where it hung, clear of his ring)
     const stem = new T.Mesh(new T.CylinderGeometry(.008, .008, 1, 5), new T.MeshBasicMaterial({ color: '#efe4ff', transparent: true, opacity: 0, depthWrite: false })); stem.visible = false; root.add(stem);   // (a thread from the thing to its line, when the line hangs higher)
     // (task PL4) its line hangs faintly over it before it is heard: the player can see what hearing it would add
@@ -207,7 +213,19 @@ export function buildInward(o: InwardOpts) {
   const ribbon: Heard[] = []; let ids = 1;
   const push = (word: string, kind: Heard['kind']) => { ribbon.push({ id: ids++, word, kind }); while (ribbon.length > INWARD.ribbon) ribbon.shift(); };
   const words = () => ribbon.map(r => r.word);
-  const usable = { has: (w: string) => o.met.has(w) || words().includes(w) };
+  const usable = { has: (w: string) => o.met.has(w) || words().includes(w) || (help.on && !solved && w === INWARD.locks[opened]?.word) };   // (task IN1)
+  /** he is stuck: he looks at whoever would help (it stirs), or at the lock once the word can come; he starts it under his breath; and he says the pair over until his own engine finds it likeliest */   // (task IN1)
+  const Z = window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void; __vlZipV3?: { feel?(n: string | null, s?: number): void } | null; __vlZipNotices?: { hold?(who: string): () => void } };   // (task IN1)
+  let helping = false, overAt = 0, breathAt = 0, letGo: (() => void) | null = null; const helpLook = new T.Vector3();   // (task IN1)
+  function helpEnd() { if (!helping) return; helping = false; Z.__vlZipLook?.(null); Z.__vlZipV3?.feel?.(null, .8); letGo?.(); letGo = null; }   // (task IN1)
+  function helpTick() {   // (task IN1)
+    const want = open && !solved ? INWARD.locks[opened]?.word : undefined; if (want) help.at(want); if (!want || !help.on) { helpEnd(); return; }   // (task IN1)
+    if (!helping) { helping = true; overAt = clock + 1; breathAt = clock + .4; letGo = Z.__vlZipNotices?.hold?.('pool') ?? null; Z.__vlZipV3?.feel?.('curious', .8); }   // (task IN1)
+    const ws = words(), last = ws[ws.length - 1], id = help.next(o.engine, last), S = srcs.find(x => x.s.id === id); if (S) helpLook.copy(S.at).setY(g() + S.top * .6); else helpLook.copy(locks[opened].root.position); Z.__vlZipLook?.(helpLook);   // (task IN1)
+    if (flying.length || timers.length || speech.length) { overAt = Math.max(overAt, clock + .7); return; }   // (task IN1)
+    if (clock >= breathAt) { breathAt = clock + POOL_HELP.every; if (help.breath()) o.bark(POOL_HELP.breath[want] ?? '', 2); if (S) S.stir = 0; }   // (task IN1)
+    const k = clock >= overAt ? help.over(o.engine, last) : 0; if (k) { o.engine.read(last + ' ' + want, k); sfx.whisper(); }   // (task IN1)
+  }   // (task IN1)
   const ring = inwardRing(root, o.camera, { ribbonLen: INWARD.ribbon, middle: .92 });
   const locks: LockOfLight[] = INWARD.locks.map(L => { const k = lockOfLight(L.word); k.root.position.set(pc.x + L.at[0], g() + L.at[1], pc.z + L.at[2]); root.add(k.root); return k; });
   let opened = 0, solved = false, open = false, closeAt = -1, clock = 0, since = 0, fadedSaid = '', openedOnce = false;
@@ -220,7 +238,7 @@ export function buildInward(o: InwardOpts) {
   /** he touches a thing: it says its next line; he hears it (his engine reads it, its words go on his ribbon) */
   function touch(S: Src) {
     if (api.sealed && SEAL.sources.includes(S.s)) return;   // (task WL1, from TS4) the seal is won: its speakers have no more to give, and words would fly over its last line
-    const line = S.s.lines[S.turn % S.s.lines.length]; S.turn++; S.poke = 0;
+    const line = S.s.lines[S.turn % S.s.lines.length]; S.turn++; S.poke = 0; life?.touched(); if (poolSources.includes(S.s)) { listened = true; if (open && !solved) help.hear(); }   // (task IN1)
     o.guide.quiet(S.name); o.guide.bark(S.name, line, Math.max(2.6, line.length * .07), { anon: true });
     o.engine.read(readable(line)); sfx.grain();
     if (S.s.word) { o.met.add(S.s.word); o.metCount.set(S.s.word, (o.metCount.get(S.s.word) ?? 0) + 1); }
@@ -231,7 +249,7 @@ export function buildInward(o: InwardOpts) {
   /** (task PL4; laid out by task PS1, AV4 N05 and S01) a speaker's next line hangs over it before it is heard: his own words
    *  gold, the rest lilac (he would only borrow them), in letters large enough to read where they hang, in two rows if long.
    *  The nearest speak first; a line that would cross his ring, the frame's edge or a nearer line hangs higher, or waits. */
-  const PRE = { near: 9, most: 2, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18], /** (task SM1) */ over: [.24, .3, .36], air: .03 };
+  const PRE = { near: 9, most: 2, height: .056, least: .15, rowChars: 17, lift: [0, .06, .12, .18, -.06, -.12], /** (task SM1) */ over: [.24, .3, .36], air: .03 };   // (task IN1)
   type Box = { x0: number; x1: number; y0: number; y1: number };
   const preAt = new T.Vector3(), preV = new T.Vector3();
   /** (task PS1, second round) the speech that is up now, as boxes of the frame (-.5 .. +.5), told by whoever letters it (`speaking`) */
@@ -250,10 +268,12 @@ export function buildInward(o: InwardOpts) {
       const now = box(lockUp[i] / V.h), over = open && [...words, ...lockBoxes, ...speech].some(w => cross(now, w)); lockSeen[i] = Math.max(0, Math.min(1, lockSeen[i] + (over ? -dt * 9 : dt * 3))); lockBoxes.push(now); lockShown.push(lockSeen[i] > .3);
     });
   }
+  const onHim = (z: T.Vector3): Box[] => { const V = viewAt(o.camera, preAt.set(z.x, z.y + .92, z.z), preV); return preV.z > -.5 ? [] : [{ x0: (preV.x - .36) / V.w, x1: (preV.x + .36) / V.w, y0: (preV.y - .92) / V.h, y1: (preV.y + .95) / V.h }]; };   // (task IN1)
+  const stands = (ws: string[]) => { const R = words(), least = Math.min(4, ws.length); for (let i = 0; i + least <= ws.length; i++) for (let j = 0; j + least <= R.length; j++) { let n = 0; while (n < least && ws[i + n] === R[j + n]) n++; if (n === least) return true; } return false; };   // (task IN1)
   function tickPres(z: T.Vector3, dt: number) {
     // (task PS1, second round) one thing to read at a time: while anyone speaks by the water the hanging lines are away (the one who
     // speaks was saying the same words twice); at the seal, where he has to read them against its beat, they only keep clear of speech
-    const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech] : [...speech]; let shown = 0;
+    const hush = !api.forceOpen && speech.length > 0, placed: Box[] = open ? [...ring.taken, ...lockBoxes, ...speech, ...onHim(z)] : [...speech, ...onHim(z)]; let shown = 0;   // (task IN1)
     // (task SB3, IN1-D1) nor over his own head and chest, where the lens has him before a speaker
     { const V = viewAt(o.camera, preAt.set(z.x, z.y + 1.5, z.z), preV); if (preV.z < -.6) placed.push({ x0: (preV.x - .2) / V.w, x1: (preV.x + .2) / V.w, y0: (preV.y - .45) / V.h, y1: (preV.y + .5) / V.h }); }   // (task SB3)
     const onRibbon = ` ${words().join(' ')} `;   // (task SB3)
@@ -263,7 +283,7 @@ export function buildInward(o: InwardOpts) {
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
-      const seal = SEAL.sources.includes(S.s), want = api.active && !hush && d < PRE.near && (seal ? !api.sealed : !solved && !(open && onRibbon.includes(` ${ws.slice(-INWARD.ribbon).join(' ')} `)) /* (task SB3, IN1-D1: every word of it is on his ribbon still, so it stood in the picture twice; it hangs again once a word of it has gone) */) && S.poke > 3.6 && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)
+      const seal = SEAL.sources.includes(S.s), want = api.active && !hush && d < PRE.near && (seal ? !api.sealed : !solved && !(open && onRibbon.includes(` ${ws.slice(-INWARD.ribbon).join(' ')} `)) /* (task SB3, IN1-D1: every word of it is on his ribbon still, so it stood in the picture twice; it hangs again once a word of it has gone) */) && S.poke > 3.6 && !(open && !seal && stands(ws)) && shown < (open ? PRE.most : 1);   // (before his ring opens only the nearest speaks up: his own line is heard then)   // (task IN1)
       if (S.pre.userData.key !== key) {
         for (const p of S.preWords) p.dispose(); S.preWords.length = 0; S.preRows.length = 0; S.preK = 0; S.pre.userData.key = key;
         const cut = line.split(/(?<=[.!?])\s+/).length === 2 ? wordsOf(line.split(/(?<=[.!?])\s+/)[0]).length : line.length > PRE.rowChars ? Math.ceil(ws.length / 2) : ws.length;
@@ -275,7 +295,7 @@ export function buildInward(o: InwardOpts) {
         let wide = 0; rows.forEach((row, ri) => { const ow = row.map(m => m.widthAt(f)), gap = f * .32, total = ow.reduce((a, b) => a + b, 0) + gap * (row.length - 1); wide = Math.max(wide, total); let x = -total / 2;
           row.forEach((m, i) => { m.size(f); m.dress(o.met.has(m.mesh.userData.bare) ? 'own' : 'heard'); m.mesh.position.set(x + ow[i] / 2, (rows.length - 1 - ri) * f * 1.15, 0); x += ow[i] + gap; }); });
         const cx = preV.x / V.w, cy = preV.y / V.h, hw = wide / V.w / 2, up = (rows.length - 1) * f * 1.15 / V.h + f * .6 / V.h, inFront = preV.z < -1.2;
-        const free = (l: number, tight = false) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .49 && b.x0 > -.495 && b.x1 < .495 && !(tight ? placed : [...placed, ...arcs]).some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };
+        const free = (l: number, tight = false) => { const b: Box = { x0: cx - hw, x1: cx + hw, y0: cy + l - f * .6 / V.h, y1: cy + l + up }; return inFront && b.y1 < .462 && b.x0 > -.495 && b.x1 < .495 && !(tight ? placed : [...placed, ...arcs]).some(p => p.x0 < b.x1 + .01 && p.x1 > b.x0 - .01 && p.y0 < b.y1 + .01 && p.y1 > b.y0 - .01) ? b : null; };   // (task IN1)
         // (where it hung last, if that is still free: it does not hop)
         for (const [l, tight] of [...[S.preUp, ...PRE.lift, ...(arc ? PRE.over : [])].map(l => [l, false] as const), ...(arc ? [S.preUp, ...PRE.lift].map(l => [l, true] as const) : [])]) { const b = free(l, tight); if (b) {   /* (task SM1) */ if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
@@ -288,18 +308,21 @@ export function buildInward(o: InwardOpts) {
   const timers: { t: number; fn: () => void }[] = [];
   const later = (s: number, fn: () => void) => timers.push({ t: clock + s, fn });
   /** he says a ghost (the only way he speaks here) */
-  function sayGhost(w: string) {
+  const L0 = () => !api.duelSay && !solved && !!INWARD.locks[opened], first = (gh: Ghost) => gh.count === ghosts[0]?.count;   // (task IN1)
+  function sayGhost(w: string): boolean {   // (task IN1)
     const gh = ghosts.find(x => x.word === w);
-    if (!gh || !gh.usable) { sfx.hmm(); return false; }
+    if (!gh || !gh.usable) { if (gh && L0()) help.miss(); sfx.hmm(); return false; }   // (task IN1)
     const from = ring.ghostAt(w) ?? o.zip().clone().setY(o.zip().y + 2.3), L = locks[opened], want = INWARD.locks[opened]?.word;
     if (api.duelSay) { const s0 = since, to = api.duelSay(w); push(w, 'said'); if (since !== s0) since = ids;   /* (task PS1: the word that ended an exchange is put away with it) */ sfx.speak(1); if (to) flyGlyph(w, from, () => to.clone(), '#fff6d8', .8, () => sfx.grain()); return true; }
     push(w, 'said'); sfx.speak(1);
     if (L && w === want) {
-      const ok = gh.rank === 0;
+      const ok = first(gh); if (!ok) help.miss();   // (task IN1)
       flyGlyph(w, from, () => L.root.position.clone(), ok ? '#fff6d8' : '#a99cc8', .8, () => { L.hit(ok);
         if (ok) { sfx.ripple(opened); o.burst(L.root.position.clone(), 30, 2, '#ffd36b'); opened++; if (opened >= locks.length) { solved = true; later(1.2, () => { o.onGhosts(); o.bark(INWARD_LINES.ghosts, 3.2); }); closeAt = clock + 4.5; } }
-        else { sfx.hmm(); o.bark(INWARD_LINES.thin.replace('{w}', w), 2.6); } });
-    } else if (L) flyGlyph(w, from, () => L.root.position.clone().add(new T.Vector3(0, -.6, 0)), '#d8cce8', .7, () => sfx.grain());
+        else { sfx.hmm(); flyGlyph(w, L.root.position.clone(), () => o.zip().clone().setY(o.zip().y + 1.1), '#a99cc8', .75); o.bark(INWARD_LINES.thin.replace('{w}', w), 2.6); } });   // (task IN1)
+    } else if (L) { help.miss(); const hit = L.root.position.clone(); flyGlyph(w, from, () => hit.clone(), '#d8cce8', .55, () => {   // (task IN1)
+      L.hit(false); sfx.hmm(); const at = new T.Vector3(pc.x + (hit.x - pc.x) * .6, g() + .85, pc.z + (hit.z - pc.z) * .3 + .3), eaten = life?.feed(at, .95, () => sfx.grain()); if (!eaten) at.y = g() + .06;   // (task IN1)
+      flyGlyph(w, hit, () => at.clone(), '#d8cce8', .95, () => { if (!eaten) { life?.plop(at.x, at.z); sfx.grain(); } }); }); }   // (task IN1)
     return true;
   }
   // taps: a ghost says it; a thing near him is touched (tap it, or E on a keyboard; digits say the ghosts by rank)
@@ -325,10 +348,12 @@ export function buildInward(o: InwardOpts) {
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('keydown', onKey);
 
   const api = {
-    root, ribbon, srcs, locks, pool: pc,
+    root, ribbon, srcs, locks, pool: pc, life, quiet, /* (task QI1) */ help,   // (task IN1)
+    /** a saved game comes back: the locks as they stood, with no sound, line or burst (src/city/play-return.ts; called after enable()) */   // (task IN1)
+    restore(s: { opened?: number; solved?: boolean }) { opened = s.solved ? locks.length : Math.max(0, Math.min(locks.length - 1, Math.floor(s.opened ?? 0))); solved = !!s.solved; if (opened) { listened = openedOnce = true; } closeAt = clock; for (let i = 0; i < opened; i++) { locks[i].hit(true); locks[i].tick(9, o.camera, false, 0); } },   // (task IN1)
     /** (task PS1) the ground his ring and its words take on the page (px), for whoever letters speech over it */
     region() { const w = o.host.clientWidth, h = o.host.clientHeight, up = ring.arc;
-      const R: Box[] = [...(open ? [...ring.words, ...(up && !api.forceOpen ? [up] : []), ...lockBoxes] : []), ...(api.forceOpen ? srcs.flatMap(S => S.box && S.preK > .05 ? [S.box] : []) : [])];
+      const R: Box[] = [...(open ? [...ring.words, ...(up && !api.forceOpen ? [up] : []), ...lockBoxes, ...(api.forceOpen ? [] : onHim(o.zip()))] : []), ...(api.forceOpen ? srcs.flatMap(S => S.box && S.preK > .05 ? [S.box] : []) : [])];   // (task IN1)
       return R.map(r => ({ x0: (r.x0 + .5) * w, x1: (r.x1 + .5) * w, y0: (.5 - r.y1) * h, y1: (.5 - r.y0) * h })); },
     /** (task PS1, second round) the boxes (px) of the speech that is up now, from whoever letters it */
     /** (task SB3) px box of writing that stands behind his ring (the seal's face), or null */
@@ -345,12 +370,13 @@ export function buildInward(o: InwardOpts) {
     active: false,
     enable() {
       if (api.active) return; api.active = true;
+      for (const [x, z, r] of quiet.solids) addSolidCircle(x, z, r);   // (task QI1)
       for (const [x, z, r] of [...INWARD_WAY.path, ...INWARD_WAY.path2]) addWalkRegion(x, z, r);
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = (P.r + P.rim) / 2 + .05; addWalkRegion(pc.x + Math.cos(a) * rr, pc.z + Math.sin(a) * rr, (P.rim - P.r) / 2 + .1); }
       addWalkRegion(S.centre[0], S.centre[1], S.r - .2);
       for (const [x, z, r] of [[2.5, -36.4, 1.4], [2.5, -41.2, 1.3]] as const) addWalkRegion(x, z, r);   // (the bridges' ends onto the isles)
     },
-    openBeyond() { beyond.visible = true; addWalkRegion(S.at[0], S.at[1], 1.6); for (const [x, z, r] of INWARD_WAY.beyond) addWalkRegion(x, z, r); },
+    openBeyond() { quiet.thaw(1, !quiet.told); /* (task QI1) */ beyond.visible = true; addWalkRegion(S.at[0], S.at[1], 1.6); for (const [x, z, r] of INWARD_WAY.beyond) addWalkRegion(x, z, r); },
     touch: (id: string) => { const S = srcs.find(x => x.s.id === id); if (S) touch(S); return !!S; },
     sayGhost,
     /** a line typed or said while the ring is open: only a ghost can be said */
@@ -367,7 +393,7 @@ export function buildInward(o: InwardOpts) {
     pushWord(w: string, kind: Heard['kind'] = 'heard') { push(w, kind); },
     flyGlyph, later, get busy() { return flying.length > 0 || timers.length > 0; },
     tick(dt: number) {
-      clock += dt; pond.tick(dt); /* (task WL1) */ if (clock > ringAt) { ringAt = clock + 1.7; const F = srcs.find(q => q.s.look === 'fisher'), f = F?.obj.getObjectByName('fishing-line'); if (f) { f.localToWorld(tip.set(0, -.65, 0)); const up = tip.y - g() - .01; if (up > .02) { f.scale.y *= 1 + up / (1.3 * f.scale.y); f.position.y -= up / 2; } pond.ripple(tip.x, tip.z, .8); rings[ringN = (ringN + 1) % rings.length].userData.at = clock; rings[ringN].position.set(tip.x, g() + .035, tip.z); } }
+      clock += dt; pond.tick(dt); /* (task WL1) */ quiet.tick(dt); /* (task QI1) */ lifeDt += dt; awake = (api.active && Math.hypot(o.zip().x - pc.x, o.zip().z - pc.z) < 34) || lifeDt >= .25; if (awake) { life?.tick(lifeDt); lifeDt = 0; } if (!life && clock > ringAt) { ringAt = clock + 1.7; const F = srcs.find(q => q.s.look === 'fisher'), f = F?.obj.getObjectByName('fishing-line'); if (f) { f.localToWorld(tip.set(0, -.65, 0)); const up = tip.y - g() - .01; if (up > .02) { f.scale.y *= 1 + up / (1.3 * f.scale.y); f.position.y -= up / 2; } pond.ripple(tip.x, tip.z, .8); rings[ringN = (ringN + 1) % rings.length].userData.at = clock; rings[ringN].position.set(tip.x, g() + .035, tip.z); } }   // (task IN1)
       for (const r of rings) { const k = (clock - r.userData.at) / 3.2, on = k >= 0 && k < 1; r.visible = on; if (on) { r.scale.setScalar(.06 + .62 * Math.sqrt(k)); (r.material as T.MeshBasicMaterial).opacity = .6 * (1 - k) * (1 - k); } } /* (task WL1, WL1-R13: a ring where the line goes in) */
       for (const e of timers.filter(x => x.t <= clock)) { timers.splice(timers.indexOf(e), 1); e.fn(); }
       const z = o.zip(), dPool = Math.hypot(z.x - pc.x, z.z - pc.z);
@@ -375,24 +401,24 @@ export function buildInward(o: InwardOpts) {
       if (want && !open) { open = true; if (!openedOnce) { openedOnce = true; later(.6, () => o.bark(INWARD_LINES.open, 2.8)); } sfx.whisper(); }
       if (open && (!want && !(solved && clock < closeAt))) open = false;
       if (solved && clock >= closeAt && !api.forceOpen) open = false;
-      ghosts = ghostsOf(o.engine, words(), usable, INWARD.ghosts);
+      helpTick(); ghosts = ghostsOf(o.engine, words(), usable, INWARD.ghosts);   // (task IN1)
       // a wanted word that comes next but is no longer his to say
       const want3 = INWARD.locks[opened]?.word, dark = ghosts.find(x => x.word === want3 && !x.usable);
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.update(dt, z, open, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, own: o.met.has(x.word) })) : []);
+      ring.update(dt, z, open, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       const vis = Math.max(.25, ring.openness);
       locks.forEach((L, i) => { L.root.visible = api.active; L.tick(dt, o.camera, i === opened && open, vis * lockSeen[i]); });
       tickLocks(dt); tickPres(z, dt);
       // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him
       for (const S of srcs) { S.poke += dt; S.stir += dt; const d = Math.hypot(z.x - S.at.x, z.z - S.at.z), on = api.active && d < tapReach(S) - (S.near ? -.4 : .1); if (on !== S.near) { S.near = on; if (on) { S.stir = 0; sfx.grain(); } S.look?.(on ? eyes : null); }
-        S.anim(clock, Math.min(S.poke, S.stir)); }
+        if (awake) S.anim(clock, Math.min(S.poke, S.stir)); }   // (task IN1)
       eyes.copy(z).setY(z.y + 1.4);
       for (const f of [...flying]) { f.t += dt; const k = Math.min(1, f.t / f.dur), to = f.to(); f.m.position.lerpVectors(f.from, to, k * k * (3 - 2 * k)); f.m.position.y += Math.sin(k * Math.PI) * .5; f.m.quaternion.copy(o.camera.quaternion); f.m.scale.setScalar(Math.max(1, .062 * viewAt(o.camera, f.m.position, preV).h / .28)); /* (task SB3) */
         setHolo(f.m.material as T.Material, { opacity: 1 - Math.max(0, k - .85) * 6 }); if (k >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); (f.m.material as T.Material).dispose(); flying.splice(flying.indexOf(f), 1); f.end?.(); } }
     },
-    dispose() { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); root.removeFromParent(); },
+    dispose() { helpEnd(); life?.dispose(); window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey); ring.dispose(); quiet.dispose(); /* (task QI1) */ root.removeFromParent(); },   // (task IN1)
   };
   void o.fly;
   return api;

@@ -17,6 +17,7 @@ import type { quietSigns } from './quiet-signs';
 import type { TownThing } from './town-life';   // (task CT1)
 import type { PlayOpts } from './play';   // (task SP1)
 import type { PlayMaking } from './play-making';   // (task SP1)
+import type { Talk } from './talk';   // (task SY1)
 import type { PlayRides } from './play-rides';   // (task SP1)
 import type { PlayProblems } from './play-problems';   // (task SP1)
 import type { PlayLoss, PlayShell } from './play-loss';   // (task SP1)
@@ -24,9 +25,10 @@ import type { PlayPage } from './play-page';   // (task SP1)
 import type { PlayGuesses } from './play-guesses';   // (task SP1)
 import type { PlayResume } from './play-resume';   // (task SP1)
 import type { PlayRows } from './play-rows';   // (task SP1)
+import type { WayOut } from './way-out'; import type { GapEdge } from './gap-edge';   // (task PB1)
 
 export type Phase = 'all' | 'lost' | 'words';
-export interface Member { holder: T.Group; inner: T.Group; creature: LetterCreature | null; body: Body; base: number; grow: { from: number; to: number; t: number; dur: number } | null;
+export interface Member { holder: T.Group; made?: import('../kit/made-look').Made | null; /* (task MW1) */ inner: T.Group; creature: LetterCreature | null; body: Body; base: number; grow: { from: number; to: number; t: number; dur: number } | null;
   /** (task LN1) its size at scale 1, its own place (what flies or floats comes back to it), a slide to a new one as it grows */
   s: Size; face?: number; wings?: T.Object3D[]; place: T.Vector3 | null; slide: { from: T.Vector3; to: T.Vector3 } | null }
 export interface Thing { id: number; word: string; kind: string; props: Props; facts: Record<string, number>; members: Member[]; painted: boolean; t: number; gone: boolean; label: string; natures?: string[] /* (task WK1) */ }
@@ -66,6 +68,8 @@ export interface PlayCore {
   readonly town: (lines: string[], at: T.Vector3) => void;
   readonly world: ReturnType<typeof thingWorld>;
   readonly later: (s: number, fn: () => void) => number;
+  /** (task SY1) talking to him while he has all his words */
+  readonly talk: Talk;
   readonly view: T.PerspectiveCamera;
   readonly viewOff: T.Vector3;
   readonly viewed: boolean;
@@ -115,5 +119,8 @@ export interface PlayCore {
   readonly fill: (s: string, k: Record<string, string>) => string;
 }
 
+/** (task PB1) what the way out does about a wrong word, a wait and a wander; the end of the ground */
+export interface PlayWay { readonly way: WayOut; readonly edge: GapEdge }   // (task PB1)
+
 /** everything, whatever file it lives in: `$.name` */
-export interface PlayCtx extends PlayCore, PlayMaking, PlayRides, PlayProblems, PlayLoss, PlayShell, PlayPage, PlayGuesses, PlayResume, PlayRows {}
+export interface PlayCtx extends PlayCore, PlayMaking, PlayRides, PlayProblems, PlayLoss, PlayShell, PlayPage, PlayGuesses, PlayResume, PlayRows, PlayWay {}   // (task PB1)

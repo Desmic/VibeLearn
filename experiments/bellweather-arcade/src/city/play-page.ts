@@ -40,7 +40,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
   /** (task LN1, AV4-P07) what can go and get it is after it from the moment it is made, while the wind still carries the page in from the rail */
   let chaser: { t: Thing; m: Member } | null = null;
   const letGo = () => { const C = chaser; chaser = null; if (C && !C.t.gone && C.m !== catcher?.m && $.riding?.m !== C.m /* (task PL1) */ && C.m.body.mode === 'owned') { C.m.body.mode = $.modeOf(C.t); if (C.m.place) C.m.body.home.copy(C.m.place); } };
-  const goes = (t: Thing) => { const c = PLAY_PAGE.catches.find(c => meets(t.props, c.when, { ...t.facts })); return c?.how === 'fetch' || c?.how === 'lift'; };
+  const goes = (t: Thing) => { const c = PLAY_PAGE.catches.find(c => meets($.asks(t), c.when, { ...t.facts })); return c?.how === 'fetch' || c?.how === 'lift'; };
   function checkPage(t: Thing, contact = false) {
     if (t.natures?.includes('still')) return false;   // (task QM1, WK1-R3) a grave does not go after Mira's page
     if (pageState === 'loose' && !catcher && !t.gone && !contact && pageT < 3.8 && goes(t) && $.riding?.t !== t) { letGo(); chaser = { t, m: t.members[0] }; t.members[0].body.mode = 'owned'; return false; }
@@ -49,7 +49,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
     if (contact && !t.members.some(m => { const s = $.sizeAt(m), p = m.holder.position, y = Math.max(p.y + s.lo, Math.min(p.y + s.hi, pagePos.y)); return Math.hypot(p.x - pagePos.x, y - pagePos.y, p.z - pagePos.z) < m.body.radius + (goes(t) ? PLAY_PAGE.wingbeat : .9); })) return false;
     const extra = { ...t.facts }; let short = false;
     for (const c of PLAY_PAGE.catches) {
-      if (!meets(t.props, c.when, extra)) continue;
+      if (!meets($.asks(t), c.when, extra)) continue;
       const m = t.members.reduce((a, b) => a.holder.position.distanceTo(pagePos) < b.holder.position.distanceTo(pagePos) ? a : b);
       const far = c.how === 'fetch' || c.how === 'lift' ? 14 : (m.body.radius + PLAY_PAGE.reachSlack + (t.facts.big ? 4 : 0));
       if (Math.hypot(m.holder.position.x - pagePos.x, m.holder.position.z - pagePos.z) > far) { short = true; continue; }

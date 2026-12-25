@@ -32,7 +32,8 @@ export function addSolidBox(minX:number,maxX:number,minZ:number,maxZ:number){con
 export function removeSolidBox(b:{minX:number,maxX:number,minZ:number,maxZ:number}){const i=blockers.indexOf(b);if(i>=0){blockers.splice(i,1);solidsRev++}}
 // Extra walkable discs (e.g. a separate island reached by skiff).
 const regions:{x:number,z:number,r:number}[]=[];
-export function addWalkRegion(x:number,z:number,r:number){regions.push({x,z,r})}
+export function addWalkRegion(x:number,z:number,r:number){const d={x,z,r};regions.push(d);return d}   // (task PB1) what it gives back can be taken away again
+export function dropWalkRegions(gone:unknown[]){for(const d of gone){const i=regions.indexOf(d as typeof regions[number]);if(i>=0)regions.splice(i,1)}}   // (task PB1)
 // Pockets sealed (run 23: "Stuck on this tree… walking isn't moving me", twice on Blossom Isle).
 // Two round things (trees, rocks, posts) a little wider apart than Zip, or one that close to the
 // island's edge, look like they have a way between them; there isn't one, and the V between them holds a
@@ -101,7 +102,12 @@ function sealSide(a:Disc,b:Wall){
 export function solidsNear(x:number,z:number,R:number){const n=(c:{x:number,z:number,r:number})=>Math.hypot(c.x-x,c.z-z)<R+c.r;return {circles:circles.filter(n),fill:fill.filter(n),boxes:blockers.filter(b=>x>b.minX-R&&x<b.maxX+R&&z>b.minZ-R&&z<b.maxZ+R),regions}}
 // A temporary floor can bridge the space between islands. Solids still block it.
 let extraFloor: ((x: number, z: number) => boolean) | undefined;
-export function setExtraFloor(test: typeof extraFloor) { extraFloor = test; fillKey = ''; }
+const floors = new Set<NonNullable<typeof extraFloor>>(); let setFloor: typeof extraFloor;   // (task RD1)
+const sumFloors = () => { const all = setFloor ? [setFloor, ...floors] : [...floors]; extraFloor = all.length ? (x, z) => all.some(f => f(x, z)) : undefined; fillKey = ''; };
+/** one floor that whoever calls last replaces */
+export function setExtraFloor(test: typeof extraFloor) { setFloor = test; sumFloors(); }
+/** (task RD1) one floor more, beside every other; what it gives back takes it away again */
+export function addExtraFloor(test: NonNullable<typeof extraFloor>) { floors.add(test); sumFloors(); return () => { if (floors.delete(test)) sumFloors(); }; }
 // Sweep Zip's centre against the same expanded posts and walls as walkable.
 // A grazing chord can be shorter than any fixed floor sampling interval.
 export function clearSolids([x,z]:[number,number],[u,v]:[number,number]){
@@ -268,8 +274,8 @@ export async function buildWorld(scene:T.Scene){
   // the far isles show while walking the main path; the rest stays a wall. The blockers are the wall's, unchanged.
   box(-8.86,.54,-1,.28,.85,22,cream,true,.06);
   box(8.86,.54,3.25,.28,.85,13.5,cream,true,.06);blockers.push({minX:8.72,maxX:9,minZ:-12,maxZ:-3.5});
-  box(-6,.54,-11.86,6,.85,.28,cream,true,.06);blockers.push({minX:-3,maxX:9,minZ:-12,maxZ:-11.72});
-  {const open=buildBalustrade(root,[{from:[-3,-11.86],to:[8.72,-11.86]},{from:[8.86,-11.72],to:[8.86,-3.5]}],cream,{y:.115,height:.86});for(const m of open.solid)cameraSolids.push(m);
+  box(-6,.54,-11.86,6,.85,.28,cream,true,.06);blockers.push({minX:-3,maxX:1.2,minZ:-12,maxZ:-11.72},{minX:3.8,maxX:9,minZ:-12,maxZ:-11.72});/* (task PB1) */
+  {const open=buildBalustrade(root,[{from:[-3,-11.86],to:[1.2,-11.86]},{from:[3.8,-11.86],to:[8.72,-11.86]},/* (task PB1) */{from:[8.86,-11.72],to:[8.86,-3.5]}],cream,{y:.115,height:.86});for(const m of open.solid)cameraSolids.push(m);
    for(const [x,z] of [[-3,-11.86],[8.86,-11.86],[8.86,-3.5]])box(x,.6,z,.36,.98,.36,cream,true,.06);}
   box(0,.29,9.85,18,.32,.30,cream,true,.05);
 
