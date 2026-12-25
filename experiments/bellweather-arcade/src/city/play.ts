@@ -110,7 +110,9 @@ export function buildPlay(o: PlayOpts) {
   const D = o.spec.dream!, space = spaceOf(D), kinds = buildWordKind(space, PLAY_KINDS, PLAY_PROPS, PLAY_KIND_PROPS);
   const allKnown = new Set(Object.keys(o.spec.lexicon));
   const fillers = new Set([...D.fillers, ...PLAY_STOP]);
-  const g = () => o.groundY();
+  // (task ST3) the height of what he walks on. On a letter block the play has lifted him (`onBlock`), and that lift is not the paving's: `g()` gives the paving's height from before it.
+  // It counts only while the lift is still that one: a bridge, a climb, a scene or a tide that sets his height anew has the last word, and nothing stale is left
+  let onBlock: { top: number; floor: number } | null = null; const byBlock = () => onBlock !== null && Math.abs(o.groundY() - onBlock.top) < 1e-3, g = () => byBlock() ? onBlock!.floor : o.groundY();   // (task ST3)
   const fx = sparks(root, 120);
   // where made things may wander (the court; past the gap it reaches down the way: task PF3)
   const bounds: [number, number, number, number] = [-8.2, 8.6, -11.2, 9.4];
@@ -813,7 +815,7 @@ export function buildPlay(o: PlayOpts) {
       // letter blocks: pushed by his walk, and he stands on one he steps onto
       blocks.tick(dt, { at: z, vx: (z.x - lastZ.x) / Math.max(dt, 1e-4), vz: (z.z - lastZ.z) / Math.max(dt, 1e-4), feet: $.standY ?? g() });
       const hisFeet = $.ridesOn && !$.riding && !$.hop && $.ridePlace.walk(dt);   // (task RD1) his bridge, a climb, what he stands on
-      if (!$.riding && !$.hop && !hisFeet) { const top = blocks.standAt(z.x, z.z, $.standY ?? g()); if (top !== null && top > g() + .05) { if ($.standY !== top) { if ($.standY === null) blocks.press(z.x, z.z); $.standY = top; o.lift(top); } } else if ($.standY !== null) { $.standY = null; o.lift(g()); } }
+      if (!$.riding && !$.hop && !hisFeet) { const top = blocks.standAt(z.x, z.z, $.standY ?? g()); if (top !== null && top > g() + .05) { if ($.standY !== top || !byBlock()) { if ($.standY === null) blocks.press(z.x, z.z); const floor = g(); $.standY = top; o.lift(top); onBlock = { top, floor }; } } else if ($.standY !== null || onBlock) { const floor = g(); $.standY = null; onBlock = null; o.lift(floor); } }   // (task ST3) off it he is on the paving again, also when a ride, a hop or a tide took him from it
       $.tickPage(dt); $.dressPage(dt);   // (dressPage: task PL1)
       // a carrying or flying thing he walks onto takes him for a ride (the ride act, without a word)
       if (!$.ridesOn /* (task RD1) with rides on, only his own touch gets him on: city/ride-place.ts tickOffer */ && !$.riding && phase === 'all') for (const t of things) { if (t.gone || (t.props.carries ?? 0) < .5 || t.t < 1.5) continue; const m = t.members[0]; if (m.body.mode === 'owned') continue; const d = Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z); if (m === $.setDown) { if (d > 1.6 + m.body.radius) $.setDown = null; continue; } /* (task PL1) */ if (d < Math.max(.6, m.body.radius * .7) && Math.abs(m.holder.position.y - g()) < .6) { $.startRide(t); break; } }
