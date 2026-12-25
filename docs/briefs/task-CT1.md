@@ -149,7 +149,7 @@ the table. The supervisor reads them before any scene is built on them.
   Warden by choice and stay pale and at ease (`follow` in `src/worlds/first-words-run.ts:66`); today they hardly stand out,
   so it helps if the others look different from them.
 - Voices are not made here. A speaker with no voice yet (the rider, the old woman) goes in your notes for VZ1.
-- Open, for Desmic: how loud ranks should be in the end. The pages ask for them; this task leaves room and builds none.
+- Ranks stay as loud as they are (supervisor's choice on Desmic's leave, 23 December; his to overrule when he plays). The pages ask for them; this task leaves room and builds none.
 
 ## What to show
 

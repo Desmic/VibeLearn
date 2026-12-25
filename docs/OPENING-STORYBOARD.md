@@ -4,6 +4,9 @@
 Desmic to change.** Boards 1 to 5 are built as the opening film (tasks FL1 and FL2, 20 and 21 December; HA1 is re-making
 board 5's arrival, 23 December); this page is the intent. Choices that are Claude's own are listed at the end so he can overrule them.
 
+25 December 2026: the film is built; where this page and the film differ, the film wins. The two lantern panels on
+sheets 50 and 51 are not redrawn (supervisor's choice).
+
 ## What it has to do
 
 - "the game's opening, should be animated. In Blender or any other tool that you like."

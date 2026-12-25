@@ -12,7 +12,7 @@ Paths from `experiments/bellweather-arcade/`. Nothing in the game imports the sc
 - New: `src/kit/score.ts`, `src/worlds/first-words-score.ts`, `tools/probes/mu1-render.mjs`, `tools/probes/mu1-small.mjs`, `tools/probes/mu1-build.sh`, `tools/probes/mu1-logic.mjs`,
   `tools/probes/mu1-living.mjs`, `tools/probes/mu1-living.py`, `tools/probes/mu1-lost.mjs`, `TASK-MU1-NOTES.md`.
 - New, pictures and numbers: `quality/mu1/*.jpg`, `quality/mu1/*.txt` (seven each: morning, page, pool, seal, word, wall, walk).
-- **NOT in this list, an open question for Desmic (music files into git):** `quality/mu1/morning.ogg`, `page.ogg`, `pool.ogg`, `seal.ogg`, `word.ogg`, `wall.ogg`, `walk.ogg` (9.4 MB in all).
+- **NOT in this list.** Not in git (supervisor's choice, 25 December): listening copies; tools/probes/mu1-render.mjs makes them again: `quality/mu1/morning.ogg`, `page.ogg`, `pool.ogg`, `seal.ogg`, `word.ogg`, `wall.ogg`, `walk.ogg` (9.4 MB in all).
 - Shared file with my lines: only `src/kit/instruments.ts`, lines 175 to 298, one block at its end (124 lines: 123 marked `(task MU1)` and the empty line before them).
   No older line was changed or removed (`git diff --numstat`: 124 added, 0 removed).
 - NOT touched: `src/worlds/first-words-sound.ts`, `src/first-run.ts`. Their changes are written below and wait for a listener.

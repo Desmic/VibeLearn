@@ -1,5 +1,8 @@
 # Consistency review CR1: story, world, pictures, opening (20 December 2026)
 
+25 December: nothing here waits for Desmic. F3 and F15 are THE-STORY [33] and [32], he answered the colour on 21
+December, and the cold open stays as built (supervisor's choice).
+
 Reviewer: a fresh Claude agent, read-and-look only, from the brief `docs/briefs/task-CR1.md`.
 Gameplay was left out as asked. Truth order used: Desmic's dated words (`docs/DECISIONS-20261210.md` from
 16 Dec, especially 19 and 20 Dec; `docs/WORLD-IN-DESMIC-WORDS.md`) win over `docs/THE-STORY.md`, which wins over

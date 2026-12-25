@@ -6,6 +6,9 @@ Read from Meshy's own public pages on 20 Dec 2026 (no sign-in, nothing installed
 `docs/research/ANIMATION-FRONTIER-RESEARCH-20261220.md` (clips baked onto our 17 shared bone names).
 Each claim names its page as Source [n]; anything else is marked Inference.
 
+Before the next order, check Meshy's own changelog for texture_model 'meshy-7' (a digest says it retires on
+31 December) and update authoring/meshy/requests/*.json if it has gone.
+
 ## 0. The answer in short
 
 - **Use API v2** (`https://api.meshy.ai/openapi/v2/...`). v1, the old preview/refine flow and the local npm MCP server

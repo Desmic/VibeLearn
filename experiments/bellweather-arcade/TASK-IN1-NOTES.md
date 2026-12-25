@@ -73,7 +73,7 @@ The fish at the rim: he crouches to it. The heron looks at him after its miss: h
 The pool is not walkable; a jump across it would pass over the fish and the rod, which is harmless. A glide from the pool's isle could reach the seal's isle past the bridge: the too-soon answer
 goes by distance to the seal, so it still comes. Nothing here is a gap puzzle.
 
-## The guesses (TRIAL until a person has played it; on Desmic's list) - supervisor's decision, 24 Dec 00:00
+## The guesses (TRIAL until a person has played it; supervisor's choice; he judges it by playing) - supervisor's decision, 24 Dec 00:00
 
 - **Two real guesses at every lock are the default; one guess is behind `?guesses=1`** (data `POOL_ONE_GUESS`), so both can be played side by side.
 - **Only two lines change now, not four** (`tools/probes/in1-lines.json`): the lily and the reed. The boat and the fisher keep their old words and clips; every lock still has two guesses, and "dawn" still passes "night".

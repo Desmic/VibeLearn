@@ -97,7 +97,7 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   world (bubbles over speakers, barks in passing, prompts on the thing to touch). No bottom cards or button
   lists where a world action can do. Never explain what the player just saw. Puzzles make the player build or
   predict, never just pick.
-- **Zip is funny** (his answers to the Warden are jokes and things he does). Which of the old AI jokes (simulation, NPCs, "Is this Mario?") survive is open for Desmic since 20 Dec: a newly made mind "only produces what he knows so far". Original characters,
+- **Zip is funny** (his answers to the Warden are jokes and things he does). The old AI jokes (simulation, NPCs, "Is this Mario?") stay out of Zip's lines in the first level, because a newly made mind "only produces what he knows so far" (Desmic, 20 Dec; settled by the supervisor on his leave, 23 Dec); the researchers on the title screen keep theirs. Original characters,
   dialogue and assets only. Third-party assets are welcome when their licence allows a shipped commercial game (CC0, CC-BY, Mixamo, bought packs, AI tools): record the licence, customise to our look, keep raw Mixamo files out of git (`AGENTS.md`). Nobody modelled on real people.
 - **Reuse:** rules, art and story are data (`src/worlds/`) or game-agnostic kit code (`src/kit/`). `kitcheck`
   fails if a kit or system tool names game content.

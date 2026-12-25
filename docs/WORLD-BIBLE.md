@@ -308,7 +308,7 @@ go-ahead; items 11 to 16 are new.)
     drawn across a bird's flight line.
 14. **Soil shrine.** In each neighbourhood a planted, honoured place where everything that is finished with (food,
     leaves, cloth) becomes living soil. If people die in Bellweather, they return to the soil here and a tree grows
-    that holds lines they chose in life (whether and how people die is open for Desmic: YEAR-4000 section 7).
+    that holds lines they chose in life (people end a long, healthy life when they choose: Desmic, 19 December).
 15. **Portal.** A door to another world. An upright oval of grown alloy and bellbrass about 6 m tall, an open vowel
     like every opening in the town; at rest its face is a still surface like water standing on edge, faintly showing
     another sky. It is honoured with ceremony: flowers at its foot, quiet around it. The physics is theirs, not ours.
@@ -333,7 +333,7 @@ go-ahead; items 11 to 16 are new.)
   invasion ("all the invasive biotech would be replaced with non-invasive biotech"). Nothing is worn or bolted on:
   no device to point at. A body, like a garment, is a work of intent and beauty: skin that carries a pattern of living
   light, eyes that see the wind, balance for play at heights. A few people are plainly not of human birth: minds that
-  began as machines, in bodies they chose (how far bodies go is open for Desmic, YEAR-4000 section 7).
+  began as machines, in bodies they chose (how far bodies go waits for a later world: YEAR-4000 section 7).
 - **Nobody works.** Desmic, 19 December: "there is no work for humanity left … there is no earning, there's no feeling
   such as you have to earn the right to live. In that world, you just arrive, live your life to your fullest, do the
   things you want to do, find your purpose, find your meaning". No one has a job, wage, shift or duty. Everything

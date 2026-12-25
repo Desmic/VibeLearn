@@ -132,7 +132,7 @@ My lines of `first-run.ts` are in `src/run/warden.ts`, those of `first-words-run
 - `walk`: the Warden's whole mask and Zip whole to the hips at 844x390 and 1920x1080, the scarf not across her. If he is moved north, look first at his mask by the top edge, above all from the lake side (Zip at .6, 8.4), where it all but touches it.
 - `walk`: she stands before him about .7 s before the light, her arms open until the cut to `loss` (`stage.walk.before`, `offering`). Her soles are below the picture's edge (R17): a lens a little lower or wider would show them.
 - `low` and `him`: the lake arch stays undrawn, it lies across his mask. `between`: her boots and the ground under them stay in the picture.
-- Her face in `back` (MF2-R18) waits for Desmic: leave her feelings there as they are.
+- Her face in `back` (MF2-R18): Desmic, 23 December: calm. Closed.
 
 ### Held
 FG1's light lines for figures are not taken until its strengths are set (supervisor, 24 Dec, 00:02).
