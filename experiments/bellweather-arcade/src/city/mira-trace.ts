@@ -5,13 +5,13 @@
 import * as T from 'three';
 import { glowTexture } from '../kit/letter-creature';
 
-export const MIRA_TRACE = { size: .62, water: [3.05, -30.35] as [number, number], face: [-.95, 1.42] as [number, number], away: [2.6, -57.5] as [number, number], fly: 3.6, out: 3.4, wake: .95 };
+export const MIRA_TRACE = { size: .86, water: [3.05, -30.35] as [number, number], face: [-.98, 1.3] as [number, number], away: [2.6, -57.5] as [number, number], fly: 3.6, out: 3.4, wake: .95 };
 
 function picture() {
-  const c = document.createElement('canvas'); c.width = 384; c.height = 480; const x = c.getContext('2d')!; x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 384, 480);
-  x.strokeStyle = 'rgba(160,110,60,.35)'; x.lineWidth = 4; x.strokeRect(12, 12, 360, 456); x.fillStyle = '#2a6f8c'; x.font = '400 66px "Caveat Brush", Georgia, serif'; ['A kite only', 'flies as long', 'as somebody'].forEach((s, i) => x.fillText(s, 34, 100 + i * 74));
+  const c = document.createElement('canvas'); c.width = 512; c.height = 640;  const x = c.getContext('2d')!; x.fillStyle = '#fbf3e4'; x.scale(4 / 3, 4 / 3); x.fillRect(0, 0, 384, 480);
+  x.strokeStyle = 'rgba(160,110,60,.35)'; x.lineWidth = 4; x.strokeRect(12, 12, 360, 456); x.fillStyle = '#2a6f8c'; x.font = '400 74px "Caveat Brush", Georgia, serif'; ['A kite only', 'flies as long', 'as somebody'].forEach((s, i) => x.fillText(s, 26, 100 + i * 82));
   // where the line stops, the pen rested: one drop of the ink she writes in
-  x.fillStyle = '#e4573d'; x.beginPath(); x.arc(330, 236, 9, 0, 7); x.fill();
+  x.fillStyle = '#e4573d'; x.beginPath(); x.arc(336, 248, 10, 0, 7); x.fill();
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export function buildMiraTrace(o: { root: T.Object3D; ground: () => number; water: () => number; seal: T.Vector3; ripple?: (x: number, z: number, k: number) => void; sound?: () => void }) {
@@ -31,11 +31,11 @@ export function buildMiraTrace(o: { root: T.Object3D; ground: () => number; wate
         if (stir > .6 && clock > rippleAt) { rippleAt = clock + 1.6; o.ripple?.(sheet.position.x, sheet.position.z, .5); } if (s.solved && t > .1) { go('flies'); o.ripple?.(sheet.position.x, sheet.position.z, 1.4); o.sound?.(); } }
       else if (state === 'flies') { const w = Math.max(0, t - M.wake), k = Math.min(1, w / M.fly), u = k * k * (3 - 2 * k), up = Math.min(1, t / M.wake); face(b);
         a.lerpVectors(from, b, u); a.y += Math.sin(Math.min(1, u) * Math.PI) * 1.9 + .9 * up * (1 - u); a.x += Math.sin(u * Math.PI * 3) * 1.1 * (1 - u); sheet.position.copy(a); sheet.quaternion.slerp(q1.setFromEuler(e.set(-.3 + .4 * Math.sin(clock * 3), .5 * Math.sin(clock * 2.1), .5 * Math.sin(clock * 2.6))), m); bend.value = 1; if (k >= 1) go('held'); }
-      else if (state === 'held') { face(sheet.position); const g = .5 + .5 * Math.sin(clock * 5.3) * Math.sin(clock * 1.9); sheet.position.z += .02 + .03 * g; sheet.position.x += .02 * Math.sin(clock * 11); sheet.quaternion.slerp(q1.setFromEuler(e.set(-.08 * g, .12 * g, -.12 + .04 * Math.sin(clock * 9))), m); bend.value = .45 + .5 * g; if (s.opening) go('out'); }
+      else if (state === 'held') { face(sheet.position); const g = .5 + .5 * Math.sin(clock * 5.3) * Math.sin(clock * 1.9); sheet.position.z += .02 + .03 * g; sheet.position.x += .02 * Math.sin(clock * 11); sheet.quaternion.slerp(q1.setFromEuler(e.set(-.08 * g, .12 * g, -.26 + .07 * Math.sin(clock * 9))), m); bend.value = .9 + .9 * g; if (s.opening) go('out'); }
       else if (state === 'out') { // held a breath with the seal; then drawn to its middle, through, and away down the way she went
         const k1 = T.MathUtils.clamp((t - .95) / .8, 0, 1), k2 = T.MathUtils.clamp((t - 1.6) / M.out, 0, 1), e1 = k1 * k1 * (3 - 2 * k1), e2 = k2 * k2; a.set(o.seal.x, o.ground() + 2.4, o.seal.z + .4); b.set(M.away[0], o.ground() + 4.2, M.away[1]); sheet.position.lerpVectors(from, a, e1); if (k2 > 0) { sheet.position.lerp(b, e2); sheet.position.y += Math.sin(k2 * Math.PI * 2) * .5; sheet.position.x += Math.sin(k2 * 7) * .7 * k2; }
         sheet.quaternion.slerp(q1.setFromEuler(e.set(.5 * Math.sin(clock * 4), .7 * Math.sin(clock * 3), .8 * Math.sin(clock * 2.6))), m); bend.value = 1.2; if (k2 >= 1) go('gone'); }
-      sheet.visible = glow.visible = state !== 'gone'; glow.position.copy(sheet.position); glowM.opacity = state === 'water' ? .16 : state === 'held' ? .22 : .4;
+      sheet.visible = glow.visible = state !== 'gone'; glow.position.copy(sheet.position); glowM.opacity = state === 'water' ? .16 : state === 'held' ? .06 : .4;
     },
     dispose() { map.dispose(); mat.dispose(); glowM.dispose(); sheet.geometry.dispose(); root.removeFromParent(); } };
 }

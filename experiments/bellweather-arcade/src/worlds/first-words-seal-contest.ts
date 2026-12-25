@@ -71,10 +71,10 @@ export const TIDE_RULES: Record<TideId, Rule[]> = {
   low: [
     { how: 'wade', when: { wades: 1 }, under: { ...TINY, count: 3 }, him: true, it: 'stays', reach: .9, seen: 'It stands in the water on its long legs, as it does all day, and looks for fish. He is sitting on its back.', why: 'its legs are longer than the water is deep' },   // (task DU1)
     { how: 'through', when: { opens: 1 }, under: TINY, him: false, it: 'stays', seen: 'The water pushes it open, politely, and comes through, and takes him on the other side. It swings shut after them.', why: 'nothing holds it shut', again: 'He has shut it and turned his back to it. It opens.' },   // (task DU1)
-    { how: 'flock', when: FLOCK, under: TINY, him: true, it: 'stays', reach: 3.2, seen: 'They take him by the sleeves, all of them, in slightly different directions. The water goes by below.', why: 'many wings lift him' },   // (task DU1)
+    { how: 'flock', when: FLOCK, under: TINY, him: true, it: 'stays', reach: 3.2, seen: 'They take him by the scarf, all of them, in slightly different directions. The water goes by below.', why: 'many wings lift him' },   // (task DU1, ST3)
     { how: 'lift', when: { ...LIFT, long: 1 }, under: TINY, him: true, it: 'stays', reach: 3.2, seen: 'It goes up on a long, long line with him on the end. The water passes far under his feet.', why: 'it flies and it can carry him' },   // (task DU1)
     { how: 'lift', when: LIFT, under: TINY, him: true, it: 'stays', reach: 2.1, seen: 'It pulls him off his feet. He draws his knees up and the water goes by under them.', why: 'it flies and it can carry him' },   // (task DU1)
-    { how: 'above', when: { flies: .5 }, him: false, it: 'stays', seen: 'It takes him by the collar and beats its wings as hard as it can. His ears go up. The rest of him goes with the water.', why: 'it flies, and one alone cannot lift him', again: 'It has him by both ears this time. It is no better.' },   // (task DU1)
+    { how: 'above', when: { flies: .5 }, him: false, it: 'stays', seen: 'It takes him by the scarf and beats its wings as hard as it can. The scarf goes up. The rest of him goes with the water.', why: 'it flies, and one alone cannot lift him', again: 'It has him by both hands this time. It is no better.' },   // (task DU1, ST3)
     { how: 'ride', when: { floats: .5, carries: .5, weight: .2 }, under: TINY, him: true, it: 'stays', seen: 'It lifts off the stone and turns its nose to the seal. Out goes the tide with him aboard, and it knocks on the seal: bonk.', why: 'it floats, and holds him' },   // (task DU1)
     { how: 'drift', when: { floats: .5 }, him: false, it: 'carried', seen: 'Off it goes on the top of the water, beautifully, without him. He runs after it, then he is in the water too. It sets them down side by side.', why: 'it floats, and is too slight to hold him', again: 'It goes the same way as the last one, a little faster. It knows the way.' },   // (task DU1)
     { how: 'climb', when: { tall: .9, weight: .3 }, under: TINY, him: true, it: 'stays', reach: 3, seen: 'He goes up it like a cat and sits there while the water goes round the foot.', why: 'it is tall and it stands' },   // (task DU1)
@@ -104,9 +104,9 @@ export const TIDE_RULES: Record<TideId, Rule[]> = {
   ],
   pull: [
     { how: 'swing', when: { opens: 1 }, under: TINY, him: true, it: 'stays', reach: 1.2, seen: 'It flies open toward the seal with him on the handle, out straight, like washing. It does not come off.', why: 'it is hung on its own frame, and too heavy to pull' },   // (task DU1)
-    { how: 'flock', when: FLOCK, under: TINY, him: true, it: 'stays', reach: 3.2, seen: 'They lean back on the air and hold him by the coat. His shoes go to the seal without him.', why: 'what pulls is on the ground, and they are not' },   // (task DU1)
+    { how: 'flock', when: FLOCK, under: TINY, him: true, it: 'stays', reach: 3.2, seen: 'They lean back on the air and hold him by the scarf. His feet set off for the seal. The rest of him stays.', why: 'what pulls is on the ground, and they are not' },   // (task DU1, ST3)
     { how: 'lift', when: LIFT, under: TINY, him: true, it: 'stays', reach: 2.1, seen: 'His feet leave the stone, and there is nothing left for it to pull.', why: 'what pulls is on the ground, and he is not' },   // (task DU1)
-    { how: 'above', when: { flies: .5 }, him: false, it: 'stays', seen: 'It has him by the collar and flies the other way for all it is worth. They go to the seal together, slowly.', why: 'it flies, and one alone cannot hold him' },   // (task DU1)
+    { how: 'above', when: { flies: .5 }, him: false, it: 'stays', seen: 'It has him by the scarf and flies the other way for all it is worth. They go to the seal together, slowly.', why: 'it flies, and one alone cannot hold him' },   // (task DU1, ST3)
     { how: 'aground', when: { floats: .5, carries: .5, weight: .2 }, him: false, it: 'carried', seen: 'There is no water. It scrapes over the stone to the seal with him pushing against its nose. Bonk. A little water comes back and lays them both at the edge.', why: 'it floats, and there is nothing to float on', again: 'He looks under it for the water.' },   // (task DU1)
     { how: 'drift', when: { floats: .5 }, him: false, it: 'carried', seen: 'It is gone at once, straight to the seal, like a crumb to a broom, and he after it. The next water brings them back.', why: 'it weighs nothing' },   // (task DU1)
     { how: 'stand', when: { weight: .65 }, under: TINY, him: true, it: 'stays', reach: 1.2, seen: 'Everything slides but this. He has his arms round it and his feet out behind him.', why: 'it is too heavy to pull' },   // (task DU1)
@@ -134,7 +134,7 @@ const meets = (c: Card, when: Props, under: Props = {}) => Object.entries(when).
 
 export interface Verdict { rule: Rule; /** he is still there when it has gone home */ won: boolean; /** a high one came over what would have held him */ topped: boolean; wrote: string }   // (task DU1)
 const wroteOf = (r: Rule, word: string) => r.him ? 'The tide takes…' : `The tide takes you. It leaves ${word}.`;   // (task DU1)
-const topped = (r: Rule, height: number): Rule => ({ ...r, him: false, it: r.how === 'climb' ? 'stays' : 'carried', seen: r.how === 'climb' ? 'He climbs until there is no more of it to climb. There is more wave.' : 'He is up, but not up enough. The crest has him by the shoes, and the line, and the rest.', why: `the wave is ${height.toFixed(1)} m and he is ${(r.reach ?? 0).toFixed(1)} m up`, again: 'He is holding his shoes this time. It has him by the socks.' });   // (task DU1)
+const topped = (r: Rule, height: number): Rule => ({ ...r, him: false, it: r.how === 'climb' ? 'stays' : 'carried', seen: r.how === 'climb' ? 'He climbs until there is no more of it to climb. There is more wave.' : 'He is up, but not up enough. The crest has him by the feet, and the line, and the rest.', why: `the wave is ${height.toFixed(1)} m and he is ${(r.reach ?? 0).toFixed(1)} m up`, again: 'He is holding his feet up this time. It has him by the scarf.' });   // (task DU1, ST3)
 
 /** one thing against one tide of this height */
 export function judge(tide: TideId, c: Card, height = TIDE.low): Verdict {
@@ -160,7 +160,7 @@ export const TIDE_NOTHING = { seen: 'It takes him round the ankles, quite gently
 
 /** the seal's few words here, in the Warden's voice. How it ends is only written: the voice trails off and the ink ends the line. */   // (task DU1)
 export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = [
-  { speaker: 'warden', text: 'The tide takes everything.', direction: 'tired and kind; a fact about weather, said for the thousandth time' },
+  { speaker: 'warden', text: 'The tide takes everything.', direction: 'level and exact; a result read out, as it has come out every time; gentle only because force would add nothing' },   // (task ST3) he calculates, he does not feel
   { speaker: 'warden', text: 'The tide takes…', direction: 'the same line, sure of its end, and left open: the end is written on its face' },
-  { speaker: 'warden', text: 'The tide takes… The tide.', direction: 'he feels for the last word and it is not there; no anger, a small honest puzzlement' },
+  { speaker: 'warden', text: 'The tide takes… The tide.', direction: 'he reaches for the result and there is none; he runs it again and gets the same word he began with; no anger and no hurt, he has only read about those' },   // (task ST3) he calculates, he does not feel
 ];
