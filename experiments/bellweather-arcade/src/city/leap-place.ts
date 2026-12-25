@@ -92,12 +92,14 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     blow(dt); look.tick(dt, p.open, p.bank, p.vy, windX, windZ); lastX = z.x; lastZ = z.z;
   }
   let said: typeof ask.read | null = null;   // (a probe asks in the player's place)
+  const away = () => o.standY() + o.feetOff < LEAP_FLOOR - 1;   // (task ST4) he stands on ground far under the leap's own floor (the bare isle): the leap leaves him to it, or it lifts him to the court's height
   const release = () => { if (!leap.up && !onTop) return; leap.down(LEAP_FLOOR); onTop = false; letGo?.(); letGo = null; V()?.act(null, { blend: .15 }); };
   const api = {
     /** in the walk, once the push is known (world x and z) and before he goes anywhere: true when the leap has moved him itself */
     begin(dt: number, dx: number, dz: number, share: number) {
       clock += dt; letters = w.__vlPlay?.blocks ?? []; const l = Math.hypot(dx, dz), z = o.zip.position; st.push = l > .05 ? { x: dx / l * share, z: dz / l * share } : { x: 0, z: 0 }; st.going = l > .05; asked = (said ?? ask.read)(dt); took = false; moved = 0;
       if ((leap.up || onTop) && Math.hypot(z.x - lastX, z.z - lastZ) > .5) release();   // (somebody has put him elsewhere)
+      if (away()) { release(); wasUp = false; return false; }   // (task ST4)
       if (!leap.up && !onTop && !wasUp) { const h = o.standY() + o.feetOff; leap.ground(h > LEAP_FLOOR + .02 ? h : LEAP_FLOOR); } wasUp = leap.up;   // (a letter or a made thing has lifted or lowered him: he leaps from there. Not on the frame after a landing: the lift is still the old spot's)
       if (!leap.up && !onTop) return false;
       took = true; const x0 = z.x, z0 = z.z;
@@ -108,7 +110,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     },
     get moved() { return moved; },
     /** after the walk has moved him (`x`, `z`: where he was): the leap may take him from here */
-    end(dt: number, x: number, z: number) { if (took || dt <= 0) return; vx = (o.zip.position.x - x) / dt; vz = (o.zip.position.z - z) / dt; if (Math.hypot(vx, vz) > 6) vx = vz = 0; tick(dt); },
+    end(dt: number, x: number, z: number) { if (took || dt <= 0 || away()) return; vx = (o.zip.position.x - x) / dt; vz = (o.zip.position.z - z) / dt; if (Math.hypot(vx, vz) > 6) vx = vz = 0; tick(dt); },   // (task ST4)
     /** he opens and comes down on (x, z) in `secs` by himself, from wherever he is; `up` is false again when he stands there. false: there is no ground there */
     bring: (x: number, z: number, secs: number) => leap.bring(x, z, secs),
     /** somebody else has him */

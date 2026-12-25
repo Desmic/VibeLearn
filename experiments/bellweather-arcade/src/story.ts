@@ -1950,7 +1950,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
     bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
     life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
     feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music, input: o.input, reduced: o.reduced, warm: o.warm, /* (task RD1) */
-    isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland, leaveIsland: o.leaveIsland /* (task ST4) */ });
+    isle: { landing: isle.landing, gateAt: isle.gateAt, cameraBlockers: isle.cameraBlockers }, enterIsland: o.enterIsland, leaveIsland: o.leaveIsland, setGround: o.setGround /* (task ST4) */ });
   return {
     /** (task SC2) the run's state for main.ts (the court under the Warden, the play held); null off the run */
     get runScene() { return run ? run.state : null; },

@@ -16,7 +16,7 @@ export interface Way {
   /** shelter: the part that opens, and when (s) */ opens?: string; opensAt?: number;
   /** the light it lays on the ground: colour, radius (m), strength */ pool?: { color: string; r: number; k: number };
 }
-export interface Kept { obj: T.Object3D; way: Way; /** seconds since it was made */ t: number; /** the colour a word gave it */ color?: string | null }
+export interface Kept { obj: T.Object3D; way: Way; /** seconds since it was made */ t: number; /** the colour a word gave it */ color?: string | null; /** (task ST4) shelter: the height of the ground it hangs over, when that is not the walker's */ ground?: number }
 
 interface Mind { vel: T.Vector3; at: number; home: T.Vector3; phase: number; under: number; lean: T.Vector2; turn: number; k: number }
 const DEPTH = [.25, .55, .95, -.1, .7, 1.35], RISE = [0, .2, .42, .75, .15, 1.0];   // (the nearest pair low; further out they climb, so many are a loose flock and no two bunches)
@@ -56,7 +56,7 @@ export function company(root: T.Object3D, o: { ground: () => number; onOpen?: (a
             m.under += ((best ? 1 : 0) - m.under) * Math.min(1, dt * 2.2);
             if (best) { v.set(m.home.x - best.x, 0, m.home.z - best.z); if (v.lengthSq() < .01) v.set(rx, 0, rz); v.normalize().multiplyScalar(w.beside ?? .4); want.set(best.x + v.x, 0, best.z + v.z); v.normalize(); m.lean.lerp(new T.Vector2(-v.x, -v.z).multiplyScalar(w.lean ?? .2), Math.min(1, dt * 2.5)); }
             else { want.copy(m.home); m.lean.multiplyScalar(Math.exp(-dt * 2)); }
-            want.y = g + w.lift + Math.sin(clock * 1.2 + m.phase) * .05;
+            want.y = (k.ground ?? g) /* (task ST4) */ + w.lift + Math.sin(clock * 1.2 + m.phase) * .05;
             // (never between the eye and the walker: it hangs to the side of that line)
             { const ex = walker.x - eye.x, ez = walker.z - eye.z, L2 = ex * ex + ez * ez || 1, u = ((want.x - eye.x) * ex + (want.z - eye.z) * ez) / L2; if (u > 0 && u < .85) { const ox = want.x - eye.x - ex * u, oz = want.z - eye.z - ez * u, d = Math.hypot(ox, oz), L = Math.sqrt(L2), sx = d > .05 ? ox / d : -ez / L, sz = d > .05 ? oz / d : ex / L; if (d < 1.7) { want.x += sx * (1.7 - d); want.z += sz * (1.7 - d); } } }
             const e = Math.min(1, dt * 2.4) * m.k; p.x += (want.x - p.x) * e; p.z += (want.z - p.z) * e; p.y += (want.y - p.y) * e;
@@ -65,7 +65,7 @@ export function company(root: T.Object3D, o: { ground: () => number; onOpen?: (a
             k.obj.quaternion.setFromAxisAngle(v, l + Math.sin(clock * .9 + m.phase) * .03).multiply(q.setFromAxisAngle(s.set(0, 1, 0), m.turn));
           }
         }
-        if (w.pool && n < MAX) { const h = Math.max(0, p.y - g), r = w.pool.r * (.8 + h * .35), k1 = w.pool.k / (1 + h * .8) * Math.min(1, k.t * 1.4) * (1 + Math.sin(clock * 3.1 + m.phase) * .05); M.compose(v.set(p.x, g + .012, p.z), q.identity(), s.set(r, 1, r)); pools.setMatrixAt(n, M); pools.setColorAt(n++, C.set(k.color ?? w.pool.color).multiplyScalar(k1)); }
+        if (w.pool && n < MAX) { const f = k.ground ?? g /* (task ST4) */, h = Math.max(0, p.y - f), r = w.pool.r * (.8 + h * .35), k1 = w.pool.k / (1 + h * .8) * Math.min(1, k.t * 1.4) * (1 + Math.sin(clock * 3.1 + m.phase) * .05); M.compose(v.set(p.x, f + .012, p.z), q.identity(), s.set(r, 1, r)); pools.setMatrixAt(n, M); pools.setColorAt(n++, C.set(k.color ?? w.pool.color).multiplyScalar(k1)); }
       }
       pools.count = n; pools.instanceMatrix.needsUpdate = true; if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
     },

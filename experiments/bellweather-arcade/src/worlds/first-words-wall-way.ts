@@ -11,13 +11,16 @@ export const WALL_WAY = {
   /** where it waits (from the edge: out toward the wall, up), how much it rises and falls, s it takes to go there, how large its radius may be (m) */
   /** (task ST4) it waits level with him, a step further on, within these z: from there to the east is open water. (It hung before the brown hall at the end of the stone) */
   beside: { on: 1.2, z: [-52.6, -49.6] as [number, number] },
-  waits: { out: 2.9, up: 2 /* (task ST4: 1.2) over the heads on the bench */, z: -47.2 /* (task ST4) never further along than this: there it hangs before the water, further on the red ship stood behind it, red on red */, bob: .16, secs: 2.8, arc: 1.5, most: 1.5 },
+  waits: { out: 2.9, up: 2 /* (task ST4: 1.2) over the heads on the bench */, z: -47.2 /* (task ST4) never further along than this: there it hangs before the water, further on the red ship stood behind it, red on red */, bob: .16, secs: 2.8, arc: 1.5, most: 1.9,
+    /** (task ST4, W1226-JB1-11) beside him this far to the north, up to there: from behind him it hangs before the open water, clear of the red roofs. One smaller than `least` (radius, m) is drawn up to `grow` times larger while it waits */ on: .8, east: -45, least: 1.45, grow: 1.7 },
+  /** (task ST4) the ring on it, the court's own sign for getting on: how large (a share of the picture's height; never under so many m), how far off the thing toward him, how near a touch must be (px), from how far it can be asked (m) */
+  mark: { size: .1, least: .24, toward: .1, tap: 52, far: 15, /** and only from the seal's own platform on (z): E at the pool is the pool's */ past: -41 },
   /** he goes when he is this near it (m; from z -52 on the way) and the stick is pushed (this far) toward it (at least this much of the push) */
   near: 5.7, push: .3, toward: .5,   // (task ST4) it hangs over the water beside him: from where he stood when he said it, one push toward it is enough (4.3, .15)
   /** while it waits it is alive: every so many s it tugs toward the wall, so far (m), for so long (s); it sways (m); its front comes round to him (a share a second) */
   alive: { every: 6.5, tug: .55, secs: 1.5, sway: .22, turn: 1.6, /** (task ST4) radians past facing him that it stands: its broad side shows (edge-on it was a thin line among the flight school's sails) */ show: 1.05 },
   /** he has done nothing for so many s: every so many s it comes a little way in toward him (m) and goes back, and he wonders at it (s) */
-  restless: { after: 60, every: 15, reach: 1.3, secs: 3.4, wonder: 1.6 },
+  restless: { after: 9 /* (task ST4: 60) */, every: 13, reach: 1.3, secs: 3.4, wonder: 1.6 },
   /** it comes in under him (s) */
   comes: .95 /* (task ST4: .75) */, lift: .45 /* (task ST4) and lifts him as it does (m) */,
   /** the picture as it goes out: him, it and the wall (behind him, up, to the side; how far toward it he looks); left at his first steps (m) */

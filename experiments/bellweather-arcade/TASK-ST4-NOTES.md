@@ -135,3 +135,108 @@ Let go, and it coasts and carries him on; nothing is lost and nothing ends.
 - W1225-JB1-02: the glide home's lens starts higher over the swell. W1225-09: my first mend (tongues at b -150) did nothing visible: the straight edge and its corner are most likely the square patch of the ride's own water past the lake's end at b -100. Second mend being built.
 - Bare isle, my copy only (isle.py): he stands on the stone (the leap's floor held him at the court's height: city/leap-place.ts, JG1's file), the evening stays, he gets on again. Seen at both sizes in b-15f85b875da7. The house he said slid over the edge and went to the court: mended in thing-world.ts, not seen.
 - 23:52. W1225-09, third mend: the ride's water patch ends in torn foam all round over the lake. Seen at 1920x1080 in b-89a598234582 (the plain checkout, no isle lines): no ruled line and no corner in that ride. At 844x390 this last shader change is not looked at yet. The lens at lift-off (JB1-02) stays over the water: 844x390 in b-80b5e4edc276, 1920x1080 in b-89a598234582. The Gate, the lab, the credits and the face asleep on its isle afterwards: 1920x1080 in b-89a598234582.
+
+## 26 December, 00:00 to 00:58
+- A "red kite" was a board in one run and towed him in the next: its sail's belly is .19 of its width and the flat test asked for .12. Now .24 (wall-ride.ts fitThing), so a kite is a board.
+- Towed by what flies (a red bird), the line hung in the air beside him while his arms hung down. Both hands hold it now, laid after his whole pose (kit/motion-layers.ts reachTwoBone). Seen at 844x390 in b-4acc2fda90fe and 1920x1080 in b-b8a2c7ac6c7a.
+- V7-11, the crumpled pink islands over the glide home: the court's hanging isles (`oa-isles`), made to be seen from the court only. Put away during the ride, back just before he lands. Seen at 1920x1080 in b-b8a2c7ac6c7a and 844x390 in the same build.
+- W1225-09 at 844x390: no ruled line and no corner in the rides of b-4acc2fda90fe.
+- The bare isle's lines are in the checkout (00:48): city/wall-ride.ts, run/wall-way.ts, run/run-ctx.ts, story.ts, city/play.ts, kit/thing-world.ts, city/leap-place.ts (JG1's), worlds/first-words-light-plan.ts. The swell dies round the stones (it washed over them). A made thing keeps the ground it was made on. He gets on again from where he stood (he hung in the air at the court's height for a moment). A lantern follows him home over the water: kit/company.ts, meant.
+- Leaving the game while he stands on the stone: by the code (run/keeping.ts) he comes back at the court, and what he made on the stone is not saved. Not tried.
+
+## 26 December, 00:58 to 01:22
+- The stone is painted per pixel now (city/bare-isle.ts): the joints were painted per vertex and smeared into streaks up close.
+- A lantern of the ring stood sunk in the nearer stone. Both stones moved out (worlds/first-words-bare-isle.ts, b -17 to -28 and -22 to -32). Seen at 1920x1080 and 844x390 in b-2e7cc4c127b0: no lantern in the stone, he hops on, things stay, he rides off and lands.
+- The whole ending uncut at 1920x1080 in b-0d65057855e3: word, ride, landing, 16 s standing, walk to the Gate, credits, court, a second ride on a blue boat.
+- 01:15: every changed line in the shared files now carries (task ST4); comments only, type check clean; built again and run to see that it starts (isle34).
+- Asked for and given: one line in JG1's city/leap-place.ts (`away()`).
+
+## 26 December, 01:28 to 01:32: frame times
+One timing run through the lock, the game alone, High, 1920x1080, b-33831cc8b5af, address film=0&run=wall, wall to home, a kite as a board. Processor 37 % busy at the start, 57 % at the end. Files: quality/st4/feel-wall-home/ (feel.txt, feel.json, log.txt).
+
+| stretch | median ms | p90 | p99 | worst | over 33 ms | over 50 ms |
+|---|---|---|---|---|---|---|
+| the start (the word, the thing coming) | 13.9 | 27.8 | 55.4 | 118.2 | 95 of 1425 | 15 |
+| the wall of water, the ride and the landing | 13.9 | 20.9 | 27.9 | 62.5 | 30 of 3298 | 1 |
+| the Gate, standing | 13.9 | 20.9 | 27.8 | 27.9 | 0 of 300 | 0 |
+| after the Gate | 14 | 20.9 | 27.8 | 48.6 | 4 of 1068 | 0 |
+| "the lab": the lab, the credits and the court afterwards, counted as one | 20.8 | 41.5 | 55.6 | 111.2 | 660 of 3410 | 74 |
+
+- The Gate on the card: 10.29 ms median, 12.06 p90, 537 draws.
+- In the last stretch four of the five longest frames fall at page seconds 181 to 189 and one at 168, about when he is back in the court (home at 170, a word said at 175, a look round to 188). Which part of the stretch is slow otherwise is not separated, and the cause is not looked into.
+- Not covered: the bare isle, a second ride, being towed, 844x390, Medium and Low, the GPU's time on the wall.
+- The probe wrote NOT THERE at the edge: the ride had already taken him. The run played through.
+
+## 26 December, 01:47 to 04:08: the eleven rows of qa/reviews/review-ST4-list2-1.md (model: Opus 5.6)
+- L2, L3 (wall-ride.ts fitThing): HEAD's limits (.12, .3) again for all but what flies and carries; a thing with a 'Stand' is never a board by the sheet test. The second reader's share of .45 for the kite was not enough: measured over 1000 moments its sail is .37 to .51 of the box, by how the ribbons hang, and a small skiff's mast is .40, so no share parts them. Now the broadest piece decides: a kite's is its sail (thinness .196), a skiff's is its rigging (.38).
+- L1: `onT` runs on to 1, and starts at rest with each ride.
+- L4: at the stone the line goes, the arms ease down, the bird waits low, 3.3 m round the edge (over the mooring it filled the lens right after he landed: seen, mended); its place is the one he walks to.
+- L5: kit/thing-world.ts `reach` (the caller's: 12 m), nearest ground; and a row of several things is laid out on the stone, clear of him and of what stands there (bare-isle.ts layOn).
+- L6: kit/company.ts `ground` on a kept shelter.
+- L7: run/wall-way.ts, play-rides.ts, play-making.ts: `onStone` in bare-isle.ts. "ride" and its words there mean what waits; no loop starts; the other acts do not reach it (rest()); the menu ends his own ride first and lets go of a climb.
+- L8: ride-place.ts takes its ground's height from the caller (`level`), and `letGo`.
+- L9: he stops when headed at the stone (cosine .5) or slower than 9 m/s; else he slides round.
+- L10: no look in 'moored'. L11: 4.5.
+- FOUND beside these and mended (kit/thing-world.ts): an umbrella picked up a tree beside it as it was made, and once it hung at his side the tree sank 2.7 m into the ground under it. By the code the court had it too. A thing somebody has in hand lifts nothing now.
+- Not mine, not changed: the wheel's own "ride" row with nothing made since (play-rows.ts) says nothing on a stone. "dragon" is laid as a board in 36 of 200 moments, in HEAD as now.
+
+### How each thing he can say is ridden: HEAD's fit against the new one (b-e9e4f16943cd, tools/probes/st4-fit.mjs)
+200 moments each, stirred at speed 4; again at the size it waits at where that is smaller. 79 words. Not always one kind, or not as in HEAD:
+
+| word | size | HEAD | now |
+|---|---|---|---|
+| kite | made | board 186, towed 14 | board 200 |
+| dragon | made | towed 165, board 35 | towed 165, board 35 |
+| dragon | waiting | towed 164, board 36 | towed 164, board 36 |
+| small kite | made | board 176, towed 24 | board 200 |
+| big kite | made | board 198, towed 2 | board 200 |
+| big kite | waiting | board 197, towed 3 | board 200 |
+
+The same in HEAD and now, 200 of 200:
+- odd: log, lamp, candle, torch, firefly, mushroom, horn, whistle, chime, harp, flower, cake, loaf, apple, cat, fish, duck, dog, goose, sheep, bridge, lantern, noodle, bean, small chair, whale, sofa
+- board: rainbow, star (floats), ladder, crate, carpet (flies), leaf (floats), bell, drum, gong, hat, book, table, arch, ball, flag, plank, rope, wall
+- afloat: moon (floats), umbrella (floats), tiny umbrella (floats)
+- heavy: steps, tower, pillar, hill, tree, stool, boat (floats), cart (floats), house, fountain, snowman, statue, crown, bench, chair, tent, loom, stone, small boat (floats), long boat (floats)
+- towed: cloud (flies), balloon (flies), skiff (flies), bubble (flies), bird (flies), butterfly (flies), plane (flies)
+
+## 26 December, 03:05 on: W1226-JB1-11, the thing that waits carries no sign that he can board it
+- Chosen: the mark on the thing. The court already has a sign for "get on" (a gold ring with E, a pad's button, a finger's dot: city/ride-place.ts); the thing that waits now carries the same one (run/waiting-mark.ts, new). E, or a touch on the ring or on the thing, gets him on from wherever he stands (to 15 m); walking toward it still does. No new sign to learn, no line.
+- Why it was missed: it always hung at one spot (z -47.2), before the red roofs from where he stands when the seal has given. It now hangs beside him to the north (z -47.2 to -45), before the open water; a small thing is drawn up to 1.7 times larger while it waits; and after 9 s of nothing (it was 60) it comes in toward him and he wonders at it, every 13 s.
+- From farther off, getting on takes a little longer and goes in a low bow over what stands by the way.
+- The ring's own lanterns make way for the lens near him (wall-ride-company.ts): one filled the picture as he came to the stone, twice in two runs.
+- Left alone: the F on his chest (pieces-place.ts, not mine).
+- The same ring is on the thing that waits at his stone. E takes him whichever way he looks; a touch needs the ring or the thing in the picture.
+
+### 03:35 to 04:08: what the last runs found, mended
+- A row of three trees still caught him on his way back (stone10, 11, 12, 14, all 1920x1080). Two causes: the umbrella lifts the nearest tree for a moment as it is made, and the tree came down where the umbrella hung, across his way (kit/thing-world.ts: it goes back to where it stood; in the court too); and a tree's crown is a solid square about 3.4 m wide, so the lane left open was too narrow for a push half a metre off the line (bare-isle.ts layOn: 1.6 m each side, was .8).
+- E did nothing on the stone with the thing behind the lens (waiting-mark.ts).
+
+### Runs (RTX, muted), and the build each was on
+- b-da3afa803814 (last build, all mends): stone15 1920x1080 and stone16 844x390: first stone, three trees, umbrella, off by walking, a stop again, off by E, home.
+- the build before the ring on the stone, the tree's way back and the wider lane: wait3 (844x390, kite, touch), wait4 (1920x1080, boat, E), stone9 (1920x1080: a house said on the stone and climbed to its roof; "Back to safe ground" puts him in the court), whole (1920x1080, uncut from the word through the ride, Gate, lab, name and credits to the second ride with a stop on the stone, 418 s; no still taken between the Gate and the court).
+- Earlier builds: stone4 (second stone, 1920x1080), stone8 (second stone, 844x390), stone6 (slide past the stone, 844x390), umb1 (umbrella, 1920x1080).
+- Not seen: the slide past a stone at 1920x1080 (each pass there was headed at the stone, so he stopped). Not timed. Not on Medium or Low, a real phone or a pad.
+- Seen, left: as he is taken off the stone by a bird he is at the edge of the picture, or partly out of it, for a moment.
+
+## 26 December, 04:22 on: the twelve rows of qa/reviews/review-ST4-list3-1.md (model: Opus 5.6)
+The second readers' mends throughout.
+- Q1, Q2, Q5 (run/waiting-mark.ts): a press already taken (his chest, the wheel, the words) is not the ring's; he gets on at the release of a short, still press, on the canvas too, so a drag begun there turns the view; E is dead under the pause card. In wall-way.ts the open wheel puts the ring out.
+- Q3, Q4, Q6, Q7, Q8 (run/wall-way.ts): while it waits he gets on only from his own feet on the ground; once the city is his only a word said at the edge goes out, and it wonders only while he is near; the ring only from the seal's platform on (WALL_WAY.mark.past, z -41); it never comes in over his head; its radius counts its size once.
+- R1 (city/wall-ride.ts): only the stone he leaves is ignored for the first second, and he is headed past the other one if it lies straight before him (so he is not stopped there: he goes by, 1.6 m or more clear of the rock).
+- R3 (city/play-making.ts): after an undo on a stone "it" is only something made on a stone, or nothing.
+- S1 (kit/thing-world.ts): a lifted thing never goes down through its ground; what holds it up floats high enough for it; and it goes back to its place when its lifter is taken away.
+- S3 (city/wall-ride.ts, bare-isle.ts): the stones hang in the scene, not in the ride's group: openIsles alone shows them; they are warmed with the ride.
+
+Open, not for this round:
+- S2: on his stone the leap does nothing (city/leap-place.ts away()). The real mend is a leap ground for the stone: its top as the floor, its walk disc as the rim, and the way home on the stone.
+- S4: Continue after the credits comes back before the first ride (run/resume.ts comeBack; the save's owner). The review has the mend.
+- Seen: a boat he moored lies between the lens and him as he steps on to the stone, a wing across the foot of the picture until he walks or turns the view. Only what tows him waits to one side.
+
+### Seen, 04:26 to 04:48 (RTX, muted, all on b-c9dd83707fe6, the last build; RD1's later lines in ride-place.ts, play-rides.ts and main.ts are not in it)
+- tools/probes/st4-touch.mjs (new), 844x390 and 1920x1080, by mouse, with a boat: a drag begun on the ring turns the view (at the edge .64 rad, on the stone .52) and he stays; a short tap boards; on the stone, the boat behind him (47 and 130 px from his chest, inside its own touch), a tap on his chest opens the line and he stays.
+- The same runs: a tree under an umbrella and under a moon, every frame: never under its ground, no step over 2 mm in height; back at its place after the umbrella; the moon drags it 2 to 3 m and holds it 10 cm up.
+- The same runs, off each stone straight at the other (the script puts the seat before the stone): never nearer the rock than 1.65 m, no jump, he rides on past it.
+- st4-ride.mjs --again --home --stone, 1920x1080, uncut, 425 s: ride, Gate, lab, name, credits, home; a kite said at the edge and left; a tree, a lamp and a cat made in the court stay (the script sets him down in the court and back at the edge); second ride on a boat, a stop on the stone, home.
+- st4-stone.mjs --menu, 1920x1080: ride over, the lens lifted by the script over the east rail: both stones lie in the lake with their foam and the house on one.
+- Not seen, by code only: Q3, Q5, Q6, Q7, Q8, R3, the wheel's half of Q1. Not timed. No real phone, no pad, not Medium or Low.
+- Stills: quality/st4/list4/.

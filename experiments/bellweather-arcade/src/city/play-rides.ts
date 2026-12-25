@@ -7,6 +7,7 @@ import { addWalkRegion } from '../facade';
 import { PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES } from '../worlds/first-words-play';
 import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)
 import type { Member, PlayCtx, Problem, Thing } from './play-ctx';   // (task SP1)
+import { bareGround, onStone } from './bare-isle';   // (task ST4)
 import { dropWalkRegions } from '../facade'; import { buildGapWay } from './gap-way';   // (task PB1)
 
 export interface PlayRides {
@@ -35,7 +36,7 @@ export interface PlayRides {
   /** (task RD1) the newest thing he made that is there to be ridden, and s since it was made */
   readonly newestThing: () => { id: number; age: number } | null;
   /** (task RD1) the play lets go of it fully: it is in none of its lists, so nothing here writes its place, turn or size, hides it or blows it about (LW1-D3) */
-  readonly takeThing: (id: number) => { id: number; obj: T.Object3D; props: Record<string, number>; radius: number; height: number; word: string; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void } | null;
+  readonly takeThing: (id: number) => { id: number; obj: T.Object3D; props: Record<string, number>; radius: number; height: number; word: string; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void; rest(): void /* (task ST4) */ } | null;
 }
 
 export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
@@ -94,14 +95,14 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   /** (built when first asked for: it needs the play's root, which is made after this part) */
   const ridePlace = () => place ??= buildRidePlace({
     camera: o.camera, root: $.root, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, input: () => heldStill() && !riding ? { x: 0, y: 0 } : o.input?.() ?? { x: 0, y: 0 }, ride: o.ride, lift: o.lift, solid: o.solid, floor: setExtraFloor, also: gapWay.frame, /* (task PB1, PL1-D2) the door's frame is in the way of what flies */
-    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), open: () => ridesOn && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
+    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), level: () => onStone.on ? bareGround(o.zip())?.y ?? null : null, /* (task ST4) */ open: () => ridesOn && !onStone.on /* (task ST4) there only the thing that waits is ridden */ && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
     seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
     act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
-    if (riding || !courtHis() /* (task PL1; task RD1, A-01) */) return;
+    if (riding || onStone.on /* (task ST4) no loop round a stone */ || !courtHis() /* (task PL1; task RD1, A-01) */) return;
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
     // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
     const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
@@ -183,11 +184,14 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
     if ($.chaser?.m === m) $.chaser = null; if (setDown === m) setDown = null; const V = moves.findIndex(x => x.m === m); if (V >= 0) moves.splice(V, 1);
     if (m.grow) { m.holder.scale.setScalar(m.grow.to); m.grow = null; m.slide = null; } if (!b.squashed) m.inner.scale.setScalar(1); m.inner.visible = m.holder.visible = true; m.holder.rotation.x = m.holder.rotation.z = 0;
-    $.world.remove(b); b.lifting = b.liftedBy = null; const mode = modeOf(t); b.mode = 'owned'; b.speed = 0; if (only) $.things.splice($.things.indexOf(t), 1); else t.members.shift(); let back = false; const size = m.holder.scale.clone();
+    $.world.remove(b); b.lifting = b.liftedBy = null; const mode = modeOf(t); b.mode = 'owned'; b.speed = 0; if (only) $.things.splice($.things.indexOf(t), 1); else t.members.shift(); let back = false, rested = false /* (task ST4) */; const size = m.holder.scale.clone();
     return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, radius: b.radius, height: b.height, word: t.word,
       stir(dt: number, speed: number) { if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
+      /** (task ST4) it waits at the edge of a stone: what he says there is about what he makes there, and not about it */
+      rest() { rested = true; $.lastMade = null; },   // (task ST4)
       giveBack(at?: T.Vector3) {
-        if (back) return; back = true; const p = m.holder.position; if (at) p.copy(at); m.holder.scale.copy(size); m.holder.rotation.x = m.holder.rotation.z = 0; m.inner.visible = m.holder.visible = true;
+        if (back) return; back = true; if (rested || !$.lastMade || $.lastMade.gone) $.lastMade = t;   // (task ST4) "it" is what he has just ridden
+        const p = m.holder.position; if (at) p.copy(at); m.holder.scale.copy(size); m.holder.rotation.x = m.holder.rotation.z = 0; m.inner.visible = m.holder.visible = true;   // (task ST4: a line of its own)
         if (only) $.things.push(t); else t.members.unshift(m); $.world.bodies.push(b); b.mode = mode; b.vel.set(0, 0, 0); b.landed = false; b.home.copy(p); if (m.place) m.place.copy(p); if (mode === 'hover') b.hoverH = Math.max(1, p.y - $.g()); else if (mode === 'float') b.offset = new T.Vector3(0, p.y - $.g() - 1.6, 0); setDown = m;
       } };
   }

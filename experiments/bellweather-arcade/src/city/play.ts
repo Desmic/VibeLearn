@@ -1,3 +1,4 @@
+import { BARE_GROUNDS, bareGround } from './bare-isle';   // (task ST4)
 import { dressMade } from '../kit/made-look'; import { MADE_MARK, MADE_MARK_PLACES } from '../worlds/first-words-made-look';   // (task MW1)
 import * as T from 'three';
 import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
@@ -134,8 +135,9 @@ export function buildPlay(o: PlayOpts) {
   const town = (lines: string[], at: T.Vector3) => { if ((window as unknown as { __vlTown?: unknown }).__vlTown /* (task CT1) the town answers for itself */ || clock - townT < 5 || phase !== 'all' || regained || !!$.catcher /* (task QM1, PL1-R5: they were silent all the while the page flew) (task PL1, P10: "Oh, it has eyes" lay over the catch) */) return; townT = clock; townAt.copy(at); const line = pick(lines), speak = () => { if (phase !== 'all' || !!$.catcher /* (task PL1) (task QM1, PL1-R5) */ || (window as any).__vlRun?.phase === 'scene' /* (task MI1: a passer-by spoke into the stillness as he came) */) return; if (townT === Infinity) return; /* (task QM1, WK1-R4) he has said a word nobody jokes beside since */ if (clock < hisLine + .3) { setTimeout(speak, 250); return; } townWho = speaker(at); /* (task QM1, AS1-R15) */ o.guide.bark('Town', line, 2.4, { ambient: true } as any); }; setTimeout(speak, 900); };   // (task LN1)
 
   // ── the world of made things ──
+  let courtY = 0; const groundAt = (p: T.Vector3) => bareGround(p);   // (task ST4) his bare isle
   const world = thingWorld({
-    ground: () => g(), bounds, hover: PLAY_ACT_LOOK.hover, circle: PLAY_ACT_LOOK.circle,
+    ground: () => groundAt(o.zip()) ? courtY : courtY = g() /* (task ST4) away from the court, the court's things stay where they stand */, bounds, others: BARE_GROUNDS, reach: 12 /* (task ST4: the court is over 30 m away) */, hover: PLAY_ACT_LOOK.hover, circle: PLAY_ACT_LOOK.circle,
     onLand: (b, v) => { if (v > 3 && (b.props.weight ?? 0) > .6) { sfx.thud(); fx.burst(b.obj.position.clone(), 10, 1.2, '#e8dcc0'); } },
     onSquash: (a, b) => { sfx.boing(); const ta = thingOf(a), tb = thingOf(b); if (ta && tb && ta !== tb) bark(fill(PLAY_LINES.squash, { a: ta.label, b: tb.label }), 2.6); },
     onLift: (a, b) => { const ta = thingOf(a), tb = thingOf(b); if (ta && tb) later(1.2, () => bark(fill(PLAY_LINES.lifted, { a: ta.label, b: tb.label }), 2.6)); },
@@ -190,7 +192,7 @@ export function buildPlay(o: PlayOpts) {
     if (clock - stepsAt > 6) { steps = new Map(); stepsAt = clock; }
     const walkable = (x: number, q: number) => { const k = Math.round(x * 4) * 4096 + Math.round(q * 4); let w = steps.get(k); if (w === undefined) steps.set(k, w = o.walkable(x, q)); return w; };
     const folk = (folkAll ?? []).filter(shown).map(f => new T.Vector3().setFromMatrixPosition(f.matrixWorld)).filter(p => Math.hypot(p.x - z.x, p.z - z.z) < 16);
-    const A: PlaceAsk = { lens: view, zip: z, ground: g(), walkable, taken: [], folk, canopy: crowns(), bounds, stands: [{ x: PLAY_LIMITS.gate.at[0], z: PLAY_LIMITS.gate.at[1], r: 1.2 }] /* (task WL1: nothing is stood in the gate's own opening) */ };
+    const A: PlaceAsk = { lens: view, zip: z, ground: g(), walkable, taken: [], folk, canopy: crowns(), bounds: groundAt(z)?.bounds ?? bounds /* (task ST4) */, stands: [{ x: PLAY_LIMITS.gate.at[0], z: PLAY_LIMITS.gate.at[1], r: 1.2 }] /* (task WL1: nothing is stood in the gate's own opening) */ };
     { const G = PLAY_LIMITS.gate.at; view.getWorldDirection(nv); const l = Math.hypot(nv.x, nv.z) || 1, dep = (x: number, q: number) => (x * nv.x + q * nv.z) / l, dg = dep(G[0] - z.x, G[1] - z.z); if (dg >= 2) A.wall = dg + dep(z.x - view.position.x, z.z - view.position.z);
       else { const b = boxIn(view, G[0], g(), G[1], { r: 1.35, lo: 1.7, hi: PLAY_LIMITS.gate.h }); if (b) A.sign = b; } }   // (task WL1) before the gate, what is stood beyond it is behind its walls; under it or past it, its hanging sign and bells hide what is behind them
     A.hid = hidden(A.lens); A.wet = overStream;   // (task WL1)
@@ -235,7 +237,7 @@ export function buildPlay(o: PlayOpts) {
   function tickCompany(dt: number) {
     const list: Kept[] = []; for (const t of things) { const way = t.gone ? undefined : SAID_WAYS[t.word]; if (!way) continue;
       for (const m of t.members) { if (m.body.frozen || m.body.liftedBy || $.riding?.m === m || m === $.catcher?.m || (phase !== 'all' && way.way === 'tag') || (way.way === 'shelter' && m.body.height < 1.2) /* (task ST1) a tiny one shelters nobody: a dozen of them hid Mira's hands */ /* (after the loss a light stands where it was put: the dark is met with it) */) continue;
-        const k: Kept = { obj: m.holder, way, t: t.t }; list.push(k); if (keep.keeps(k) && m.body.mode !== 'owned') { m.body.mode = 'owned'; m.slide = null; } } }
+        const k: Kept = { obj: m.holder, way, t: t.t, ground: way.way === 'shelter' ? m.body.on?.y ?? courtY : undefined /* (task ST4) it stays over the ground it was made on */ }; list.push(k); if (keep.keeps(k) && m.body.mode !== 'owned') { m.body.mode = 'owned'; m.slide = null; } } }
     const z = o.zip(); keep.tick(dt, list, z, o.camera.position, list.some(k => k.way.way === 'shelter') ? [z, ...(folkAll ?? []).filter(shown).map(f => new T.Vector3().setFromMatrixPosition(f.matrixWorld))] : []);
   }
   const gateOff = new URLSearchParams(location.search).get('gatebox') === '0';   // (task WL1) (A/B: the gate counts for nothing)

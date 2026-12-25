@@ -14,6 +14,7 @@ import { glyph, HOLO } from '../kit/holo';
 import { PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_LIMITS, PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_NUMBERS } from '../worlds/first-words-play';
 import { ZIP_MAKING } from '../worlds/zip-hero-look';
 import type { TownThing } from './town-life';   // (task CT1)
+import { askBack, layOn, onStone } from './bare-isle';   // (task ST4)
 import type { Member, PlayCtx, Thing } from './play-ctx';   // (task SP1)
 
 
@@ -85,6 +86,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     saying = content.join(' ');   // (task SV1)
     $.pushRibbon(words.filter(w => !$.fillers.has(w)));
     if (content.length) $.lastSentence = content.slice(0, 6);
+    // (task ST4) on his stone "ride", and its other words, is said to the thing that waits for him there, whatever he has made since
+    if (onStone.on && $.phase === 'all' && !hers && words.some(w => PLAY_ACTS[w] === 'ride') && !/\b(don'?t|not|never|no|stop|wait)\b/i.test(text) && words.every(w => PLAY_ACTS[w] === 'ride' || $.fillers.has(w) || isMod(w) || onStone.waits.split(' ').includes(w))) { askBack(); return; }   // (task ST4)
     if ($.phase === 'all' && $.talk.hear(text)) return;   // (task SY1)
     if ($.phase === 'lost') { const due = $.clock - lostLine > 6; $.dropLetters(text, () => $.bark(due ? PLAY_LINES.loose : '', 2.4)); lostLine = $.clock; return; }
     let usable = content;
@@ -117,6 +120,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   let lostLine = -99, saidTwo = false;
 
   // ── making ──
+  /** (task ST4) him, and what stands on the ground: a row on the stone keeps clear of both */
+  const taken = () => [{ x: o.zip().x, z: o.zip().z, r: .5 }, ...$.things.filter(t => !t.gone).flatMap(t => t.members.filter(m => m.body.mode === 'ground').map(m => ({ x: m.holder.position.x, z: m.holder.position.z, r: m.body.radius * .8 })))];   // (task ST4)
   function spot(radius: number) {
     const z = o.zip(), y = o.zipYaw(), fx0 = -Math.sin(y), fz0 = -Math.cos(y), d = Math.max(1.7, radius + 1.1);
     const free = (x: number, zz: number) => o.walkable(x, zz) && !$.things.some(t => !t.gone && t.members.some(m => m.body.mode !== 'hover' && m.body.mode !== 'float' && Math.hypot(m.holder.position.x - x, m.holder.position.z - zz) < (m.body.radius + radius) * .8));
@@ -184,6 +189,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (m.glow && !grave /* (task QM1, WK1) */) props.lights = Math.max(props.lights ?? 0, .6 + m.glow * .2);
     const base = grave ? 1 /* (task QM1, WK1) */ : Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? as?.body.scale ?? .6 : 1);   // (task SY1)
     const t = addThing(word, kind, props, { count: n /* (task QM1, WK1) */, long: m.long ? 1 : 0, tiny: m.tiny && !grave /* (task QM1, WK1) */ ? 1 : 0, big: base > 2 ? 1 : 0, scale: grave ? 1 : m.scale /* (task CT1) */ }, false, word); t.natures = as && !grave ? as.natures /* (task SY1) */ : [grave ? 'still' /* (task QM1, WK1) */ : k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
+    let lay: T.Vector3[] | null = null;   // (task ST4)
     const at = $.placed() ? new T.Vector3() : spot(1.2 * base), A = $.placed() ? $.placeAsk(t) : null;
     for (let i = 0; i < n /* (task QM1, WK1) */; i++) {
       const c = creatureFor(word, kind, m.colour, t.id * 7 + i, !!t.natures?.includes('still') /* (task QM1, WK1-D5) */, as /* (task SY1) */); if (A && !i && (c.plan === 'wall' || c.plan === 'deck') && c.extent.length * base > 3) { const B = $.placeAsk(t, c.extent.length / 2 * base); A.taken = B.taken; A.stands = B.stands; }   // (task WL1, WL1-R4) a word as wide as a wall takes its place, and the small things make way
@@ -191,9 +197,10 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         const k = base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1), by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: grave ? 1 /* (task JB1, MI1-D11) a grave word is never made smaller */ : Math.min(1, 1.3 / Math.max(.1, Math.max(c.extent.radius, c.extent.length / 2) * k), 1.9 / Math.max(.1, c.extent.height * k)) } : $.placeWhole(A, { r: (c.plan === 'wall' || c.plan === 'deck' ? c.extent.length / 2 : Math.max(c.extent.radius, c.extent.length / 2)) * k, lo: 0, hi: c.extent.height * k }, props, $.isGrave(word)), p = w.p, to = new T.Vector3(p.x, $.g(), p.z); if (!i) at.copy(to); $.noteAt(word, w);   // (task WL1)
         const mm = member(t, c.root, c, to, c.extent, k * w.k, p.yaw ?? $.sideOn()); if (c.plan === 'deck') mm.inner.position.x = -c.extent.length / 2; /* (task WL1: it lies about its middle, as a painted one does) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props) && mm.s.r > 1.5) $.makeWay(mm, t); /* (task WL1) */ if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at); arrive(mm, t, word); /* (task MW1) */ continue;
       }
-      const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * 1.1, 0, (i % 2) * .8) : null;   // (task QM1, WK1)
+      if (!i && n > 1) lay = layOn(at, n, 1.3 * Math.max(1, base), taken());   // (task ST4)
+      const off = lay ? lay[i].clone().sub(at) /* (task ST4) */ : n > 1 ? new T.Vector3((i - (n - 1) / 2) * 1.1, 0, (i % 2) * .8) : null;   // (task QM1, WK1)
       const mm = member(t, c.root, c, off ? at.clone().add(off) : at, c.extent, base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1));
-      if (off) mm.body.offset = off.clone(); arrive(mm, t, word);   // (task MW1)
+      if (off && (!lay || mm.body.mode === 'follow') /* (task ST4) */) mm.body.offset = off.clone(); arrive(mm, t, word);   // (task MW1)
     }
     made(t, at);
     if (!as /* (task SY1) */ && k.kind !== 'still' && !grave /* (task QM1, WK1) */) /* (task QM1, WK1-D9) "floating coffin" had his line about what floats */ $.bark($.fill(PLAY_LINES['creature-' + kind] ?? '', { w: word, k: kind }), 3);
@@ -210,7 +217,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const t = addThing(r.thing!, kind, props, { count: Math.max(1, r.count ?? 1, m.count) /* (task PL1, CR3a-12: twelve were made and one counted) */, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0, scale: r.scale ?? 1 /* (task CT1) */ }, true, r.thing!);
     const one = { ...r, count: 1 } as FreeRead; if (as) t.natures = as.natures; /* (task SY1) */ Object.assign(t, { weak: !!r.weak || !!spec.weak, material: r.material ?? null });   // (task RD1: SY1 carries these over)
     const n = Math.max(1, r.count ?? 1, m.count), A = $.placed() ? $.placeAsk(t) : null;
-    let at: T.Vector3 | null = null;
+    let at: T.Vector3 | null = null, lay: T.Vector3[] | null = null /* (task ST4) */;
     for (let i = 0; i < n; i++) {
       const b = o.buildThing(one);
       if (A) {   // (task LN1) each has a place of its own in the picture; what flies starts at the ground under it, whole
@@ -220,9 +227,10 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         if (!arrive(mm, t, word)) { if (!i) $.twin(b.body); /* (task QM1, QM1-R1) */ o.compile(b.body, word); } /* (task MW1) */ continue;
       }
       if (!at) at = spot(b.radius);
-      const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * Math.max(1, b.radius * 2.2), 0, 0) : null;
+      if (!i && n > 1) lay = layOn(at, n, Math.max(1, b.radius * 2.2), taken());   // (task ST4)
+      const off = lay ? lay[i].clone().sub(at) /* (task ST4) */ : n > 1 ? new T.Vector3((i - (n - 1) / 2) * Math.max(1, b.radius * 2.2), 0, 0) : null;
       const mm = member(t, b.body, null, off ? at.clone().add(off) : at, { radius: b.radius, height: b.height }, 1, o.zipYaw() + Math.PI / 2, kind === 'bridges' ? 0 : 1.1);
-      if (off) mm.body.offset = off.clone();
+      if (off && (!lay || mm.body.mode === 'follow') /* (task ST4) */) mm.body.offset = off.clone();
       if (!arrive(mm, t, word)) { if (!i) $.twin(b.body); o.compile(b.body, word); }   // (task MW1)
     }
     made(t, at!);
@@ -274,12 +282,13 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
       if (toLetters) { const ps = m.creature ? m.creature.pieces() : [{ ch: t.word, at: m.holder.position.clone().setY(m.holder.position.y + 1) }]; for (const p of ps) $.loose.drop(m.creature ? [p.ch] : [...p.ch], p.at, PLAY_BODIES[t.kind]?.colour ?? '#ffffff', { up: .4, life: 10 }); }
       $.world.remove(m.body); m.creature?.dispose(); m.holder.removeFromParent();
     }
-    if (lastMade === t) lastMade = $.things.filter(x => !x.gone).slice(-1)[0] ?? null;
+    if (lastMade === t) lastMade = $.things.filter(x => !x.gone && (!onStone.on || x.members[0]?.body.on)).slice(-1)[0] ?? null;   // (task ST4) on his stone, only what he made there
   }
 
   // ── the three acts ──
   let startled = false;   // (supervisor, 20 Dec) the first time a thing of his swells, he jumps back from it (ZC5's recorded `startle`), once
   function act(a: 'bigger' | 'many' | 'ride' | 'smaller') {
+    if (a === 'ride' && askBack()) return;   // (task ST4)
     let t = lastMade!;   // (task QM1, QM1-R2)
     for (const m of t.members) m.made?.wake();   // (task MW1) spoken to, its stroke wakes
     const still = !!t.natures?.includes('still');   // (task QM1, WK1-R2) a word that only stands there is left standing: no twelve of it, no ride

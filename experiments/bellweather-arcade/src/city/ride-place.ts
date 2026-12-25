@@ -20,6 +20,8 @@ export interface RideThing { id: number; word: string; kind: string; props: Prop
 export interface RideHost {
   camera: T.Camera; root: T.Object3D;
   zip: () => T.Vector3; zipYaw: () => number; ground: () => number; walkable: (x: number, z: number) => boolean;
+  /** (task ST4) the height of the ground here, where it is not the place's own (null: it is) */
+  level?: () => number | null;   // (task ST4)
   /** the one stick: x right, y forward (-1 … 1) */
   input: () => { x: number; y: number };
   /** he is held at a place (null: on his own feet again), with a turn and a lean */
@@ -92,7 +94,7 @@ export function handTouchMark() {
 
 export function buildRidePlace(o: RideHost) {
   // (the host's ground is the height his feet are at: it moves with every `lift`. The place is level: its own height is what it was before any)
-  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const stone = stoneRoom(); const g = () => floor0, room: Room = { at: (x, z, y, r, out) => { inRoom.at(x, z, y, r, out); stone(x, z, y, r, out); /* (task RD1, D8) */ o.also?.(x, z, y, r, out); } /* (task PB1) */, near: nearSpot }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
+  const floor0 = o.ground(); let inRoom = skyRoom(floor0); const stone = stoneRoom(); const g = () => o.level?.() ?? floor0 /* (task ST4) */, room: Room = { at: (x, z, y, r, out) => { inRoom.at(x, z, y, r, out); stone(x, z, y, r, out); /* (task RD1, D8) */ o.also?.(x, z, y, r, out); } /* (task PB1) */, near: nearSpot }, tmp = new T.Vector3(), tmp2 = new T.Vector3(), q0 = new T.Quaternion();
   const log: { t: number; what: string }[] = []; let clock = 0; const note = (what: string) => { log.push({ t: +clock.toFixed(2), what }); if (log.length > 80) log.shift(); };
 
   // ── riding ──
@@ -307,6 +309,8 @@ export function buildRidePlace(o: RideHost) {
     abort() { if (!R) return; const r = R; R = null; lensK.want = 0; pose(false); if (r.m.body.mode === 'owned') r.m.body.mode = MOUNT_FEELS[r.kind].fly ? 'hover' : 'ground'; o.ride(null); o.lift(g()); const z = o.zip(); if (!o.walkable(z.x, z.z)) { z.x = r.offFrom.x || r.to.x; z.z = r.offFrom.z || r.to.z; } note('cut short'); },
     /** (for its probe) another height map */
     remap(data: string) { inRoom = skyRoom(g(), data); },
+    /** (task ST4) he is taken from here: whatever he climbs or stands on lets go of him where he is */
+    letGo() { foot.reset(); feetY = null; if (holding) { holding = false; o.ride(null); o.act(null, { blend: .2 }); } },   // (task ST4)
     /** a bridge that will not carry him */
     weak: (t: RideThing) => deckKey(t) === 'weak',
     get limp() { return bridge?.state === 'limp' ? bridge.t : null; },

@@ -1,3 +1,5 @@
+import { buildBareIsles } from './bare-isle'; import { BARE_ISLE } from '../worlds/first-words-bare-isle';   // (task ST4)
+import { reachTwoBone } from '../kit/motion-layers';   // (task ST4)
 import * as T from 'three';
 import type { LakeWall } from '../kit/lake-wall';
 import { steeredSeat, type RideSurface, type SeatFeel, type SeatLens, type SteeredSeat } from '../kit/steered-seat';
@@ -29,6 +31,8 @@ export interface WallRideOpts {
   sound?: boolean;
   /** where it sets him down after the rest (world; the walk), or null: he stays on the still water */
   ashore?: { at: T.Vector3; yaw: number; /** (task ST4) how far round him from behind the last picture stands (radians, minus: to his left) */ seen?: number; /** metres to his left where the thing he rode is set (minus: to his right) (task LW1, round 2) */ aside?: number } | null;
+  /** (task ST4) he stands on his bare isle (`at`, `yaw`); `isle`: its middle, how far he may walk */
+  onMoor?(at: T.Vector3, yaw: number, isle: { at: T.Vector3; walk: number; top: number }): void;   // (task ST4)
   /** he is down: the ride is over */
   onDown?(): void;
   /** something happened worth a line or a face: 'leap', 'land', 'carve', 'touch' (first on the water), 'high' (first near the shore), 'rest' */
@@ -55,6 +59,8 @@ export function wallSurface(wall: LakeWall, waterY: number) {
   const [ca, cb] = WALL_RIDE.calm.at, cr = WALL_RIDE.calm.r, waves = WALL_SWELL.map((w, i) => { const l = Math.hypot(...w.dir), k = Math.PI * 2 / w.long; return { ka: w.dir[0] / l * k, kb: w.dir[1] / l * k, om: w.speed * k, h: w.high, ph: i * 2.1 }; });
   // the great crest (wall-ride-crest.ts): where along the wall, where up it, how high now, which way it runs. Its back is long and its face steep
   const crest = new T.Vector4(0, 0, 0, 1), CL = RIDE_CREST.long * .5, crestEnv = (b: number) => Math.exp(-(((b - crest.y) / CL) ** 4)), tube = { value: 0 } /* (task ST4) how far it has folded over him, 0 … 1: its front stands steeper then */, front = () => RIDE_CREST.wide * (.3 + (RIDE_CREST.tube.front - .3) * tube.value), crestAt = (a: number, b: number) => { if (crest.z < .01) return 0; const x = (a - crest.x) * crest.w, w = x < 0 ? RIDE_CREST.wide : front(); return crest.z * crestEnv(b) * Math.exp(-((x / w) ** 2)); };
+  /** (task ST4) stones that lie in the still water: along and up the wall, how wide, and how much of the swell dies round them (0: nothing there) */
+  const lee = [new T.Vector4(), new T.Vector4()];   // (task ST4)
   const surface: RideSurface & { point(b: number): readonly [number, number, number] } = {
     ends: WALL_RIDE.ends, soft: WALL_RIDE.soft, point: look,
     at(a, b, lift, out) { const [x, y, an] = look(b), px = x - Math.sin(an) * lift, py = y + Math.cos(an) * lift; return out.set(fx + tw.x * px + ea.x * a, fy + py, fz + tw.z * px + ea.z * a); },
@@ -63,13 +69,14 @@ export function wallSurface(wall: LakeWall, waterY: number) {
       let h = 0; for (const w of waves) h += w.h * (Math.exp(Math.sin(a * w.ka + b * w.kb + t * w.om + w.ph) - 1) * 1.16 - .157);
       const set = .62 + .38 * Math.sin(a * .013 + t * .07) * Math.sin(b * .019 - t * .05);
       const env = (WALL_SWELL_AT.lake + (1 - WALL_SWELL_AT.lake) * sm(b, -10, 60)) * (1 - (1 - WALL_SWELL_AT.shore) * sm(b, 215, 275));
-      return h * set * env * sm(Math.hypot(a - ca, b - cb), cr * .4, cr * 1.5) + crestAt(a, b);
+      let still = 1; for (const L of lee) still *= 1 - L.w * (1 - sm(Math.hypot(a - L.x, b - L.y), L.z + 1, L.z + 16));   // (task ST4)
+      return h * set * env * still * sm(Math.hypot(a - ca, b - cb), cr * .4, cr * 1.5) + crestAt(a, b);   // (task ST4)
     },
   };
   // (never under the still surface: the wall's own sheet lies there, and showed through every trough as a bald patch)
   /** the same in a vertex shader: `srPoint(ab, lift)`, `srWave(ab)`, `srFrame(b)`; needs uT */
   const glsl = /* glsl */`
-    uniform highp sampler2D uProf; uniform float uT; uniform vec3 uSrFoot, uSrTw, uSrEa; uniform vec4 uCrest; uniform float uTube;
+    uniform highp sampler2D uProf; uniform float uT; uniform vec3 uSrFoot, uSrTw, uSrEa; uniform vec4 uCrest; uniform vec4 uLee[2]; /* (task ST4) */ uniform float uTube;
     vec3 srLook(float b){ float u = clamp((b - ${f3(B0)}) / ${f3(DS)}, 0., ${f3(N - 1.001)}); int i = int(floor(u)); return mix(texelFetch(uProf, ivec2(i, 0), 0).xyz, texelFetch(uProf, ivec2(i + 1, 0), 0).xyz, u - floor(u)); }
     vec3 srPoint(vec2 ab, float lift){ vec3 p = srLook(ab.y); return uSrFoot + uSrTw * (p.x - sin(p.z) * lift) + uSrEa * ab.x + vec3(0., p.y + cos(p.z) * lift, 0.); }
     float crEnv(float b){ return exp(-pow(abs((b - uCrest.y) / ${f3(CL)}), 4.)); }
@@ -77,11 +84,12 @@ export function wallSurface(wall: LakeWall, waterY: number) {
       ${waves.map(w => `h += ${f3(w.h)} * (exp(sin(p.x * ${f3(w.ka)} + p.y * ${f3(w.kb)} + uT * ${f3(w.om)} + ${f3(w.ph)}) - 1.) * 1.16 - .157);`).join('\n      ')}
       float set = .62 + .38 * sin(p.x * .013 + uT * .07) * sin(p.y * .019 - uT * .05);
       float env = mix(${f3(WALL_SWELL_AT.lake)}, 1., smoothstep(-10., 60., p.y)) * (1. - ${f3(1 - WALL_SWELL_AT.shore)} * smoothstep(215., 275., p.y));
+      for (int i = 0; i < 2; i++) env *= 1. - uLee[i].w * (1. - smoothstep(uLee[i].z + 1., uLee[i].z + 16., length(p - uLee[i].xy)));   // (task ST4)
       return h * set * env * smoothstep(${f3(cr * .4)}, ${f3(cr * 1.5)}, length(p - vec2(${f3(ca)}, ${f3(cb)}))); }
     float srWave(vec2 p){ float x = (p.x - uCrest.x) * uCrest.w, w = x < 0. ? ${f3(RIDE_CREST.wide)} : ${f3(RIDE_CREST.wide)} * mix(.3, ${f3(RIDE_CREST.tube.front)}, uTube); return srWaveLow(p) + uCrest.z * crEnv(p.y) * exp(-(x / w) * (x / w)); }
   `;
-  const time = { value: 0 }, uniforms = { uProf: { value: tex }, uT: time, uSrFoot: { value: new T.Vector3(fx, fy, fz) }, uSrTw: { value: tw }, uSrEa: { value: ea }, uCrest: { value: crest }, uTube: tube };
-  return { surface, glsl, uniforms, time, crest, tube, crestEnv, ea, tw, foot: new T.Vector3(fx, fy, fz), dispose() { tex.dispose(); } };
+  const time = { value: 0 }, uniforms = { uProf: { value: tex }, uT: time, uSrFoot: { value: new T.Vector3(fx, fy, fz) }, uSrTw: { value: tw }, uSrEa: { value: ea }, uCrest: { value: crest }, uLee: { value: lee } /* (task ST4) */, uTube: tube };
+  return { surface, lee, glsl, uniforms, time, crest, tube, crestEnv, ea, tw, foot: new T.Vector3(fx, fy, fz), dispose() { tex.dispose(); } };   // (task ST4)
 }
 export type WallSurface = ReturnType<typeof wallSurface>;
 
@@ -334,8 +342,9 @@ export function fitThing(th: RideThing) {
   if (box.isEmpty()) box.set(new T.Vector3(-.5, 0, -.5), new T.Vector3(.5, .8, .5));
   const size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), dims = [size.x, size.y, size.z], order = [0, 1, 2].sort((a, b) => dims[a] - dims[b]);
   let word = false; o.traverse(c => { if (c.name.startsWith('letters-')) word = true; });   // (a thing whose body is its own word: he stands on top of the letters, and they face the lens)
-  // (task ST4) a sail sways in its frame, so the box round it is now thin, now not: the same word was a board one day and towed him the next. The one broad thin piece that makes most of a thing says it is flat, however it hangs (not a living one's wings: those still tow him)
-  let sheet = false; if ((P.alive ?? 0) < .5) { const bs = new T.Vector3(), whole = dims[order[1]] * dims[order[2]]; for (const me of solid) { if ((me as T.InstancedMesh).isInstancedMesh) continue; me.geometry.boundingBox!.getSize(bs).multiply(me.getWorldScale(new T.Vector3())); const d = [bs.x, bs.y, bs.z].sort((a, b) => a - b); if (d[0] < d[1] * .12 && d[1] * d[2] > whole * .3) sheet = true; } }
+  // (task ST4) a sail sways in its frame, so the box round it is now thin, now not: the same word was a board one day and towed him the next. The one broad thin piece that makes most of a thing says it is flat, however it hangs (not a living one's wings: those still tow him). Of what flies and carries it is the broadest piece that counts, whatever share of the box its ribbons leave it (.37 to .51): a kite's is its sail, with a belly (.2); a skiff's is its rigging (.38), and it tows him. A thing that says where one stands on it is no board (L2, L3)
+  const sail = (P.flies ?? 0) >= .5 && (P.carries ?? 0) >= .5, [thin, most] = sail ? [.24, .3] : [.12, .3], own = sail ? Math.max(1e-3, keep.s.x) : 1;   // (task ST4) `own`: a kite that waits is made smaller, and its pieces with it
+  let sheet = false, broadest = 0; if ((sail || (P.alive ?? 0) < .5) && !o.getObjectByName('Stand')) { const bs = new T.Vector3(), whole = dims[order[1]] * dims[order[2]]; for (const me of solid) { if ((me as T.InstancedMesh).isInstancedMesh) continue; me.geometry.boundingBox!.getSize(bs).multiply(me.getWorldScale(new T.Vector3())).divideScalar(own); const d = [bs.x, bs.y, bs.z].sort((a, b) => a - b); if (sail && d[1] * d[2] < broadest) continue; broadest = d[1] * d[2]; const is = d[0] < d[1] * thin && d[1] * d[2] > whole * most; sheet = sail ? is : sheet || is; } }   // (task ST4)
   const flat = !word && (sheet || dims[order[0]] < dims[order[1]] * .4), wings = (P.flies ?? 0) >= .5, airy = (P.floats ?? 0) >= .5, big = (P.weight ?? .4) > .6 || (P.carries ?? 0) >= .5;
   const kind: RideKind = flat ? 'board' : word ? 'odd' : wings ? 'towed' : (P.carries ?? 0) >= .5 ? 'heavy' : airy ? 'afloat' : big ? 'heavy' : 'odd';
   // turned so its thin way is up (a board) and its long way goes ahead (-z)
@@ -381,10 +390,16 @@ export function fitThing(th: RideThing) {
 }
 
 // ───────────────────────────── the ride ─────────────────────────────
-type Phase = 'off' | 'leap' | 'ride' | 'calm' | 'rest' | 'ashore';
+type Phase = 'off' | 'leap' | 'ride' | 'calm' | 'rest' | 'ashore' | 'hop' | 'moored' /* (task ST4) on his bare isle, the thing waiting at its edge */;
 let cuts = 7300;   // (one count for every ride: the lens cuts only on a number it has not just had)
 export function buildWallRide(o: WallRideOpts) {
   const D = WALL_RIDE, S = wallSurface(o.wall, D.water), sur = S.surface, group = new T.Group(); group.name = 'wall-ride'; group.visible = false; o.scene.add(group);
+  const isles = buildBareIsles(sur, o.scene, D.calm.at); let stone: (typeof isles.isles)[number] | null = null, left: (typeof isles.isles)[number] | null = null /* the one he has just gone from */, onT = 1e9, backT: number = BARE_ISLE.back; const moorV = new T.Vector3(), asideV = new T.Vector3();   // (task ST4)
+  /** (task ST4) what towed him waits a little way round the edge: the lens stands behind him, where it would fill the picture */
+  const asideOf = () => stone ? asideV.copy(seat.pos).sub(stone.at).setY(0).normalize().set(asideV.z, 0, -asideV.x).multiplyScalar(BARE_ISLE.aside) : asideV.set(0, 0, 0);   // (task ST4)
+  /** (task ST4) straight out from the stone he leaves (bearing w), turned aside if the other one lies that way */
+  const headOff = (w: number) => { const O = isles.isles.find(I => I !== stone); if (!O || !stone || !fit) return w; const a = stone.a + Math.cos(w) * (stone.r + 1.6), b = stone.b + Math.sin(w) * (stone.r + 1.6), to = Math.atan2(O.b - b, O.a - a), half = Math.asin(Math.min(1, (O.r + fit.wide * .5 + BARE_ISLE.moor) / Math.hypot(O.a - a, O.b - b))) + .2, x = Math.atan2(Math.sin(w - to), Math.cos(w - to)); return Math.abs(x) < half ? to + (x < 0 ? -half : half) : w; };   // (task ST4)
+  const land = new T.Vector3(), hopFrom = new T.Vector3(), stand = new T.Vector3(), standQ = new T.Quaternion();   // (task ST4)
   const water = nearWater(S, o.wall, !!o.low); group.add(water.mesh);
   const wake = buildWake(S, group, WALL_WAKE.samples), drops = buildDrops(S, group, o.low ? WALL_DROPS.countLow : WALL_DROPS.count);
   const riders = buildRiders(S, group, RIDE_COMPANY.riders, o.reduced), herons = buildHerons(group, RIDE_COMPANY.herons), ring = buildLanternRing(S, group, D.calm), fish = flyingFish(RIDE_COMPANY.fish); group.add(fish.mesh); const crest = buildCrest(S, group, drops, o.reduced);
@@ -395,6 +410,7 @@ export function buildWallRide(o: WallRideOpts) {
   const farBoats: T.Object3D[] = []; o.scene.traverse(x => { if (x.name.startsWith('oa-boat-') || x.name === 'far-net') farBoats.push(x); });   // (`far-net`: the old game's tower of light on the horizon, src/story.ts, a speckled purple slab from up here: LW1-R24)
   // (and the spray at the wall's foot is points made for that distance: from within it they are discs, so near it his own thrown water stands for it)
   const ridges: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === 'garden-ridges') ridges.push(x); });   // (task ST4) the old garden's haze hills: one stood bare and olive in the lake; they are put away for the ride
+  const hanging: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === 'oa-isles' || x.name === 'oa-isle-bodies') hanging.push(x); });   // (task ST4, V7-11) the court's hanging isles are made to be seen from the court: from under them on the water they are crumpled lumps
   const farSpray = ['lake-wall-spray', 'lake-wall-droplets'].flatMap(n => { const f: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === n) f.push(x); }); return f; });
   const lens = { ...RIDE_LENS, ...o.lens }; let seat: SteeredSeat = steeredSeat(sur, RIDE_FEELS.board, lens, o.reduced);
   let phase: Phase = 'off', t = 0, th: RideThing | null = null, fit: ReturnType<typeof fitThing> | null = null, idle = 0, lazyT = 0, auto = 0, aDir = 1, coolCalm = 0, firstHigh = false, spin = 0, spinV = 0;
@@ -443,6 +459,19 @@ export function buildWallRide(o: WallRideOpts) {
   /** (task LW1, round 2) where the thing he rode is set when he is down: to his side, on the walk; one with wings waits higher and further off */
   const asideAt = (into: T.Vector3) => { const A = o.ashore!, side = A.aside ?? 2.6 /* LW1-R32 */, far = fit!.kind === 'towed' ? 1.7 : 1; return into.set(-Math.cos(A.yaw), 0, Math.sin(A.yaw)).multiplyScalar(side * far).add(A.at).setY(far > 1 ? A.at.y + 2.2 : fit!.keep.p.y); };
   let doing = '', airT = 0, weight = 0, side = 1;   // (which shoulder leads: his chest is to the open water, where the lens is)
+  // (task ST4) towed, both his hands hold the line, reached toward what pulls him, and it starts there: it hung in the air beside him while his arms hung down.
+  // Done as the scene's matrices are made, when every layer of his own pose has been laid (`holds`: 0 … 1, how far he has taken hold)   // (task ST4)
+  let holds = 0, pulls = false; const arms: T.Bone[][] = [], gripA = new T.Vector3(), gripB = new T.Vector3(), gripD = new T.Vector3(), gripHint = new T.Vector3(), was: T.Quaternion[] = [0, 1, 2, 3].map(() => new T.Quaternion());   // (task ST4)
+  function takeLine() {   // (task ST4)
+    if (!arms.length) for (const X of ['L', 'R']) { const b = ['UpperArm', 'LowerArm', 'Hand'].map(n => o.zip.root.getObjectByName(n + X) as T.Bone | undefined); if (b.every(Boolean)) arms.push(b as T.Bone[]); }   // (task ST4)
+    if (arms.length < 2) { gripA.copy(o.zip.root.position).addScaledVector(up, .9); drawThread(gripA, homeAt); return; }   // (task ST4)
+    o.zip.root.updateWorldMatrix(true, true); arms[0][0].getWorldPosition(gripA); arms[1][0].getWorldPosition(gripB); const wide = gripD.subVectors(gripB, gripA).clone(), long = gripA.distanceTo(arms[0][1].getWorldPosition(gripD)) + gripD.distanceTo(arms[0][2].getWorldPosition(gripHint));   // (task ST4)
+    gripA.add(gripB).multiplyScalar(.5); gripD.subVectors(homeAt, gripA).normalize().multiplyScalar(.8).addScaledVector(up, -.32).normalize(); gripA.addScaledVector(gripD, long * .78); wide.normalize();   // (task ST4)
+    arms.forEach((A, i) => { was[i * 2].copy(A[0].quaternion); was[i * 2 + 1].copy(A[1].quaternion); reachTwoBone(A[0], A[1], A[2], gripB.copy(gripA).addScaledVector(wide, i ? .035 : -.035).addScaledVector(gripD, i ? .05 : -.03), gripHint.copy(up).negate());   // (task ST4)
+      if (holds < 1) { const k = holds * holds * (3 - 2 * holds); A[0].quaternion.copy(was[i * 2].slerp(A[0].quaternion, k)); A[1].quaternion.copy(was[i * 2 + 1].slerp(A[1].quaternion, k)); A[0].updateWorldMatrix(false, true); } });   // (task ST4)
+    arms[1][2].getWorldPosition(gripB); drawThread(gripB.clone().addScaledVector(gripD, .05), homeAt);   // (task ST4)
+  }   // (task ST4)
+  const threadMatrix = thread.updateMatrixWorld.bind(thread); thread.updateMatrixWorld = f => { threadMatrix(f); if (pulls && thread.visible) { pulls = false; takeLine(); } };   // (task ST4)
   function pose(dt: number, wobble = 0) {
     const F = fit!, s = seat.state, obj = th!.obj; q.copy(seat.quat); up.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q); right.set(1, 0, 0).applyQuaternion(q);
     spinV += (-spin * 26 - spinV * 3.4) * dt; spin += spinV * dt;
@@ -450,10 +479,10 @@ export function buildWallRide(o: WallRideOpts) {
     p.copy(seat.pos); const setAside = phase === 'ashore' && o.ashore ? sm(gK, .8, 1) : 0;
     if (F.kind === 'towed') {
       // ahead and above, swaying, its pull felt in a turn
-      const lead = 5.2, k = 1 - Math.exp(-dt * 4); v.copy(p).addScaledVector(fwd, lead).addScaledVector(up, 3.3 + Math.sin(t * 1.7) * .25).addScaledVector(right, s.turning * 2.1 + Math.sin(t * .9) * .35);
+      const off = phase === 'hop' || phase === 'moored' /* (task ST4) at his stone he lets go of the line, and it waits low over the place he gets on again */, lead = off ? 0 : 5.2, k = 1 - Math.exp(-dt * 4); v.copy(p).addScaledVector(fwd, lead).addScaledVector(up, (off ? 1.5 : 3.3) + Math.sin(t * 1.7) * .25).addScaledVector(right, off ? 0 : s.turning * 2.1 + Math.sin(t * .9) * .35); if (off) v.add(asideOf());   // (task ST4)
       if (homeAt.lengthSq() === 0 || homeAt.distanceTo(v) > 14) homeAt.copy(v); else homeAt.lerp(v, Math.max(k, 1 - Math.exp(-dt * s.speed * .5)));
       obj.position.copy(homeAt); if (setAside) obj.position.lerp(asideAt(v), setAside); obj.quaternion.copy(q).multiply(zipQ.setFromAxisAngle(v.set(0, 0, 1), -s.turning * .5)).multiply(F.turn); obj.scale.setScalar(F.scale + (F.keep.s.x - F.scale) * setAside); if (setAside) obj.quaternion.slerp(F.keep.q, setAside);   // (task LW1, round 3, LW1-R34)
-      o.zip.root.position.copy(p).addScaledVector(up, .04); drawThread(v.copy(p).addScaledVector(up, .78).addScaledVector(fwd, .22).clone(), homeAt);
+      o.zip.root.position.copy(p).addScaledVector(up, .04); holds = off ? Math.max(0, holds - dt * 2.5) : Math.min(1, holds + dt * 2.5) * (1 - setAside); pulls = !off || holds > 0; /* (task ST4) the line is drawn from his hands, once his own pose is done: below */
     } else {
       // the thing's foot point sits `lift` over the water, turned with the seat
       const wob = zipQ.setFromAxisAngle(v.set(0, 1, 0), tw + spin + wobble); obj.quaternion.copy(q).multiply(wob); level += ((phase === 'rest' ? 1 : 0) - level) * (1 - Math.exp(-dt * 2.5)); if (F.kind === 'board') obj.quaternion.multiply(flatQ.copy(nose).slerp(noQ, level)); obj.quaternion.multiply(F.turn); obj.scale.setScalar(F.scale);
@@ -461,7 +490,7 @@ export function buildWallRide(o: WallRideOpts) {
       // (task LW1, round 2) set down: he steps off it on to the walk, and it goes to his side, clear of the lens
       if (setAside > 0) { const k = setAside; obj.scale.setScalar(F.scale + (F.keep.s.x - F.scale) * k); obj.position.lerp(asideAt(v), k); obj.quaternion.slerp(F.keep.q, k); o.zip.root.position.addScaledVector(up, -F.lift * k); }
     }
-    thread.visible = F.kind === 'towed';
+    thread.visible = F.kind === 'towed' && setAside < 1 && (phase !== 'hop' && phase !== 'moored' || holds > 0); if (F.kind !== 'towed') holds = 0;   // (task ST4)
     // he stands across it, one shoulder ahead, and leans further than it does; towed, he faces his pull and leans back
     const surfs0 = F.kind === 'board' || F.kind === 'odd', face = Math.cos(s.way); if (Math.abs(face) > .25) side = Math.sign(face); const want = F.kind === 'towed' ? 0 : phase === 'rest' && !(surfs0 && t < 3.3) ? .35 : phase === 'ashore' && gK > .74 ? 0 : F.plank ? -.4 * side : -1.0 * side; stance += (want - stance) * (1 - Math.exp(-dt * 3)); const lean = -s.lean * (F.kind === 'board' ? .1 : F.lean !== null ? Math.max(.32, .55 / F.lean - 1) /* (task LW1, round 3: on a word he leans, it hardly does) */ : .32), back = F.kind === 'towed' ? .24 : F.kind === 'board' && !s.off ? .15 * (1 - level) + clamp(s.slope, -.6, .6) * .06 : -.06 + clamp(s.slope, -.6, .6) * .22 - (s.off ? .1 : 0);
     o.zip.root.quaternion.copy(q).multiply(zipQ.setFromEuler(e.set(back, 0, -lean, 'YXZ'))).multiply(zipQ.setFromAxisAngle(worldUp, stance));
@@ -472,7 +501,7 @@ export function buildWallRide(o: WallRideOpts) {
     airT = low && s.off ? airT + dt : 0; if (Math.abs(k) > .4) weight = Math.sign(k); else if (Math.abs(k) < .22) weight = 0;
     const want1 = surfs ? joy ? 'SurfJoy' + lead : low ? (airT > .18 || crest.inside > .45 /* (task ST4) */ ? 'SurfTuck' : weight > 0 ? 'SurfToes' : weight < 0 ? 'SurfHeels' : 'SurfRide') + lead : (phase === 'leap' && t > .5) || (phase === 'rest' && t <= .5) || (phase === 'ashore' && gK < .74) ? 'SurfRide' + lead : '' : low ? 'CrouchIdle' : '';
     if (want1 !== doing) { if (surfs && low && !doing.startsWith('Surf')) o.zip.act?.('CrouchIdle', { loop: true, blend: .45, speed: .06 }); doing = want1; o.zip.act?.(want1 || null, { loop: !joy, hold: joy, blend: want1 ? .35 : .5, speed: want1 === 'CrouchIdle' ? .8 : 1 }); }
-    if (joy) o.zip.lookAt?.(null); else if (phase !== 'ashore') o.zip.lookAt?.(v.copy(seat.pos).addScaledVector(seat.way, 14).addScaledVector(up, 1.2 + s.turning * .2).addScaledVector(right, s.turning * 5));
+    if (joy) o.zip.lookAt?.(null); else if (phase !== 'ashore' && phase !== 'moored' /* (task ST4) on the stone his eyes are his own */) o.zip.lookAt?.(v.copy(seat.pos).addScaledVector(seat.way, 14).addScaledVector(up, 1.2 + s.turning * .2).addScaledVector(right, s.turning * 5));
   }
   const e = new T.Euler(), nose = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), .15), noQ = new T.Quaternion();
 
@@ -494,7 +523,7 @@ export function buildWallRide(o: WallRideOpts) {
     get shot() { return phase === 'off' ? null : shot; },
     /** he goes: on `thing`, from `at` (the edge of the walk), facing `yaw` */
     begin(thing: RideThing, at: T.Vector3, yaw?: number) {
-      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...(fit.lean === null ? {} : { lean: fit.lean }), ...o.feel }, lens, o.reduced); seat.state.feet = fit.lift; group.visible = true;   /* (task LW1, round 3, LW1-R28, LW1-R29) */ phase = 'leap'; t = 0; bt = 1e9; steer = homeT = clock = level = 0; leapAt = -9; steered = false; sheet.clear(); plank.visible = !!fit.plank; for (const f of [...farBoats, ...farSpray, ...(farSails ? [farSails] : [])]) wasSeen.set(f, f.visible); if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; doing = ''; airT = weight = 0;
+      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...(fit.lean === null ? {} : { lean: fit.lean }), ...o.feel }, lens, o.reduced); seat.state.feet = fit.lift; group.visible = true;   /* (task LW1, round 3, LW1-R28, LW1-R29) */ phase = 'leap'; t = 0; onT = 1e9; /* (task ST4) */ bt = 1e9; steer = homeT = clock = level = 0; leapAt = -9; steered = false; sheet.clear(); plank.visible = !!fit.plank; for (const f of [...farBoats, ...farSpray, ...(farSails ? [farSails] : [])]) wasSeen.set(f, f.visible); if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; doing = ''; airT = weight = 0;
       from.copy(at); if (yaw !== undefined) out.set(-Math.sin(yaw), 0, -Math.cos(yaw)); else out.copy(S.tw); fwd.copy(out); prev.copy(at); fovWas = o.camera.fov;
       const a = (at.x - S.foot.x) * S.ea.x + (at.z - S.foot.z) * S.ea.z + D.leap.along, x = (at.x - S.foot.x) * S.tw.x + (at.z - S.foot.z) * S.tw.z + D.leap.out; let b = -140; while (sur.point(b)[0] < x && b < 0) b += 1;
       touch = [a, b, Math.atan2(D.leap.out, D.leap.along)]; seat.state.t = D.leap.gather + D.leap.fall; seat.set(a, b, touch[2], D.leap.speed); hit.copy(seat.pos); const way = seat.way.clone();
@@ -531,6 +560,11 @@ export function buildWallRide(o: WallRideOpts) {
         if (on.includes('carve')) { if (loud()) sfx.surf(true); fish.launch(seat, S); say('carve'); }
         if (on.includes('leap') && crest.inside < .3 && clock - leapAt > .7) { leapAt = clock; if (loud()) sfx.whoosh(); say('leap'); }   // (task ST4: under the folding wave he lets go and takes hold many times a second)
         if (on.includes('land') && (crest.inside < .3 || s.hit > 6)) { splash(20 + s.hit * 11, .5 + s.hit * .07); if (fit.kind === 'odd') { spinV += (Math.random() < .5 ? -1 : 1) * s.hit * .9; if (loud() && s.hit > 5) sfx.boing(); } if (loud()) sfx.surf(s.hit > 5); say('land'); }
+        if (onT < 1) onT += dt;   // (task ST4) from the stone on to it
+        { let I = isles.touch(s.a, s.b, fit.wide * .5 + BARE_ISLE.moor); if (I === left && onT < 1) I = null; if (I && !s.off) {   // (task ST4) its nose comes to the stone, and he steps off
+          const da = (s.a - I.a), db = (s.b - I.b), l = Math.hypot(da, db) || 1, at = -(Math.cos(s.way) * da + Math.sin(s.way) * db) / l; s.a = I.a + da / l * (I.r + fit.wide * .5 + BARE_ISLE.moor); s.b = I.b + db / l * (I.r + fit.wide * .5 + BARE_ISLE.moor);   // (task ST4)
+          if (at < BARE_ISLE.headed && s.speed > BARE_ISLE.slow) { const w = Math.atan2(db, da), along = w + (Math.sin(s.way - w) >= 0 ? 1 : -1) * Math.PI / 2, turn = Math.atan2(Math.sin(along - s.way), Math.cos(along - s.way)); if (at > 0) { const k = turn * Math.min(1, dt * 9); s.way += k; s.nose += k; } }   // (task ST4) a glancing touch: he slides round the edge and keeps his way (L9)
+          else { s.speed = 0; stone = I; phase = 'hop'; t = 0; hopFrom.copy(o.zip.root.position); sur.at(I.a + da / l * (I.r - BARE_ISLE.land), I.b + db / l * (I.r - BARE_ISLE.land), 0, land).setY(I.top); aLens.copy(shot.pos); aLook.copy(shot.look); aUp.copy(o.camera.up); splash(24, .5); if (loud()) sfx.whoosh(); say('isle'); return; } } }   // (task ST4)
         if (!firstHigh && s.b > 215) { firstHigh = true; say('high'); }
         washT -= dt; if (loud() && !s.off && washT < 0 && s.speed > 10) { washT = 1.4 + Math.random(); sfx.surf(false); }
         pose(dt); spray(dt, 1); sound(true, s.speed, s.off ? 0 : 1, s.slide);
@@ -553,22 +587,37 @@ export function buildWallRide(o: WallRideOpts) {
         carry(v2, dt, .25 * Math.sin(k * Math.PI) * (1 - Math.min(1, Math.abs(gvx) * .2)) + clamp(gvx * Q.bank, -.9, .9) * hold); s.turning = clamp(gvx * .08, -1, 1); pose(dt); sound(true, 12 + 22 * Math.sin(k * Math.PI) * (1 + .4 * sy), skim ? 1 : .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); const ys = yaw + (o.ashore!.seen ?? 0); round(p, v2.set(Math.sin(ys) * 4.2, 1.7, Math.cos(ys) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.pos.y = Math.max(shot.pos.y, from.y + 1.4 + 2.1 * sm(t, .1, 1.3)); /* (task ST4, W1225-JB1-02) clear of the swell he leaves: the lens lay in it */ shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
         if (gK >= 1) { const yaw = o.ashore!.yaw, at = o.ashore!.at.clone(); api.leave(); o.zip.root.position.copy(at); o.zip.root.rotation.set(0, yaw, 0, 'XYZ'); o.onDown?.(); return; }
       }
+      else if (phase === 'hop' || phase === 'moored') {   // (task ST4)
+        // (task ST4) the thing lies at the stone's edge and rocks; he goes over to the stone, and from then on he is on his own feet
+        s.t = S.time.value - dt; seat.tick(dt, { x: 0, y: 0 }, 0); s.speed = 0; stand.copy(o.zip.root.position); standQ.copy(o.zip.root.quaternion); pose(dt); sound(true, 1.5, .4, 0); isles.tick(dt);   // (task ST4)
+        if (phase === 'moored') { o.zip.root.position.copy(stand); o.zip.root.quaternion.copy(standQ); }   // (task ST4)
+        else { const H = BARE_ISLE, k = clamp(t / H.hop, 0, 1), e = sm(k, 0, 1), yaw = Math.atan2(land.x - stone!.at.x, land.z - stone!.at.z);   // (facing the middle of the stone)   // (task ST4)
+          o.zip.root.position.lerpVectors(hopFrom, land, e).addScaledVector(worldUp, Math.sin(k * Math.PI) * H.high); o.zip.root.quaternion.slerp(zipQ.setFromAxisAngle(worldUp, yaw), sm(k, 0, .7)); if (k >= 1) o.zip.root.rotation.set(0, yaw, 0, 'XYZ');   // (task ST4)
+          v.set(-Math.sin(yaw), 0, -Math.cos(yaw)); shot.pos.lerpVectors(aLens, v2.copy(land).addScaledVector(v, -H.lens.back).addScaledVector(worldUp, H.lens.up), e); shot.look.lerpVectors(aLook, v2.copy(o.zip.root.position).addScaledVector(v, H.lens.ahead).addScaledVector(worldUp, 1.2), e); o.camera.up.copy(aUp).lerp(worldUp, e).normalize(); fovNow += (fovWas - fovNow) * (1 - Math.exp(-dt * 5)); o.camera.fov = fovNow; o.camera.updateProjectionMatrix();   // (task ST4)
+          if (k >= 1) { phase = 'moored'; t = 0; doing = ''; o.zip.act?.(null); o.zip.lookAt?.(null); o.camera.up.set(0, 1, 0); o.camera.fov = fovNow = fovWas; o.camera.updateProjectionMatrix(); o.onMoor?.(land, yaw, stone!); } }   // (task ST4)
+      }   // (task ST4)
       const wet = (phase === 'ride' || phase === 'calm' || phase === 'rest') && !s.off ? clamp(s.speed / 14, 0, 1) : 0; wake.tick(S.time.value, s.a, s.b, wet * (.7 + .3 * s.slide), fit.wide * (1 + s.slide * .5));
       // the thrown water falls the way the wall lets it: half the world's down, half the water's own
       sur.frame(s.a, s.b, v, v2, p); drops.grav.value.set(0, -5.4, 0).addScaledVector(p, -4.4); { const was = crest.inside; crest.tick(dt, seat, phase === 'ride'); if (crest.inside > .5 && was <= .5) { if (loud()) { sfx.surf(true); sfx.whoosh(); } o.zip.feel?.('wonder'); say('tube'); }   // (task ST4) under the falling wave, and out of it into the light
         const out = crest.cameOut; if (out > RIDE_CREST.tube.least && phase === 'ride') { splash(170, 1.5); if (loud()) { sfx.surf(true); sfx.cadence(); } spinV = 0; joyT = 1.7; o.zip.feel?.('delight'); s.speed = Math.min(seat.feel.top, s.speed + 5); say('out'); } } drops.tick(); fish.tick(dt, S, drops); sheet.tick(o.reduced() || phase !== 'ride' || s.off || !WALL_DROPS.sheet.on /* (task ST4, V7-03, V7-06) it lay on the water like panes of glass with square ends; the thrown drops do its work */ ? 0 : sm(s.slide, .3, .8) * sm(s.speed, 9, 24), seat, fit.wide);   // (task LW1, round 2)
-      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by && seenAgain(f); const out = phase === 'leap' || phase === 'ashore'; for (const f of farBoats) f.visible = out && seenAgain(f); for (const f of ridges) { if (!wasSeen.has(f)) wasSeen.set(f, f.visible); f.visible = false; } /* (task ST4) */ }
+      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by && seenAgain(f); const out = phase === 'leap' || phase === 'ashore'; for (const f of farBoats) f.visible = out && seenAgain(f); for (const f of ridges) { if (!wasSeen.has(f)) wasSeen.set(f, f.visible); f.visible = false; } if (phase !== 'leap') for (const f of hanging) { if (!wasSeen.has(f)) wasSeen.set(f, f.visible); f.visible = phase === 'ashore' && gK > .86 && seenAgain(f); } /* (task ST4) */ }
       water.U.uAt.value.set(s.a, s.b); water.U.uHull.value.set(s.a, s.b, fit.wide * 1.5, phase === 'leap' || phase === 'ashore' ? 0 : 1 / (1 + Math.max(0, s.height - sur.wave!(s.a, s.b, s.t))));
       riders.tick(dt, seat, phase, o.camera.position);   /* (task LW1, round 2) */ herons.tick(dt, seat, phase === 'leap' || phase === 'ashore' ? null : S, t); ring.tick(S.time.value, phase === 'ride' || phase === 'calm' ? seat.pos : null, o.camera.position);
+      if (phase === 'hop' || phase === 'moored') return;   // (task ST4) the lens is given back
+      isles.tick(dt); if (onT < backT) { const e = sm(onT, 0, backT); o.zip.root.position.lerpVectors(hopFrom, v.copy(o.zip.root.position), e).addScaledVector(worldUp, Math.sin(e * Math.PI) * .7); }   // (task ST4)
       o.camera.up.copy(aUp); const fov = phase === 'leap' ? fovWas + (lens.fov + 6 - fovWas) * sm(t, .4, 2.6) : phase === 'ride' || phase === 'calm' ? seat.lens.fov : phase === 'rest' ? lens.fov - 6 * sm(t, 0, 4) : fovWas + (lens.fov - 6 - fovWas) * (1 - sm(gK, 0, .8));
       fovNow += (fov - fovNow) * (1 - Math.exp(-dt * 5)); o.camera.fov = fovNow; o.camera.updateProjectionMatrix();
     },
+    /** (task ST4) the city is his: the two bare stones lie in the still water */
+    openIsles() { isles.show(); isles.isles.forEach((I, i) => S.lee[i]?.set(I.a, I.b, I.r, .93)); }, get isles() { return isles; }, get moored() { return phase === 'moored'; }, get moorAt() { return fit?.kind === 'towed' && stone ? moorV.copy(seat.pos).add(asideOf()) : seat.pos; },   // (task ST4)
+    /** (task ST4) from the stone on to it again, away over the water */
+    mount() { if (phase !== 'moored' || !stone) return; const s = seat.state, w = Math.atan2(s.b - stone.b, s.a - stone.a); o.zip.act?.(null); hopFrom.copy(o.zip.root.position); backT = BARE_ISLE.back * clamp(hopFrom.distanceTo(seat.pos) / 3.5, 1, 1.9); seat.set(stone.a + Math.cos(w) * (stone.r + 1.6), stone.b + Math.sin(w) * (stone.r + 1.6), headOff(w), 6); left = stone; stone = null; onT = 0; phase = 'ride'; t = 99; idle = lazyT = homeT = 0; coolCalm = 7; steered = homeDone = true; bt = 0; bPos.copy(o.camera.position).sub(seat.pos); o.camera.getWorldDirection(bLook).multiplyScalar(8).add(bPos); bUp.set(0, 1, 0); shot.pos.copy(o.camera.position); shot.look.copy(bLook).add(seat.pos); shot.cut = ++cuts; if (loud()) sfx.surf(true); o.zip.feel?.('delight'); say('off again'); },   // (task ST4)
     /** end it now, wherever he is: the lens, the thing and he are given back (he stays where he is) */
     leave() {
       if (phase === 'off') return; phase = 'off'; group.visible = false; for (const [f, on] of wasSeen) f.visible = on; wasSeen.clear(); homeDone = false; sound(false); o.camera.up.set(0, 1, 0); o.camera.fov = fovNow = fovWas; o.camera.updateProjectionMatrix(); if (doing) { doing = ''; o.zip.act?.(null); } o.zip.lookAt?.(null); o.zip.feel?.(null);
       if (th && fit) { th.obj.quaternion.copy(fit.keep.q); th.obj.scale.copy(fit.keep.s); } o.zip.root.rotation.set(0, Math.atan2(-seat.fwd.x, -seat.fwd.z), 0, 'XYZ');
     },
-    dispose() { api.leave(); group.removeFromParent(); water.dispose(); wake.dispose(); drops.dispose(); riders.dispose(); herons.dispose(); ring.dispose(); fish.dispose(); sheet.dispose(); plank.geometry.dispose(); (plank.material as T.Material).dispose(); crest.dispose(); tg.dispose(); (thread.material as T.Material).dispose(); S.dispose(); },
+    dispose() { api.leave(); group.removeFromParent(); water.dispose(); wake.dispose(); drops.dispose(); riders.dispose(); herons.dispose(); ring.dispose(); isles.dispose(); /* (task ST4) */ fish.dispose(); sheet.dispose(); plank.geometry.dispose(); (plank.material as T.Material).dispose(); crest.dispose(); tg.dispose(); (thread.material as T.Material).dispose(); S.dispose(); },
   };
   let gK = 0, gx = 0, gvx = 0, gy = 0, skims = false;   // (task ST4) the glide home: how far along (0 … 1), his swing to the side (m, m/s), his dive or lift (m)
   let leapAt = -9;   // (task ST4) when he last let go of the water (the ride's clock)
