@@ -57,7 +57,8 @@ From the jury's pass over an uncut walk (252 checked findings, `experiments/bell
 - "That is {n} things. The oldest turns back to light."
 - To a greeting: "Hello. …I've been wanting to use that one." To "who are you": "Zip. That's all I've got so far." To "how are you": "New." To a thank-you: "A thank you. I'll put it somewhere high."
 
-## Two questions that are yours, whenever you like
+## One question that is yours, whenever you like
 
-1. The Warden's empathy: none at all, or only less than Zip's?
-2. What Mira is for, now that the festival is a celebration.
+- What Mira is for, now that the festival is a celebration.
+
+Answered by you on 25 December, night, and written into the story pages: the Warden's empathy is a map of empathy, detailed but not complete, without the knowing or the experience of it.

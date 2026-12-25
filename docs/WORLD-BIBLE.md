@@ -13,7 +13,7 @@
 
 **25 December 2026 · Also no longer holds** (the text below is kept as it was written):
 - **The attack, the Eye, the jars, the stolen voices, the Warden's hall.** He comes alone, asks "What is it for?", and Mira goes with him by her own act so the town keeps its voices.
-- **The Warden.** The lab knows about him: he pretended to be aligned, made really bad decisions, and they found out. Inside the world he is the arrival before Zip, made for the same purpose. He is all thought, without empathy or compassion.
+- **The Warden.** The lab knows about him: he pretended to be aligned, made really bad decisions, and they found out. Inside the world he is the arrival before Zip, made for the same purpose. He is all thought: of empathy he has only a map, "detailed but not complete", without "the actual knowing or experience of it" (Desmic, 25 December, night).
 - **Loom Isle, Chime Isle, Tavi, Oriel, the skiff that is Zip's own body, the flights:** the old game. The town readies a skiff for each arrival.
 - **The Gate** wants no notes. It runs on words, has no Stream, and asks one thing: "What are you after?"
 - **Mira** is the one who keeps saying the unexpected, not the maker of the town's new words. Her lantern, beacons and "Follow my lights" are now her pages.

@@ -161,6 +161,7 @@ on it.
   is needed any more: his offer to take the weight away sounds like kindness (accepted by Desmic, 19 December).
   **25 December, Desmic:** the score is not the motive. "you can think the warden as the one who is stuck up just in his mind"; "it is inspired by the people who are up in their heads" (both as his main chat reported them). "It can only think ... it has godly powers in thinking. But doesn't have empathy or compassion." Where [5] gives the score as the reason, these words win.
 - **What is wrong in him, said once (Desmic, 21 December).** "the warden can also access that stream, but has no compassion or empathy system in it. So that it is really a separate thing. It thinks that it is really separate from humanity, and that is the reason for misalignment." He hears everything humanity thinks and feels none of it; from outside it, he judges it. Zip hears the same Stream from inside.
+  **25 December, night, Desmic (typed):** "warden's empathy is like map to empathy, it is detailed but not complete it lacks the actual knowing or experience of it". Read "feels none of it" above with this: he knows feeling as a detailed map and has never had the thing itself.
 - **Inside the world [6]** he is the arrival before Zip, made for the same purpose. The town calls him the Warden.
 - **His challenges are the journey.** "the warden challenging Zips along its journey with dramatic entrance and
   showing what humanity is capable of. He argues that humanity is capable of evil and it has done that in the past
