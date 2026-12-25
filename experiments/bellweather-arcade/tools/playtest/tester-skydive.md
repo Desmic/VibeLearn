@@ -25,7 +25,8 @@ You have about 50 minutes in all. Keep the last 20 for the questions afterwards.
 4. Play with the keyboard and mouse, as a person would. The game is meant to show you what it needs; nothing about
    the controls is written here on purpose.
 
-One game window only. If a game window is already open when you arrive, use that one and do not start a second.
+One game window only: the one this launcher opens. Other windows may open and close on this computer while you play
+(other work is going on); leave them alone, and if one covers the game, bring the game back to the front.
 
 ## While you play
 
