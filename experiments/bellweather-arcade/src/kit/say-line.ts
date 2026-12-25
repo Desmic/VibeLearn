@@ -237,14 +237,49 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
 }
 export type SayLine = ReturnType<typeof createSayLine>;
 
+// ── which English the recogniser is asked for (task AC1, 25 Dec: Desmic, "English mostly, with any accent") ──
+// Most browsers list en-US whatever the player's accent, so the place the clock is set to is the better hint: a regional English
+// the browser itself names wins, then the time zone's English, then the browser's first English, then en-GB as before.
+// `?ear=en-NG` in the address overrides all of it (for trying a voice against another English).
+const EAR_ZONES: [RegExp, string][] = [
+  [/^Asia\/(Kolkata|Calcutta)$/, 'en-IN'], [/^Asia\/Karachi$/, 'en-PK'], [/^Asia\/Singapore$/, 'en-SG'], [/^Asia\/Manila$/, 'en-PH'], [/^Asia\/Hong_Kong$/, 'en-HK'],
+  [/^Africa\/Lagos$/, 'en-NG'], [/^Africa\/Nairobi$/, 'en-KE'], [/^Africa\/Accra$/, 'en-GH'], [/^Africa\/Johannesburg$/, 'en-ZA'], [/^Africa\/Dar_es_Salaam$/, 'en-TZ'],
+  [/^Australia\//, 'en-AU'], [/^Pacific\/Auckland$/, 'en-NZ'], [/^Europe\/London$/, 'en-GB'], [/^Europe\/Dublin$/, 'en-IE'],
+  [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina)$/, 'en-CA'],
+];
+/** the English to ask the recogniser for: `en-IN`, `en-NG`, `en-US`... */
+export function ownEnglish(fallback = 'en-GB'): string {
+  let asked: string | null = null;
+  try { asked = new URLSearchParams(location.search).get('ear'); } catch { /* no address to read */ }
+  if (asked && /^en(-[A-Za-z]{2,4})?$/.test(asked)) return asked;
+  const list: string[] = ((navigator.languages?.length ? navigator.languages : [navigator.language]) as string[]).filter(l => /^en\b/i.test(l || ''));
+  const regional = list.find(l => /^en-[A-Za-z]{2}$/.test(l) && !/^en-(US|GB)$/i.test(l));
+  if (regional) return regional;
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* no zone known */ }
+  for (const [re, lang] of EAR_ZONES) if (re.test(zone)) return lang;
+  return list.find(l => /^en-[A-Za-z]{2}$/.test(l)) ?? fallback;
+}
+/** the game may choose among the recogniser's guesses for a finished phrase (the one its own words fit best); none set: the first guess */
+let pickHeard: ((guesses: string[]) => string) | null = null;
+export function setHeardPicker(pick: ((guesses: string[]) => string) | null) { pickHeard = pick; }   // (task AC1)
+
 /** listen once with the browser's speech recognition: heard words as they come (`heard(text, final)`), then `end`. Returns a
  *  stop function, or null when there is no recogniser. `refused` when the player (or the browser) said no. */
 export function listen(o: { lang?: string; heard: (text: string, final: boolean) => void; end: () => void; refused: (why: string) => void }) {
   const R = recogniserClass(); if (!R) return null;
   let rec: any;
   try { rec = new R(); } catch { return null; }
-  rec.lang = o.lang ?? 'en-GB'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-  rec.onresult = (e: any) => { let text = '', final = false; for (let i = 0; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = true; } o.heard(text.trim(), final); };
+  rec.lang = o.lang ?? ownEnglish(); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 5;   // (task AC1) was en-GB and one guess
+  rec.onresult = (e: any) => {   // (task AC1) a finished phrase comes with up to five guesses: the game's picker chooses among them
+    let text = '', final = false;
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i]; let said: string = r[0].transcript;
+      if (r.isFinal) { final = true; if (pickHeard && r.length > 1) { const all: string[] = []; for (let k = 0; k < r.length; k++) all.push(String(r[k].transcript).trim()); said = pickHeard(all) || said; } }
+      text += (text && !/^\s/.test(said) && !/\s$/.test(text) ? ' ' : '') + said;
+    }
+    o.heard(text.trim(), final);
+  };
   rec.onerror = (e: any) => { if (e?.error === 'not-allowed' || e?.error === 'service-not-allowed' || e?.error === 'audio-capture') o.refused(e.error); };
   rec.onend = () => o.end();
   try { rec.start(); } catch { return null; }
