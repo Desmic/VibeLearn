@@ -3,7 +3,8 @@ import { sfx } from '../sfx';   // (task DU1)
 import { litWord, viewAt, type LitWord } from '../kit/inward-ring';   // (task DU1)
 import { SEAL } from '../worlds/first-words-inward';   // (task DU1)
 import { TIDE, OFFER, TIDE_NOTHING, VOICE_LINES, judgeAll, judgeLetters, nextTide, type Card, type TideId, type Verdict } from '../worlds/first-words-seal-contest';   // (task DU1)
-import type { buildSeal } from './seal-place';   // (task DU1)
+import type { buildSeal } from './seal-place';
+import { breaker } from '../kit/breaker';   // (task ST3)   // (task DU1)
 import type { PlayCtx, Thing } from './play-ctx';   // (task DU1)
 
 // (task DU1) The seal answers back (docs/briefs/task-DU1.md): the round before its duel. Off without ?contest=1.
@@ -38,20 +39,23 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
         float W = mix(.5, 1.25, clamp(H / 2.5, 0., 1.)), u = clamp((d - (f - W)) / W, 0., 1.), lift = smoothstep(0., .72, u) * (1. - smoothstep(.9, 1., u));
         float ragged = (1. - .8 * smoothstep(.35, 1., abs(x))) * (1. + .07 * sin(x * 6. + t * 1.4) + .1 * (n1(x * 5. + t * .8) - .5));   // (it falls away to both sides: a wave, not a wall)
         crest = lift; along = x * w; up = lift * H * ragged;
-        float y = D * (1. - smoothstep(f - .22, f, d)) + up + .025 * sin(d * 5. - t * 3. + x * 3.);
+        float y = D * pow(1. - smoothstep(f - 1.3, f, d), .7) + up + .025 * sin(d * 5. - t * 3. + x * 3.);
         float z = d + H * .24 * smoothstep(.5, .88, u) * (1. - smoothstep(.95, 1., u));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(along, y, z, 1.); up = y; d = f - d; }`,
     fragmentShader: `uniform float t, H, a; varying float d, up, along, crest, side; ${NOISE} ${SEEN}
       void main(){ float wave = step(.3, H), h = clamp(up / max(.4, H), 0., 1.);
-        vec3 deep = vec3(.10, .19, .42), mid = vec3(.24, .50, .70), pale = vec3(.78, .90, .96), foam = vec3(1.);
-        // the sheet: pale, with long thin lines of light running to its edge
-        float lines = smoothstep(.72, .95, n1(along * 2.2 + 3. * n1(d * 1.6 + t)) * .6 + .4 * sin(d * 7. + t * 4.));
-        vec3 c = mix(mix(mid, pale, .55), foam, lines * .5); c = mix(c, foam, smoothstep(.42, .12, d + .16 * n1(along * 7. + t)));
+        vec3 deep = vec3(.02, .39, .49), mid = vec3(.06, .62, .71), pale = vec3(.37, .85, .82), foam = vec3(.96, .99, 1.);   // (task ST3) the wall of water's own colours
+        // (task ST3) the sheet: clear and turquoise over the stone, slow nets of light in it, and lace where it ends: a bright edge, holes behind it
+        float net = abs(n1(along * 1.7 + 2.2 * n1(d * 1.3 - t * .5)) - n1(d * 2.3 - t * .7 + 2. * n1(along * 1.4))), light = smoothstep(.09, .0, net);
+        vec3 c = mix(mid, deep, smoothstep(.3, 3., d) * .7); c = mix(c, pale, light * .65);
+        float e = d + .22 * (n1(along * 4.3 + t * .4) - .5) + .1 * (n1(along * 11. - t) - .5), hole = smoothstep(.35, .6, n1(along * 6. + 3. * n1(d * 5. + t * .3)) * .55 + .45 * n1(d * 8. - along * 3.));
+        float lace = clamp(smoothstep(.13, .05, e) + smoothstep(.5, .16, e) * (1. - hole) * .85 + smoothstep(1.4, .5, e) * smoothstep(.45, .1, hole) * .4, 0., 1.); c = mix(c, foam, lace); float clear = mix(.6, .97, lace);
         // the wave: dark at its foot, light through its top, combed upward, a white crest
         float comb = n1(along * 6.5 + n1(up * 2. - t * 1.5) * 1.3); vec3 q = mix(deep, mid, smoothstep(.05, .62, h + comb * .18)); q = mix(q, pale, smoothstep(.6, .9, h + comb * .12) * .75); q = mix(q, foam, smoothstep(.84, .93, h + .08 * comb));
-        c = mix(c, q, wave * smoothstep(.02, .2, crest)); float rim = 1. - smoothstep(.86, .98, abs(side) + .08 * (n1(d * 5. + t) - .5)); c = mix(foam, c, mix(rim, 1., wave * .6));
-        gl_FragColor = vec4(seen(c), a * mix(.84, .86, wave) * (1. - smoothstep(.96, 1., abs(side)))); }` });
+        c = mix(c, q, wave * smoothstep(.02, .2, crest)); float rim = 1. - smoothstep(.86, .98, abs(side) + .08 * (n1(d * 5. + t) - .5)); c = mix(foam, c, mix(rim, 1., wave * .6)); clear = max(clear, 1. - rim);
+        gl_FragColor = vec4(seen(c), a * mix(clear, .86, wave) * (1. - smoothstep(.96, 1., abs(side)))); }` });
   const sheet = new T.Mesh(new T.PlaneGeometry(1, 1, 56, 110), water); sheet.frustumCulled = false; sheet.renderOrder = 3; root.add(sheet);
+  const wave = breaker(PLACE.side + .25); root.add(wave.mesh); wave.set(0, 0, 0);   // (task ST3) the high one is a wave that stands up and curls (kit/breaker.ts); the grid above is the low sheet's only
   // the stone: the wave's shadow, the film the pull draws back, and what it leaves
   const stone = new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { t: { value: 0 }, shade: { value: 0 }, shadeK: { value: 0 }, film: { value: 0 }, wet: { value: 0 } },
@@ -74,10 +78,10 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
   const api = {
     root,
     /** null: no tide */
-    set(a: TideAt | null) { at = a; root.visible = !!a; },
+    set(a: TideAt | null) { at = a; root.visible = !!a; if (!a) wave.set(0, 0, 0); },   // (task ST3: the wave)
     get at() { return at; },
     /** how far its front has come from the seal's foot (m), and the front's place on z */
-    front: 0, get frontZ() { return root.position.z + api.front; },
+    front: 0, /** (task ST3) where he is, to be seen through it */ him: null as T.Vector3 | null, get frontZ() { return root.position.z + api.front; },
     tick(dt: number) {
       clock += dt; if (!at) return; const { id, part } = at, k = Math.max(0, Math.min(1, at.k)), e = ease(k), W = water.uniforms, S = stone.uniforms; W.t.value = S.t.value = clock;
       let F = 0, H = 0, a = 1, shade = 0, film = 0, wet = 0, drag = 0;
@@ -85,7 +89,10 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
       if (id === 'high') { F = part === 'gather' ? 1.45 : part === 'run' ? mix(1.45, PLACE.out, k * k * .5 + k * .5) : mix(PLACE.out, 0, e); H = at.height * (part === 'gather' ? e : part === 'run' ? 1 : Math.max(0, 1 - k * 3));
         shade = part === 'gather' ? mix(1.5, PLACE.out + .6, e) : part === 'run' ? PLACE.out + .6 : 0; }
       if (id === 'pull') { film = part === 'gather' ? mix(PLACE.out + .6, 0, e) : 0; wet = part === 'gather' ? 1 : part === 'run' ? 1 : 1 - k; drag = part === 'gather' ? .25 + .75 * k : part === 'run' ? 1.8 : 0; a = 0; }
-      api.front = id === 'pull' ? film : F; W.F.value = F; W.H.value = H; W.a.value = a; sheet.visible = id !== 'pull' && F > .03;
+      api.front = id === 'pull' ? film : F; W.F.value = F; W.H.value = H; W.a.value = a; sheet.visible = id === 'low' && F > .03;
+      if (id === 'high' && H > .05) {   // (task ST3) it swells up at the seal's foot, its lip goes over as it comes, and at the end of its run it falls into itself
+        const curl = part === 'gather' ? .12 * k + .3 * Math.max(0, k - .7) / .3 : part === 'run' ? .42 + .58 * ease(Math.min(1, k * 1.7)) : 1; wave.mesh.position.z = F - .3 * H; const h = api.him, dz = h ? h.z - root.position.z - wave.mesh.position.z : 9;
+        wave.set(clock, H, curl, part === 'home' ? Math.max(0, 1 - k * 2.6) : Math.min(1, k * 6 + (part === 'run' ? 1 : 0)), h ? { x: h.x - root.position.x, y: h.y - root.position.y + .9, r: .75, k: Math.max(0, Math.min(1, (.55 * H - dz) / .5)) } : undefined); } else wave.set(0, 0, 0);
       S.shade.value = shade; S.shadeK.value = shade ? 1 : 0; S.film.value = film; S.wet.value = wet; crumbs.visible = id === 'pull' && part !== 'home';
       if (crumbs.visible) { bits.forEach((b, i) => { b.r -= dt * b.v * drag * 1.6; if (b.r < .3) b.r = 5.8; P3.set(Math.sin(b.a) * b.r * .72, .1, Math.cos(b.a) * b.r); const out = Math.abs(P3.x) > wideAt(P3.z) - .2; S3.setScalar(out ? 0 : 1); Q.setFromEuler(E.set(-Math.PI / 2 + .35 * Math.sin(clock * 9 + i), 0, b.a)); crumbs.setMatrixAt(i, M.compose(P3, Q, S3)); }); crumbs.instanceMatrix.needsUpdate = true; }
     },
@@ -113,7 +120,7 @@ const win = () => window as unknown as Win;   // (task DU1)
 
 /** one entry; null without ?contest=1 */
 export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>) {   // (task DU1)
-  if (new URLSearchParams(location.search).get('contest') !== '1') return null;
+  if (new URLSearchParams(location.search).get('contest') === '0') return null;   // (task ST3: on wherever it is wired; it was off without contest=1)
   SEAL.exchanges.splice(0, SEAL.exchanges.length - 1);   // (the duel is its last exchange here: word against word, after this round) (task DU1)
   const o = $.o, tide = buildTide($.root, seal.at), foot = seal.at.z + PLACE.foot, midX = seal.at.x, was = seal.ready;   // (task DU1)
   let done = false; seal.ready = () => done && (was?.() ?? true);   // the duel waits for this round, which ends it itself (task DU1)
@@ -156,7 +163,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
   function begin(v: Verdict, thing: Thing | null) {   // (task DU1)
     const z = o.zip(), how = DEEDS[v.rule.how] ?? [v.rule.him ? 'behind' : 'swept', 'stand'], pull = shape === 'pull', m = thing?.members[0]; let him = how[0], it = how[1];   // (task DU1)
     if (!v.won && (v.topped || him !== 'seal')) him = pull ? 'seal' : 'swept'; if (v.topped) it = v.rule.it === 'stays' ? 'stand' : 'carried'; if (v.rule.it === 'carried' && (it === 'stand' || it === 'up')) it = 'carried'; if (v.rule.it === 'stays' && it === 'roll') it = 'stand';   // (task DU1)
-    const s = m ? $.sizeAt(m) : { r: .4, lo: 0, hi: 1 }, a = m ? m.holder.position.clone().setY($.g()) : z.clone(); a.x = Math.max(midX - 1.7, Math.min(midX + 1.7, a.x)); a.z = foot + Math.max(1.5, Math.min(3, dOf(a)));   // (task DU1)
+    const s = m ? $.sizeAt(m) : { r: .4, lo: 0, hi: 1 }, a = m ? m.holder.position.clone().setY($.g()) : z.clone(); a.x = Math.max(midX - 1.7, Math.min(midX + 1.7, a.x)); a.z = foot + Math.max(2.3 /* (task ST3; was 1.5) */, Math.min(3, dOf(a)));   // (task DU1)
     deed = { t: 0, v, thing, him, it, z0: z.clone(), yaw: o.zipYaw(), from: thing ? thing.members.map(x => x.holder.position.clone()) : [], rot: thing ? thing.members.map(x => x.holder.rotation.z) : [], at: a, hi: Math.min(3.4, Math.max(.3, s.hi)), r: Math.min(1.2, s.r), x: midX + (a.x > midX ? -1.15 : 1.15), hit: false };   // (task DU1)
     if (thing) for (const x of thing.members) x.body.mode = 'owned';   // (task DU1)
     if ($.standY !== null && him !== 'stay') $.standY = null;   // (task DU1)
@@ -168,7 +175,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     const lead = q.copy(D.at); let turn = 0, spin = 0; const water = shape === 'pull' ? 0 : shape === 'high' ? H * S(Math.PI * Math.min(1, u * 1.15)) : H * up;   // (task DU1)
     const hang = Math.min(2.6, Math.max(.9, (D.v.rule.reach ?? 1.4) * .75)), edge = at(D.x, 3.15), toSeal = step01(.05, .42, u), back = step01(.55, 1, u);   // (task DU1)
     if (D.it === 'up') lead.y = g + mix(1.7, 1.75 + hang, up) + .06 * S(clock * 7);   // (task DU1)
-    else if (D.it === 'float') { lead.y = g + water * .9 + .05 * S(clock * 4) * up; turn = (shape === 'high' ? .5 : .1) * S(u * Math.PI * 2) * up; if (shape === 'low') lead.z = mix(D.at.z, foot + Math.min(1.1 + D.r, dOf(D.at)), S(Math.PI * u) ** 2); if (!D.hit && u > .5) { D.hit = true; if (shape === 'low') sfx.boing(); } }   // (task DU1)
+    else if (D.it === 'float') { lead.y = g + water * .9 + .05 * S(clock * 4) * up; turn = (shape === 'high' ? .2 /* (task ST3; at .5 it rolled out from under him) */ : .1) * S(u * Math.PI * 2) * up; if (shape === 'low') lead.z = mix(D.at.z, foot + Math.min(1.1 + D.r, dOf(D.at)), S(Math.PI * u) ** 2); if (!D.hit && u > .5) { D.hit = true; if (shape === 'low') sfx.boing(); } }   // (task DU1)
     else if (D.it === 'bend') turn = (pull ? -.55 : .55) * up * (1 + .12 * S(clock * 11));   // (task DU1)
     else if (D.it !== 'stand') {   // (task DU1)
       if (pull) { lead.lerpVectors(D.at, at(D.at.x, 1), toSeal); lead.lerp(edge, back); if (!D.hit && u > .42) { D.hit = true; sfx.boing(); } } else lead.lerpVectors(D.at, edge, ease(u));   // (task DU1)
@@ -183,10 +190,22 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     else if (D.him === 'swept') { zp.lerpVectors(D.z0, dry(), ease(u)); zp.y = g + (shape === 'high' ? H * .55 : .22) * S(Math.PI * u); yaw = D.yaw + (Math.PI * 2 + wrapTo(north - D.yaw)) * ease(u); }   // (task DU1)
     else if (D.him === 'seal') { zp.lerpVectors(D.z0, at(midX, .95), toSeal); zp.lerp(dry(), back); zp.y = g + .18 * S(Math.PI * back); yaw = D.yaw + wrapTo(north - D.yaw) * toSeal; if (!D.hit && u > .42) { D.hit = true; sfx.boing(); } }   // (task DU1)
     if (D.him !== 'stay') o.ride(zp, yaw);   // (task DU1)
+    if (live && D.v.won && (D.it === 'up' || D.it === 'float')) { lead.x = mix(lead.x, midX - 3.3, off); lead.z = mix(lead.z, foot + 3.2, off); }   // (task ST3) what carried him waits at the side: the seal's face is free to be read
     if (live) { if (D.it === 'head') lead.copy(zp).setY(mix(g, zp.y + 1.62, on)); if (D.it === 'up' && D.him !== 'under' && D.him !== 'stay') { lead.x = zp.x; lead.z = zp.z + .3; }   // (task DU1)
       live.members.forEach((m, i) => { const f = D.from[i] ?? D.from[0]; m.holder.position.lerpVectors(f, i ? r2.copy(f).sub(D.from[0]).add(lead) : lead, Math.min(1, on * 1.2)); m.holder.rotation.z = (D.rot[i] ?? 0) + turn; if (spin) m.holder.rotation.y += Math.PI * 1.5 * dt / DEED_SECS; }); }   // (task DU1)
     if (u >= 1) endDeed();   // (task DU1)
   }   // (task DU1)
+  // (task ST3) the round over, what flies waits behind him, by the bridge: the seal's face is to be read, and then to be seen opening. And then it goes through
+  // first: what he made is what opened the way, and it waits for him on the other side
+  const parked = new Map<Thing, number>(); let openT = 0;
+  function park(dt: number) {
+    if (seal.root.userData.opening) openT += dt; const over = done || part === 'last', on = (over || (!!ink && !deed)) /* (and while anything is being written on its face, they keep to the side) */ && openT < 6 && !$.riding && Math.hypot(o.zip().x - seal.at.x, o.zip().z - seal.at.z) < SEAL.near + 1;
+    if (on) for (const x of $.things) if (!parked.has(x) && here(x) && $.modeOf(x) !== 'ground') { parked.set(x, parked.size); for (const m of x.members) m.body.mode = 'owned'; }
+    for (const [x, i] of [...parked]) { if (x.gone || deed?.thing === x) { parked.delete(x); continue; }
+      if (!on) { for (const m of x.members) { m.body.home.copy(m.holder.position).setY($.g()); m.body.vel.set(0, 0, 0); m.body.mode = $.modeOf(x); } parked.delete(x); continue; }
+      x.members.forEach((m, j) => { r2.set(midX + (i % 2 ? 4.6 : -4.6) + j * .5, $.g() + 1.7 + .7 * (i >> 1) + .08 * Math.sin(clock * 1.6 + i), -37.6 - (i >> 1)); if (!over) r2.set(midX - 3.9 - .5 * i, $.g() + 1.5 + .8 * i, foot + 2.2); const at0 = 1.1 + i * .5; if (openT > at0 + 1.3) r2.set(midX + (i % 2 ? 1.6 : -1.6), $.g() + 2.1, seal.at.z - 8 - (i >> 1) * 2); else if (openT > at0) r2.set(midX, $.g() + 2.3, seal.at.z + .6);
+        m.holder.position.lerp(r2, Math.min(1, dt * (openT > at0 ? 2.6 : 1.5))); }); }
+  }
   const r2 = new T.Vector3(), wrapTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));   // (task DU1)
   /** nothing he made goes: it stands where the water left it, as itself */   // (task DU1)
   function endDeed() {   // (task DU1)
@@ -245,8 +264,9 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     /** (for a probe) straight to the duel */   // (task DU1)
     skip() { done = true; bands = TIDE.bands; tide.set(null); },   // (task DU1)
     tick(dt: number) {   // (task DU1)
-      clock += dt; if (this.byHand) { tide.tick(dt); return; } tickInk(dt); if (bands && !seal.duel) keepBands();   // (task DU1)
-      if (done) return;   // (task DU1)
+      clock += dt; tide.him = o.zip(); /* (task ST3) */ if (this.byHand) { tide.tick(dt); return; } tickInk(dt); if (bands && !seal.duel) keepBands();   // (task DU1)
+      ($.inwardPlace as { away?: boolean }).away = !done && part !== 'away';   // (task ST3) while the water is up, the seal's two speakers keep their lines to themselves
+      park(dt); if (done) return;   // (task ST3: park)   // (task DU1)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)
       const may = $.phase === 'words' && near && $.inwardPlace.active && (was?.() ?? true) && !scene && !quiet();   // (task DU1)
@@ -262,7 +282,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
           else if (losses >= OFFER.rest && front >= (shape === 'pull' ? 2.4 : stop) && restFor < OFFER.restSecs) { hold = true; restFor += dt; }   // (the fourth time it stops by itself, and only then comes on) (task DU1)
         }   // (task DU1)
         if (!hold) t += dt * slow; const k = Math.min(1, t / TIDE.run); tide.set({ id: shape, part: 'run', k, height });   // (task DU1)
-        const all = standing(), first = Math.min(reach, ...all.map(x => Math.max(1.2, dOf(x.members[0].holder.position))));   // (task DU1)
+        const all = standing(), first = Math.min(reach, ...all.map(x => Math.max(2.4 /* (task ST3: the wave is under way before it meets him; was 1.2) */, dOf(x.members[0].holder.position))));   // (task DU1)
         if (!judged && !hold && (shape === 'pull' ? k > .35 : tide.front >= first - .1 || k >= 1)) meet();   // (task DU1)
         if (k >= 1 && !hold) go('home');   // (task DU1)
       } else if (part === 'home') { t += dt; const k = Math.min(1, t / TIDE.home); tide.set({ id: shape, part: 'home', k, height }); if (k >= 1 && !deed) settle(); }   // (task DU1)

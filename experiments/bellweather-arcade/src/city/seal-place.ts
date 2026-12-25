@@ -39,12 +39,13 @@ export function buildSeal(o: SealOpts) {
   // the air about it pale, as if colour went thin there. No violet stone, no glowing eye. ──
   const surface = sealSurface(), satin = surface.face, bandM = surface.band;   // (task QI1)
   const disc = new T.Group(); disc.position.set(at.x, g() + 2.4, at.z); root.add(disc);
+  const rimMs: T.Object3D[] = []; let backM!: T.Mesh;   // (task ST3)
   let dotM: T.MeshBasicMaterial | null = null;   // (task SM1) its red point pales while there is writing on its face
   { // (round 2: it read as a grey ball) flat: a shallow pale face (a cap pressed nearly flat), a raised rim, a thin back plate,
     // one small faint red point at its centre; all facing the way he comes (+z)
     const face = new T.Mesh(new T.SphereGeometry(2.6, 64, 8, 0, Math.PI * 2, 0, Math.PI * .26), satin); face.rotation.x = Math.PI / 2; face.scale.set(1, .16, 1); face.position.z = -.2; disc.add(face);
-    const rimT = new T.Mesh(new T.TorusGeometry(1.98, .1, 12, 128), bandM); rimT.position.z = .02; disc.add(rimT);
-    const back = new T.Mesh(new T.CircleGeometry(2.05, 96), bandM); back.position.z = -.16; back.rotation.y = Math.PI; disc.add(back);
+    const rimT = new T.Mesh(new T.TorusGeometry(1.98, .1, 12, 128), bandM); rimT.position.z = .02; disc.add(rimT); rimMs.push(rimT); /* (task ST3) */
+    const back = new T.Mesh(new T.CircleGeometry(2.05, 96), bandM); back.position.z = -.16; back.rotation.y = Math.PI; disc.add(back); backM = back; /* (task ST3) */
     const dot = new T.Mesh(new T.CircleGeometry(.16, 24), new T.MeshBasicMaterial({ color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, opacity: .85 })); dot.position.z = .26; disc.add(dot); dotM = dot.material; }
   const lights: T.Mesh[] = [0, 1, 2].map(i => { const m = new T.Mesh(new T.RingGeometry(2.35 + i * .32, 2.47 + i * .32, 128), new T.MeshBasicMaterial({ color: '#eef0f3', transparent: true, opacity: .85, side: T.DoubleSide })); m.position.set(at.x, g() + 2.4, at.z - .1); root.add(m); return m; });
   const eye = new T.Sprite(new T.SpriteMaterial({ map: glowTexture(), color: new T.Color('#d86a64').multiplyScalar(.6), transparent: true, depthWrite: false, opacity: .8 })); eye.scale.setScalar(.32); eye.position.set(at.x, g() + 2.4, at.z + .34); root.add(eye);
@@ -163,11 +164,12 @@ export function buildSeal(o: SealOpts) {
   }
   function win() {
     unwrite(); /* (task SM1) */ giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
-    root.userData.opening = 1; o.inward.quiet.thaw(1); /* (task QI1: the colour comes back) */ sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, VIOLET); o.bark(SEAL_ZIP.won, 2.6); o.onWon();
+    root.userData.opening = 1; o.inward.opening = true; /* (task ST3) */ o.inward.quiet.thaw(1); /* (task QI1: the colour comes back) */ /* (task ST3: the sound and the light come as it opens, after the breath) */ o.bark(SEAL_ZIP.won, 2.6); o.onWon();
   }
   o.inward.onHeard = (line) => { if (state === 'exchange') o.inward.settle(); /* (task TS4, TS4-D2: he touches things again and again here; what he heard before gives up its lettering as the next line sets out, or the ring's words stand on one another) */ if (duel && state !== 'waiting') duel.seal.read(readable(line)); };
 
-  let open = 0;
+  let open = 0, burst = false; const OPEN = { breath: .75, secs: 1.5, rim: 1.1 };   // (task ST3) (s)
+  const glowM = new T.SpriteMaterial({ map: glowTexture(), color: '#fff0cc', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }), glowS = new T.Sprite(glowM); glowS.position.set(at.x, g() + 2.4, at.z - .3); glowS.visible = false; root.add(glowS);   // (task ST3)
   const api = {
     root, at,
     get state() { return state; }, get exchange() { return ex; }, get losses() { return losses; },
@@ -184,7 +186,11 @@ export function buildSeal(o: SealOpts) {
       // the stone breathes; when broken it slides down into the way
       eye.material.opacity = state === 'won' ? Math.max(0, .8 - (clock - stateAt)) : (.5 + .2 * Math.sin(clock * (state === 'exchange' ? 2 : .8))) * (1 - .75 * inked /* (task SM1) */);
       taken.forEach((t, i) => { const a = clock * .8 + i * 2.1; t.m.position.set(at.x + Math.cos(a) * 2.7, g() + 2.4 + Math.sin(a) * 1.2, at.z + .5); t.m.quaternion.copy(o.camera.quaternion); });
-      if (root.userData.opening) { open = Math.min(1, open + dt * .35); disc.position.y = g() + 2.4 - open * 5.4; root.visible = open < .999; for (const l of lights) l.position.y = disc.position.y; eye.position.y = disc.position.y; pale.material.opacity = .34 * (1 - open); }
+      // (task ST3) it gives way: one held breath (the face darkens, the air's pale draws in), then the circle opens from its middle and what is behind it stands bright in it; its rim swells, thins and is gone. Nothing slides, nothing is left to step over
+      if (root.userData.opening) { open += dt; const H = OPEN, b = Math.min(1, open / H.breath), k = T.MathUtils.clamp((open - H.breath) / H.secs, 0, 1), e = 1 - (1 - k) ** 2.4, out = T.MathUtils.clamp((open - H.breath - H.secs * .55) / H.rim, 0, 1);
+        surface.opening(e * 2.1, Math.sin(Math.min(1, b) * Math.PI / 2) * (1 - k)); pale.material.opacity = .34 * (1 - b); eye.visible = false; if (dotM) dotM.visible = false; base.material.opacity = .25 * (1 - k);
+        for (const m of rimMs) { m.scale.setScalar(1 + .2 * k + .5 * out * out); } bandM.transparent = true; bandM.opacity = 1 - out; bandM.emissiveIntensity = .1 + 1.5 * Math.sin(Math.min(1, k * 1.2) * Math.PI) + out; backM.visible = k <= 0; glowM.opacity = .85 * Math.sin(Math.min(1, k) * Math.PI) ** .7; glowS.scale.setScalar(2 + 7 * e); glowS.visible = k > 0 && k < 1;
+        for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = Math.min((l.material as T.MeshBasicMaterial).opacity, .08 * (1 - k)); if (k > 0 && !burst) { burst = true; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, '#ffe9b8'); } root.visible = out < 1; }
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {
         duel = createSealDuel({ reads: SEAL.reads, zip: o.engine, ribbonLen: 8, air: [] });
         o.inward.forceOpen = true; o.inward.duelSay = w => { syncAir(); const r = duel!.exchange ? duel!.say(w) : null; if (r && state === 'exchange') endExchange(r); return mouth(); };

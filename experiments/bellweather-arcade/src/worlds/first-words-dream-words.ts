@@ -17,12 +17,14 @@ import type { WordSource } from './first-words-echo';
 import type { LabVariant } from '../utter-lab';
 import { NAMED, SAME, PLURALS, ENDINGS } from './first-words-lexicon';   // (task WK1) the natures of the words he knows, joined names, other scripts
 import { GUARD, GUARD_WORDS } from './first-words-guard';   // (task WK1)
+import { SAID_LOOKS, SAID_KINDS } from './first-words-said-looks';   // (task ST1)
 import { MADE_LOOKS, MADE_THINGS } from './first-words-made';   // (task WK1) the things that have a model of their own (task AS1 lists them)
 
 const DIMS = ['thing', 'size', 'colour', 'stuff', 'count', 'how', 'tall', 'cross', 'shine', 'ring', 'ride', 'air', 'water', 'life', 'beast', 'food', 'home',
   'sit', 'wear', 'round', 'hard', 'soft', 'warm', 'cold', 'play', 'flat', 'long', 'big', 'dark', 'wood', 'magic', 'many', 'turn', 'side'];
 
 /** the words: lexicon words first (each its own line), then the words he may meet, grouped by what they mean */
+const SAID_NOW = new Set(SAID_KINDS.flatMap(r => r[2].split(',')));   // (task ST1) said there, so not in the lexicon's lists too
 const VECTORS: WordSpaceSpec = {
   dims: DIMS,
   words: {
@@ -122,7 +124,7 @@ const VECTORS: WordSpaceSpec = {
     // numbers
     'six seven eight nine ten dozen hundred thousand lots loads': 'count:3 many:4.5', 'pair couple twin twins double': 'count:3 many:1', 'few trio': 'count:3 many:1.8', 'several': 'count:3 many:2.6',
   },
-  named: NAMED, same: SAME, plurals: PLURALS, endings: ENDINGS,   // (task WK1)
+  named: [...SAID_KINDS, ...NAMED.map((r): [string, string, string] => [r[0], r[1], r[2].split(',').filter(w => !SAID_NOW.has(w)).join(',')])] /* (task ST1) */, same: SAME, plurals: PLURALS, endings: ENDINGS,   // (task WK1)
 };
 // (task WK1) a word that has a model and no direction yet is at least a thing (its lexicon entry must be readable)
 { const has = new Set([...Object.keys(VECTORS.words).flatMap(k => k.split(/\s+/)), ...NAMED.flatMap(r => r[2].split(','))]); for (const w of Object.keys(MADE_THINGS)) if (!has.has(w)) VECTORS.words[w] = 'thing:3 hard:1'; }   // (task WK1)
@@ -347,6 +349,7 @@ export const DREAM_LOOKS: Record<string, DreamLook> = {
   ball: { parts: [P('ball', [.4], '#3d7fe0', [0, .4, 0], { main: true }), P('torus', [.4, .03], '#f7f4ec', [0, .4, 0], { keep: true })] },
   flag: { parts: [P('cyl', [.03, .03, 2, 6], '#6b4a2e', [0, 1, 0], { keep: true }), P('box', [.8, .5, .02], '#e5484d', [.42, 1.7, 0], { main: true })] },
   duck: { parts: [P('ball', [.3, .75], '#f5d33b', [0, .25, 0], { main: true }), P('ball', [.18], '#f5d33b', [.22, .5, 0], { main: true }), P('cone', [.06, .15, 6], '#f28c38', [.42, .5, 0], { keep: true, rot: [0, 0, -Math.PI / 2] })] },
+  ...SAID_LOOKS,   // (task ST1)
   ...MADE_LOOKS,   // (task WK1)
 };
 

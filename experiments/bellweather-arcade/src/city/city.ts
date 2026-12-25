@@ -17,6 +17,7 @@ import { paintedTile, familyTile, pavingTile, streakTile, mistTile } from './pai
 import { graphicMineral } from '../graphic-material';
 import { ATTACK_TRADE } from '../worlds/first-words-opening';
 import { INWARD_WAY } from '../worlds/first-words-inward';
+import { ribbonEdges, ribbonMaterial } from '../kit/ribbon-bridge';   // (task ST3)
 import { pressFlat } from '../kit/press-flat';   // (task CM1)
 import { buildCourtPlace } from './court-place';
 
@@ -714,7 +715,7 @@ function airy(m: T.Material, U: Record<string, T.IUniform>) {
 /** the ribbon bridges: a deck of hard light (seen through) between two cream edge ribbons that curl at both ends, and people
  *  as far dots standing on the decks (one instanced draw) */
 function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Material, people: number, tier: CityTier) {
-  const decks: T.BufferGeometry[] = [], edges: T.BufferGeometry[] = [], rims: T.BufferGeometry[] = [], spots: T.Vector3[] = [];
+  const decks: T.BufferGeometry[] = [], edges: T.BufferGeometry[] = [], rims: T.BufferGeometry[] = [], spots: T.Vector3[] = [], low: T.BufferGeometry[] = [];   // (task ST3: low)
   const up = new T.Vector3(0, 1, 0);
   const edgeCol = new T.Color(CITY_LOOK.bridgeEdge).convertSRGBToLinear();
   for (const b of [...CITY_BRIDGES, ...INWARD_WAY.bridges] as { from: [number, number, number]; to: [number, number, number]; bow: number; width: number; people?: number }[]) {   // (task PL4: and the way after the gap's)
@@ -732,6 +733,7 @@ function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Mat
     };
     const w = b.width / 2;
     decks.push(strip(-w, w, 0, 0));
+    if ((INWARD_WAY.bridges as unknown[]).includes(b)) { low.push(ribbonEdges(curve, b.width)); continue; }   // (task ST3) the two he walks to the pool and the seal: a hand-high ribbon, so the water is seen over it
     for (const s of [-1, 1]) {
       // the edge ribbon: a band standing on the deck's edge (1/8 as thick as tall), a seam of light along its top
       const e = strip(s * w, s * (w + .12), .45, .45), e2 = strip(s * w, s * w, -.15, .5); const g = mergeGeometries([e.toNonIndexed(), e2.toNonIndexed()]);
@@ -752,6 +754,7 @@ function bridges(root: T.Group, deck: T.Material, body: T.Material, light: T.Mat
   }
   const add = (gs: T.BufferGeometry[], m: T.Material, name: string) => { const g = mergeGeometries(gs.map(x => x.index ? x.toNonIndexed() : x)); g.computeBoundingSphere(); const mesh = new T.Mesh(g, m); mesh.name = name; mesh.userData.city = true; mesh.userData.noCameraBlock = true; mesh.renderOrder = 4; root.add(mesh); return mesh; };
   add(decks, deck, 'city-bridge-decks'); add(edges, body, 'city-bridge-edges'); add(rims, light, 'city-bridge-rims');
+  if (low.length) add(low, ribbonMaterial(), 'inward-bridge-ribbons').renderOrder = 0;   // (task ST3)
   let dots = 0;
   if (spots.length) {
     // a person at 100 m is a dot: a small capsule, its colour from the palette (shadow ink, cream, coral, violet)

@@ -15,16 +15,36 @@ Seconds of game time, from the end of steering to standing (probe `tools/probes/
 
 | | before (JB1, `b-d5750b9608a1`, size not split) | 844x390 | 1920x1080 |
 |---|---|---|---|
-| gap, long kite, hands off | 18 in one run; still up after 40 in another | 3.4, 3.4, 3.4 | 3.6, 3.7; third run GAP3 |
+| gap, long kite, hands off | 18 in one run; still up after 40 in another | 3.4, 3.4, 3.4 | 3.6, 3.7, the third never flew (the probe's typed line stayed empty, cause unknown); repeated: 3.6, 3.4, 3.6 |
 | court, dragon left alone | still up after 50 | 15.0 near, 16.4 far | 16.6 near, 19.1 far |
 | court, held back | about 12 | 10.7 | 25.8 |
 | court, steered for 40 s | not measured | still riding | still riding |
 
-**Open: held back can be slow.** The 25.8 s run knocked into things seven times before it found ground to settle on. That path is not part of this mend. Cause not looked into.
+Held back was slow (25.8 s once): mended the same afternoon, next section. (The "seven knocks" first reported for that run were wrong: the same sound plays when the ride turns itself back.)
 
 Offline (`_scratch_review/rd1/land/sim.mjs`, older height map, 60 flights over the gap and 34 in the court, all mounts): every ride lands on ground he can stand on; before, 16 to 43 of 60 and 9 to 22 of 34 never did, by mount.
 
 Stills: `_scratch_review/rd1/land-844x390/`, `land-1920x1080/`, `land-1920x1080-b/`. The files before the mend: `_scratch_review/rd1/land/orig/`.
+
+## 25 December, 15:35: held back, it goes down (task RD1)
+
+**Cause.** Holding back aimed at no ground. The mount flew on at full pace; low over a place nobody can stand on it turned for one fixed point (where he got on), whatever stood between, crossed good ground too fast to stop, and did it again from the other side.
+
+**Mend.** Held back for .35 s near the ground, up to 1.6 s high up (a shorter pull stays a swoop), it picks the nearest ground he can stand on, a little farther if that has open sky over it, and goes down there. Pushing on, a hard turn, or letting go early gives the ride back.
+
+Game seconds from holding back to standing (same build `b-6452da5b397e`, only the two files swapped; RTX, look runs, one run each; the starts differ a little between runs):
+
+| | 844x390 before | after | 1920x1080 before | after |
+|---|---|---|---|---|
+| near | 15.2 | 3.4 | 2.1 | 3.2 |
+| far out | 8.8 | 8.8 | 7.6 | 7.5 |
+| off to the side | 41.5 | 9.2 | 14.1 | 9.4 |
+
+Offline (`_scratch_review/rd1/land2/back.mjs`, 56 dragon rides): never down 7, now 0; median 11.0, now 3.9; longest 48.7, now 9.0.
+
+**The dragon's resting place is not mended.** A perch past the court's edge was tried (`land2/ride-place-with-perch.ts`): it set off for it, but 5 to 8 s later it was elsewhere, about 2 m up, in 3 of 4 perched rides over or right by the court. Likely mover, not proven: `tickSight` in `src/city/play.ts`, which sends what covers the view to a new place through `settleAt`. Taken out before saving.
+
+Stills: `_scratch_review/rd1/pullafter-<size>/`, `pullbefore-<size>/`. Not run again after this change: the gap, steering for 40 s.
 
 ## Midnight, 23 to 24 December (the supervisor's pass-ons)
 - **Script on today's src:** `python tools/probes/rd1-split-wire.py <src> [wall] [rides] --check` looks for every place and writes nothing; it may be pointed at the checkout. `wall` and then `rides` works as two calls (before tonight the second call did nothing and said "wired already").

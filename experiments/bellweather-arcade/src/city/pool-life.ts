@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loaderFor, loadProp } from '../kit/kit';
 import { glowTexture, letterCreature } from '../kit/letter-creature';   // (task IN1)
-import { poseBase } from '../kit/pose-hold';
+import { poseBase } from '../kit/pose-hold'; import { ribbonSeat } from '../kit/ribbon-bridge';   // (task ST3)
 import { lambertize } from '../painted';
 import { POOL, POOL_AGAIN, POOL_FISH, POOL_OWN, POOL_STILL, POOL_WAIT, TOO_SOON } from '../worlds/first-words-pool';
 
@@ -191,7 +191,7 @@ export function buildPoolLife(o: PoolLifeOpts) {
   const sleeper = { point: 0, pointTill: 0, at: new T.Vector3() };
   function makeSleeper(gr: T.Group, src: [number, number], outerYaw: number): PoolThing['anim'] | null {
     const D = POOL.sleeper, p = o.person(D.person); if (!p) return null; p.root.userData.shotSubject = true; sleeper.at.set(src[0], o.ground() + 1.2, src[1]);
-    seatOf(gr, 'bench', 1, .46); p.root.rotation.y = Math.PI; gr.add(p.root); p.setBase('Idle'); p.act = null; p.feel('eased'); const sit = seated(p, .46, HIPS), arm = held(p, ['UpperArmL', 'LowerArmL', 'UpperArmR', 'LowerArmR']); let last = -1;
+    gr.add(ribbonSeat(.46)); /* (task ST3: was the catalogue's bench) */ p.root.rotation.y = Math.PI; gr.add(p.root); p.setBase('Idle'); p.act = null; p.feel('eased'); const sit = seated(p, .46, HIPS), arm = held(p, ['UpperArmL', 'LowerArmL', 'UpperArmR', 'LowerArmR']); let last = -1;
     // the pool from here, in the sleeper's own frame, and the arm on that side
     const to = new T.Vector3(pc.x - src[0], 0, pc.z - src[1]).normalize().applyAxisAngle(Y, -(outerYaw + Math.PI)), side = to.x < 0 ? 'L' : 'R'; to.y = .12;
     return t => { const dt = last < 0 ? 0 : Math.min(.1, t - last); last = t; sit.set(D.clip, t, 1); arm.back(); p.update(dt, 0, false, 0); arm.keep(); sit.rest();

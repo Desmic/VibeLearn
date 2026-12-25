@@ -92,7 +92,7 @@ export const HIGH_FORM = {
   /** the old bell: where it hangs from, the length of its rope, its size; he sets it going by going into it. High and wide enough for a man's head */
   bell: { from: [12.8, 7.75, -1.3] as V3, arm: [13.75, 7.3, -1.55] as V3, rope: .1, r: .42 },
   /** (grey first, the supervisor's word: judged small and grey before any art) */
-  look: { stone: '#3b3645', lip: '#565062', brass: '#e8b24e', who: '#8a8090' },
+  look: { stone: '#d99c92', lip: '#f6dcc8', /* (task ST1) pale coral stone, worn paler where feet go: it was the grey of the first trial, near black against the water */ brass: '#e8b24e', who: '#8a8090' },
 };
 /** its ground, for a leap or a rider: `top` the highest of it at (x, z) not above `feet`; `free` whether a body (half `body` wide) has room there;
  *  `roof` how high his feet may go under what hangs over him. Heights are world y */

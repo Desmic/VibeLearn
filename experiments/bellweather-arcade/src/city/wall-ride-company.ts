@@ -93,19 +93,19 @@ export function buildHerons(parent: T.Object3D, D: typeof RIDE_COMPANY.herons) {
         const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, wa = lead.a - Math.cos(head) * row * 3.1 - Math.sin(head) * sd * row * 2.3 + Math.sin(t * .7 + i * 2) * .8, wb = lead.b - Math.sin(head) * row * 3.1 + Math.cos(head) * sd * row * 2.3 + Math.cos(t * .6 + i) * .8;
         let w = D.high[0] + (D.high[1] - D.high[0]) * (.5 + .5 * Math.sin(t * .5 + i * 1.7)); const near = Math.hypot(f.a - P.a, f.b - P.b); if (near < 7) w += (7 - near) * .9;   // (they lift over him)
         if (!led) { f.a = wa; f.b = wb; f.head = head; } const j = 1 - Math.exp(-dt * 2.4), a0 = f.a, b0 = f.b; f.a += (wa - f.a) * j; f.b += (wb - f.b) * j; const h = Math.hypot(f.a - a0, f.b - b0) > .01 ? Math.atan2(f.b - b0, f.a - a0) : f.head; f.head += Math.atan2(Math.sin(h - f.head), Math.cos(h - f.head)) * (1 - Math.exp(-dt * 4));
-        const hh = Math.max(0, S.surface.wave!(f.a, f.b, S.time.value)) + w; f.h += (hh - f.h) * (1 - Math.exp(-dt * 2)); S.surface.at(f.a, f.b, f.h, p); S.surface.frame(f.a, f.b, ea, eb, up); nx.copy(ea).multiplyScalar(Math.cos(f.head)).addScaledVector(eb, Math.sin(f.head)); z.crossVectors(nx, up); m.makeBasis(nx, up, z); q.setFromRotationMatrix(m); mesh.setMatrixAt(i, m.compose(p, q, sc.setScalar(1.25)));
+        const hh = Math.max(0, S.surface.wave!(f.a, f.b, S.time.value)) + w; f.h += (hh - f.h) * (1 - Math.exp(-dt * 2)); S.surface.at(f.a, f.b, f.h, p); S.surface.frame(f.a, f.b, ea, eb, up); nx.copy(ea).multiplyScalar(Math.cos(f.head)).addScaledVector(eb, Math.sin(f.head)); z.crossVectors(nx, up); m.makeBasis(nx, up, z); q.setFromRotationMatrix(m); mesh.setMatrixAt(i, m.compose(p, q, sc.setScalar(1.25 * T.MathUtils.smoothstep(p.distanceTo(s.lens.pos), 4.5, 10) /* (task ST4: none fills the lens) */)));
       }); led = true; mesh.instanceMatrix.needsUpdate = true;
     },
     dispose() { mesh.dispose(); geo.dispose(); mat.dispose(); },
   };
 }
 
-/** paper lanterns on a hoop standing out of the still water, their light in long strokes under them */
+/** paper lanterns that hold their own circle over the still water (task ST4: no hoop), their light in long strokes under them */
 export function buildLanternRing(S: WallSurface, parent: T.Object3D, D: { at: [number, number]; ring: number; lanterns: number; behind: number; rows: { each: number; from: number; to: number; wide: number; open: number }; rising: number; tall: number; color: string; glow: string }) {
   const NR = D.rows.each * 2, ALL = D.lanterns + NR + D.rising, g = new T.Group(); g.name = 'wall-ride-calm'; parent.add(g); const lan = merged([[(() => { const b = new T.CylinderGeometry(.3, .27, .95, 18, 7); const p = b.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .22 * (1 - (p.getY(i) / .475) ** 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } b.computeVertexNormals(); return b; })(), '#ffffff'], [new T.CylinderGeometry(.17, .24, .09, 16).translate(0, .51, 0), '#6a3a22'], [new T.CylinderGeometry(.27, .24, .1, 10).translate(0, -.52, 0), '#6a3a22']]);
   { const P = lan.attributes.position, K = lan.attributes.color, hot = new T.Color('#fff3c4'), warm = new T.Color('#ff9a3c'), c = new T.Color(); for (let i = 0; i < P.count; i++) if (K.getX(i) > .9) { c.copy(warm).lerp(hot, 1 - Math.min(1, Math.abs(P.getY(i) + .06) / .42)); K.setXYZ(i, c.r, c.g, c.b); } }   // (lit from inside: pale at the flame, amber at the ends)
   const mat = new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.25, 1.2, 1.1), fog: false }), lamps = new T.InstancedMesh(lan, mat, ALL); lamps.frustumCulled = false; g.add(lamps);
-  const hoop = new T.Mesh(new T.TorusGeometry(D.ring, .035, 6, 90), new T.MeshBasicMaterial({ color: '#8a5a34', fog: false })); g.add(hoop);
+     // (task ST4) no hoop: whoever hung them there, they hold their own circle
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const x = cv.getContext('2d')!, r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.25, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); }
   const tex = new T.CanvasTexture(cv), // (task LW1, round 2: one draw for every lamp's glow; from far off a glow is never smaller than a few pixels, so the place reads from high on the wall)
     gm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uM: { value: tex }, uC: { value: new T.Color(D.glow) } }, vertexShader: 'varying vec2 vQ; varying float vK; void main(){ vQ = uv; vec4 mv = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float s = length(instanceMatrix[0].xyz); vK = smoothstep(40., 130., -mv.z); mv.xy += position.xy * max(2.8 * s, -mv.z * .034 * min(1., s)); gl_Position = projectionMatrix * mv; }',
@@ -116,7 +116,7 @@ export function buildLanternRing(S: WallSurface, parent: T.Object3D, D: { at: [n
   const strokes = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), fm, D.lanterns); strokes.frustumCulled = false; strokes.renderOrder = 5; g.add(strokes);
   // (an arch, its two feet on the water: nothing hangs in front of him where he comes to rest)
   const mid = S.surface.at(D.at[0], D.at[1] - D.behind, 0, new T.Vector3()), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(1, 1, 1), e = new T.Euler(), w = new T.Vector3(), u = new T.Vector3(), y0 = D.ring * .8;
-  g.position.copy(mid); hoop.position.y = y0; g.rotation.y = Math.PI / 2; g.updateWorldMatrix(true, false); // (it faces the wall, so it is a ring from high on the water)
+  g.position.copy(mid); g.rotation.y = Math.PI / 2; g.updateWorldMatrix(true, false); // (it faces the wall, so it is a ring from high on the water)
   for (let i = 0; i < D.lanterns; i++) { const a = -.93 + i / (D.lanterns - 1) * (Math.PI + 1.86); p.set(Math.cos(a) * D.ring, .36, 0); strokes.setMatrixAt(i, m.compose(p.setZ(3.4 + (i % 3) * .4), q.identity(), new T.Vector3(.8, 1, 7 + (i % 4)))); }
   return {
     group: g,
@@ -125,6 +125,6 @@ export function buildLanternRing(S: WallSurface, parent: T.Object3D, D: { at: [n
       const R = D.rows; for (let i = 0; i < NR; i++) { const k = Math.floor(i / 2) / (R.each - 1), sd = i % 2 ? 1 : -1, b = R.from + (R.to - R.from) * k, a = D.at[0] + sd * (R.wide + R.open * (1 - k)); S.surface.at(a, b, Math.max(0, S.surface.wave!(a, b, t)) + .75, w); if (him) { const d = w.distanceTo(him); if (d < 4) { u.subVectors(w, him).setY(0).normalize(); w.addScaledVector(u, 4 - d); } } const near = lens ? T.MathUtils.smoothstep(w.distanceTo(lens), 3, 9) : 1; g.worldToLocal(w); q.setFromEuler(e.set(Math.sin(t * 1.3 + i) * .12, i, Math.sin(t + i * 1.7) * .12)); lamps.setMatrixAt(D.lanterns + i, m.compose(w, q, s.setScalar(1.35 * near + .001))); glows.setMatrixAt(D.lanterns + i, m); }
       for (let i = 0; i < D.rising; i++) { const k = (t * .022 + i / D.rising) % 1, j = D.lanterns + NR + i; p.set(Math.sin(i * 2.4 + k * 3) * (3 + 5 * k), 14 + k * D.tall, Math.cos(i * 1.7 + k * 2) * (2 + 4 * k)); q.setFromEuler(e.set(Math.sin(t + i) * .1, i, 0)); lamps.setMatrixAt(j, m.compose(p, q, s.setScalar(1.2 * T.MathUtils.smoothstep(k, 0, .08) * (1 - T.MathUtils.smoothstep(k, .85, 1)) + .001))); glows.setMatrixAt(j, m); }
       lamps.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true; },
-    dispose() { lan.dispose(); mat.dispose(); lamps.dispose(); hoop.geometry.dispose(); (hoop.material as T.Material).dispose(); tex.dispose(); gm.dispose(); glows.geometry.dispose(); glows.dispose(); fm.dispose(); strokes.geometry.dispose(); strokes.dispose(); g.removeFromParent(); },
+    dispose() { lan.dispose(); mat.dispose(); lamps.dispose(); tex.dispose(); gm.dispose(); glows.geometry.dispose(); glows.dispose(); fm.dispose(); strokes.geometry.dispose(); strokes.dispose(); g.removeFromParent(); },
   };
 }

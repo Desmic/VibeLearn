@@ -11,6 +11,12 @@ import { buildPaintedTree, massMarks } from '../kit/painted-foliage';   // (task
 import { GREAT_TREE, GREAT_TREE_LANDS, PF_DETAIL } from '../worlds/first-words-foliage';   // (task PT1)
 import { quality } from '../quality';   // (task PT1)
 import { paintBeds, reshadeTree, leafCards, buildShore, warmRock, buildLake, buildRail, buildLakeLife, restyle, restyleFoliage, vine, bench, buildCourtBody, restyleVeil, OA_PAVE_T } from './court-paint';
+import { buildFarShore, landIntoAir } from './far-shore';   // (task FR1)
+import { FAR_SHORE } from '../worlds/first-words-far-shore';   // (task FR1)
+import { lakeWallAddOns } from '../kit/wall-spray';   // (task FR1)
+import { waterLight } from '../kit/water';   // (task FR1)
+const OLD_SHORE = new URLSearchParams(location.search).get('shore') === 'old';   // (task FR1) ?shore=old: the tiles and the town as they were
+if (!OLD_SHORE) lakeWallAddOns.push(w => { landIntoAir(w, FAR_SHORE); });   // (task FR1)
 import { buildGateIsle, buildArcade, restyleDoor, airLights, bedShadows, varyHall, hangingRock, repaintFlightSchool, courtLightPath, hideLooseBanners, hideRedPath /* (task LN1) */ } from './way-dress';
 import { buildTownGate, whenTownGateStands } from './town-shapes';   // (task TN1)
 import { buildGateIsle as buildNewGateIsle } from './gate-isle';   // (task OR1)
@@ -322,7 +328,8 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
   // the great tree and the isles were still missing long after the first picture; and one that fails no longer takes the rest with it
   const wantsNear = (p: typeof OA_PLACE[number]) => !low && ((p.lod ?? 0) > 0 || p.kind === 'nestwall' || p.kind === 'stall');
   for (const p of OA_PLACE) { const f = fileOf(p.kind); f.far.catch(() => undefined); if (wantsNear(p)) f.near().catch(() => undefined); }
-  const minis = Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k))); minis.catch(() => undefined);
+  const minis: Promise<T.Object3D[]> = !OLD_SHORE ? Promise.resolve([]) : Promise.all((['shell', 'hall', 'tree'] as PlaceKind[]).map(k => loadOne(`/props/place/place-${k}-mini.glb`, k))); minis.catch(() => undefined);   // (task FR1)
+  if (!OLD_SHORE) try { stats.shore = buildFarShore(wall, root, { data: FAR_SHORE, tier: o.tier, sun: waterLight.uSunDir }).stats as any; } catch (e) { console.warn('[city] far shore', e); }   // (task FR1)
   const missing = (what: string) => (e: unknown) => { console.warn('[oa1] did not load:', what, e); return null; };
   const ready = (async () => {
     const sizes = await sizeOf;
@@ -379,7 +386,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
     // (second pass) the far shore's town on the wall of water, from the pieces' small copies
     const mini = await minis;   // (task WL1)
     const one = (o: T.Object3D) => { let m: T.Mesh | null = null; o.traverse(c => { if (!m && (c as T.Mesh).isMesh) m = c as T.Mesh; }); return m!; };
-    stats.shore = buildShore(wall, { house: one(mini[0]), hall: one(mini[1]), tree: one(mini[2]) }, sizes as any, root);
+    if (OLD_SHORE) stats.shore = buildShore(wall, { house: one(mini[0]), hall: one(mini[1]), tree: one(mini[2]) }, sizes as any, root);   // (task FR1)
   })().catch(e => { console.warn('[oa1] place pieces', e); });
 
   // bells hung in the great tree on ribbons (decor)

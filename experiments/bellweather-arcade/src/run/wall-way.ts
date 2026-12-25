@@ -55,13 +55,14 @@ export function buildWall($: RunCtx): RunWall {
     const zip: RideZip = { root: rig.root, lookAt: w => rig.lookAt(w), feel: n => rig.feel(n), act: (n, a) => G.__vlZipV3?.act?.(n, a) };
     ride = buildWallRide({ scene: o.scene, camera: o.camera as T.PerspectiveCamera, wall, zip, input: o.input, reduced: o.reduced ?? (() => false), low: quality().tier === 'low',
       ashore: { at: new T.Vector3(...W.ashore.at), yaw: W.ashore.yaw, aside: W.ashore.aside }, on: note, onDown: landed });
-    void useClipFiles('acting', 'zipRide'); o.warm?.([ride.group.name]); go('armed');
+    void useClipFiles('acting', 'zipRide'); o.warm?.([ride.group.name]); go('armed'); (window as unknown as { __vlWall?: WallRide }).__vlWall = ride;   // (task ST4: a probe's handle)
   }
 
   /** it goes out over the edge, and waits */
   function sendOut(id: number) {
-    const q = play()!.takeThing!(id); if (!q) return false; if (thing) thing.giveBack(was); thing = q; was.copy(q.obj.position); from.copy(q.obj.position); prev.copy(from); k = 0;
-    sfx.whoosh(); o.zipLook?.(spot); $.express('wonder', .5); shot.cut = ++$.cut; shotAt.copy(o.zip()); cut = false; restlessAt = -1; idle = 0; stood.copy(o.zip()); go('waits'); return true;
+    const q = play()!.takeThing!(id); if (!q) return false; if (thing) thing.giveBack(was); thing = q; edge.z = Math.min(W.beside.z[1], Math.max(W.beside.z[0], o.zip().z - W.beside.on)); spot.copy(edge).addScaledVector(out, W.waits.out); spot.y += W.waits.up;   // (task ST4) beside him, open water behind it
+    was.copy(q.obj.position); from.copy(q.obj.position); prev.copy(from); k = 0;
+    sfx.whoosh(); o.zipLook?.(spot); $.express('wonder', .5); /* (task ST4) no cut: the lens eases round to it, and main.ts then gives him his view back looking the same way, at the thing over the water */ (shot as { cut?: number }).cut = undefined; shotAt.copy(o.zip()); cut = false; restlessAt = -1; idle = 0; stood.copy(o.zip()); go('waits'); return true;
   }
   /** its place while it is not his: from where it was made, over in a bow, then up and down on the air */
   function hang(dt: number) {
@@ -70,7 +71,7 @@ export function buildWall($: RunCtx): RunWall {
     // (it is alive: it sways, it tugs toward the wall, it comes round to face him; after a minute of nothing it comes a little way in to him and goes back)
     if (k >= 1) { const L = W.alive, z = o.zip(), u = (($.t - since) % L.every) / L.secs, bump = (x: number) => x > 0 && x < 1 ? Math.sin(x * Math.PI) ** 2 : 0, tug = bump(u) * L.tug, side = Math.sin(S * .43) * L.sway, r = restlessAt < 0 ? 0 : bump(($.t - restlessAt) / W.restless.secs) * W.restless.reach;
       p.addScaledVector(out, tug); p.x -= out.z * side; p.z += out.x * side; v.set(z.x - p.x, 0, z.z - p.z).normalize(); p.addScaledVector(v, r);
-      const want = Math.atan2(-v.x, -v.z) + Math.PI / 2, R = q.obj.rotation; R.y += Math.atan2(Math.sin(want - R.y), Math.cos(want - R.y)) * Math.min(1, dt * L.turn); } const big = W.waits.most / Math.max(.3, q.radius * q.obj.scale.x); if (big < 1) q.obj.scale.multiplyScalar(1 - (1 - big) * Math.min(1, dt * 2));
+      const want = Math.atan2(-v.x, -v.z) + Math.PI / 2 + L.show /* (task ST4) */, R = q.obj.rotation; R.y += Math.atan2(Math.sin(want - R.y), Math.cos(want - R.y)) * Math.min(1, dt * L.turn); } const big = W.waits.most / Math.max(.3, q.radius * q.obj.scale.x); if (big < 1) q.obj.scale.multiplyScalar(1 - (1 - big) * Math.min(1, dt * 2));
     q.stir(dt, prev.distanceTo(p) / Math.max(dt, 1e-4)); prev.copy(p);
   }
 
@@ -88,14 +89,14 @@ export function buildWall($: RunCtx): RunWall {
   /** the ride has set him down (it has put the thing at his side) */
   function landed() {
     wallMusic(0); thing?.giveBack(); thing = null; $.sayCanvas(true); o.zipLook?.(null); if ($.breath) { $.quietTo = $.A.hush; $.quietRate = 1 / $.A.hushIn; o.music?.hold?.(.15, $.A.hushIn); }
-    go('down'); $.later(W.after, () => { if (state !== 'down') return; go('over'); if ($.phase === 'after') { $.sealOpenAt = -1; $.toGate(); } });
+    go('down'); $.later(W.after, () => { if (state !== 'down') return; go('over'); if ($.sealOpenAt >= 0) $.sealOpenAt = $.t; });   // (task ST4) no clock takes him: the Gate comes when his own feet go on (first-run.ts tick, F.end.onto)
   }
   /** there is nothing to ride, or it is broken off: the Gate comes by its own rule */
   function drop() { thing?.giveBack(was); thing = null; $.sayCanvas(true); o.zipLook?.(null); go('over'); }
 
   function wallTick(dt: number) {
     if (state === 'off' || state === 'over' || state === 'down') return; const p = play(), z = o.zip();
-    if (state === 'rides') { if (!ride!.active) return; wallMusic(ride!.height); thing?.stir(dt, 4); ride!.tick(dt); return; }
+    if (state === 'rides') { if (!ride!.active) return; { const q = ride!.phase, calm = q === 'calm' || q === 'rest'; wallMusic(calm ? .2 : q === 'ride' ? Math.max(.06, ride!.height) : 0, calm); }   /* (task MU1) */ thing?.stir(dt, 4); ride!.tick(dt); return; }
     if ($.phase !== 'after') { drop(); return; }
     if (state === 'armed') {
       if ($.voiceAt < 0 || $.t < $.aloudUntil || p?.riding || writing()) return; const n = p?.newestThing?.() ?? null, his = !!n && n.age < $.t - $.voiceAt;
@@ -119,7 +120,7 @@ export function buildWall($: RunCtx): RunWall {
   function wallShot(): Shot | null {
     if (ride?.active) return ride.shot as Shot; if (state !== 'waits' && state !== 'comes') return null;
     const S = W.shot, z = o.zip(), u = $.t - since; if (state === 'waits' && !cut && (u > S.secs || (Math.hypot(z.x - shotAt.x, z.z - shotAt.z) > S.leave))) cut = true; if (cut) return null;
-    v.copy(spot).sub(z).setY(0).normalize(); shot.pos.copy(z).addScaledVector(v, -S.back + S.drift * Math.min(1, u / S.secs)).setY(z.y + S.up); shot.pos.x -= v.z * S.side; shot.pos.z += v.x * S.side;
+    v.copy(spot).sub(z).setY(0).normalize().lerp(out, S.out).normalize() /* (task ST4) */; shot.pos.copy(z).addScaledVector(v, -S.back + S.drift * Math.min(1, u / S.secs)).setY(z.y + S.up); shot.pos.x -= v.z * S.side; shot.pos.z += v.x * S.side;
     shot.look.copy(z).lerp(spot, S.toward).setY(z.y + S.lookUp); return shot;
   }
 

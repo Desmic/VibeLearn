@@ -94,7 +94,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   interface Rect { x0: number; x1: number; y0: number; y1: number }
   type Bead = { /** (task SB3) its word stands inside the ring now */ inside?: boolean; p: T.Mesh; own: boolean; w: LitWord; a: number; x: number; y: number; f: number; o: number; seen: number };
   const beads = new Map<string, Bead>(), known = new Map<string, { p: T.Mesh; seen: number; o: number }>();
-  type Gh = { w: LitWord; p: T.Mesh; own: string; line: T.Mesh; x: number; y: number; f: number; o: number; seen: number; rect: Rect };
+  type Gh = { /** (task ST3) its key, on the pearl */ n?: { w: LitWord; i: number } | null; w: LitWord; p: T.Mesh; own: string; line: T.Mesh; x: number; y: number; f: number; o: number; seen: number; rect: Rect };
   const ghosts = new Map<string, Gh>();
   const lineGeo = plate.clone().translate(.5, 0, 0);
   let k = 0, dimK = 0, frame = 0, clock = 0, newest = '', hv = 4, wv = 8, cx = 0, cy = 0; let taken: Rect[] = [];
@@ -106,6 +106,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   const headV = new T.Vector3(); let feet: T.Vector3 | null = null; const centreTop = () => feet ? headV.copy(feet).setY(feet.y + 1.9).applyMatrix4(camera.matrixWorldInverse).y / hv : 0;   // (task SB3: his crown, in view heights)
   const api = {
     root,
+    /** (task ST3) a keyboard is in use: each word on offer carries the number that says it */ keys: false,
     /** (task SB3) where something else is being read behind the ribbon (a box of the frame, -.5 .. +.5): a spent pearl goes out over it */
     set written(b: Rect | null) { written = b; },
     /** 0 closed .. 1 open */
@@ -177,12 +178,14 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         const m = Math.min(1, dt * 7), tx = x0 + w / 2; e.x += (tx - e.x) * m; e.y += (y1 - e.y) * m; e.f += (f - e.f) * m; e.o += (1 - e.o) * m; e.seen = frame;
         const op = ease * e.o * (gh.usable ? 1 : .85); e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = op;
         const px = e.x - w / 2 - P * .55; e.p.position.set(px, e.y, 0); e.p.scale.setScalar(P * (gh.rank === 0 ? 1.7 : 1.2) * (kind === 'own' ? 1.2 : 1)); (e.p.material as T.MeshBasicMaterial).opacity = op;
+        // (task ST3) the number of its key, in ink on its pearl
+        if (api.keys && gh.usable) { if (e.n?.i !== i) { e.n?.w.dispose(); e.n = { i, w: litWord(String(i + 1), 'ink') }; e.n.w.mesh.renderOrder = 36; board.add(e.n.w.mesh); } e.n.w.mesh.position.set(px, e.y, 0); e.n.w.size(P * .62); e.n.w.mat.opacity = op; } else if (e.n) { e.n.w.dispose(); e.n = null; }
         // the thread: as bright and as thick as the word is likely
         const lx = sx + .008, dx = px - P * .4 - lx, dy = e.y - sy; e.line.visible = dx > .004; e.line.position.set(lx, sy, 0); e.line.rotation.z = Math.atan2(dy, dx); e.line.scale.set(Math.hypot(dx, dy), .002 + .008 * gh.share, 1);
         (e.line.material as T.MeshBasicMaterial).opacity = op * (gh.usable ? .35 + .6 * gh.share : .2);
         e.rect = { x0: px - P, x1: e.x + w / 2, y0: e.y - f * .6, y1: e.y + f * .6 }; seenG.push(e.rect); });
-      for (const [key, e] of ghosts) if (e.seen !== frame) { e.o -= dt * 4; const op = Math.max(0, e.o) * ease; e.w.mat.opacity = Math.min(e.w.mat.opacity, op); (e.p.material as T.MeshBasicMaterial).opacity = Math.min((e.p.material as T.MeshBasicMaterial).opacity, op); (e.line.material as T.MeshBasicMaterial).opacity = 0;
-        if (e.o <= 0) { e.w.dispose(); e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.line.removeFromParent(); (e.line.material as T.Material).dispose(); ghosts.delete(key); } }
+      for (const [key, e] of ghosts) if (e.seen !== frame) { e.o -= dt * 4; const op = Math.max(0, e.o) * ease; e.w.mat.opacity = Math.min(e.w.mat.opacity, op); (e.p.material as T.MeshBasicMaterial).opacity = Math.min((e.p.material as T.MeshBasicMaterial).opacity, op); (e.line.material as T.MeshBasicMaterial).opacity = 0; if (e.n) e.n.w.mat.opacity = Math.min(e.n.w.mat.opacity, op);   // (task ST3: n)
+        if (e.o <= 0) { e.w.dispose(); e.n?.w.dispose(); e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.line.removeFromParent(); (e.line.material as T.Material).dispose(); ghosts.delete(key); } }
       taken = [{ x0: -R - P, x1: R + P, y0: -R - P, y1: R + P }, ...rects, ...seenG];
     },
     /** the ground the ring and its words take on the screen, as (-.5..+.5 across and up) of the frame */
@@ -239,3 +242,16 @@ export function lockOfLight(word: string, colour = '#ffd36b', most = .105) {
   };
 }
 export type LockOfLight = ReturnType<typeof lockOfLight>;
+
+/** (task ST3) a mark on something the hand can touch: a small ring of light with a key's letter in it, or, for a finger, a ring that spreads and fades.
+ *  `size` is its height (m); the caller stands it where it belongs and turns it to the eye */
+export function touchMark(key: string, colour = '#ffd36b') {
+  const root = new T.Group(); root.name = 'touch-mark'; root.visible = false;
+  const m = () => new T.MeshBasicMaterial({ color: new T.Color(colour).multiplyScalar(1.15), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, side: T.DoubleSide });
+  const hoopM = m(), waveM = m(), dotM = m(), hoop = new T.Mesh(new T.RingGeometry(.43, .5, 40), hoopM), wave = new T.Mesh(new T.RingGeometry(.44, .5, 40), waveM), dot = new T.Mesh(new T.CircleGeometry(.17, 24), dotM), letter = litWord(key, 'own');
+  const back = new T.Mesh(new T.CircleGeometry(.46, 40), new T.MeshBasicMaterial({ color: '#2a1c3a', transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false })); back.renderOrder = 33;
+  for (const x of [hoop, wave, dot]) x.renderOrder = 34; letter.mesh.renderOrder = 35; letter.size(.66); root.add(back, hoop, wave, dot, letter.mesh); let k = 0, t = 0;
+  return { root, size(h: number) { root.scale.setScalar(h); },
+    tick(dt: number, on: boolean, keys: boolean) { t += dt; k = Math.max(0, Math.min(1, k + (on ? dt * 3 : -dt * 6))); root.visible = k > .01; if (!root.visible) return; const u = (t / 1.5) % 1;
+      hoopM.opacity = k; back.material.opacity = k * .55; letter.mat.opacity = keys ? k : 0; dotM.opacity = keys ? 0 : k; wave.scale.setScalar(1 + u * (keys ? .35 : 1)); waveM.opacity = k * (1 - u) * .7; } };
+}

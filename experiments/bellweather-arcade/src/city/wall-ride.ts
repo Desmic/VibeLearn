@@ -54,7 +54,7 @@ export function wallSurface(wall: LakeWall, waterY: number) {
   const look = (b: number) => { const u = clamp((b - B0) / DS, 0, N - 1.001), i = Math.floor(u), k = u - i, g = (c: number) => data[i * 4 + c] + (data[i * 4 + 4 + c] - data[i * 4 + c]) * k; return [g(0), g(1), g(2)] as const; };
   const [ca, cb] = WALL_RIDE.calm.at, cr = WALL_RIDE.calm.r, waves = WALL_SWELL.map((w, i) => { const l = Math.hypot(...w.dir), k = Math.PI * 2 / w.long; return { ka: w.dir[0] / l * k, kb: w.dir[1] / l * k, om: w.speed * k, h: w.high, ph: i * 2.1 }; });
   // the great crest (wall-ride-crest.ts): where along the wall, where up it, how high now, which way it runs. Its back is long and its face steep
-  const crest = new T.Vector4(0, 0, 0, 1), CL = RIDE_CREST.long * .5, crestEnv = (b: number) => Math.exp(-(((b - crest.y) / CL) ** 4)), crestAt = (a: number, b: number) => { if (crest.z < .01) return 0; const x = (a - crest.x) * crest.w, w = x < 0 ? RIDE_CREST.wide : RIDE_CREST.wide * .3; return crest.z * crestEnv(b) * Math.exp(-((x / w) ** 2)); };
+  const crest = new T.Vector4(0, 0, 0, 1), CL = RIDE_CREST.long * .5, crestEnv = (b: number) => Math.exp(-(((b - crest.y) / CL) ** 4)), tube = { value: 0 } /* (task ST4) how far it has folded over him, 0 … 1: its front stands steeper then */, front = () => RIDE_CREST.wide * (.3 + (RIDE_CREST.tube.front - .3) * tube.value), crestAt = (a: number, b: number) => { if (crest.z < .01) return 0; const x = (a - crest.x) * crest.w, w = x < 0 ? RIDE_CREST.wide : front(); return crest.z * crestEnv(b) * Math.exp(-((x / w) ** 2)); };
   const surface: RideSurface & { point(b: number): readonly [number, number, number] } = {
     ends: WALL_RIDE.ends, soft: WALL_RIDE.soft, point: look,
     at(a, b, lift, out) { const [x, y, an] = look(b), px = x - Math.sin(an) * lift, py = y + Math.cos(an) * lift; return out.set(fx + tw.x * px + ea.x * a, fy + py, fz + tw.z * px + ea.z * a); },
@@ -69,7 +69,7 @@ export function wallSurface(wall: LakeWall, waterY: number) {
   // (never under the still surface: the wall's own sheet lies there, and showed through every trough as a bald patch)
   /** the same in a vertex shader: `srPoint(ab, lift)`, `srWave(ab)`, `srFrame(b)`; needs uT */
   const glsl = /* glsl */`
-    uniform highp sampler2D uProf; uniform float uT; uniform vec3 uSrFoot, uSrTw, uSrEa; uniform vec4 uCrest;
+    uniform highp sampler2D uProf; uniform float uT; uniform vec3 uSrFoot, uSrTw, uSrEa; uniform vec4 uCrest; uniform float uTube;
     vec3 srLook(float b){ float u = clamp((b - ${f3(B0)}) / ${f3(DS)}, 0., ${f3(N - 1.001)}); int i = int(floor(u)); return mix(texelFetch(uProf, ivec2(i, 0), 0).xyz, texelFetch(uProf, ivec2(i + 1, 0), 0).xyz, u - floor(u)); }
     vec3 srPoint(vec2 ab, float lift){ vec3 p = srLook(ab.y); return uSrFoot + uSrTw * (p.x - sin(p.z) * lift) + uSrEa * ab.x + vec3(0., p.y + cos(p.z) * lift, 0.); }
     float crEnv(float b){ return exp(-pow(abs((b - uCrest.y) / ${f3(CL)}), 4.)); }
@@ -78,10 +78,10 @@ export function wallSurface(wall: LakeWall, waterY: number) {
       float set = .62 + .38 * sin(p.x * .013 + uT * .07) * sin(p.y * .019 - uT * .05);
       float env = mix(${f3(WALL_SWELL_AT.lake)}, 1., smoothstep(-10., 60., p.y)) * (1. - ${f3(1 - WALL_SWELL_AT.shore)} * smoothstep(215., 275., p.y));
       return h * set * env * smoothstep(${f3(cr * .4)}, ${f3(cr * 1.5)}, length(p - vec2(${f3(ca)}, ${f3(cb)}))); }
-    float srWave(vec2 p){ float x = (p.x - uCrest.x) * uCrest.w, w = x < 0. ? ${f3(RIDE_CREST.wide)} : ${f3(RIDE_CREST.wide * .3)}; return srWaveLow(p) + uCrest.z * crEnv(p.y) * exp(-(x / w) * (x / w)); }
+    float srWave(vec2 p){ float x = (p.x - uCrest.x) * uCrest.w, w = x < 0. ? ${f3(RIDE_CREST.wide)} : ${f3(RIDE_CREST.wide)} * mix(.3, ${f3(RIDE_CREST.tube.front)}, uTube); return srWaveLow(p) + uCrest.z * crEnv(p.y) * exp(-(x / w) * (x / w)); }
   `;
-  const time = { value: 0 }, uniforms = { uProf: { value: tex }, uT: time, uSrFoot: { value: new T.Vector3(fx, fy, fz) }, uSrTw: { value: tw }, uSrEa: { value: ea }, uCrest: { value: crest } };
-  return { surface, glsl, uniforms, time, crest, crestEnv, ea, tw, foot: new T.Vector3(fx, fy, fz), dispose() { tex.dispose(); } };
+  const time = { value: 0 }, uniforms = { uProf: { value: tex }, uT: time, uSrFoot: { value: new T.Vector3(fx, fy, fz) }, uSrTw: { value: tw }, uSrEa: { value: ea }, uCrest: { value: crest }, uTube: tube };
+  return { surface, glsl, uniforms, time, crest, tube, crestEnv, ea, tw, foot: new T.Vector3(fx, fy, fz), dispose() { tex.dispose(); } };
 }
 export type WallSurface = ReturnType<typeof wallSurface>;
 
@@ -139,30 +139,39 @@ function nearWater(S: WallSurface, wall: LakeWall, low: boolean) {
       body = mix(body, nLight, smoothstep(.6, .9, tone) * .42);
       body = mix(body, nLight, up1 * .14);
       // cut facets near him, crisp: what a fast lens low over the water sees
-      vec2 fq = q + w1 * 3.; float f1 = nf(fq * vec2(.42, 2.1) + 21.), f2 = nf(fq * vec2(1.15, 6.4) + 40.), own = smoothstep(2., 7., vDist), wf = (.5 + .5 * close) * (.3 + .7 * own);   // (task LW1, round 3: own, right under the lens the strokes are large pale discs: they quiet down there)
+      vec2 fq = q + w1 * 3.; float f1 = nf(fq * vec2(.15, 2.2) + 21.) + (s3 - .5) * .16, f2 = nf(fq * vec2(.36, 6.6) + 40.) + (nf(q * vec2(2.3, 9.) + 80.) - .5) * .14 /* (task ST4: were .42 x 2.1 and 1.15 x 6.4: ovals near the lens; now long strokes along the flow, their edges torn) */, own = smoothstep(2., 7., vDist), wf = (.5 + .5 * close) * (.3 + .7 * own);   // (task LW1, round 3: own, right under the lens the strokes are large pale discs: they quiet down there)
       float cut = smoothstep(.5, .54, f1) * .55 + smoothstep(.58, .62, f1) * .45, chip = smoothstep(.6, .64, f2);
       body = mix(body, mix(nDeep, nBody, .35), (1. - cut) * .42 * wf * midd); body = mix(body, nLight, cut * chip * .5 * wf * midd); body = mix(body, nThin, chip * smoothstep(.7, .74, f1) * .4 * close * own);
-      body *= .5 + .62 * lit;
+      // (task ST4) the knife: long slabs of one tone each with straight edges, as painting 35 lays the water near the lens; it went soft there
+      float slabK = (1. - smoothstep(26., 78., vDist)) * (1. - calm * .55) * (1. - lakeK * .5); vec3 slab = vec3(.5);
+      if (slabK > .01) { vec2 kp = (fq + (nv(q * vec2(.7, 2.4)) - .5) * vec2(.9, .22)) * vec2(.105, .62), ki = floor(kp), kf = fract(kp); float kd = 9., k2 = 9.;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), id = ki + o, r = o + vec2(h1(id), h1(id + 17.3)) - kf; float d = abs(r.x) * .8 + abs(r.y) + dot(r, r) * .3; if (d < kd) { k2 = kd; kd = d; slab = vec3(h1(id + 5.1), h1(id + 31.7), 0.); } else if (d < k2) k2 = d; } slab.z = k2 - kd; }
+      body = mix(body, nDeep, (1. - step(.4, slab.x)) * .62 * slabK); body = mix(body, nLight, step(.8, slab.x) * .5 * slabK); body = mix(body, nThin, step(.95, slab.x) * .35 * slabK * own);
+      body *= .5 + .62 * lit; body = mix(body, nDeep * .82, (1. - smoothstep(-.9, .7, vH + (s2 - .5) * .8)) * .5 * (1. - lakeK * .6) * (1. - calm));   // (task ST4) the troughs are deep
+     
       // light through the thin water near a crest, most where the sun stands behind it
       float crest = smoothstep(1.6, 4.4, vH), thru = crest * (.35 + .65 * pow(max(dot(-V, S), 0.), 2.)) + smoothstep(.25, .6, vSteep) * .18;
-      body += nThin * uNSunCol * thru * .5;
+      body += nThin * uNSunCol * thru * .72;   // (task ST4: .5)
+     
       // what it mirrors: the pale sky low, blue above; the town's coral and gold in long broken strokes
       vec3 R = reflect(-V, N); vec3 sky = mix(vec3(.98, .86, .74), uNSky * 1.15, smoothstep(-.05, .55, R.y)); sky = mix(nBody * .8, sky, smoothstep(-.35, .1, R.y));
       vec3 n1 = mix(body, mix(sky, nLight * 1.05, .45), clamp(fres * .6, 0., .42));
       float warm = smoothstep(.5, .7, nv(q * vec2(.045, .3) + 31.)) * smoothstep(.56, .63, nf(q * vec2(.3, 3.4) + w1 * 2. + 17.)) * smoothstep(.4, .5, f2) * (smoothstep(150., 262., vAB.y) * .5 + .5);
       n1 = mix(n1, mix(nCoral, nGold, smoothstep(.35, .65, nv(q * vec2(.1, 1.1) + 60.))) * 1.12, warm * .85 * smoothstep(2.5, 11., vDist) * (1. - calm * .6));
+      { float shore = step(.86, slab.y) * slabK * own * (1. - calm * .7) * (.25 + .75 * smoothstep(90., 235., vAB.y)); n1 = mix(n1, mix(nCoral, nGold, step(.955, slab.y)) * (.7 + .4 * lit), shore * .62 * smoothstep(.3, .55, s3)); }   // (task ST4) the shore's crimson and gold, in single cuts, more the higher he is
       // threads of light: a loose net on the sunlit water
       float nq = nv(q * vec2(.42, .7) + w1 * 2. + uT * .12), nw = fwidth(nq); float net = (1. - smoothstep(.0, .055 + .05 * (1. - close) + nw, abs(nq - .5))) * (1. - smoothstep(.05, .2, nw)); net *= 1. - smoothstep(.0, .11, abs(nv(q * vec2(.3, .55) - uT * .1 + 14.) - .5));
-      n1 = mix(n1, nThin, net * .75 * (.25 + .75 * own) * (.35 + .65 * lit) * (1. - smoothstep(50., 110., vDist)));
+      n1 = mix(n1, nThin, net * .75 * (.25 + .75 * own) * (.35 + .65 * lit) * (1. - smoothstep(26., 62., vDist)));   // (task ST4: 50 to 110; from the leap it was a scatter of little worms)
+     
       // the sun: broken into short strokes
-      float gl = pow(max(dot(R, S), 0.), 70.); n1 += uNSunCol * (smoothstep(.2, .6, gl * (.3 + s3 * 1.4)) * .75 * midd + gl * .22);
+      float gl = pow(max(dot(R, S), 0.), 70.); float cutUp = smoothstep(.44, .52, f2 * .5 + nf(q * vec2(.9, 8.5) + 12.) * .5); n1 += uNSunCol * (smoothstep(.2, .6, gl * (.3 + s3 * 1.4)) * .75 * midd * mix(1., cutUp, .9 * midd) + gl * .16);   // (task ST4) in short strokes: at the rest it lay as one cream slab
       // white where a crest tips over, torn along the flow
       float tip = smoothstep(2.6, 4.6, vH + (s2 - .5) * 1.6 + (s3 - .5) * .9); n1 = mix(n1, nFoam * (.72 + .4 * lit), tip * smoothstep(.4, .62, s3 * .6 + s2 * .4) * .8);
       // the great crest: its face glows, white runs along its lip and down in threads
       float ck = clamp(vCr.y / 9., 0., 1.), face = smoothstep(-2., 4., vCr.x) * (1. - smoothstep(7., 16., vCr.x)); n1 = mix(n1, nThin * (.55 + .4 * lit), ck * face * .4);
       float lipw = smoothstep(-5. - 9. * s2, -.4, vCr.x) * (1. - smoothstep(.6, 2.4 + 6. * f2 * f2, vCr.x)); n1 = mix(n1, nFoam * (.74 + .36 * lit), ck * lipw * smoothstep(.42, .6, f2 * .6 + s2 * .4) * .85);
       // specks and lines of froth going down with it: what shows the speed
-      float fr = midd * smoothstep(.76, .84, nf(q * vec2(.5, 2.7) + 51.)) * smoothstep(.5, .7, nv(q * vec2(.13, .3) + 3.)); n1 = mix(n1, nFoam * (.7 + .35 * lit), fr * .42 * own * (1. - calm));
+      float fr = midd * smoothstep(.7, .8, nf(q * vec2(.13, 4.6) + 51.) + (nf(q * vec2(1.4, 11.) + 5.) - .5) * .3) * smoothstep(.45, .7, nv(q * vec2(.06, .3) + 3.)); n1 = mix(n1, nFoam * (.74 + .35 * lit), fr * .7 * own * (1. - calm));   // (task ST4) thin foam drawn out along the flow, torn
       // the shade of what rides over it
       float hd = length(vAB - uHull.xy); n1 *= 1. - uHull.w * .5 * exp(-hd * hd / (uHull.z * uHull.z));
       float k = vRim * (1. - smoothstep(60., 135., vDist)); c = mix(mix(c, lakeC * (.75 + .4 * lit), lakeK), n1, k);
@@ -201,9 +210,11 @@ export function buildWake(S: WallSurface, parent: T.Object3D, samples: number, s
         float lace = max(smoothstep(.46 + .3 * (1. - young), .6 + .3 * (1. - young), n), net * .75 * young);
         float foam = clamp(arm * (.35 + .95 * lace) * young + mid * (.12 + .95 * smoothstep(.4 + .12 * smoothstep(0., 1.2, vWk.x), .6, n)), 0., 1.) * vWk.z;
         float air = (1. - smoothstep(.2, .95, x + (n2 - .5) * .7)) * young * young * .42 * vWk.z;
+        float nearBy = 1. - smoothstep(2.5, 9., 1. / gl_FragCoord.w), holes = nv(vec2(vWk.w * 1.7, sd * 7.5) + 5.) * .5 + nv(vec2(vWk.w * 5.2, sd * 19.)) * .32 + nv(vec2(vWk.w * 13., sd * 41.)) * .18;   // (task ST4) near the lens and with age it tears into threads and beads; it was faded there, and read as grey strips
         vec3 col = mix(uAir * .85, uFoam * (.72 + .33 * uSunCol), clamp(foam * 1.3, 0., 1.));
 ${rough ? `        { float torn = nv(vAt * 1.7 + 3.) * .6 + n2 * .4, edge = 1. - smoothstep(.45, .95, x + (torn - .5) * 1.1); foam = clamp(edge * (smoothstep(.34 + .4 * (1. - young), .56 + .4 * (1. - young), torn * .55 + n * .45)) * 1.25, 0., 1.) * vWk.z; air = edge * young * .3 * vWk.z; }
-` : ''}        float a = clamp(max(foam, air), 0., 1.) * smoothstep(.015, .11, vWk.x) * smoothstep(0., .02, young) * (.14 + .86 * smoothstep(2., 6.5, 1. / gl_FragCoord.w)); if (a < .01) discard;   // (task LW1, round 3: it thins toward the lens: it filled the lower third)
+` : ''}        { float bite = nv(vAt * 2.3 + 1.7) * .55 + nv(vAt * vec2(6.1, 7.3)) * .45; foam = smoothstep(.2 + .3 * bite, .42 + .3 * bite, foam) * min(1., vWk.z * 1.4); { float lo = .36 + .13 * nearBy + .16 * (1. - young); foam *= smoothstep(lo, lo + .09, holes); } col = mix(uAir * .85, uFoam * (.84 + .36 * uSunCol), foam); air *= .8 * (1. - .7 * nearBy); }   // (task ST4) the foam is white and its edges are bitten; it was one even grey-white film
+        float a = clamp(max(foam * .94, air), 0., 1.) * smoothstep(.015, .11, vWk.x) * smoothstep(0., .02, young) * (.1 + .9 * smoothstep(1.2, 3.4, 1. / gl_FragCoord.w)); if (a < .01) discard;   // (task LW1, round 3: it thins toward the lens: it filled the lower third)
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -243,17 +254,21 @@ export function buildDrops(S: WallSurface, parent: T.Object3D, count: number) {
         float t = uT - aD.x, k = t / max(aD.y, .01); if (k < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float drag = (1. - exp(-t * aD.w * 2.2)) / max(aD.w * 2.2, .01); vec3 at = aP + aV * mix(t, drag, step(.02, aD.w)) + uG * .5 * t * t * (1. - aD.w * .85), vel = aV * exp(-t * aD.w * 2.2) + uG * t * (1. - aD.w * .85);
         vec4 mv = viewMatrix * vec4(at, 1.); vec2 sv = (viewMatrix * vec4(vel, 0.)).xy; float sl = length(sv); vec2 dir = sl > .01 ? sv / sl : vec2(0., 1.);
-        float size = aD.z * (1. + k * aD.w * 2.6) * (1. - smoothstep(.75, 1., k) * (1. - aD.w)); float stretch = 1. + min(sl * .3, 5.5) * (1. - aD.w); size *= mix(mix(.38, 1., smoothstep(2., 13., -mv.z)), 1., aD.w);   // (task LW1, round 2: finer near the lens)
+        float size = aD.z * (1. + k * aD.w * 2.6) * (1. - smoothstep(.75, 1., k) * (1. - aD.w)); float stretch = 1. + min(sl * .11, 1.6) * (1. - aD.w); size *= mix(1.75, 1., aD.w);   // (task ST4) a clump of beads a little drawn out, where it was a thread six times as long as wide
+        size *= mix(mix(.38, 1., smoothstep(2., 13., -mv.z)), 1., aD.w);   // (task LW1, round 2: finer near the lens)
        
         vec2 o = position.x * vec2(dir.y, -dir.x) * size + position.y * dir * size * stretch; mv.xy += o; vQ = position.xy * 2.; vSoft = aD.w;
         vA = smoothstep(0., .05, k) * mix(1., (1. - k) * .2, step(.02, aD.w)); vBack = pow(max(dot(normalize(at - cameraPosition), normalize(uSunDir)), 0.), 3.);
         // (nothing large right against the lens)
         vA *= smoothstep(1., 3., -mv.z) * (1. - smoothstep(.02, .05, size / -mv.z) * (1. - aD.w)) * (1. - smoothstep(.35, .7, size / -mv.z)); gl_Position = projectionMatrix * mv;
+        if (aD.w > .5) { vec4 n = projectionMatrix * vec4(mv.xy, min(mv.z + size * .8, -.3), 1.); gl_Position.z = n.z / n.w * gl_Position.w; vA *= .55; }   // (task ST4) a mist stands before the water it rises from: the water cut it off in a straight line, a pale box round him
       }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uSunCol, uFoam, uWarm; varying vec2 vQ; varying float vA, vSoft, vBack, vSeed; float h(float x){ return fract(sin(x * 91.7) * 4371.5); } float n1(float x){ float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
+      uniform vec3 uSunCol, uFoam, uWarm; varying vec2 vQ; varying float vA, vSoft, vBack, vSeed; float h(float x){ return fract(sin(x * 91.7) * 4371.5); } 
       // (task LW1, round 2) a drop is a torn streak: ragged at its sides, broken along its length, heavier at its head; white with the sun behind it only
-      void main(){ float r = length(vQ); if (r > 1.) discard; float y = vQ.y * .5 + .5, side = abs(vQ.x + (n1(y * 5. + vSeed) - .5) * .9) / (.16 + .62 * y * sqrt(max(0., 1.02 - y))); float streak = smoothstep(1.15, .6, side) * smoothstep(.12, .42, n1(y * 7. + vSeed * 3.) + y * .55); float a = mix(streak, pow(1. - r, 1.4), vSoft) * vA; if (a < .01) discard; gl_FragColor = vec4(mix(uFoam * .96, uWarm * uSunCol, .06 + .5 * vBack), a);
+      void main(){ float r = length(vQ); if (r > 1.) discard;
+        // (task ST4) the zigzag threads are gone: a few beads of different sizes that run into each other, torn at the tail; no two alike
+        float bead = 0.; for (int i = 0; i < 5; i++) { float f = float(i) + vSeed * 1.7; vec2 c = vec2(h(f) - .5, h(f + 9.3) - .42) * vec2(1.05, 1.35); float q = .1 + .3 * h(f + 4.1) * h(f + 2.2); bead += q * q / (dot(vQ - c, vQ - c) + .002); } float streak = smoothstep(.85, 1.25, bead) * smoothstep(1., .8, r); float a = mix(streak, pow(1. - r, 1.4), vSoft) * vA; if (a < .01) discard; gl_FragColor = vec4(mix(uFoam * .96, uWarm * uSunCol, .06 + .5 * vBack), a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -371,6 +386,7 @@ export function buildWallRide(o: WallRideOpts) {
   const wasSeen = new Map<T.Object3D, boolean>(), seenAgain = (f: T.Object3D) => wasSeen.get(f) ?? true;   // (task LW1, round 3, LW1-R31: given back as they were)
   const farBoats: T.Object3D[] = []; o.scene.traverse(x => { if (x.name.startsWith('oa-boat-') || x.name === 'far-net') farBoats.push(x); });   // (`far-net`: the old game's tower of light on the horizon, src/story.ts, a speckled purple slab from up here: LW1-R24)
   // (and the spray at the wall's foot is points made for that distance: from within it they are discs, so near it his own thrown water stands for it)
+  const ridges: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === 'garden-ridges') ridges.push(x); });   // (task ST4) the old garden's haze hills: one stood bare and olive in the lake; they are put away for the ride
   const farSpray = ['lake-wall-spray', 'lake-wall-droplets'].flatMap(n => { const f: T.Object3D[] = []; o.scene.traverse(x => { if (x.name === n) f.push(x); }); return f; });
   const lens = { ...RIDE_LENS, ...o.lens }; let seat: SteeredSeat = steeredSeat(sur, RIDE_FEELS.board, lens, o.reduced);
   let phase: Phase = 'off', t = 0, th: RideThing | null = null, fit: ReturnType<typeof fitThing> | null = null, idle = 0, lazyT = 0, auto = 0, aDir = 1, coolCalm = 0, firstHigh = false, spin = 0, spinV = 0;
@@ -378,7 +394,7 @@ export function buildWallRide(o: WallRideOpts) {
   const from = new T.Vector3(), out = new T.Vector3(), c1 = new T.Vector3(), c2 = new T.Vector3(), hit = new T.Vector3(), p = new T.Vector3(), q = new T.Quaternion(), v = new T.Vector3(), v2 = new T.Vector3(), up = new T.Vector3(), prev = new T.Vector3(), vel = new T.Vector3(), aLens = new T.Vector3(), aLook = new T.Vector3(), aUp = new T.Vector3(), fwd = new T.Vector3(), right = new T.Vector3(), m = new T.Matrix4(), worldUp = new T.Vector3(0, 1, 0);
   let fovWas = 56, touch: [number, number, number] = [0, 0, 0], stance = 0, homeAt = new T.Vector3(), zipQ = new T.Quaternion();
   // (task LW1, round 2) `tl` is the thread's own (it wrote over the place the lens comes from: the view flew off to the town); the lens's way back from the rest; whether the player has steered
-  const tl = new T.Vector3(), bPos = new T.Vector3(), bLook = new T.Vector3(), bUp = new T.Vector3(); let bt = 1e9, steer = 0, steered = false, homeT = 0, clock = 0, level = 0; const flatQ = new T.Quaternion();
+  const tl = new T.Vector3(), bPos = new T.Vector3(), bLook = new T.Vector3(), bUp = new T.Vector3(); let coastAt = 0 /* (task ST4) */; let bt = 1e9, steer = 0, steered = false, homeT = 0, clock = 0, level = 0; const flatQ = new T.Quaternion();
   const say = (w: string) => o.on?.(w), loud = () => o.sound !== false;
 
   // ── the thread to a thing that tows him ──
@@ -398,7 +414,7 @@ export function buildWallRide(o: WallRideOpts) {
     if (!on || !loud()) { if (bed) { const b = bed, c = b.src.context; bed = null; b.gain.gain.setTargetAtTime(0, c.currentTime, .25); b.hiss.gain.setTargetAtTime(0, c.currentTime, .2); setTimeout(() => { try { b.src.stop(); b.src.disconnect(); b.gain.disconnect(); b.hiss.disconnect(); } catch { /* gone */ } }, 1500); } return; }
     if (!bed) { const A = audio(); if (!A) return; const c = A.ctx, len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), x = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++) { l += (Math.random() * 2 - 1 - l) * .35; x[i] = l * Math.min(1, i / 4000, (len - i) / 4000 + .15); }
       const src = c.createBufferSource(); src.buffer = buf; src.loop = true; const band = c.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = .6; const hi = c.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = 2600; const gain = c.createGain(), hiss = c.createGain(); gain.gain.value = hiss.gain.value = 0; src.connect(band); band.connect(gain); gain.connect(A.master); src.connect(hi); hi.connect(hiss); hiss.connect(A.master); src.start(); bed = { src, band, gain, hiss }; }
-    const now = bed.src.context.currentTime, k = clamp(speed / 36, 0, 1.2); bed.band.frequency.setTargetAtTime(260 + 1100 * k, now, .12); bed.gain.gain.setTargetAtTime((.05 + .16 * k) * (.35 + .65 * wet), now, .1); bed.hiss.gain.setTargetAtTime((.02 + .1 * turn) * k * wet, now, .06);
+    const now = bed.src.context.currentTime, k = clamp(speed / 36, 0, 1.2), In = crest.inside; bed.band.Q.setTargetAtTime(.6 + 2.2 * In, now, .15); bed.band.frequency.setTargetAtTime((260 + 1100 * k) * (1 - .72 * In), now, .12); /* (task ST4) under the wave: hollow and deep */ bed.gain.gain.setTargetAtTime((.05 + .16 * k) * (.35 + .65 * wet) * (1 + 1.1 * In), now, .1); bed.hiss.gain.setTargetAtTime((.02 + .1 * turn) * k * wet * (1 - .8 * In), now, .06);
   }
 
   // ── thrown water ──
@@ -423,7 +439,7 @@ export function buildWallRide(o: WallRideOpts) {
     const F = fit!, s = seat.state, obj = th!.obj; q.copy(seat.quat); up.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, -1).applyQuaternion(q); right.set(1, 0, 0).applyQuaternion(q);
     spinV += (-spin * 26 - spinV * 3.4) * dt; spin += spinV * dt;
     const tw = F.kind === 'odd' ? Math.sin(t * 3.1) * .16 * (1 + s.slide) : F.kind === 'afloat' ? Math.sin(t * 1.1) * .2 : 0;
-    p.copy(seat.pos); const setAside = phase === 'ashore' && o.ashore ? sm(t / D.ashore, .8, 1) : 0;
+    p.copy(seat.pos); const setAside = phase === 'ashore' && o.ashore ? sm(gK, .8, 1) : 0;
     if (F.kind === 'towed') {
       // ahead and above, swaying, its pull felt in a turn
       const lead = 5.2, k = 1 - Math.exp(-dt * 4); v.copy(p).addScaledVector(fwd, lead).addScaledVector(up, 3.3 + Math.sin(t * 1.7) * .25).addScaledVector(right, s.turning * 2.1 + Math.sin(t * .9) * .35);
@@ -439,14 +455,14 @@ export function buildWallRide(o: WallRideOpts) {
     }
     thread.visible = F.kind === 'towed';
     // he stands across it, one shoulder ahead, and leans further than it does; towed, he faces his pull and leans back
-    const surfs0 = F.kind === 'board' || F.kind === 'odd', face = Math.cos(s.way); if (Math.abs(face) > .25) side = Math.sign(face); const want = F.kind === 'towed' ? 0 : phase === 'rest' && !(surfs0 && t < 3.3) ? .35 : phase === 'ashore' && t > D.ashore * .74 ? 0 : F.plank ? -.4 * side : -1.0 * side; stance += (want - stance) * (1 - Math.exp(-dt * 3)); const lean = -s.lean * (F.kind === 'board' ? .1 : F.lean !== null ? Math.max(.32, .55 / F.lean - 1) /* (task LW1, round 3: on a word he leans, it hardly does) */ : .32), back = F.kind === 'towed' ? .24 : F.kind === 'board' && !s.off ? .15 * (1 - level) + clamp(s.slope, -.6, .6) * .06 : -.06 + clamp(s.slope, -.6, .6) * .22 - (s.off ? .1 : 0);
+    const surfs0 = F.kind === 'board' || F.kind === 'odd', face = Math.cos(s.way); if (Math.abs(face) > .25) side = Math.sign(face); const want = F.kind === 'towed' ? 0 : phase === 'rest' && !(surfs0 && t < 3.3) ? .35 : phase === 'ashore' && gK > .74 ? 0 : F.plank ? -.4 * side : -1.0 * side; stance += (want - stance) * (1 - Math.exp(-dt * 3)); const lean = -s.lean * (F.kind === 'board' ? .1 : F.lean !== null ? Math.max(.32, .55 / F.lean - 1) /* (task LW1, round 3: on a word he leans, it hardly does) */ : .32), back = F.kind === 'towed' ? .24 : F.kind === 'board' && !s.off ? .15 * (1 - level) + clamp(s.slope, -.6, .6) * .06 : -.06 + clamp(s.slope, -.6, .6) * .22 - (s.off ? .1 : 0);
     o.zip.root.quaternion.copy(q).multiply(zipQ.setFromEuler(e.set(back, 0, -lean, 'YXZ'))).multiply(zipQ.setFromAxisAngle(worldUp, stance));
-    obj.updateMatrixWorld(true); if (F.plank) { plank.position.copy(F.foot).setY(F.plank.y).multiplyScalar(obj.scale.x).applyQuaternion(obj.quaternion).add(obj.position).addScaledVector(up, -.035); plank.quaternion.copy(q); plank.scale.set(F.plank.wide * obj.scale.x, .06, .42); plank.visible = phase !== 'ashore' || t < D.ashore * .8; }   // (task LW1, round 2)
+    obj.updateMatrixWorld(true); if (F.plank) { plank.position.copy(F.foot).setY(F.plank.y).multiplyScalar(obj.scale.x).applyQuaternion(obj.quaternion).add(obj.position).addScaledVector(up, -.035); plank.quaternion.copy(q); plank.scale.set(F.plank.wide * obj.scale.x, .06, .42); plank.visible = phase !== 'ashore' || gK < .8; }   // (task LW1, round 2)
     // (task LW1, round 2; ZM1's surfing clips, LW1-R19) on a board or a word he surfs: low and side on, his weight to his toes or heels in a turn, tucked in the air.
     // At the rest he flings an arm up once and looks back, then stands easy. On a ball, in a boat or towed he only crouches. A clip not loaded yet leaves what he does going.
-    const low = phase === 'ride' || phase === 'calm', surfs = surfs0, joy = surfs && phase === 'rest' && t > .5 && t < 3.1, k = s.turning * side, lead = side > 0 ? 'L' : 'R';
+    if (joyT > 0) joyT -= dt; const low = phase === 'ride' || phase === 'calm', surfs = surfs0, joy = surfs && (phase === 'rest' && t > .5 && t < 3.1 || phase === 'ride' && joyT > 0 && !s.off /* (task ST4) */), k = s.turning * side, lead = side > 0 ? 'L' : 'R';
     airT = low && s.off ? airT + dt : 0; if (Math.abs(k) > .4) weight = Math.sign(k); else if (Math.abs(k) < .22) weight = 0;
-    const want1 = surfs ? joy ? 'SurfJoy' + lead : low ? (airT > .18 ? 'SurfTuck' : weight > 0 ? 'SurfToes' : weight < 0 ? 'SurfHeels' : 'SurfRide') + lead : (phase === 'leap' && t > .5) || (phase === 'rest' && t <= .5) || (phase === 'ashore' && t < D.ashore * .74) ? 'SurfRide' + lead : '' : low ? 'CrouchIdle' : '';
+    const want1 = surfs ? joy ? 'SurfJoy' + lead : low ? (airT > .18 || crest.inside > .45 /* (task ST4) */ ? 'SurfTuck' : weight > 0 ? 'SurfToes' : weight < 0 ? 'SurfHeels' : 'SurfRide') + lead : (phase === 'leap' && t > .5) || (phase === 'rest' && t <= .5) || (phase === 'ashore' && gK < .74) ? 'SurfRide' + lead : '' : low ? 'CrouchIdle' : '';
     if (want1 !== doing) { if (surfs && low && !doing.startsWith('Surf')) o.zip.act?.('CrouchIdle', { loop: true, blend: .45, speed: .06 }); doing = want1; o.zip.act?.(want1 || null, { loop: !joy, hold: joy, blend: want1 ? .35 : .5, speed: want1 === 'CrouchIdle' ? .8 : 1 }); }
     if (joy) o.zip.lookAt?.(null); else if (phase !== 'ashore') o.zip.lookAt?.(v.copy(seat.pos).addScaledVector(seat.way, 14).addScaledVector(up, 1.2 + s.turning * .2).addScaledVector(right, s.turning * 5));
   }
@@ -458,9 +474,9 @@ export function buildWallRide(o: WallRideOpts) {
   function carry(at: T.Vector3, dt: number, bank = 0) { v.subVectors(at, prev); if (v.lengthSq() > 1e-7) { v.normalize(); fwd.lerp(v, dt ? 1 - Math.exp(-dt * 7) : 1).normalize(); } prev.copy(at); right.crossVectors(fwd, worldUp).normalize(); up.crossVectors(right, fwd).normalize(); up.multiplyScalar(Math.cos(bank)).addScaledVector(right, Math.sin(bank)).normalize(); right.crossVectors(fwd, up).normalize(); m.makeBasis(right, up, v.copy(fwd).negate()); seat.quat.setFromRotationMatrix(m); seat.pos.copy(at); seat.up.copy(up); seat.fwd.copy(fwd); seat.way.copy(fwd); seat.right.copy(right); }
 
   const lazyStick = () => {
-    const s = seat.state, [ca, cb] = D.calm.at; if (lazyT > D.lazy.home || steered) return { x: seat.toward(Math.atan2(cb - s.b, ca - s.a), steered ? .85 : .7), y: 0 };
+    const s = seat.state, [ca, cb] = D.calm.at; if (lazyT > D.lazy.home || steered && idle > D.lazy.coast /* (task ST4) */) return { x: seat.toward(Math.atan2(cb - s.b, ca - s.a), steered ? .85 : .7), y: 0 };
     if (s.a > D.lazy.along[1]) aDir = -1; else if (s.a < D.lazy.along[0]) aDir = 1;
-    const to = D.lazy.mid + D.lazy.swing * Math.sin(lazyT / D.lazy.every * Math.PI * 2 - .4); return { x: seat.toward(Math.atan2(clamp((to - s.b) * .022, -1.5, 1.5), aDir), .55), y: 0 };
+    const to = D.lazy.mid + D.lazy.swing * Math.sin(lazyT / D.lazy.every * Math.PI * 2 - .4 + coastAt); return { x: seat.toward(Math.atan2(clamp((to - s.b) * .022, -1.5, 1.5), aDir), .55), y: 0 };
   };
 
   const api = {
@@ -470,7 +486,7 @@ export function buildWallRide(o: WallRideOpts) {
     get shot() { return phase === 'off' ? null : shot; },
     /** he goes: on `thing`, from `at` (the edge of the walk), facing `yaw` */
     begin(thing: RideThing, at: T.Vector3, yaw?: number) {
-      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...(fit.lean === null ? {} : { lean: fit.lean }), ...o.feel }, lens, o.reduced); seat.state.feet = fit.lift; group.visible = true;   /* (task LW1, round 3, LW1-R28, LW1-R29) */ phase = 'leap'; t = 0; bt = 1e9; steer = homeT = clock = level = 0; steered = false; sheet.clear(); plank.visible = !!fit.plank; for (const f of [...farBoats, ...farSpray, ...(farSails ? [farSails] : [])]) wasSeen.set(f, f.visible); if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; doing = ''; airT = weight = 0;
+      if (phase !== 'off') return false; th = thing; fit = fitThing(thing); seat = steeredSeat(sur, { ...RIDE_FEELS[fit.feel], ...(fit.lean === null ? {} : { lean: fit.lean }), ...o.feel }, lens, o.reduced); seat.state.feet = fit.lift; group.visible = true;   /* (task LW1, round 3, LW1-R28, LW1-R29) */ phase = 'leap'; t = 0; bt = 1e9; steer = homeT = clock = level = 0; leapAt = -9; steered = false; sheet.clear(); plank.visible = !!fit.plank; for (const f of [...farBoats, ...farSpray, ...(farSails ? [farSails] : [])]) wasSeen.set(f, f.visible); if (farSails) farSails.visible = false; idle = lazyT = auto = 0; aDir = 1; firstHigh = false; spin = spinV = 0; homeAt.set(0, 0, 0); stance = 0; doing = ''; airT = weight = 0;
       from.copy(at); if (yaw !== undefined) out.set(-Math.sin(yaw), 0, -Math.cos(yaw)); else out.copy(S.tw); fwd.copy(out); prev.copy(at); fovWas = o.camera.fov;
       const a = (at.x - S.foot.x) * S.ea.x + (at.z - S.foot.z) * S.ea.z + D.leap.along, x = (at.x - S.foot.x) * S.tw.x + (at.z - S.foot.z) * S.tw.z + D.leap.out; let b = -140; while (sur.point(b)[0] < x && b < 0) b += 1;
       touch = [a, b, Math.atan2(D.leap.out, D.leap.along)]; seat.state.t = D.leap.gather + D.leap.fall; seat.set(a, b, touch[2], D.leap.speed); hit.copy(seat.pos); const way = seat.way.clone();
@@ -496,16 +512,17 @@ export function buildWallRide(o: WallRideOpts) {
         if (k >= 1) { phase = 'ride'; t = 0; s.t = S.time.value; seat.set(touch[0], touch[1], touch[2], L.speed); seat.drop(7); splash(150, 1.25); if (loud()) sfx.surf(true); say('touch'); riders.place(seat); aLens.sub(seat.pos); shot.cut = ++cuts; }   // (task LW1, round 3) the lens goes with him from here: eased from a place left behind it lost him at 32 m/s. The new number ends a hand-over that is still on (LW1-R33); the lens stands where the shot is, so nothing jumps
       } else if (phase === 'ride' || phase === 'calm') {
         // let go: after a moment it rides by itself
-        idle = push > .12 ? 0 : idle + dt; if (push > .3) steer += dt; else if (idle > .6 && !steered) steer = 0; if (steer > D.lazy.steered) { steered = true; if (push > .3) homeT = 0; } if (steered && idle > D.lazy.after) homeT += dt;   // (task LW1, round 2: a small touch neither makes it his nor puts the way home off)
+        idle = push > .12 ? 0 : idle + dt; if (push > .3) steer += dt; else if (idle > .6 && !steered) steer = 0; if (steer > D.lazy.steered) { steered = true; if (push > .3) homeT = 0; } if (steered && idle > D.lazy.coast) homeT += dt; if (steered && idle <= D.lazy.after) { lazyT = 0; coastAt = .4 + Math.asin(clamp((s.b - D.lazy.mid) / D.lazy.swing, -1, 1)); aDir = Math.cos(s.way) >= 0 ? 1 : -1; if (Math.sin(s.way) < 0) coastAt = Math.PI + .8 - coastAt; }   // (task ST4) let go, he swings on from the height and the way he has
+          // (task LW1, round 2: a small touch neither makes it his nor puts the way home off)
         if (idle > D.lazy.after) lazyT += dt; auto += ((idle > D.lazy.after ? 1 : 0) - auto) * (1 - Math.exp(-dt / D.lazy.ease * 2)); if (push > .12) auto = 0;
         const mine = lazyStick(), x = stick.x + (mine.x - stick.x) * auto, y = stick.y; coolCalm = Math.max(0, coolCalm - dt);
-        const [ca, cb] = D.calm.at, dc = Math.hypot(s.a - ca, s.b - cb); let pace: number | null = null, sx = x; if (steered && idle > D.lazy.after) { coolCalm = 0; if (dc > D.calm.r) pace = clamp((dc - D.calm.r * .6) / Math.max(1.5, D.lazy.homeIn - homeT), RIDE_FEELS[fit.feel].cruise, Math.min(D.lazy.homeMost, 11 + (dc - D.calm.r * .5) * 1.1)) * Math.min(1, .7 + homeT * .3); }   // (task LW1, round 2)
-        if (phase === 'ride' && !coolCalm && dc < D.calm.r && (push < .3 || s.speed < 9)) { phase = 'calm'; if (loud()) sfx.bellAt(392, .5); }
+        const [ca, cb] = D.calm.at, dc = Math.hypot(s.a - ca, s.b - cb); let pace: number | null = null, sx = x; if (steered && idle > D.lazy.coast) { coolCalm = 0; if (dc > D.calm.r) pace = clamp((dc - D.calm.r * .6) / Math.max(1.5, D.lazy.homeIn - homeT), RIDE_FEELS[fit.feel].cruise, Math.min(D.lazy.homeMost, 11 + (dc - D.calm.r * .5) * 1.1)) * Math.min(1, .7 + homeT * .3); }   // (task LW1, round 2)
+        if (phase === 'ride' && !coolCalm && dc < D.calm.r && (push < .3 && (idle > .5 || !steered) /* (task ST4: a thumb lifted for a moment in passing is not a wish to stop) */ || s.speed < 9)) { phase = 'calm'; if (loud()) sfx.bellAt(392, .5); }
         if (phase === 'calm') { if (push > .45 && idle === 0) { phase = 'ride'; coolCalm = 7; } else { const gone = Math.cos(s.way) * (ca - s.a) + Math.sin(s.way) * (cb - s.b) < 0 && dc < 15; pace = gone ? 0 : clamp(dc * .42, 0, 17); if (dc > 3 && !gone) sx = seat.toward(Math.atan2(cb - s.b, ca - s.a), 1.2); if (dc < 15 && s.speed < 1.6) { phase = 'rest'; t = 0; say('rest'); } } }
         s.t = S.time.value - dt; seat.tick(dt, { x: sx, y: pace === null ? y : 0 }, pace); const on = seat.events;
         if (on.includes('carve')) { if (loud()) sfx.surf(true); fish.launch(seat, S); say('carve'); }
-        if (on.includes('leap')) { if (loud()) sfx.whoosh(); say('leap'); }
-        if (on.includes('land')) { splash(20 + s.hit * 11, .5 + s.hit * .07); if (fit.kind === 'odd') { spinV += (Math.random() < .5 ? -1 : 1) * s.hit * .9; if (loud() && s.hit > 5) sfx.boing(); } if (loud()) sfx.surf(s.hit > 5); say('land'); }
+        if (on.includes('leap') && crest.inside < .3 && clock - leapAt > .7) { leapAt = clock; if (loud()) sfx.whoosh(); say('leap'); }   // (task ST4: under the folding wave he lets go and takes hold many times a second)
+        if (on.includes('land') && (crest.inside < .3 || s.hit > 6)) { splash(20 + s.hit * 11, .5 + s.hit * .07); if (fit.kind === 'odd') { spinV += (Math.random() < .5 ? -1 : 1) * s.hit * .9; if (loud() && s.hit > 5) sfx.boing(); } if (loud()) sfx.surf(s.hit > 5); say('land'); }
         if (!firstHigh && s.b > 215) { firstHigh = true; say('high'); }
         washT -= dt; if (loud() && !s.off && washT < 0 && s.speed > 10) { washT = 1.4 + Math.random(); sfx.surf(false); }
         pose(dt); spray(dt, 1); sound(true, s.speed, s.off ? 0 : 1, s.slide);
@@ -518,18 +535,24 @@ export function buildWallRide(o: WallRideOpts) {
         // still: the lens rises a little and goes slowly round to look back at the town over the lit water
         s.t = S.time.value - dt; seat.tick(dt, { x: 0, y: 0 }, 0); pose(dt); sound(true, 1.5, .5, 0); const k = sm(t, 0, 5); v.copy(seat.pos).addScaledVector(S.tw, 5.8 - .6 * k).addScaledVector(S.ea, 3 * (1 - k) - 2.4 * k).addScaledVector(worldUp, 1.3 + .3 * k); const kk = sm(t, 0, 3.4); { p.subVectors(seat.lens.pos, seat.pos); v.sub(seat.pos); const a0 = Math.atan2(p.z, p.x), a1 = Math.atan2(v.z, v.x), an = a0 + Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) * kk, r = Math.hypot(p.x, p.z) + (Math.hypot(v.x, v.z) - Math.hypot(p.x, p.z)) * kk; shot.pos.set(seat.pos.x + Math.cos(an) * r, seat.pos.y + p.y + (v.y - p.y) * kk, seat.pos.z + Math.sin(an) * r); } aLook.copy(seat.pos).addScaledVector(worldUp, 1.4).addScaledVector(S.tw, -16 * k).addScaledVector(worldUp, 3.1 * k); shot.look.lerpVectors(seat.lens.look, aLook, kk); aUp.copy(seat.lens.up).lerp(worldUp, kk).normalize();
         if (push > .3 && t > .6) { phase = 'ride'; t = 99; idle = 0; lazyT = 0; coolCalm = 7; s.speed = 6; steered = true; homeT = 0; bt = 0; bPos.copy(shot.pos).sub(seat.pos); bLook.copy(shot.look).sub(seat.pos); bUp.copy(aUp); }
-        else if (t > D.rest) { if (o.ashore) { phase = 'ashore'; t = 0; from.copy(seat.pos); hit.copy(o.ashore.at); fwd.copy(seat.fwd); prev.copy(from); c1.copy(from).addScaledVector(S.tw, -6).addScaledVector(seat.way, 10).addScaledVector(worldUp, 20); c2.copy(hit).addScaledVector(S.tw, 26).addScaledVector(worldUp, 12); aLens.copy(shot.pos); aLook.copy(shot.look); sfx.whoosh(); } else { api.leave(); o.onDown?.(); return; } }
+        else if (t > D.rest) { if (o.ashore) { phase = 'ashore'; t = gK = gx = gvx = gy = 0; skims = false; from.copy(seat.pos); hit.copy(o.ashore.at); fwd.copy(seat.fwd); prev.copy(from); c1.copy(from).addScaledVector(S.tw, -6).addScaledVector(seat.way, 10).addScaledVector(worldUp, 5) /* (task ST4: was 20: the lens under him looked straight up into the blue overhead, and the evening seemed gone) */; c2.copy(hit).addScaledVector(S.tw, 26).addScaledVector(worldUp, 12); aLens.copy(shot.pos); aLook.copy(shot.look); sfx.whoosh(); } else { api.leave(); o.onDown?.(); return; } }
       } else if (phase === 'ashore') {
-        const k = sm(t / D.ashore, 0, 1); bez(k, from, c1, c2, hit, v2); carry(v2, dt, .25 * Math.sin(k * Math.PI)); pose(dt); sound(true, 20 * Math.sin(k * Math.PI), .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); round(p, v2.set(Math.sin(yaw) * 4.2, 1.9, Math.cos(yaw) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
-        if (t >= D.ashore) { const yaw = o.ashore!.yaw, at = o.ashore!.at.clone(); api.leave(); o.zip.root.position.copy(at); o.zip.root.rotation.set(0, yaw, 0, 'XYZ'); o.onDown?.(); return; }
+        // (task ST4) a last glide, steered: his swing and his dive are laid on the line home, which has him only as he lifts off and as he comes in
+        const Q = D.glide, free = sm(gK, Q.free[0], Q.free[1]) * (1 - sm(gK, Q.free[2], Q.free[3])), sx = clamp(stick.x, -1, 1) * free, sy = clamp(stick.y, -1, 1) * free;
+        gK = Math.min(1, gK + dt / D.ashore * (1 + (sy > 0 ? sy * Q.quick : sy * Q.slow))); gvx += (sx * Q.push - gx * Q.back - gvx * Q.drag) * dt; gx = clamp(gx + gvx * dt, -Q.wide, Q.wide); if (Math.abs(gx) === Q.wide) gvx = 0; gy += ((sy > 0 ? -sy * Q.dive : -sy * Q.float) - gy) * (1 - Math.exp(-dt * Q.ease));
+        const k = sm(gK, 0, 1), hold = 1 - sm(gK, Q.free[2], Q.free[3]); bez(k, from, c1, c2, hit, v2); bez(Math.min(1, k + .02), from, c1, c2, hit, v).sub(v2).setY(0); if (v.lengthSq() > 1e-6) v.normalize(); else v.copy(fwd).setY(0).normalize();
+        v2.x -= v.z * gx * hold; v2.z += v.x * gx * hold; const low = from.y + Q.skim; v2.y = Math.max(Math.min(v2.y, low), v2.y + gy * hold); const skim = gy < -3 && v2.y < low + .4 && gK > .1; if (skim && !skims) { splash(60, .8); if (loud()) sfx.surf(true); say('skim'); } skims = skim;
+        carry(v2, dt, .25 * Math.sin(k * Math.PI) * (1 - Math.min(1, Math.abs(gvx) * .2)) + clamp(gvx * Q.bank, -.9, .9) * hold); s.turning = clamp(gvx * .08, -1, 1); pose(dt); sound(true, 12 + 22 * Math.sin(k * Math.PI) * (1 + .4 * sy), skim ? 1 : .1, 0); const g = sm(t, .3, 2.6), yaw = o.ashore!.yaw; v.copy(seat.pos).addScaledVector(fwd, -6.2).addScaledVector(worldUp, 2.3); const kr = sm(k, .5, 1); if (kr > 0) { p.copy(v).sub(seat.pos); round(p, v2.set(Math.sin(yaw) * 4.2, 1.9, Math.cos(yaw) * 4.2), kr, p); v.copy(seat.pos).add(p); }   /* round him to the last picture, never across him; the aim is on him within a second (task LW1, round 2) */ shot.pos.lerpVectors(aLens, v, g); shot.look.lerpVectors(aLook, v.copy(seat.pos).addScaledVector(worldUp, 1.1).addScaledVector(fwd, 3 * g * (1 - kr)), sm(t, 0, 1)); aUp.lerp(worldUp, 1 - Math.exp(-dt * 3)).normalize();
+        if (gK >= 1) { const yaw = o.ashore!.yaw, at = o.ashore!.at.clone(); api.leave(); o.zip.root.position.copy(at); o.zip.root.rotation.set(0, yaw, 0, 'XYZ'); o.onDown?.(); return; }
       }
       const wet = (phase === 'ride' || phase === 'calm' || phase === 'rest') && !s.off ? clamp(s.speed / 14, 0, 1) : 0; wake.tick(S.time.value, s.a, s.b, wet * (.7 + .3 * s.slide), fit.wide * (1 + s.slide * .5));
       // the thrown water falls the way the wall lets it: half the world's down, half the water's own
-      sur.frame(s.a, s.b, v, v2, p); drops.grav.value.set(0, -5.4, 0).addScaledVector(p, -4.4); crest.tick(dt, seat, phase === 'ride'); drops.tick(); fish.tick(dt, S, drops); sheet.tick(o.reduced() || phase !== 'ride' || s.off ? 0 : sm(s.slide, .3, .8) * sm(s.speed, 9, 24), seat, fit.wide);   // (task LW1, round 2)
-      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by && seenAgain(f); const out = phase === 'leap' || phase === 'ashore'; for (const f of farBoats) f.visible = out && seenAgain(f); }
+      sur.frame(s.a, s.b, v, v2, p); drops.grav.value.set(0, -5.4, 0).addScaledVector(p, -4.4); { const was = crest.inside; crest.tick(dt, seat, phase === 'ride'); if (crest.inside > .5 && was <= .5) { if (loud()) { sfx.surf(true); sfx.whoosh(); } o.zip.feel?.('wonder'); say('tube'); }   // (task ST4) under the falling wave, and out of it into the light
+        const out = crest.cameOut; if (out > RIDE_CREST.tube.least && phase === 'ride') { splash(170, 1.5); if (loud()) { sfx.surf(true); sfx.cadence(); } spinV = 0; joyT = 1.7; o.zip.feel?.('delight'); s.speed = Math.min(seat.feel.top, s.speed + 5); say('out'); } } drops.tick(); fish.tick(dt, S, drops); sheet.tick(o.reduced() || phase !== 'ride' || s.off ? 0 : sm(s.slide, .3, .8) * sm(s.speed, 9, 24), seat, fit.wide);   // (task LW1, round 2)
+      { const by = Math.abs(s.b - 10) < 75 && phase !== 'ashore'; for (const f of farSpray) f.visible = !by && seenAgain(f); const out = phase === 'leap' || phase === 'ashore'; for (const f of farBoats) f.visible = out && seenAgain(f); for (const f of ridges) { if (!wasSeen.has(f)) wasSeen.set(f, f.visible); f.visible = false; } /* (task ST4) */ }
       water.U.uAt.value.set(s.a, s.b); water.U.uHull.value.set(s.a, s.b, fit.wide * 1.5, phase === 'leap' || phase === 'ashore' ? 0 : 1 / (1 + Math.max(0, s.height - sur.wave!(s.a, s.b, s.t))));
       riders.tick(dt, seat, phase, o.camera.position);   /* (task LW1, round 2) */ herons.tick(dt, seat, phase === 'leap' || phase === 'ashore' ? null : S, t); ring.tick(S.time.value, phase === 'ride' || phase === 'calm' ? seat.pos : null, o.camera.position);
-      o.camera.up.copy(aUp); const fov = phase === 'leap' ? fovWas + (lens.fov + 6 - fovWas) * sm(t, .4, 2.6) : phase === 'ride' || phase === 'calm' ? seat.lens.fov : phase === 'rest' ? lens.fov - 6 * sm(t, 0, 4) : fovWas + (lens.fov - 6 - fovWas) * (1 - sm(t, 0, D.ashore * .8));
+      o.camera.up.copy(aUp); const fov = phase === 'leap' ? fovWas + (lens.fov + 6 - fovWas) * sm(t, .4, 2.6) : phase === 'ride' || phase === 'calm' ? seat.lens.fov : phase === 'rest' ? lens.fov - 6 * sm(t, 0, 4) : fovWas + (lens.fov - 6 - fovWas) * (1 - sm(gK, 0, .8));
       fovNow += (fov - fovNow) * (1 - Math.exp(-dt * 5)); o.camera.fov = fovNow; o.camera.updateProjectionMatrix();
     },
     /** end it now, wherever he is: the lens, the thing and he are given back (he stays where he is) */
@@ -539,6 +562,9 @@ export function buildWallRide(o: WallRideOpts) {
     },
     dispose() { api.leave(); group.removeFromParent(); water.dispose(); wake.dispose(); drops.dispose(); riders.dispose(); herons.dispose(); ring.dispose(); fish.dispose(); sheet.dispose(); plank.geometry.dispose(); (plank.material as T.Material).dispose(); crest.dispose(); tg.dispose(); (thread.material as T.Material).dispose(); S.dispose(); },
   };
+  let gK = 0, gx = 0, gvx = 0, gy = 0, skims = false;   // (task ST4) the glide home: how far along (0 … 1), his swing to the side (m, m/s), his dive or lift (m)
+  let leapAt = -9;   // (task ST4) when he last let go of the water (the ride's clock)
+  let joyT = 0;   // (task ST4) s left of his joy at coming out of the wave
   let homeDone = false, fovNow = o.camera.fov;
   return api;
 }

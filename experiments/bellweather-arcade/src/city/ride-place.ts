@@ -75,6 +75,9 @@ export function buildRidePlace(o: RideHost) {
   const standing = (x: number, z: number) => o.walkable(x, z) && o.walkable(x + .3, z) && o.walkable(x - .3, z) && o.walkable(x, z + .3) && o.walkable(x, z - .3);
   function nearestGround(x: number, z: number, ok: (x: number, z: number) => boolean, far = 45) { if (ok(x, z)) return { x, z }; for (let r = .3; r < far; r += r < 4 ? .3 : .6) { const n = Math.ceil(r * 5) + 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (ok(X, Z)) return { x: X, z: Z }; } } return null; }
 
+  /** (task RD1, 25 Dec) where a ride sets him down: the nearest ground, or a little farther one with the open sky over it (it does not come down through the tree) */
+  const over = { floor: 0, ceil: 0 }, open = (x: number, z: number) => { room.at(x, z, g() + .5, .9, over); return over.ceil > 1e8; };
+  function landingNear(x: number, z: number) { const n = nearestGround(x, z, landable); if (!n) return null; return nearestGround(x, z, (X, Z) => landable(X, Z) && open(X, Z), Math.hypot(n.x - x, n.z - z) + 5) ?? n; }
   /** the seat in the thing's own box: its model's own, else the highest place in its middle a man can sit on (or, for what is sat in, the lowest) */
   function findSeat(t: RideThing, m: RideMember, S: Shape, out: T.Vector3) {
     if (o.seatOf(m.inner, out)) { m.holder.worldToLocal(out); return; }
@@ -113,7 +116,7 @@ export function buildRidePlace(o: RideHost) {
       const s = seatNow(tmp2), e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, s, u); tmp.y = r.offFrom.y + (s.y - r.offFrom.y) * u + Math.sin(e * Math.PI) * MOUNT_STEPS.onHigh; if (e > .82) h.position.y = g() - Math.sin((e - .82) / .18 * Math.PI) * .05;
       o.ride(tmp, r.yaw, 0);
       if (r.k >= 1) { pose(true); const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
-        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, spot: G ? undefined : (x, z) => nearestGround(x, z, landable) ?? home, /* (task RD1, 25 Dec) left alone, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
+        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, spot: G ? undefined : (x, z) => landingNear(x, z) ?? home, /* (task RD1, 25 Dec) left alone or held back, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
         if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
     }
     if (r.step === 'fly') {

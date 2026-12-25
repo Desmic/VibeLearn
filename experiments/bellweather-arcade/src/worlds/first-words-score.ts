@@ -183,7 +183,7 @@ const WORD: Piece = {
 // ── the wall of water ── the one place it all opens. `wallMusic(height)`: low down a harp and a bass turning over; strings, horns, voices and the
 // tune come in as he climbs, and the tone and level open with them. The second chord lifts a step where every other piece would have stayed
 const WALL: Piece = {
-  tempo: 176, meter: 6, breathe: 0, loose: .012, level: 1, swell: [.42, 1.3], open: [1500, 12000], order: ['rise', 'sky', 'land'],
+  tempo: 176, meter: 6, breathe: 0, loose: .012, level: 1, swell: [.42, 1.3], open: [1500, 12000], order: ['rise', 'sky', 'still', 'land'],
   sections: {
     rise: { bars: 16, next: ['sky'], lines: [
       { inst: 'harp', role: 'moves', vel: .56, ring: 7, send: .35, pan: .1, notes: roll6('C3 G3 E4 G4 D4 G3', 'C3 G3 E4 C5 G4 E4', 'C3 A3 F#4 A4 E4 A3', 'C3 A3 D4 A4 F#4 D4', 'F3 C4 G4 A4 E4 C4', 'F3 A3 E4 G4 E4 C4', 'E3 G3 D4 G4 E4 C4', 'E3 C4 E4 G4 D4 C4', 'F3 C4 E4 A4 G4 C4', 'F3 A3 C4 E4 G4 A4', 'F3 B3 D4 G4 E4 B3', 'F3 D4 G4 B4 G4 D4', 'A3 E4 G4 C5 G4 E4', 'A3 C4 E4 G4 E4 C4', 'G3 C4 D4 G4 D4 G3', 'G3 B3 D4 G4 A4 B4') },
@@ -205,6 +205,13 @@ const WALL: Piece = {
       { inst: 'strings', role: 'tune', vel: .56, send: .45, from: .66, over: .24, notes: read('C5+E5 12, B4+D5 12, C5+E5 12, G5 9, E5 3, F#5+A5 12, E5+G5 12, D5+G5 12, D5+G5 6, D5+B5 6') },
       { inst: 'choir', role: 'bed', vel: .52, send: .6, from: .72, over: .24, notes: read('E4+A4 12, G4+B4 12, A4+C5 12, G4+C5 12, A4+D5 12, A4+C5 12, G4+C5 12, G4+B4 12') },
       { inst: 'chime', role: 'tune', vel: .46, send: .55, pan: .25, from: .8, ring: 9, notes: read('- 6, E6 6, - 6, G6 6 .8, - 6, E6 6, - 6, G6 6 .8, - 6, F#6 6, - 6, E6 6 .9, - 6, D6 6, - 6, G6 6 .8') },
+    ] },
+    // the still water under the ring of lanterns: his four notes, one a lantern, and the last is there
+    still: { bars: 8, next: ['still'], lines: [
+      { inst: 'chime', role: 'tune', vel: .56, ring: 14, send: .7, pan: .1, notes: read('E5 6 .8, G5 6 .85, A5 6 .9, C6 30') },
+      { inst: 'harp', role: 'moves', vel: .46, ring: 12, send: .5, notes: read('C3 2, G3 2 .8, D4 2 .85, E4 6 .8, F3 2, C4 2 .8, A4 2 .85, C3 2, G3 2 .8, E4 2 .85, G4 24 .7') },
+      { inst: 'strings', role: 'bed', vel: .4, send: .5, attack: 1, notes: read('G3+C4+E4 12, A3+C4+F4 6, G3+C4+E4 30') },
+      { inst: 'low', role: 'bed', vel: .42, send: .15, notes: read('C2 12, F2 6, C2 30') },
     ] },
     // down: it lets him off gently
     land: { bars: 4, lines: [
@@ -245,8 +252,9 @@ type Play = { page?: { state: string }; trap?: { state: string }; seal?: { state
 type Win = { __vlFilm?: { playing: boolean; t: number }; __vlRun?: Run; __vlPlay?: Play; __vlScore?: unknown };
 let score: Score | null = null, tap: AudioNode | null = null, clock = 0, height = 0, wallOn = false, was = { phase: '', page: '', seal: '', open: false, ex: -1, pages: [] as number[], held: 1 };
 let pageAt = -1, farDone = false, wordAt = -1, wordBegan = -1e9, wordFrom = -1e9, wordDone = false, arrived = false, stay = 0, sealT = 0, raised = -1, stood = false, chosen = 'nothing yet';
-/** (for the wall's ride) how high he is, 0 … 1; 0 when the ride ends */
-export function wallMusic(k: number) { height = Math.max(0, Math.min(1, k)); }
+let calmNow = false, calmWas = false;
+/** (for the wall's ride) how high he is, 0 … 1; `calm`: he is at the still water; 0 when the ride ends */
+export function wallMusic(k: number, calm = false) { height = Math.max(0, Math.min(1, k)); calmNow = calm; }
 /** forget the run (a new game, a probe) */
 export function resetScore() { score?.stop(.3); forget(); }
 function forget() { clock = height = 0; wallOn = false; was = { phase: '', page: '', seal: '', open: false, ex: -1, pages: [], held: 1 }; pageAt = wordAt = -1; wordBegan = wordFrom = -1e9; farDone = wordDone = arrived = stood = false; stay = sealT = 0; }
@@ -280,7 +288,8 @@ function choose(scape: Soundscape, dt: number, handover: number) {
   if (phase === 'scene') { if (was.phase !== 'scene') { S.leave(C.leave); chosen = 'he has come: nothing'; S.prepare([POOL, SEAL_PIECE]); } was.phase = 'scene'; was.page = page; return; }
 
   if (phase === 'after' || phase === 'gate') {
-    if (was.phase !== 'after' && was.phase !== 'gate') S.prepare([POOL, SEAL_PIECE, WORD, WALL]);   // (a kept game comes here without the scene that asks for them: MU1-R1)
+    if (was.phase !== 'after' && was.phase !== 'gate') { S.prepare([POOL, SEAL_PIECE, WORD, WALL]);   // (a kept game comes here without the scene that asks for them: MU1-R1)
+      if (P?.regained && scape.held > .9) wordDone = true; }   // (task MU1) Continue after his first word: it is not said again, and the Gate still has its lighter one
     // her page, once; then one more trace of her further on
     if (page === 'read' && was.page && was.page !== 'read' && pageAt < 0) pageAt = clock + C.page;
     if (pageAt > 0 && clock >= pageAt && !scapeSpeaks(scape)) { pageAt = 0; if (!on) start('page'); }
@@ -305,11 +314,11 @@ function choose(scape: Soundscape, dt: number, handover: number) {
     was.open = open; was.seal = seal;
 
     // the wall: his to swell
-    if (height > .005) { if (!wallOn) { wallOn = true; start('wall', { fade: 2.5, intensity: height }); } S.intensity(height, 1.2); }
+    if (height > .005) { if (!wallOn) { wallOn = true; calmWas = false; start('wall', { fade: 2.5, intensity: height }); } S.intensity(height, 1.2); if (calmNow !== calmWas) { calmWas = calmNow; S.go(calmNow ? 'still' : 'rise'); } }
     else if (wallOn) { wallOn = false; if (on === 'wall') { S.go('land'); S.intensity(.35, 2); } }
 
     // his first word aloud: the run lets the world go (its hold goes back to 1), and his four notes come
-    if (P?.regained && was.held < .3 && scape.held > .9 && !wordDone) { wordDone = true; wordFrom = clock; wordAt = clock + C.word.after; }
+    if (P?.regained && was.held < .3 && scape.held > .9 && !wordDone && !(R as { wall?: { riding?: boolean } | null } | undefined)?.wall?.riding /* (task MU1) one who said nothing first: the hold is let go of for the ride alone */) { wordDone = true; wordFrom = clock; wordAt = clock + C.word.after; }
     if (wordAt > 0 && clock >= wordAt && (!scapeSpeaks(scape) || clock > wordAt + C.word.wait)) { wordAt = 0; wordBegan = clock; if (!wallOn) start('word', { intensity: C.word.full, pace: phase === 'gate' ? C.word.gate : 1 }); }
     // the Gate, when he spoke long before it: the same four, lighter
     if (phase === 'gate' && was.phase !== 'gate' && wordDone && wordAt === 0 && clock > wordBegan + 30 && on !== 'word' && !arrived) { arrived = true; start('word', { fade: 4, delay: 1.2, intensity: C.word.arrival, level: .8 }); }

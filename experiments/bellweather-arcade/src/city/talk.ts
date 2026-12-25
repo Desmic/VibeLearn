@@ -148,6 +148,10 @@ export function buildTalk(o: TalkHost) {
       const s = read(text, { last: last ? { word: last.word, means: looks.get(last)?.means, painted: last.painted, count: last.members.length, still: stands(last) } : null, before: before && c - before.at < 20 ? before.text : null, standing: standing().map(t => ({ word: t.word, means: looks.get(t)?.means, painted: t.painted, count: t.members.length, still: stands(t) })), gone: gone ? { word: gone.word, ago: c - gone.at } : null, sky: weather.on, quietAgo: c - quietAt, heard: l => heard.get(l) ?? 0, puzzled });
       before = { text, at: c };
       log.push({ said: s.do === 'nothing' || s.do === 'company' ? '' : text, as: s }); if (log.length > 60) log.shift();   // (a line met without a word is not kept)
+      // (task ST1) "hello cat" with a cat standing there is said to that cat: it looks at him and hops, and there is no second one
+      if (s.do === 'make' && s.things.length === 1 && /^(hello|hi|hey|good (morning|evening|night)|goodbye|bye)\b/i.test(text.trim())) { const t = byName(s.things[0].word); if (t && t.word === s.things[0].word && !stands(t)) {
+        for (const m of t.members) { const z = o.zip(), p = m.holder.position; if (!m.body.frozen && m.body.mode !== 'owned') m.holder.rotation.y = Math.atan2(-(z.z - p.z), z.x - p.x); m.creature?.pulse(); o.burst(v.copy(p).setY(p.y + m.s.hi * .8).clone(), 5, .5, '#ffe2a0'); }
+        doing.set(t, { what: 'jump', until: c + 1.6 }); look(t); sfx.bellAt(784, .12); return true; } }
       switch (s.do) {
         case 'nothing': if (s.why.startsWith('the guard')) api.quiet(); return true;
         case 'left': { const t = byName(s.target); if (s.quiet) hush(); if (t) look(t); return true; }

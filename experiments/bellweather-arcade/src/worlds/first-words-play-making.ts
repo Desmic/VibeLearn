@@ -31,7 +31,7 @@ export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rid
 /** the town's reaction to the player's own making in the powerful minutes (barks of passers-by; a few, never a script) */
 export const PLAY_TOWN = {
   /** (task QM1, AS1-R20: "Does it bite?" of a house) only of what is alive */ alive: ['Does it bite?', 'Oh, it has eyes.'],
-  made: ['Is it staying?', 'Did the new one say that?', 'Again! Do it again!', 'That is not how those work.', 'Somebody write that down.'],   // (task LX1) (task RP1)
+  made: ['Is it staying?', 'Did the new one say that?', 'That is not how those work.', 'Somebody write that down.'],   // (task LX1) (task RP1)
   bigger: ['That won’t fit through the arch.', 'Mind the roofs!', 'That is a lot of thing.'],   // (task LX1) (task RP1)
   many: ['How many is that?', 'Who’s feeding all of those?'],   // (task RP1)
   ride: ['It lets him ride it?', 'Is there a queue?'],   // (task RP1)

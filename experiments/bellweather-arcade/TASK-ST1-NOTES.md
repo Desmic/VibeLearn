@@ -1,0 +1,58 @@
+# ST1: the arrival and the court (25 December 2026)
+
+Model: Claude Opus 5.6 (`claude-opus-5-6`). Brief: `docs/briefs/task-ST1.md`. Started about 14:00.
+Build copy: `_scratch_review/st1/game-a` (`bash tools/probes/st1-build.sh`; `plain` leaves out what waits). One window that takes orders: `tools/probes/st1-open.mjs`.
+What waits for the join (files held by JB1) lies ready in `_scratch_review/st1/try/`, same paths as `src/`; each was copied from the checkout on 25 Dec 14:20 and changed by `p4.py`, `p6.py`, `p7.py`, `p10.py` to `p12.py`, `p17.py` to `p20.py`, `p24.py` (city/play-making.ts: the lantern's stroke rests); `remerge.sh` lays them all over whatever stands in the checkout, `fr1-wire-try.py` in `_scratch_review/st1/`: run them again on a fresh copy if the checkout's file has moved.
+
+## Saved in the checkout
+- 14:10 The light plan is one file a stretch: `first-words-light-plan.ts` (morning), `-light-loss.ts` (ST2), `-light-pool.ts` (ST3), `-light-ride.ts` (ST4). Same 54 lines as before.
+- 14:20 The man of the glass flowers kneels on both turns, back long; the gardener kneels, no stoop from the hips, no watering without a can (`first-words-court-acting.ts`).
+- 14:20 `kit/made-things.ts`: turned and bent shapes, parts that move, a thing's plain parts in one mesh. `first-words-said-looks.ts` (new): lantern, umbrella, chair, duck, goose, sheep; which words stand (chair, bed, hat, pencil ...). `kit/company.ts` (new): a lantern comes along, an umbrella leans over whoever stands by it.
+- 14:24 `city/court-bed.ts`, `first-words-court-bed.ts` (new, called from `court-garden.ts`): the round bed planted, with a solid, its flowers opening as things are said; the long seat's leaves; two loose kites (the crook is behind `?crook=1`); a worn 14 in the paving.
+- 14:26 The lines of the brief's table; "Again! Do it again!" cut.
+
+- 14:28 `city/water-steps.ts` (new): a round of light under each foot on the channel; one stroller walks along it on the water (`bellweather-folk.ts`).
+- 14:29 `city/talk.ts`: "hello cat" greets the cat that stands there.
+- None of this has been seen running yet; the look queue has been full since 14:21.
+
+- **14:38 first look, 1920x1080, RTX** (`_scratch_review/st1/out2`): bed, leaves, kites, 14, light on the water, chair, duck, sheep, goose, umbrella stand as meant. Wrong: lantern read as a pumpkin; the old man still folded over; the first view's lens cut to 3.3 m of 6.6 by the rule that brings it in past people; Mira's picture full of his things with the baker at her shoulder.
+- 14:43 mended, not seen yet: lantern a tall smooth skin with three hoops; his back lifted against the captured kneel; first view exempt from that rule (overlay), yaw -.2; shaded floor gives back more (lift .13 to .28); Zip's fill in the court .03 to .12; the high stair pale coral (`HIGH_FORM.look`).
+- 14:45 `city/mira-welcome.ts`: his things glide out of her picture (`apart`), she never stands in the channel, nobody right behind her outline (`placeBy`).
+
+- 15:11 first stills sent (`quality/st1/`): first view, round bed, on the water, lantern, glass man, Mira.
+- 15:19 the checkout alone seen at 844x390 (build b-7c64dbb16258): bed, stroller, kneel, stair, wide arch right; the two slivers at the gate gone.
+- 15:20 found: Mira wrote her line from the rail, 17 m off, when no way was found at the first try, and the scene then took the player to have left her. She looks for a way again until she is there (`comeBy`).
+- 15:22 a child follows the stroller on the water (`waterkid`: bellweather-folk.ts, town-people.ts; `painted-life.ts`: one with no lines does not greet).
+
+## Waiting for the join
+`city/play.ts` (calls company.ts), `city/play-guesses.ts` (five words, low beside him), `main.ts` and `first-run.ts` (the first view's wider lens), `city/court-place.ts` (FR1's far shore), `story.ts` (in the first level: no arrival post, and Zip never thinks "Are those… NPCs?").
+
+When laying them over: compare the checkout's file with `_scratch_review/st1/base/` (what each was copied from: the checkout as it stood at 14:05, four of the six already past commit f900fb9) first; steps 6 and 7 change all six. Never copy a `try/` file over a file that moved: run the `p*.py` lines on the new one.
+
+## Lines that lost their clip
+"I sang it another. It was very polite about it." (was b07ba69e.mp3, "Same tune every hour. Safe, I suppose."). Voices are recorded later in one pass.
+
+## Leads, unchecked (docs/frontier/2026-12-25-digest-of-19-to-25-dec.md)
+A ground or water that remembers where he stepped (a small texture stamped under the feet, fading); a guide mark that reads from any angle. Only if they make the picture better.
+
+## Does it belong
+- **Lantern:** kept for company: a word somebody said, in a skin of colour, that comes along with whoever said it.
+- **Umbrella:** kept for the drumming of rain on it. **Chair:** a shell that leans back with whoever sits in it.
+- **The bed's flowers:** open when somebody nearby says a thing into being, so the bed is the court's diary of a morning.
+- **Loose kites:** nobody's; they like the corner where the wind turns. **The 14:** somebody set it where the one before was to arrive; nobody explains it.
+
+## New lines (from the brief's table, for Desmic's review)
+"That bell plays one tune." / "I sang it another. It was very polite about it." / "We'd worked out what it's all for. Then she laughed, and we lost it." / "I finished it. It's perfect. I've been sitting in front of it for a week." / "Eleven years we've argued where that bench should face. Don't you dare settle it."
+
+## Settled by the supervisor, 25 Dec 14:32 (record: last 25 December entry of docs/DECISIONS-20261210.md)
+1. The man of the glass flowers keeps his white hair, on a straight, strong, able body: a kneel or crouch he chose, never a stoop. The rider stays. Nobody in the town is frail. No credits.
+2. Thistle is not used; no new townspeople. Work with the people who exist.
+3. Mira comes, reads and gives her page; her last line then waits as long as it takes, and the Warden never comes without the player's own word. Kept as joined.
+4. Zip's old AI jokes (simulation, NPCs, "Is this Mario?") stay out of his lines in the first level. The two researchers on the title screen keep theirs.
+5. The accent change to listening (`src/kit/say-line.ts`) is the supervisor's, after join step 6.
+
+## Asked for
+(none yet). `city/talk.ts` is mine for what the court needs (supervisor, 14:38).
+
+## Left for later
+The brief's own list. After the loss a lantern stays where it is put (the dark is met with it): coming along through the dark would be lovely, and is ST2's to say.

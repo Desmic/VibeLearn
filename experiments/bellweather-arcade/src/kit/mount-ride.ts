@@ -101,7 +101,7 @@ export interface MountOpts {
   start: { x: number; y: number; z: number; yaw: number };
   /** where it goes when nobody steers, after `alone` s, and sets the rider down */
   home: { x: number; z: number }; alone: number;
-  /** (task RD1, 25 Dec) nobody steers: the place nearest to (x, z) where it may set him down; without it, `home` */
+  /** (task RD1, 25 Dec) nobody steers, or he is held back to land: the place nearest to (x, z) where it may set him down; without it, `home` */
   spot?: (x: number, z: number) => { x: number; z: number };
   aspect: () => number;
   /** less motion wanted */
@@ -128,10 +128,11 @@ export function mountRide(o: MountOpts) {
   }
   let t = 0, phase: 'gather' | 'ride' | 'down' | 'done' = 'gather', alone = 0, steered = 0, settle = 0, banked = 0, dropping = 0, skimming = false, bumpT = 0, sent: { x: number; z: number } | null = null, shift = 0, carried = false;
   // (task RD1, 25 Dec) the last of a way it goes by itself: one curve from where it is, at the speed it has, to the very place; so it always arrives
-  let homing = 0, spot: { x: number; z: number } | null = null, last: { x: number; z: number; vx: number; vy: number; vz: number; secs: number; hump: number } | null = null;
+  let homing = 0, spot: { x: number; z: number } | null = null, last: { x: number; z: number; vx: number; vy: number; vz: number; secs: number; hump: number; asked: boolean } | null = null;
+  let pull = 0;   // (task RD1, 25 Dec) seconds the stick has been held back: long enough, and it lands at the nearest place, not wherever it happens to be slow
   const curve = (p0: number, v: number, p3: number, secs: number, u: number) => { const w = 1 - u, p1 = p0 + v * secs / 3; return w * w * w * p0 + 3 * w * w * u * p1 + (3 * w * u * u + u * u * u) * p3; };
-  function setOut(to: { x: number; z: number }, d: number) {
-    const secs = clamp(d / (F.cruise * .5), air ? 1.5 : .35, 5), l = { x: to.x, z: to.z, vx: Math.cos(s.way) * s.speed, vy: air ? clamp(s.rise, -4, 1) : 0, vz: -Math.sin(s.way) * s.speed, secs, hump: 0 };
+  function setOut(to: { x: number; z: number }, d: number, asked = false) {
+    const secs = clamp(d / (F.cruise * .5), air ? 1.5 : .35, 5), l = { x: to.x, z: to.z, vx: Math.cos(s.way) * s.speed, vy: air ? clamp(s.rise, -4, 1) : 0, vz: -Math.sin(s.way) * s.speed, secs, hump: 0, asked };
     if (air) for (let i = 1; i < 18; i++) { const u = i / 20, y = curve(pos.y, l.vy, o.ground, secs, u); o.room.at(curve(pos.x, l.vx, l.x, secs, u), curve(pos.z, l.vz, l.z, secs, u), y + 1, half, q); l.hump = Math.max(l.hump, Math.min(7, (q.floor + .25 - y) / Math.sin(u * Math.PI))); }   // (over what stands in the way)
     last = l; from.copy(pos); shift = 0; phase = 'down'; events.push('settle');
   }
@@ -214,7 +215,7 @@ export function mountRide(o: MountOpts) {
         seat.tick(dt, { x: 0, y: 0 }, 0); place(); aim(dt); this.effort += (.9 - this.effort) * dt * 5; return;
       }
       if (phase === 'down' && last) {   // (task RD1, 25 Dec)
-        const l = last; if (hand && !sent && shift < l.secs * .8) { last = null; spot = null; homing = 0; phase = 'ride'; }   // (the player has the stick again: it is his)
+        const l = last; if (!sent && (l.asked ? (y > .3 || Math.abs(x) > .6) && shift < l.secs * .8 || !hand && shift < l.secs * .35 : hand && shift < l.secs * .8)) { last = null; spot = null; homing = 0; pull = 0; phase = 'ride'; }   // (the player has the stick again: it is his; one who asked for the ground takes it back by pushing on, or by letting go early)
         else { shift += dt; const u = Math.min(1, shift / l.secs), px = pos.x, pz = pos.z, nx = curve(from.x, l.vx, l.x, l.secs, u), nz = curve(from.z, l.vz, l.z, l.secs, u), v = Math.hypot(nx - px, nz - pz) / dt, y = curve(from.y, l.vy, o.ground, l.secs, u) + l.hump * Math.sin(u * Math.PI);
           seat.tick(dt, { x: v > .6 ? seat.toward(Math.atan2(-(nz - pz), nx - px), .9) : 0, y: air ? -1 : 0 }, v); s.a = nx; s.b = -nz; place(); pos.x = nx; pos.z = nz; pos.y = Math.max(o.ground, y); if (air) s.height = pos.y - o.ground; aim(dt); this.effort += (.6 - this.effort) * dt * 4;
           if (u >= 1) { phase = 'done'; events.push('down'); } return; }
@@ -224,8 +225,9 @@ export function mountRide(o: MountOpts) {
         if (k >= 1) { phase = 'done'; events.push('down'); } return;
       }
       // nobody steers: it takes the rider home and sets him down
-      const goal = sent ?? (alone > o.alone ? spot ??= o.spot?.(pos.x, pos.z) ?? o.home : null); let landing = false, spare = 1; if (!goal) { homing = 0; spot = null; }   // (task RD1, 25 Dec)
-      if (goal) { const d = Math.hypot(goal.x - pos.x, goal.z - pos.z); homing += dt; if (d < (air ? 4.5 : .9) || homing > 6) { setOut(goal, d); return; } }   // (task RD1, 25 Dec) it stopped short of the place it was to land on, or low over ground nobody can stand on, and hung there
+      pull = y < -.45 && Math.abs(x) < .6 ? pull + dt : 0; const asked = !sent && pull > (air ? clamp(.35 + h * .15, .35, 1.6) : .9);   // (task RD1, 25 Dec) (from high up a short pull is a swoop)
+      const goal = sent ?? (asked ? spot ??= o.spot?.(pos.x + Math.cos(s.way) * s.speed * .7, pos.z - Math.sin(s.way) * s.speed * .7) ?? o.home : alone > o.alone ? spot ??= o.spot?.(pos.x, pos.z) ?? o.home : null); let landing = false, spare = 1; if (!goal) { homing = 0; spot = null; }   // (task RD1, 25 Dec)
+      if (goal) { const d = Math.hypot(goal.x - pos.x, goal.z - pos.z); homing += dt; if (d < (air ? asked ? 9 : 4.5 : .9) || homing > (asked ? 2.5 : 6)) { setOut(goal, d, asked); return; } }   // (task RD1, 25 Dec) it stopped short of the place it was to land on, or low over ground nobody can stand on, and hung there
       if (goal) { const dx = goal.x - pos.x, dz = goal.z - pos.z, d = Math.hypot(dx, dz); x = seat.toward(Math.atan2(-dz, dx), .9); spare = clamp((d - .6) / 5, .12, 1); if (d < 2.6 && air && h > 1.6) spare = Math.max(spare, .3);
         y = !air ? 1 : d < 3.2 + h * .8 ? -1 : 0; if (d < (air ? 1.8 : .9)) landing = true; }
       // it is no use holding it against the end of its sky: the nearer that is and the straighter it heads for it, the more it comes round by itself

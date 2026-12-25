@@ -77,9 +77,9 @@ export const INWARD = {
   openWithin: 6.4,
   /** the three locks, in turn, over the water (from the pool's centre): the word each wants */
   locks: [
-    { word: 'frog', at: [-1.3, 2.3, -1.4] as [number, number, number] },
-    { word: 'home', at: [0, 2.7, -2.0] as [number, number, number] },
-    { word: 'dawn', at: [1.3, 2.3, -1.4] as [number, number, number] },
+    { word: 'frog', at: [-.2, 2.5, -1.4] as [number, number, number] },
+    { word: 'home', at: [-.2, 2.5, -1.4] as [number, number, number] },
+    { word: 'dawn', at: [-.2, 2.5, -1.4] as [number, number, number] },   // (task ST3: one place, one circle at a time; from there it floats clear of what else is in the picture)
   ],
   sources: [
     { id: 'frog', kind: 'thing', word: 'frog', look: 'frog', at: [4.6, -28.8], lines: ['Wake me at…'], reach: 1.5 },

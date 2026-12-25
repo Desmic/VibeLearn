@@ -394,7 +394,7 @@ export async function buildWorld(scene:T.Scene){
   box(-6.45,.39,5.40,4.5,.54,.22,navy,true);
   const leafMat=new T.MeshStandardMaterial({color:'#2a766b',roughness:.86,side:T.DoubleSide});
   const goldLeaf=new T.MeshStandardMaterial({color:'#a6a558',roughness:.93,side:T.DoubleSide});
-  if(atelier){
+  if(festivalStreet){/* (task ST1) its leaves are cut from the great tree's leaf now: city/court-bed.ts */}else if(atelier){
     // Curved broad leaves, with a raised central fold and a drooping tip. Their
     // geometry supplies highlight/shadow variation instead of flat spear cards.
     for(let plant=0;plant<6;plant++)for(let i=0;i<7;i++){
@@ -417,7 +417,8 @@ export async function buildWorld(scene:T.Scene){
   }
 
   // Two folded sail samples on the bench, repeating the school's swept tips.
-  if(festivalStreet){
+  // (task ST1) the crook that held them is gone: they hang there by themselves (city/court-bed.ts). ?crook=1: as before
+  if(festivalStreet&&new URLSearchParams(location.search).get('crook')==='1'){
     // (task CM2, CM2-R11, D1222-10) a metre further along the bench, its arm turned the other way: the lens going from the film round to his back passed .2 m from the pole at (-4.87, 5.67),
     // and it stood across the first making's picture
     const at=(x:number)=>-5.9-(x+4.87);

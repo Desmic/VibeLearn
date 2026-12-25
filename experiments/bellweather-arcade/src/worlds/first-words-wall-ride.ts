@@ -16,11 +16,15 @@ export const WALL_RIDE = {
   /** let go of the stick: after `after` s it rides by itself. A player who never steered has the long ride: bends between these heights
    *  and along the wall (`along`), and after `home` s it goes to the calm. One who has steered (`steered` s of a real push in all) is
    *  taken there at once, at a pace that brings him in after about `homeIn` s, never faster than `homeMost` (task LW1, round 2) */
-  lazy: { after: 1.1, ease: 1.6, mid: 122, swing: 92, every: 34, home: 58, along: [-20, 310] as [number, number], steered: .5, homeIn: 5.5, homeMost: 46 },
+  /** (task ST4) `coast`: one who has steered and lets go keeps his ride for so many s: it swings on by itself from where he is; only then does it turn for the lanterns */
+  lazy: { coast: 12, after: 1.1, ease: 1.6, mid: 122, swing: 92, every: 34, home: 58, along: [-20, 310] as [number, number], steered: .5, homeIn: 5.5, homeMost: 46 },
   /** the way on to the water: s on the edge, s in the air, where it touches (metres out from the edge, metres along), how fast it then goes */
   leap: { gather: .9, fall: 3.1, out: 58, along: 34, speed: 32, lag: .5, lensHome: 1.5 },
   /** down: s at rest before it goes on, and s the lift back to the walk takes */
-  rest: 6, ashore: 6.5, back: 1.3,   // (`back`: s the lens takes from the rest to behind him again; task LW1, round 2)
+  rest: 6, ashore: 10 /* (task ST4: was 6.5, and nothing in his hands) */, back: 1.3,
+  /** (task ST4) the way home is his too: a glide from the still water up to the town, a swing to either side of its line (`wide` m, `push` m/s², `back` how hard the line draws him in, `drag`),
+   *  forward dives and quickens, back floats up and slows (`dive`, `float` m; `quick`, `slow`: shares of the pace); over the first and last part (`free`: shares of the way) the line has him; `skim`: how near the lake he may come (m) */
+  glide: { wide: 17, push: 34, back: 1.5, drag: 1.5, dive: 13, float: 7, quick: .4, slow: .28, ease: 2.6, free: [.05, .2, .7, .95], skim: 1.1, bank: .045 },   // (`back`: s the lens takes from the rest to behind him again; task LW1, round 2)
 };
 
 /** the swell on the face, the same in the shader and under the rider: heading (a, b), length (m), speed (m/s), height (m) */
@@ -35,7 +39,7 @@ export const WALL_SWELL_AT = { lake: .4, shore: .35 };
 
 export const WALL_WATER = {
   size: 150, grid: 170, gridLow: 96, lift: .32, sink: 1.1,
-  deep: '#04405a', body: '#077c8a', light: '#22b7b4', thin: '#8ff0d6', foam: '#f6fffb', lake: '#0a86a0', coral: '#ff6b52', gold: '#ffcf7e',
+  deep: '#033c48', body: '#067483', light: '#1fb3ac', /* (task ST4: were #04405a, #077c8a, #22b7b4: greener and darker below, as painting 35) */ thin: '#8ff0d6', foam: '#f6fffb', lake: '#0a86a0', coral: '#ff6b52', gold: '#ffcf7e',
   flow: 7,
 };
 export const WALL_WAKE = { samples: 230, every: .033, life: 7.5, wide: .55, open: 1.35, most: 9, foam: '#f7fffc', air: '#7fe9da' };
@@ -43,7 +47,8 @@ export const WALL_DROPS = { count: 1900, countLow: 700, foam: '#f4fffd', warm: '
 
 export const RIDE_LENS: SeatLens = { back: 4.9, high: 1.55, side: 1.1, ahead: 14, aim: 1.05, tilt: .66, follow: 2.2, fov: 52, rush: 16, swing: 2.2, keep: .82, tall: 1.9, rise: 1.4 };   // (`keep`, `tall`, `rise`: up the great crest; task LW1, round 2)
 
-const BASE: SeatFeel = { cruise: 21, top: 42, hold: .42, fall: 4.6, push: 1.32, brake: .5, turn: 1.15, ease: .16, grip: 3.1, scrub: .3, lean: .7, gravity: 10.5, length: 2.6, over: 0, bob: [.03, .5] };
+// (task ST4) a drop pays and what it paid is kept for the next climb: 21 to 47 m/s where it was 21 to 29; a crest taken fast throws him (`fling`)
+const BASE: SeatFeel = { cruise: 21, top: 50, gain: 10.5, keep: .16, fling: .95, hold: .42, fall: 5.4, push: 1.32, brake: .5, turn: 1.15, ease: .16, grip: 3.1, scrub: .16, lean: .7, gravity: 10.5, length: 2.6, over: 0, bob: [.03, .5] };
 /** what a thing is like to ride, by what it is: the first that fits (see `feelFor` in city/wall-ride.ts). `on`: laid flat like a
  *  board under him, stood on, or flying ahead and towing him by a thread */
 export const RIDE_FEELS: Record<'board' | 'afloat' | 'towed' | 'heavy' | 'odd', SeatFeel> = {
@@ -54,7 +59,7 @@ export const RIDE_FEELS: Record<'board' | 'afloat' | 'towed' | 'heavy' | 'odd', 
   // a thing with wings flies ahead and pulls: he skims on his own feet, light, fastest on the climb
   towed: { ...BASE, cruise: 24, fall: 2.6, turn: 1.25, ease: .22, grip: 2.4, gravity: 9.5, length: 1.4, over: .04, lean: 1.0 },
   // a boat, a whale, a piano: deep in the water, broad turns, keeps what a drop gave it, throws the most
-  heavy: { ...BASE, cruise: 20, top: 46, hold: .24, fall: 5.6, turn: .82, ease: .42, grip: 3.6, gravity: 13, length: 5, over: -.12, bob: [.09, .3], lean: .5, scrub: .16 },
+  heavy: { ...BASE, cruise: 20, top: 54, gain: 12, keep: .11, hold: .24, fall: 5.6, turn: .82, ease: .42, grip: 3.6, gravity: 13, length: 5, over: -.12, bob: [.09, .3], lean: .5, scrub: .16 },
   // anything else (a teapot, a chair): it was never meant for this; it wobbles, spins a little on landing, and goes
   odd: { ...BASE, turn: 1.3, ease: .2, grip: 2.0, gravity: 8, bob: [.12, 1.3], length: 1.8, lean: .8 },
 };
@@ -68,7 +73,9 @@ export const RIDE_COMPANY = {
 };
 
 /** the one great breaking crest: a wave that runs along the wall and curls (a from it comes, m/s, its height and depth) */
-export const RIDE_CREST = { long: 130, high: 12, wide: 26, speed: 5, ahead: 170, above: 82, every: 8 };
+export const RIDE_CREST = { long: 130, high: 12, wide: 26, speed: 5, ahead: 170, above: 82, every: 6,
+  /** (task ST4) the one thing to aim for: turn down (or up) the wall in front of it and it comes to him and folds over him, and he rides through under it while it lasts. `gap`: from how far it comes (m), `chase` how fast (m/s), `steep`: how much of his way must go up or down; he rides `off` m before its ridge; it peels along with him at `peel` of his pace; `high` (m); `pull`: m/s² it gives him; `least`: s in it before coming out of it is an event */
+  tube: { gap: 105, chase: 74, steep: .62, off: 7.2, peel: .62, high: 14, front: .15, pull: 7, least: 1.1 } };
 
 /** new spoken lines (for VZ1): none are needed to ride; two he may say, once each, if the run wants them */
 export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = [

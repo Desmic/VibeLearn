@@ -39,11 +39,11 @@ export function lamplight(obj: T.Object3D, glow = 0, whole = false) {
 /** the parts that are not lit as one mesh with their colours in it (a dozen lanterns are two dozen draws, not a hundred and forty) */
 function gather(obj: T.Object3D) {
   const parts: T.Mesh[] = []; obj.updateMatrixWorld(true); const inv = obj.matrixWorld.clone().invert(), M = new T.Matrix4();
-  obj.traverse(x => { const me = x as T.Mesh, m = me.material as T.MeshLambertMaterial; if (me.isMesh && !Array.isArray(m) && m.isMeshLambertMaterial && !m.userData.lit && !m.transparent) parts.push(me); });
+  obj.traverse(x => { const me = x as T.Mesh, m = me.material as T.MeshLambertMaterial; if (me.isMesh && !(me.parent !== obj && me.parent?.name) /* (task ST1) a part that moves stays its own */ && !Array.isArray(m) && m.isMeshLambertMaterial && !m.userData.lit && !m.transparent) parts.push(me); });
   if (parts.length < 2) return;
-  const gs = parts.map(me => { const m = me.material as T.MeshLambertMaterial, q = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone(); if (m.flatShading) q.computeVertexNormals(); q.applyMatrix4(M.multiplyMatrices(inv, me.matrixWorld)); return { p: q.attributes.position.array, n: q.attributes.normal.array, c: m.color }; });
+  const gs = parts.map(me => { const m = me.material as T.MeshLambertMaterial, q = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone(); if (m.flatShading) q.computeVertexNormals(); q.applyMatrix4(M.multiplyMatrices(inv, me.matrixWorld)); return { p: q.attributes.position.array, n: q.attributes.normal.array, c: m.color, own: m.vertexColors ? q.attributes.color?.array : null /* (task ST1) */ }; });
   const n = gs.reduce((a, q) => a + q.p.length, 0), p = new Float32Array(n), nr = new Float32Array(n), col = new Float32Array(n); let k = 0;
-  for (const q of gs) { p.set(q.p, k); nr.set(q.n, k); for (let i = 0; i < q.p.length; i += 3) q.c.toArray(col, k + i); k += q.p.length; }
+  for (const q of gs) { p.set(q.p, k); nr.set(q.n, k); for (let i = 0; i < q.p.length; i += 3) { q.c.toArray(col, k + i); if (q.own) for (let j = 0; j < 3; j++) col[k + i + j] *= q.own[i + j]; /* (task ST1) */ } k += q.p.length; }
   const geo = new T.BufferGeometry(); for (const [name, a] of [['position', p], ['normal', nr], ['color', col]] as const) geo.setAttribute(name, new T.BufferAttribute(a, 3));
   for (const me of parts) me.removeFromParent(); obj.add(new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true })));
 }

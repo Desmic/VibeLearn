@@ -703,6 +703,9 @@ export const OA_RETIRE = {
     { x: [45, 3000], y: [-45, 3000], z: [-3000, 3000], why: 'east of the court: the water' },
     // (second pass) the arch's feet below the first box (they read as a tan ramp by the well); its cream only
     { x: [-2.6, 4.8], y: [-.2, .8], z: [-5.6, -3.2], color: 'eedcc0', why: 'the arch\'s feet' },
+    // (task ST1) the lower ends of its ring, left as two thin curved slivers at the gate's feet
+    // (no colour asked: its paint is changed after this runs; from just over the paving, so the paving stays)
+    { x: [-2.2, -.1], y: [.14, 1.7], z: [-4.6, -3.2], why: 'the arch\'s ring, its west end' }, { x: [1.8, 4.1], y: [.14, 1.7], z: [-4.6, -3.2], why: 'its east end' },
     // (task CM1) the old arch's jambs: faces from the floor to its top, so not wholly in the first box, still stood inside the arcade's front
     // piers: the camera's grid held them solid and threw the lens in to his head. Only what is inside the piers' own footprint
     { x: [-2.0, -.9], y: [-.2, 14], z: [-4.15, -3.05], why: 'the old arch\'s west jamb, in the arcade\'s pier' },

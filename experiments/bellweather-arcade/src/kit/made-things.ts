@@ -267,6 +267,18 @@ export interface PartSpec {
   /** repeated n times, each `step` further */
   n?: number; step?: [number, number, number];
   flat?: boolean; op?: number;
+  /** (task ST1) a shape turned on a wheel, in place of `s`: its outline [radius, height], bottom to top; `arc`: how much of the round (turns, from +x) */
+  turn?: [number, number][]; arc?: [number, number];
+  /** (task ST1) drawn in along so many lines from its middle to its rim, as cloth over ribs or a skin over hoops, and how deep between them (share of the radius) */
+  lobes?: [number, number];
+  /** (task ST1) every second panel between two such lines in this colour */
+  stripe?: string;
+  /** (task ST1) a bent round rod, in place of `s`: the points it runs through; `d` is its thickness at the start and at the end */
+  path?: [number, number, number][];
+  /** (task ST1) stretched this much along x, y, z, about its own middle */
+  size?: [number, number, number];
+  /** (task ST1) its part of the thing by name (MadeMoves moves it), and the joint that part turns about (the first of a part says it) */
+  part?: string; joint?: [number, number, number];
 }
 // ── (task AS1) things with parts that move: a model made of named parts, each with its pivot at its joint, stirred by data ──
 /** (task AS1) one named part and how it swings about its own axis (radians), or slides along it (metres), added to the pose it was modelled in */
@@ -306,8 +318,23 @@ export function stirMade(obj: T.Object3D, moves: MadeMoves | undefined, s: StirS
 /** what a material word does to every part that is not `keep` */
 export interface MatLook { color?: string; opacity?: number; flat?: boolean; emissive?: number }
 
+/** (task ST1) an outline turned on a wheel, its skin drawn in between its ribs */
+function turned(p: PartSpec): T.BufferGeometry {
+  const [n, deep] = p.lobes ?? [0, 0], [from, much] = p.arc ?? [0, 1], g = new T.LatheGeometry(new T.CatmullRomCurve3(p.turn!.map(([r, y]) => new T.Vector3(r, y, 0)), false, 'centripetal').getPoints(p.turn!.length * 5).map(v => new T.Vector2(Math.max(0, v.x), v.y)), n ? n * 6 : 28, Math.PI / 2 + from * Math.PI * 2, much * Math.PI * 2);
+  if (n) { const a = g.attributes.position as T.BufferAttribute, most = Math.max(...p.turn!.map(q => q[0]));
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), r = Math.hypot(x, z), w = Math.abs(Math.sin(Math.atan2(z, x) * n / 2)), k = 1 - deep * w * w * (r / most) ** 2; a.setX(i, x * k); a.setZ(i, z * k); }
+    g.computeVertexNormals(); }
+  return g;
+}
+/** (task ST1) a bent rod, thinner or thicker toward its end */
+function rod(p: PartSpec): T.BufferGeometry {
+  const c = new T.CatmullRomCurve3(p.path!.map(q => new T.Vector3(...q))), n = Math.max(6, p.path!.length * 5), g = new T.TubeGeometry(c, n, p.d[0], 8), end = (p.d[1] ?? p.d[0]) / p.d[0]; if (end === 1) return g;
+  const a = g.attributes.position as T.BufferAttribute, v = new T.Vector3(), o = new T.Vector3();
+  for (let i = 0; i < a.count; i++) { const u = Math.floor(i / 9) / n; c.getPointAt(Math.min(1, u), o); v.fromBufferAttribute(a, i).sub(o).multiplyScalar(1 + (end - 1) * u).add(o); a.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
 const geoOf = (p: PartSpec): T.BufferGeometry => {
-  const d = p.d;
+  const d = p.d; if (p.turn) return turned(p); if (p.path) return rod(p);   // (task ST1)
   switch (p.s) {
     case 'box': return new T.BoxGeometry(d[0], d[1], d[2]);
     case 'cyl': return new T.CylinderGeometry(d[0], d[1], d[2], d[3] ?? 14);
@@ -316,10 +343,21 @@ const geoOf = (p: PartSpec): T.BufferGeometry => {
     case 'torus': return new T.TorusGeometry(d[0], d[1], 8, 28, (d[2] ?? 1) * Math.PI * 2);
   }
 };
+/** (task ST1) one limb's plain parts as one mesh with their colours in it (a sheep is seven draws, not fifty) */
+function fewer(limb: T.Object3D) {
+  const list = limb.children.filter(x => { const m = (x as T.Mesh).material as T.MeshLambertMaterial | undefined; return (x as T.Mesh).isMesh && !!m && !m.userData.lit && !m.transparent && !m.flatShading && !m.emissiveIntensity; }) as T.Mesh[]; if (list.length < 2) return;
+  const p: number[] = [], nr: number[] = [], col: number[] = [], v = new T.Vector3(), N = new T.Matrix3(); let both = false;
+  for (const me of list) { me.updateMatrix(); N.getNormalMatrix(me.matrix); const m = me.material as T.MeshLambertMaterial, q = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry, a = q.attributes.position, n = q.attributes.normal, c = m.vertexColors ? q.attributes.color : null; both ||= m.side === T.DoubleSide;
+    for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(me.matrix); p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); nr.push(v.x, v.y, v.z); col.push(m.color.r * (c ? c.getX(i) : 1), m.color.g * (c ? c.getY(i) : 1), m.color.b * (c ? c.getZ(i) : 1)); }
+    me.removeFromParent(); }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(nr, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  limb.add(new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: both ? T.DoubleSide : T.FrontSide })));
+}
 /** build a look from its parts, with the thing's colour, material and glow (0..2) */
 export function buildParts(parts: PartSpec[], o: { colour?: string | null; mat?: MatLook | null; glow?: number } = {}): T.Group {
-  const g = new T.Group(), glow = o.glow ?? 0;
+  const g = new T.Group(), glow = o.glow ?? 0, limbs = new Map<string, T.Group>();   // (task ST1) limbs
   for (const p of parts) {
+    let into = g; if (p.part) { let L = limbs.get(p.part); if (!L) { L = new T.Group(); L.name = p.part; if (p.joint) L.position.set(...p.joint); limbs.set(p.part, L); g.add(L); } into = L; }   // (task ST1)
     const own = !p.keep && o.mat ? o.mat : null;
     const color = p.main && o.colour ? o.colour : own?.color ?? p.c;
     const opacity = own?.opacity ?? p.op ?? 1;
@@ -327,14 +365,20 @@ export function buildParts(parts: PartSpec[], o: { colour?: string | null; mat?:
     const m = new T.MeshLambertMaterial({ color, flatShading: !!(own?.flat ?? p.flat), transparent: opacity < 1, opacity, depthWrite: opacity >= 1,
       emissive: lit > 0 ? new T.Color(color).lerp(new T.Color('#ffffff'), p.lit ? .35 : 0) : new T.Color('#000000'), emissiveIntensity: lit });
     m.userData.lit = !!p.lit;
-    const geo = geoOf(p);
+    const geo = geoOf(p); if (p.size) geo.scale(...p.size);   // (task ST1)
+    if (p.turn && !p.lit) m.side = T.DoubleSide;   // (task ST1) a skin has an inside
+    if (p.stripe && p.lobes) { const q = geo.toNonIndexed(), a = q.attributes.position, c = new Float32Array(a.count * 3), n = p.lobes[0], to = new T.Color(p.stripe), by = m.color; m.vertexColors = true;   // (task ST1)
+      for (let i = 0; i < a.count; i += 3) { const x = a.getX(i) + a.getX(i + 1) + a.getX(i + 2), z = a.getZ(i) + a.getZ(i + 1) + a.getZ(i + 2), odd = (Math.floor(((Math.atan2(z, x) / Math.PI / 2 + 1) % 1) * n)) % 2; for (let j = 0; j < 3; j++) { const k = (i + j) * 3; c[k] = odd ? to.r / Math.max(.02, by.r) : 1; c[k + 1] = odd ? to.g / Math.max(.02, by.g) : 1; c[k + 2] = odd ? to.b / Math.max(.02, by.b) : 1; } }
+      q.setAttribute('color', new T.BufferAttribute(c, 3)); geo.copy(q); }
     for (let i = 0; i < (p.n ?? 1); i++) {
       const mesh = new T.Mesh(geo, m), s = p.step ?? [0, 0, 0];
       mesh.position.set((p.at?.[0] ?? 0) + s[0] * i, (p.at?.[1] ?? 0) + s[1] * i, (p.at?.[2] ?? 0) + s[2] * i);
       if (p.rot) mesh.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
-      g.add(mesh);
+      if (into !== g) mesh.position.sub(into.position);   // (task ST1)
+      into.add(mesh);   // (task ST1: g)
     }
   }
+  if (!glow && parts.some(p => p.turn || p.path || p.part)) { fewer(g); limbs.forEach(fewer); }   // (task ST1)
   return g;
 }
 

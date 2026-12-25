@@ -8,6 +8,9 @@ import { FILM } from './first-words-film';
 import { sfx, type Material } from '../sfx';
 import { landing } from '../kit/landing';   // (task FS1)
 
+import { runScore, wordSoon } from './first-words-score';   // (task MU1)
+/** (task MU1) the level's music (first-words-score.ts); `score=0` on the address leaves it out */
+const SCORE = typeof location === 'undefined' || new URLSearchParams(location.search).get('score') !== '0';
 export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   moods: {
     // the festival town before the attack: bright, unhurried (C major pentatonic)
@@ -159,6 +162,7 @@ landing.on = speed => sfx.block(Math.min(1, speed / 4));   // (task FS1, CR3c-06
 let folkK = 1, takeAt = -1, takenN = 0, sealK = 0, lastUp = false; // (task SN2)
 function runSound(s: Soundscape, dt: number) {
   clock += dt;
+  if (SCORE) runScore(s, dt, FILM.cast.handover.at);   // (task MU1) before the title's and the film's early returns
   const R = win()?.__vlRun, phase = R?.phase ?? 'off', step = R?.step ?? null;
   // The film owns the room and sky. Bring up the same live court under the final tie.
   const film = win()?.__vlFilm, app = typeof document === 'undefined' ? null : document.getElementById('app');
@@ -187,10 +191,10 @@ function runSound(s: Soundscape, dt: number) {
   if (phase !== 'scene' && backAt < 0 && floor > 0 && wasPhase !== 'scene') floor = 0;
   // (task SN2, S02) inside the seal: the town stands back while the words come at him
   const S2 = win()?.__vlPlay, inSeal = !!S2?.inward?.open || S2?.seal?.state === 'exchange'; sealK += ((inSeal ? 1 : 0) - sealK) * Math.min(1, dt / .5); if (sealK < .01) sealK = 0;
-  s.floor(Math.max(floor, RUN_SOUND.sealFloor * sealK)); s.trim(1 - RUN_SOUND.sealTrim * sealK, 1 - .9 * sealK); s.empty(emptyK);
+  s.floor(Math.max(floor, RUN_SOUND.sealFloor * sealK)); s.trim(1 - RUN_SOUND.sealTrim * sealK, SCORE ? 1 : 1 - .9 * sealK); /* (task MU1: the pool and the seal have music of their own) */ s.empty(emptyK);
   if (bedT >= 0) { bedT += dt; s.bed(RUN_SOUND.bed + (RUN_SOUND.bedLater - RUN_SOUND.bed) * Math.min(1, bedT / RUN_SOUND.bedSecs), 2); }
   if (phase === 'gate' && wasPhase !== 'gate') {
-    s.theme('first-word', 'warm', { level: .48, delay: 1.3 });
+    if (!SCORE) s.theme('first-word', 'warm', { level: .48, delay: 1.3 });   // (task MU1: the score has it)
   }
   // the lab is indoors: the outdoor bed cut before its lines, a low room under them
   // (task SN2) and once that shot is over the world is heard again under the last picture, with his theme as the name comes (it stayed in the lab)
@@ -238,6 +242,7 @@ sfx.route((name, args) => {
   // Incidental proximity and collection bells can stack on the same frame.
   if (name === 'bell') return ['bell', [args[0], .17 * Number(args[1] ?? 1), args[2]]];
   if (name === 'catch' && R?.phase === 'play') return ['kept', []];
+  if ((name === 'cadence' || name === 'chime') && SCORE && wordSoon()) return null;   // (task MU1) his own four notes are coming
   if (name === 'chime') return ['kept', []];
   if (name === 'speak') return ['syllable', []];
   if (name === 'thud') return ['knock', [.8]];

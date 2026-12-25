@@ -26,6 +26,10 @@ export interface SeatFeel {
   hold: number;
   /** m/s² a straight climb costs and a straight drop gives */
   fall: number;
+  /** m/s² a straight drop gives, if it is not what a climb costs; and how firmly it falls back to its cruise from above it (1/s): what a drop gave is kept for the way up again (task ST4) */
+  gain?: number; keep?: number;
+  /** how high a crest taken fast throws it: the most it leaves the water with, in shares of its gravity, at its top speed (none: .5, at any speed) (task ST4) */
+  fling?: number;
   /** the cruise's share with the stick full forward, and full back */
   push: number; brake: number;
   /** rad/s at a full stick; seconds for the turn to come in; how fast its way follows its nose (1/s: low slides) */
@@ -121,7 +125,9 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     const ch = Math.cos(L.head), sh = Math.sin(L.head), sw = still() ? 0 : s.turning * lens.swing * clamp(s.speed / F.cruise, 0, 1.4);
     // behind it along the surface (so on a curve the lens stays off the water), to the outside of a turn
     const la = s.a - ch * back - sh * sw, lb = s.b - sh * back + ch * sw - (lens.side ?? 0) * Math.abs(ch), water = Math.max(wave(la, lb), wave(la + ch * 2, lb + sh * 2));
-    L.high += (Math.max(water * .85, s.height * .62) + lens.high - L.high) * (L.fresh ? 1 : k(5));
+    // (task ST4) a crest that stands between the lens and him: the lens goes over it (it drowned in the one he had just shot out of)
+    let over1 = -99; for (const f of [.25, .5, .72]) over1 = Math.max(over1, (wave(la + (s.a - la) * f, lb + (s.b - lb) * f) + .7 - (s.height + 1) * f) / (1 - f)); over1 = Math.min(over1, water + 12);
+    const wantH = Math.max(Math.max(water * .85, s.height * .62) + lens.high, over1); L.high += (wantH - L.high) * (L.fresh ? 1 : k(wantH > L.high + 1 ? 9 : 5));
     const tall = Math.max(0, s.feet - .7) * .75; surface.at(la, lb, Math.max(L.high, water + .7) + tall * .8, L.pos);   // (task LW1, round 3: high on a tall thing, the lens stands higher with him)
     surface.at(s.a + ch * lens.ahead, s.b + sh * lens.ahead, 0, tmp);
     surface.frame(s.a, s.b, ea, eb, eu);
@@ -162,7 +168,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
       surface.frame(s.a, s.b, ea, eb, eu);
       const climb = ea.y * Math.cos(s.way) + eb.y * Math.sin(s.way), waveUp = s.off || f ? 0 : clamp(s.rise / Math.max(6, s.speed), -.5, .5); s.slope = clamp(climb + waveUp, -1, 1);
       const want = pace ?? F.cruise * (f ? 1 : y > 0 ? 1 + (F.push - 1) * y : 1 + (1 - F.brake) * y);
-      s.speed += ((want - s.speed) * (pace !== null ? 1.1 : F.hold) - (pace !== null ? .15 : 1) * F.fall * s.slope) * dt;
+      s.speed += ((want - s.speed) * (pace !== null ? 1.1 : s.speed > want ? F.keep ?? F.hold : F.hold) - (pace !== null ? .15 : 1) * (s.slope < 0 ? F.gain ?? F.fall : F.fall) * s.slope) * dt;   // (task ST4: `gain`, `keep`)
       s.slide = clamp(Math.abs(slip) * 2.4 + Math.abs(s.turning) * .35 * clamp(s.speed / F.cruise, 0, 1.5), 0, 1) * (s.off ? 0 : 1);
       s.speed = clamp(s.speed * (1 - F.scrub * Math.max(0, s.slide - .35) * dt), pace !== null ? 0 : 3, F.top);
       const [a0, a1, b0, b1] = surface.ends;
@@ -176,7 +182,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
           if (s.height <= h) { s.hit = Math.max(0, v - s.rise); s.off = false; s.height = h; s.rise = v; dipV -= Math.min(6, s.hit * .5); if (s.offFor > .22) events.push('land'); s.offFor = 0; }
         } else {
           const free = s.height + s.rise * dt - .5 * F.gravity * dt * dt;
-          if (free > h + .012 && s.rise > 2.1 && s.speed > F.cruise * .55) { s.off = true; s.offFor = 0; s.rise = Math.min(s.rise, F.gravity * .5) - F.gravity * dt; s.height = Math.max(h, s.height + s.rise * dt);   // (a crest lets go of it for a moment: it never flings it away)
+          if (free > h + .012 && s.rise > 2.1 && s.speed > F.cruise * .55) { s.off = true; s.offFor = 0; s.rise = Math.min(s.rise, F.gravity * (.5 + ((F.fling ?? .5) - .5) * sm(clamp((s.speed - F.cruise) / (F.top - F.cruise), 0, 1)))) /* (task ST4: `fling`) */ - F.gravity * dt; s.height = Math.max(h, s.height + s.rise * dt);   // (a crest lets go of it for a moment: it never flings it away)
             events.push('leap'); }
           else { s.height = h; s.rise += (v - s.rise) * (1 - Math.exp(-dt * 14)); }
         }

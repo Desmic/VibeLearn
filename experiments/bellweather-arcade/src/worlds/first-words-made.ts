@@ -6,6 +6,7 @@
 //   MADE_MOVES   word -> its moving parts, for kit/made-things.ts stirMade.
 import type { ThingSpec } from '../kit/utter';
 import type { MadeMoves, PartMove } from '../kit/made-things';
+import { SAID_MOVES } from './first-words-said-looks';   // (task ST1)
 
 export const MADE_LOOKS: Record<string, { prop: string; height: number }> = {
   dragon: { prop: 'made/dragon', height: 1.75 }, dog: { prop: 'made/dog', height: .85 }, cat: { prop: 'made/cat', height: .68 }, bird: { prop: 'made/bird', height: .52 },   // (task AS1) the bird was .4: lost against the awnings on a phone; at .65 its wings were wider than a man is tall
@@ -15,6 +16,7 @@ export const MADE_LOOKS: Record<string, { prop: string; height: number }> = {
 
 export const MADE_THINGS: Record<string, ThingSpec> = {
   dragon: { archetype: 'carry', size: 14, moves: 'fly', look: 'dragon' }, dog: { archetype: 'prop', size: 1, look: 'dog' },
+  goose: { archetype: 'prop', size: 1, look: 'goose' }, sheep: { archetype: 'prop', size: 1, look: 'sheep' },   // (task ST1) their looks: first-words-said-looks.ts
 };
 
 /** a wing's three pieces, the left side and its mirror: the far pieces a little behind the near one, as a real beat rolls outward */
@@ -24,6 +26,7 @@ const chain = (names: string[], axis: PartMove['axis'], rest: number, go: number
 const S = ['L', 'R'] as const;
 
 export const MADE_MOVES: Record<string, MadeMoves> = {
+  ...SAID_MOVES,   // (task ST1)
   // heavy: slow deep beats, the body rising on each downstroke and the head held level against it, the tail a long lazy wave behind
   dragon: { full: 2.2, parts: [
     ...S.flatMap(s => [wing('Wing1', s, .4, .52, .8, 1.25, 0, -.12, -.1), wing('Wing2', s, .26, .32, .8, 1.25, -.12, -.06), wing('Wing3', s, .32, .4, .8, 1.25, -.22, -.04)]),

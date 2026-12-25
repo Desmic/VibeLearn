@@ -136,16 +136,17 @@ export const COURT_ACTORS: CourtActor[] = [
     // (task AN1) the body on a captured kneel and fix (5.2 s, played over 8.4 s: down, the work, up as he straightens),
     // the authored turns laid lighter over it (the hand left in the air, the look to the lake)
     // (task AN3) and on the other turns a recorded old man's tending, bent over the bed from the hips (CMU 80_09, 7.6 s over 10.9 s)
-    clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .62 }, every: 2, on: 0 }, { at: 0, clip: 'StoopTend', opts: { speed: .7, blend: .5 }, every: 2, on: 1 }], clipPose: .4,
+    // (task ST1) he kneels to them every time, his back long (minus bends forward here: the captured kneel folds him, these lift him again) and his head up: a person who loves this work, never one bent by it
+    clips: [{ at: 0, clip: 'KneelFix', opts: { speed: .56 } }], clipPose: .4,
     perf: { secs: 11, vary: .12, gap: [0, 1.2], keys: [
-      { at: 0, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
-      { at: 1.7, pose: P({ Spine: [-.42, 0, 0], Chest: [-.16, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.2, 0, 0], UpperLegL: [.25, 0, 0], LowerLegL: [-.4, 0, 0] }), look: 'flowers', sound: 1 },
+      { at: 0, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.16, 0, 0] }), look: 'flowers', feel: null, cue: 'curiosity', sound: .7 },
+      { at: 1.7, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [1.05, 0, -.18], LowerArmR: [.25, 0, 0], Head: [-.1, 0, 0] }) /* (task ST1) */, look: 'flowers', sound: 1 },
       // set down; the hand does not come back
-      { at: 2.6, pose: P({ Spine: [-.36, 0, 0], Chest: [-.12, 0, 0], UpperArmR: [1.0, 0, -.18], LowerArmR: [.3, 0, 0], Head: [.05, .55, 0], UpperLegL: [.2, 0, 0], LowerLegL: [-.3, 0, 0] }), look: 'lake', cue: 'sorrow', idle: .25, sound: .15 },
-      { at: 6.2, pose: P({ Spine: [-.34, 0, 0], Chest: [-.1, 0, 0], UpperArmR: [.98, 0, -.18], LowerArmR: [.32, 0, 0], Head: [.08, .6, 0], UpperLegL: [.2, 0, 0], LowerLegL: [-.3, 0, 0] }), feel: 'far' },
+      { at: 2.6, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [1.0, 0, -.18], LowerArmR: [.3, 0, 0], Head: [.1, .55, 0] }) /* (task ST1) */, look: 'lake', cue: 'sorrow', idle: .25, sound: .15 },
+      { at: 6.2, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.98, 0, -.18], LowerArmR: [.32, 0, 0], Head: [.12, .6, 0] }) /* (task ST1) */, feel: 'far' },
       // the hand comes back to him, slowly; he straightens and looks at what he made
-      { at: 8.4, pose: P({ Spine: [-.1, 0, 0], Chest: [-.02, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.25, 0, 0], Head: [-.28, .1, 0] }), look: 'flowers', cue: 'calm', idle: 1, sound: .5 },
-      { at: 11, pose: P({ Spine: [-.18, 0, 0], Chest: [-.06, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.32, 0, 0] }), feel: null },
+      { at: 8.4, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.35, 0, -.08], LowerArmR: [1.25, 0, 0], Head: [-.28, .1, 0] }), look: 'flowers', cue: 'calm', idle: 1, sound: .5 },
+      { at: 11, pose: P({ Spine: [.6, 0, 0], Chest: [.35, 0, 0], UpperArmR: [.55, 0, -.12], LowerArmR: [.9, 0, 0], Head: [-.16, 0, 0] }), feel: null },
     ] } },
 
   // Two friends by the bench. One draws breath to say something and holds it, and does not say it; the other, looking at
@@ -347,13 +348,10 @@ export const REPERTOIRES: Record<string, Piece[]> = {
   /** down in the flowers at the dais's edge: pulling, looking at what came up, tending bent from the hips, a breath stood up */
   gardener: [
     { clip: 'PullPlant', once: true, hold: [.6, 2], pace: [.85, 1], weight: 2.2 },
-    { clip: 'StoopTend', once: true, pace: [.65, .8], weight: 1.2 },
-    { clip: 'KneelFix', once: true, pace: [.55, .7], weight: 1 },
+    { clip: 'KneelFix', once: true, pace: [.55, .7], weight: 2.2 },   // (task ST1) was 1, and a stoop from the hips 1.2
     { clip: 'HandsOnHips', hold: [3.5, 7], weight: .8 },
     { clip: '', hold: [2, 4], weight: .5 },
-    // (task AN5) Quaternius's second library (ual2-life.json): watering the bed (the hand holds no can: a can is not modelled),
-    // a seed put in, something picked
-    { clip: 'Watering', hold: [4, 7], pace: [.8, .9], weight: 1.4 },
+    // (task AN5) Quaternius's second library (ual2-life.json): a seed put in, something picked (task ST1: the watering is gone, its hand held nothing)
     { clip: 'PlantSeed', once: true, pace: [.8, .95], weight: 1.2 },
     { clip: 'Harvest', once: true, pace: [.85, 1], weight: .8 },
   ],

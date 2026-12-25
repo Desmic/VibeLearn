@@ -114,7 +114,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     if (pet) pet.b.obj.visible = !(lensOn && (shot === 'page' || shot === 'toPage') && cam.position.distanceTo(pet.b.obj.position) < 1.15);
     if (pet && !play.world.bodies.includes(pet.b)) pet = null;
     if (pet && who) { pet.k = Math.min(1, pet.k + dt / .75); const u = pet.k; who.bones.UpperArmL.getWorldPosition(v).add(v2.set(-.02, .09, .02).applyQuaternion(yQ)); pet.b.obj.position.lerpVectors(pet.from, v, u); pet.b.obj.position.y += Math.sin(u * Math.PI) * .7 + (u >= 1 ? Math.abs(Math.sin(clock * 2.1)) * .012 : 0); pet.b.obj.scale.setScalar(pet.s0 + (pet.s1 - pet.s0) * u); }
-    if (drift < 0) for (const [b, to] of slides) { const e = Math.min(1, dt * 1.6); b.obj.position.x += (to.x - b.obj.position.x) * e; b.obj.position.z += (to.z - b.obj.position.z) * e; }
+    if (drift < 0) for (const [b, to] of slides) { const e = Math.min(1, dt * 1.6); b.obj.position.x += (to.x - b.obj.position.x) * e; b.obj.position.z += (to.z - b.obj.position.z) * e; if (Math.hypot(to.x - b.obj.position.x, to.z - b.obj.position.z) < .04) slides.delete(b); /* (task ST1) there: it is his again */ }
     if (drift >= 0) { drift += dt; [...mother, ...child, ...brood].forEach((b, i) => { if (!play.world.bodies.includes(b) || b === pet?.b || taken.has(b.id)) return; if (play.riding && starts.has(b.id) && b.obj.position.distanceTo(o.zip()) < 2.2) { taken.add(b.id); return; } const lag = i < mother.length ? 0 : i < mother.length + child.length ? .8 : 1.4 + (i - mother.length) * .28, t = Math.max(0, drift - lag); if (t <= 0) return;
       if (!starts.has(b.id)) { starts.set(b.id, b.obj.position.clone()); b.mode = 'owned'; } const s = starts.get(b.id)!, e = t * t / (t + 2.2), n = i - mother.length;
       b.obj.position.set(s.x + e * 2.1, s.y + e * .95 + Math.sin(t * 1.1 + i) * .18, s.z + (-3 + (n >= 0 ? (n % 5) * 1.1 - 2.2 : 0) - s.z) * Math.min(1, e / 9)); b.obj.rotation.z = Math.sin(t * .8 + i) * .07; }); }
@@ -131,6 +131,19 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     fwd.set(m.position.x - o.zip().x, 0, m.position.z - o.zip().z).normalize(); right.set(-fwd.z, 0, fwd.x);
     for (const b of list) { const low = b.mode === 'ground' || b.mode === 'follow', k = far + b.radius * .5; b.home.copy(m.position).addScaledVector(fwd, k).addScaledVector(right, -side * off); if (!low) b.home.y = b.obj.position.y; if (slide) slides.set(b, b.home.clone()); else { b.obj.position.x = b.home.x; b.obj.position.z = b.home.z; } if (b.mode === 'follow') b.mode = 'ground'; }
   }
+
+  /** (task ST1) what he made and left in her picture glides out of it, to the side it is nearer: the floor between them and behind her is hers. `but`: what belongs there. A follower stays where it is put till her minute is over */
+  const parted: Body[] = [];
+  function apart(but: Body[] = []) {
+    fwd.set(m.position.x - o.zip().x, 0, m.position.z - o.zip().z).normalize(); right.set(-fwd.z, 0, fwd.x);
+    for (const b of play.world.bodies) {
+      if (b === pet?.b || b.frozen || b.mode === 'owned' || but.includes(b) || slides.has(b)) continue;
+      const dx = b.obj.position.x - m.position.x, dz = b.obj.position.z - m.position.z, along = dx * fwd.x + dz * fwd.z, off = dx * right.x + dz * right.z, room = 1.9 + b.radius; if (along < -3.4 || along > 7 || Math.abs(off) > room) continue;
+      for (const s of off >= 0 ? [1, -1] : [-1, 1]) { const x = b.obj.position.x + right.x * (s * (room + .3) - off), z = b.obj.position.z + right.z * (s * (room + .3) - off); if (!o.walkable(x, z)) continue;
+        b.home.set(x, b.obj.position.y, z); slides.set(b, b.home.clone()); if (b.mode === 'follow') { b.mode = 'ground'; parted.push(b); } break; }
+    }
+  }
+  const rejoin = () => { for (const b of parted.splice(0)) if (play.world.bodies.includes(b) && b.mode === 'ground') b.mode = 'follow'; };   // (task ST1)
 
   // ── what he says: heard before the play hears it ──
   let asks: 'gap' | 'start' | null = null, said: string | null = null, named = 0, nameT = -1, viaSay = false, byHer = false, wheel = false, hush = false, called = false;   // (task MI1)
@@ -212,12 +225,15 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   function placeBy(ahead: number, off: number): XZ {   // (task MI1)
     const z = o.zip(); cam.getWorldDirection(fwd).setY(0).normalize(); right.set(-fwd.z, 0, fwd.x); const taken = play.world.bodies.filter(b => b !== pet?.b && b.mode !== 'hover' && b.mode !== 'float');
     const own = v2.copy(z).addScaledVector(fwd, -4).setY(z.y + 2).clone(), S = off > 1 ? standing() : [], open = (x: number, q: number) => off <= 1 || (pastHim(own, x, q) > .6 && !shut(her.set(x, m.position.y + 1.4, q), own, S));   // (task MI1) `own`: about where his own lens stands
-    for (const seen of [true, false]) for (const [a, s] of [[1, 1], [1, -1], [1.15, .4], [1.15, -.4], [.7, 1.4], [.7, -1.4], [.2, 1.8], [.2, -1.8], [1.5, 0], [.6, .9], [.6, -.9]]) { const x = z.x + fwd.x * ahead * a + right.x * off * s, q = z.z + fwd.z * ahead * a + right.z * off * s; if (o.walkable(x, q) && (!seen || open(x, q)) && !taken.some(b => Math.hypot(b.obj.position.x - x, b.obj.position.z - q) < b.radius * .7 + .45) && !folk().some(f => Math.hypot(f.x - x, f.z - q) < 1.5)) { side = s > 0 ? -1 : 1; return [x, q]; } }
+    // (task ST1) nobody right behind her outline, and never with her feet in the channel; the second is kept to the last try
+    const wet = (window as unknown as { __vlSteps?: { onWater(x: number, z: number): boolean } | null }).__vlSteps, crowd = folk(), alone = (x: number, q: number) => { const a = Math.atan2(x - own.x, q - own.z), far = Math.hypot(x - own.x, q - own.z); return !crowd.some(f => { const d = Math.hypot(f.x - own.x, f.z - own.z), t = Math.atan2(f.x - own.x, f.z - own.z) - a; return d > far && d < far + 7 && Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) < .15; }); };
+    for (const [seen, clean, dry] of [[true, true, true], [true, false, true], [false, false, true], [false, false, false]]) for (const [a, s] of [[1, 1], [1, -1], [1.15, .4], [1.15, -.4], [.7, 1.4], [.7, -1.4], [.2, 1.8], [.2, -1.8], [1.5, 0], [.6, .9], [.6, -.9]]) { const x = z.x + fwd.x * ahead * a + right.x * off * s, q = z.z + fwd.z * ahead * a + right.z * off * s; if (o.walkable(x, q) && (!seen || open(x, q)) && (!clean || alone(x, q)) && (!dry || !wet?.onWater(x, q)) && !taken.some(b => Math.hypot(b.obj.position.x - x, b.obj.position.z - q) < b.radius * .7 + .45) && !folk().some(f => Math.hypot(f.x - x, f.z - q) < 1.5)) { side = s > 0 ? -1 : 1; return [x, q]; } }
     return [m.position.x, m.position.z];
   }
   function* comeBy(ahead: number, off: number, max = 26): Step {   // (task MI1)
     let t = 0; const goal = placeBy(ahead, off), z0 = o.zip().clone(); goTo(goal[0], goal[1]); faceAt = null;
-    while (path.length && t < max) { t += yield; if (o.zip().distanceTo(z0) > 1.6) { z0.copy(o.zip()); const g2 = placeBy(ahead, off); goTo(g2[0], g2[1]); } }
+    let again = .4; const far = () => near() > ahead + 2.2;   // (task ST1) no way found at first (somebody stood in it) is not having arrived: she wrote her line from the rail, 17 m off. She looks for one again till she is there
+    while ((path.length || far()) && t < max) { const dt: number = yield; t += dt; if (!path.length && (again -= dt) < 0) { again = .4; const g3 = placeBy(ahead, off); goTo(g3[0], g3[1]); } if (o.zip().distanceTo(z0) > 1.6) { z0.copy(o.zip()); const g2 = placeBy(ahead, off); goTo(g2[0], g2[1]); } }
     path = []; faceAt = o.zip();
   }
   /** letters stand on his line and he touched them lately */
@@ -245,7 +261,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     yield* comeBy(2.4, 1.35);
     yield* until(() => !play.makingShot && !typing() && !wheelBusy(), 12); yield* until(() => clock >= townUntil, TM.manners);   // (task MI1: somebody's last words are heard out)
     // the line, left hanging
-    stage = 'gap'; floor = true; hush = true; guide.quiet('Zip'); look = null; feel = 'warm'; faceAt = o.zip(); o.zipLook?.(headAt); shot = 'hang'; yield* wait(.5);
+    stage = 'gap'; floor = true; hush = true; guide.quiet('Zip'); look = null; feel = 'warm'; faceAt = o.zip(); o.zipLook?.(headAt); shot = 'hang'; apart(); /* (task ST1) */ yield* wait(.5);
     speak(SAY.come, 3); yield* wait(1.3); air.add({ text: WR.first, color: HERS }, true); writes = true; toR = 1; look = air.at; yield* wait(1); look = null; feel = 'curious'; toR = .0; writes = false;
     mark(); let word = yield* listen('gap', TM.patience); const byWheel = word !== null && wheel, joined = byWheel && (play.rowWords ?? 1) > 1;   // (task MI1: a joined row stays as he made it)
     if (refused) { yield* blow(); return yield* after(); }   // (task MI1) he has gone from her: no game
@@ -281,7 +297,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     floor = true; away = 0; refused = false; feel = 'happy'; if (fell) { letterIn = 'hands'; look = inHand; handL = READ.L; handR = READ.R; toL = toR = 1; sfx.paper(); } yield* wait(1); o.zipLook?.(null); faceAt = o.zip(); look = null; yield* until(() => !guide.barkOf('Zip'), 4.2); hush = true;
     stage = 'back'; for (let i = 0; i < 3 && (i === 0 || near() > 1.9) && !refused; i++) { yield* comeBy(1.3, .55, 14); yield* until(() => still > .5, 6); }
     if (near() > TM.follow || refused) { letterIn = fell ? 'left' : 'none'; toL = fell ? 1 : 0; handL = hold.L; toR = 0; hush = false; stage = 'hold'; faceAt = o.zip(); look = null; yield* wait(.6); return yield* stay(); }   // (task MI1) he does not want company: the page is his already, and she lets him be
-    beyond(mother, 4.6, 2.6, true); beyond(child, 3.6, 3.4, true);
+    beyond(mother, 4.6, 2.6, true); beyond(child, 3.6, 3.4, true); apart([...mother, ...child]);   // (task ST1)
     faceAt = o.zip(); feel = 'warm'; o.zipLook?.(headAt);
     if (!fell) { handR = GIVE; toR = 1; yield* wait(.8); letterIn = 'air'; fly = { from: zipChest().clone(), to: () => inHand, k: 0, secs: .9, end: () => { letterIn = 'hands'; } }; sfx.paper(); yield* wait(1.05); } else yield* wait(.4);
     handL = READ.L; handR = READ.R; toL = toR = 1; shot = 'toPage'; look = sheet.position; feel = null; yield* wait(.5); openTo = 1; sfx.paper(); yield* wait(.8);
@@ -297,7 +313,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   }
   /** the page is given: the floor is his. She stays near and wants nothing, until the clock lets her last line hang; it may come down once (his first word lands whole) */
   function* stay(): Step {   // (task MI1)
-    given = true; floor = false; hush = false; o.zipLook?.(null); feel = 'eased'; look = null; let t = 0, turn = 3, hid = 0, since = 0;
+    given = true; floor = false; hush = false; rejoin(); /* (task ST1) */ o.zipLook?.(null); feel = 'eased'; look = null; let t = 0, turn = 3, hid = 0, since = 0;
     if (lensOn) { shot = 'rest'; yield* comeBy(2.2, 1.35, 5); } shot = null;   // (task MI1, MI1-R16) she steps out from before him while the lens waits; the way it looks becomes his own view (main.ts, viewFromShot)
     for (;;) {
       stage = 'near'; while (!hangs) { const dt: number = yield; t += dt; if (near() > 3.6 && near() < 14 && still > 1.4 && !api.aloft) { yield* comeBy(2.2, 1.35, 9); } else if (still > 1) faceAt = o.zip();

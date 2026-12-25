@@ -219,7 +219,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   /** the lens `d` m off him on the shot's bearing, his eyes on the upper third, his face on the third away from where he looks */
   const aimNear = (d: number) => { const N = F.aloud.near, H = 2 * d * Math.tan(near.lens * Math.PI / 360), Wd = H * ((o.camera as T.PerspectiveCamera).aspect || 1.78), rx = Math.cos(near.az), rz = -Math.sin(near.az), sd = Math.sin(near.face) * rx + Math.cos(near.face) * rz > 0 ? 1 : -1;
     near.pos.set(Math.sin(near.az) * d, N.up, Math.cos(near.az) * d); near.look.set(rx * sd * Wd * N.third, near.eyeH - H * N.high, rz * sd * Wd * N.third); };
-  let quietSkip = false, voiceAt = -1;
+  let quietSkip = false, voiceAt = -1, wordAt = -1 /* (task ST4) when he last said something with the wall behind him */;
   const commitNear = (j: NearJob) => {
     const N = F.aloud.near, D = F.aloud.drift, z = o.zip(), { eye, eyeH, dist, H, Wd } = j, y0 = o.zipYaw(), f0 = Math.atan2(-Math.sin(y0), -Math.cos(y0));
     // (b4: play's things are a summary, `at` its first member's place) each as a body of .6 m about that place
@@ -312,6 +312,7 @@ export function buildFirstRun(o: FirstRunOpts) {
     start(from?: string | null) {
       phase = 'play'; t = 0; $.playT = 0; o.clearGoal();
       o.teleport(F.start.zip[0], F.start.zip[1], F.start.yaw);
+      if (!from && F.start.lens) (window as unknown as { __vlFirstView?: (zoom: number, pitch: number) => void }).__vlFirstView?.(...F.start.lens);   // (task ST1)
       // (task HT1, AV4-F09: a cut of 150 degrees on control, then his line at once) the film's last picture becomes the player's view: the lens
       // goes round him from where the film left it. The film looks at his face and the walk looks past his back, so it is an arc, not a line
       let line = F.start.line;
@@ -328,7 +329,7 @@ export function buildFirstRun(o: FirstRunOpts) {
         // (task WO1) as it gives, his voice and his words come back (the place holds its breath until he first speaks)
         p.onSealOpen = () => { prevOpen?.(); if (phase === 'after') { $.sealOpenAt = t; $.openShot(); /* (task PS1) */ later($.A.back, $.regainSpeech); later(.4, $.wallBuild); /* (task RD1) */ } };
         { const say = p.say as (s: string) => void; p.say = (s: string) => { $.listen(s); say(s); }; }   // (task TS3)
-        p.onSaid = () => { if ($.aloudArmed && (phase === 'after' || phase === 'gate')) $.aloud($.ahead()); };
+        p.onSaid = () => { if (phase === 'after' && $.sealOpenAt >= 0 && !$.wallHolds) wordAt = t; /* (task ST4) */ if ($.aloudArmed && (phase === 'after' || phase === 'gate')) $.aloud($.ahead()); };
         // (round 2, ZC4) the first making: his delight, seen near
         p.onFirstMade = () => { express('delight', .35); later(3, () => express(null, 1)); faceV.cut = ++cut; };
         // the court's people see what he makes (one near looks and laughs, one sitting near stands and claps); the thing stays the play's
@@ -398,7 +399,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       if (veilK !== veilTo) { veilK = veilTo > veilK ? Math.min(veilTo, veilK + dt * veilRate) : Math.max(veilTo, veilK - dt * veilRate); veil.style.opacity = (veilK * veilK * (3 - 2 * veilK)).toFixed(3); }
       for (const l of $.labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / (l.secs ?? 1.2 /* (task GT1) */)); l.el.style.opacity = l.k.toFixed(3); }
       $.wallTick(dt);   // (task RD1)
-      if (phase === 'after' && !$.wallHolds /* (task RD1) */ && $.sealOpenAt >= 0 && veilTo === 0 && t >= $.aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || (t - $.sealOpenAt > ($.aloudArmed ? $.A.silent : F.end.wait) && t >= $.aloudUntil + ($.released ? $.A.linger : 0))) { $.sealOpenAt = -1; $.toGate(); } }
+      if (phase === 'after' && !$.wallHolds /* (task RD1) */ && $.sealOpenAt >= 0 && veilTo === 0 && t >= $.aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || wordAt >= 0 && t >= Math.max(wordAt, $.aloudUntil) + $.A.linger) { wordAt = -1; /* (task ST4) his feet or his word bring the Gate, never a clock (Desmic, 23 Dec: "We cannot proceed without the player's input.") */ $.sealOpenAt = -1; $.toGate(); } }
       $.tickEarly();   // (task TS3)
       $.tickBack(dt);   // (task SV1)
       $.tickStroll(dt); if ($.crossT >= 0) $.crossT += dt; if ($.endT >= 0) $.endT += dt; if ($.answerT >= 0) $.answerT += dt;   // (task GT1)
@@ -407,7 +408,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; }, /** (task RD1, RD1-R9) a quiet picture is on that gives way to the player's key at once */ get quiet() { return near.on && near.drift || $.wallQuiet; }, yieldQuiet() { if (near.on && near.drift) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); } $.wallYield(); }, get labDone() { return $.labDone; }, /** (GT1) */ get gateShot() { return { shot: $.gateId, cross: +$.crossT.toFixed(2), t: +$.gateT.toFixed(2), answer: +$.answerT.toFixed(2), reply: +$.replyAt.toFixed(2), end: +$.endT.toFixed(2) }; }, get veil() { return +veilK.toFixed(2); }, get t() { return +$.sceneT.toFixed(2); }, get step() { return $.STEPS[$.stepI - 1]?.id ?? null; }, get caught() { return $.caught; }, get clock() { return $.clockSays; } /* (task MI1) */, get playT() { return +$.playT.toFixed(1); }, come: $.come, gate: () => { phase = 'after'; $.toGate(); }, shots: F.shots, place: (id: string) => { cut++; $.placeShot(id); $.shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
+  const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; }, /** (task RD1, RD1-R9) a quiet picture is on that gives way to the player's key at once */ get quiet() { return near.on && near.drift || $.wallQuiet || $.openAt >= 0 && voiceAt >= 0; /* (task ST4) the wide picture of the open court gives way to his key too */ }, yieldQuiet() { $.openAt = -1; /* (task ST4) */ if (near.on && near.drift) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); } $.wallYield(); }, get labDone() { return $.labDone; }, /** (GT1) */ get gateShot() { return { shot: $.gateId, cross: +$.crossT.toFixed(2), t: +$.gateT.toFixed(2), answer: +$.answerT.toFixed(2), reply: +$.replyAt.toFixed(2), end: +$.endT.toFixed(2) }; }, get veil() { return +veilK.toFixed(2); }, get t() { return +$.sceneT.toFixed(2); }, get step() { return $.STEPS[$.stepI - 1]?.id ?? null; }, get caught() { return $.caught; }, get clock() { return $.clockSays; } /* (task MI1) */, get playT() { return +$.playT.toFixed(1); }, come: $.come, gate: () => { phase = 'after'; $.toGate(); }, shots: F.shots, place: (id: string) => { cut++; $.placeShot(id); $.shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

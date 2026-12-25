@@ -3,6 +3,7 @@ import { styledWater, WaterMask, type StyledWater, type WaterTier } from '../kit
 import { drawGlyphRow } from '../kit/glyphs';
 import { ATLAS, crossedCards, paintAtlas } from './court-paint';
 import { QUIET, QUIET_WATER, type FoldPlan } from '../worlds/first-words-quiet-isles';
+import { INWARD_WAY } from '../worlds/first-words-inward';   // (task ST3)
 import { COURT_GROUND } from '../worlds/first-words-ground';
 
 // The two quiet islands as a place (task QI1: this whole file). The plan is data (worlds/first-words-quiet-isles.ts).
@@ -48,6 +49,8 @@ function leafPicture() {
   const t = new T.CanvasTexture(e); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.NoColorSpace; t.anisotropy = 4; return t;
 }
 /** `ground`: the paving's: the court's hand (broad strokes along each course, cool patches metres wide), leaf shade and the sweep */
+// (task ST3) the colour comes back from the seal outward: a front with a bright edge runs over the stone toward him. qThaw(where): 0 still his .. 1 its own again
+const THAW = `float qFront(vec2 w){ return 13. * uThaw + 60. * smoothstep(.86, 1., uThaw) - length(w - vec2(${INWARD_WAY.seal.at[0].toFixed(2)}, ${INWARD_WAY.seal.at[1].toFixed(2)})); } float qThaw(vec2 w){ return smoothstep(0., 1.5, qFront(w)) * step(.001, uThaw); }`;
 function stoneMaterial(thaw: T.IUniform<number>, ground?: { sweep: T.Texture; leaf: T.Texture; y: number }) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   m.onBeforeCompile = sh => {
@@ -55,16 +58,17 @@ function stoneMaterial(thaw: T.IUniform<number>, ground?: { sweep: T.Texture; le
     if (ground) { const c = COURT_GROUND.sweep.colors[COURT_GROUND.sweep.use]; Object.assign(sh.uniforms, { uSweepT: { value: ground.sweep }, uLeafT: { value: ground.leaf }, uS0: { value: C(c.deep) }, uS1: { value: C(c.body) }, uS2: { value: C(c.lit) }, uLeafC: { value: C(QUIET.stone.leaf) }, uFalls: { value: QUIET.leafShade.falls.map(q => new T.Vector3(...q)) } }); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLook; varying vec3 vLook; varying vec3 vQw;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLook = aLook; vQw = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLook; varying vec3 vQw; uniform float uThaw; uniform vec3 uHis, uShade;\n${ground ? `uniform sampler2D uSweepT, uLeafT; uniform vec3 uS0, uS1, uS2, uLeafC, uFalls[${QUIET.leafShade.falls.length}]; float qShade = 0.;` : ''}\n${NOISE}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLook; varying vec3 vQw; uniform float uThaw; uniform vec3 uHis, uShade;\n${THAW}\n${ground ? `uniform sampler2D uSweepT, uLeafT; uniform vec3 uS0, uS1, uS2, uLeafC, uFalls[${QUIET.leafShade.falls.length}]; float qShade = 0.;` : ''}\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  { float his = vLook.x * (1. - uThaw); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vLook.z), his);   // (task QI1, QI1-R2: the stone keeps the keeper's colour; how light it is as his is laid over it here, and goes with the thaw)
+  { float his = vLook.x * (1. - qThaw(vQw.xz)) /* (task ST3) */; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(vLook.z), his);   // (task QI1, QI1-R2: the stone keeps the keeper's colour; how light it is as his is laid over it here, and goes with the thaw)
     float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
     // broad strokes across the stone, a few dry ones over them; his stones have none
     vec2 p = vQw.xz + vQw.y * vec2(.7, .4); p = mat2(.8, -.6, .6, .8) * p;
     float broad = qN(p * vec2(1.6, 5.2)) - .5, dry = smoothstep(.62, .8, qN(p * vec2(4., 27.) + 7.)), k = 1. - his;
     diffuseColor.rgb *= 1. + k * (broad * .2 - dry * .06);
 ${ground ? groundPaint(ground.y) : ''}
-    diffuseColor.rgb = mix(diffuseColor.rgb, uHis * (.2 + 1.15 * lum), his); }`)
+    diffuseColor.rgb = mix(diffuseColor.rgb, uHis * (.2 + 1.15 * lum), his);
+    { float f = qFront(vQw.xz); diffuseColor.rgb += vec3(1., .78, .45) * exp(-(f - .4) * (f - .4) * 3.) * step(.01, uThaw) * step(uThaw, .995) * (.35 + .9 * broad + .5) * vLook.x; } }`)   // (task ST3)
       .replace('#include <lights_fragment_begin>', !ground ? '#include <lights_fragment_begin>' : leafInto((T.ShaderChunk as unknown as Record<string, string>).lights_fragment_begin))
       .replace('#include <opaque_fragment>', `{ vec3 e = normalize(cameraPosition - vQw); float f = pow(1. - max(e.y, 0.), 3.), wet = vLook.y;   // (water on it: the sky low down, broken by the grain)
     float glint = smoothstep(.5, .66, qN(vQw.xz * vec2(5., 11.) + vQw.y * 9.)); outgoingLight = mix(outgoingLight, outgoingLight * .85 + vec3(.42, .66, .8) * (.01 + .12 * f + glint * (.04 + .42 * f)), wet); }
@@ -199,12 +203,12 @@ function planting(root: T.Object3D, list: Plant[], thaw: T.IUniform<number>, win
   const m = new T.MeshLambertMaterial({ map: paintAtlas(), alphaTest: .4, side: T.DoubleSide }), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uThaw: thaw, uWind: wind, uPale: { value: C(QUIET.plant.bleached) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHis; varying vec2 vPl; uniform float uWind;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHis; varying vec2 vPl; varying vec2 vQp; /* (task ST3) */ uniform float uWind;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(position.x * .9, .75, position.z * .9));')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPl = vec2(aHis, position.y); { float w = sin(uWind * 1.3 + instanceMatrix[3].x * 1.7 + instanceMatrix[3].z) * .045 * position.y; transformed.x += w; transformed.z += w * .6; }');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPl = vec2(aHis, position.y); vQp = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; { float w = sin(uWind * 1.3 + instanceMatrix[3].x * 1.7 + instanceMatrix[3].z) * .045 * position.y; transformed.x += w; transformed.z += w * .6; }');
     // (one lit side for both faces of a card, dark low in the mass, light on its top)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPl; uniform float uThaw; uniform vec3 uPale;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, uPale * (.55 + .5 * vPl.y), vPl.x * (1. - uThaw)); diffuseColor.rgb *= .62 + .6 * vPl.y;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPl; varying vec2 vQp; uniform float uThaw; uniform vec3 uPale;\n' + THAW)   // (task ST3)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, uPale * (.55 + .5 * vPl.y), vPl.x * (1. - qThaw(vQp))); diffuseColor.rgb *= .62 + .6 * vPl.y;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing) normal = -normal;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * .16 * (.4 + vPl.y);');
   };
@@ -241,7 +245,7 @@ export interface QuietIsles {
 }
 export function buildQuietIsles(o: { root: T.Object3D; ground: () => number; tier: WaterTier }): QuietIsles {
   const root = new T.Group(); root.name = 'quiet-isles'; o.root.add(root);
-  const g = o.ground(), thaw = { value: 0 }, wind = { value: 0 }, stone = stoneMaterial(thaw), pictures = { sweep: sweepPicture(o.tier), leaf: leafPicture(), y: g }, paving = stoneMaterial(thaw, pictures), trash: { dispose(): void }[] = [stone, paving, pictures.sweep, pictures.leaf], solids: [number, number, number][] = [], plants: Plant[] = [], stats: Record<string, number> = {}; let want = 0;
+  const g = o.ground(), thaw = { value: 0 }, wind = { value: 0 }, stone = stoneMaterial(thaw), pictures = { sweep: sweepPicture(o.tier), leaf: leafPicture(), y: g }, paving = stoneMaterial(thaw, pictures), trash: { dispose(): void }[] = [stone, paving, pictures.sweep, pictures.leaf], solids: [number, number, number][] = [], plants: Plant[] = [], stats: Record<string, number> = {}; let want = 0, breath = 0;
   const add = (h: Heap, name: string, cast = false) => { const m = h.mesh(name.endsWith('paving') ? paving : stone, name); m.castShadow = cast; root.add(m); trash.push(m.geometry); stats[name] = h.p.length / 9; };
   const S = QUIET.stone;
 
@@ -330,30 +334,36 @@ vec2 qCell(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9., id = 
 
   return {
     root, water, solids, inWater, stats, get told() { return want; },
-    thaw(k, now) { want = clamp(k, 0, 1); if (now) thaw.value = want; },
+    thaw(k, now) { if (!now && k > want) breath = .85; want = clamp(k, 0, 1); if (now) thaw.value = want; },   // (task ST3) with the seal's held breath
     takeOver(setting) { if (setting.rim) setting.rim.visible = false; },
-    tick(dt) { wind.value += dt; if (thaw.value !== want) { const d = want - thaw.value, s = dt / 3.2; thaw.value = Math.abs(d) < s ? want : thaw.value + Math.sign(d) * s; } },
+    tick(dt) { wind.value += dt; if (breath > 0) breath -= dt; else if (thaw.value !== want) {   // (task ST3: breath)
+      const d = want - thaw.value, s = dt / 3.2; thaw.value = Math.abs(d) < s ? want : thaw.value + Math.sign(d) * s; } },
     dispose() { root.removeFromParent(); water.dispose(); trash.forEach(t => t.dispose()); },
   };
 }
 
-export interface SealSurface { face: T.MeshStandardMaterial; band: T.MeshStandardMaterial; /** `inked`: 0 silent, 1 a word stands on it (the marks go plain under it) */ tick(dt: number, inked: number): void; /** (stills) hold the light at `sweep` (m from the middle) */ set(inked: number, sweep?: number): void; dispose(): void }
+export interface SealSurface { face: T.MeshStandardMaterial; band: T.MeshStandardMaterial; /** `inked`: 0 silent, 1 a word stands on it (the marks go plain under it) */ tick(dt: number, inked: number): void; /** (stills) hold the light at `sweep` (m from the middle) */ set(inked: number, sweep?: number): void; /** (task ST3) it opens from its middle: how far (m), and how dark the face is before that (0..1) */ opening(r: number, held: number): void; dispose(): void }
 /** the seal's face and band. In seal-place.ts: `satin` = .face, `bandM` = .band; in its tick: surface.tick(dt, inked).
  *  The face is the disc's own round shape (a cap turned to +z): its marks are laid by position, so the shape may change size */
 export function sealSurface(): SealSurface {
   const F = QUIET.face, px = 1024, R = 1.92, cv = document.createElement('canvas'); cv.width = cv.height = px; const x = cv.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, px, px); x.fillStyle = x.strokeStyle = '#fff';
   const m = px / (R * 2); for (let i = 0; i < F.rows; i++) { const y = (i + .5) / F.rows * 2 - 1, half = Math.sqrt(Math.max(0, 1 - y * y)) * R - .16; if (half < .25) continue; drawGlyphRow(x, px / 2 - half * m, px / 2 + half * m, px / 2 + y * R * m, F.glyph * m, 300 + i); }
   const map = new T.CanvasTexture(cv); map.anisotropy = 4; map.generateMipmaps = true; map.minFilter = T.LinearMipmapLinearFilter;
-  const U = { uMarks: { value: map }, uSweep: { value: -3 }, uInk: { value: 0 } }; let t = 0, held = false;
+  const U = { uMarks: { value: map }, uSweep: { value: -3 }, uInk: { value: 0 }, uHole: { value: 0 }, uHeld: { value: 0 } }; let t = 0, held = false;
   const face = new T.MeshStandardMaterial({ color: F.color, roughness: .3, metalness: .12, emissive: F.color, emissiveIntensity: .38 });
   face.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFc;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFc = vec2(position.x, -position.z);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFc; uniform sampler2D uMarks; uniform float uSweep, uInk;\nfloat qM(vec2 p){ return texture2D(uMarks, p / ' + (R * 2).toFixed(3) + ' + .5).r; }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFc; uniform sampler2D uMarks; uniform float uSweep, uInk, uHole, uHeld;\nfloat qM(vec2 p){ return texture2D(uMarks, p / ' + (R * 2).toFixed(3) + ' + .5).r; }')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  // (task ST3) it opens from its middle, as an eye does: the edge of the opening is not a drawn circle, and it burns
+  float rO = length(vFc), aO = atan(vFc.y, vFc.x), eO = rO - uHole * (1. + .035 * sin(aO * 7. + uHole * 3.) + .02 * sin(aO * 17. - uHole * 5.)); if (uHole > .001 && eO < 0.) discard;`)
       .replace('#include <opaque_fragment>', `{ float s = vFc.x + vFc.y * .35 - uSweep, near = exp(-s * s / ${(F.wide * F.wide).toFixed(4)}), plain = 1. - uInk;
     // a low light passing: each mark is lit on the side it comes from and dark on the other; behind it the face is plain again
     float cut = (qM(vFc - vec2(.011, .004)) - qM(vFc + vec2(.011, .004))), deep = qM(vFc);
     outgoingLight *= 1. + plain * near * (cut * ${F.cut.toFixed(2)} - deep * .16) - plain * deep * .022;
-    outgoingLight += vec3(1., .86, .66) * near * plain * ${F.lift.toFixed(2)} * .35 * (1. - deep * .5); }
+    outgoingLight += vec3(1., .86, .66) * near * plain * ${F.lift.toFixed(2)} * .35 * (1. - deep * .5);
+    outgoingLight *= 1. - .45 * uHeld;   // (task ST3: the breath before)
+    if (uHole > .001) outgoingLight = mix(outgoingLight, vec3(1.7, 1.55, 1.2), exp(-eO * 7.) * .95); }   // (task ST3)
   #include <opaque_fragment>`); };
   face.customProgramCacheKey = () => 'seal-face';
   const band = new T.MeshStandardMaterial({ color: F.band, roughness: .5, metalness: .05, emissive: F.band, emissiveIntensity: .1, side: T.DoubleSide });
@@ -363,6 +373,7 @@ export function sealSurface(): SealSurface {
   band.customProgramCacheKey = () => 'seal-band';
   const span = R + 1.4;
   return { face, band,
+    opening(r, held) { U.uHole.value = r; U.uHeld.value = held; },   // (task ST3)
     tick(dt, inked) { t += dt; U.uInk.value = inked; if (!held) U.uSweep.value = lerp(-span, span, (t / F.every) % 1); },
     set(inked, sweep) { U.uInk.value = inked; held = sweep !== undefined; if (held) U.uSweep.value = sweep!; }, dispose() { map.dispose(); face.dispose(); band.dispose(); } };
 }
