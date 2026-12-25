@@ -179,7 +179,7 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
     if ($.pageState === 'ground' && $.groundPage) {
       const d = Math.hypot(z.x - $.groundPage.position.x, z.z - $.groundPage.position.z), k = .55 + Math.sin($.clock * 3) * .2 + ($.clock - $.lostAt > 6 ? .25 : 0);
       (($.groundPage.children[1] as T.Sprite).material as T.SpriteMaterial).opacity = k;
-      if (d < .75 && $.clock - $.lostAt > 2.5) { $.pageState = 'read'; $.engine.read('kite day! meet me by the long bridge. mira'); meet(PLAY_PAGE.pageWord, $.groundPage.position.clone().setY($.g() + .3)); }
+      if (d < .75 && $.clock - $.lostAt > 2.5) { $.pageState = 'read'; $.engine.read('a kite only flies as long as somebody'); /* (task MI1: what stands on it) */ meet(PLAY_PAGE.pageWord, $.groundPage.position.clone().setY($.g() + .3)); }
     }
     if ($.phase !== 'words' && $.phase !== 'lost') return;
     if ($.pageState !== 'read') return;

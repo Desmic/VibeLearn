@@ -15,6 +15,10 @@ export interface PlayLoss {
   readonly lose: () => void;
   readonly lostAt: number;
   readonly settle: (away: T.Vector3) => void;
+  /** (task MI1) what was still growing as he came */
+  readonly halves: Set<PlayCtx['things'][number]>;   // (task MI1)
+  readonly stopHalf: () => boolean;   // (task MI1)
+  readonly settleHalf: () => void;   // (task MI1)
   readonly tickSettle: (dt: number) => void;
 }
 
@@ -26,9 +30,9 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
   function pageMesh() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d')!;
     x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 256, 320); x.strokeStyle = 'rgba(160,110,60,.4)'; x.lineWidth = 3; x.strokeRect(8, 8, 240, 304);
-    x.fillStyle = '#2a6f8c'; x.font = '400 64px "Caveat Brush", Georgia, serif'; x.textAlign = 'center'; x.fillText('Kite day!', 128, 92);
+    x.fillStyle = '#2a6f8c'; x.font = '400 64px "Caveat Brush", Georgia, serif'; x.textAlign = 'center'; x.textAlign = 'left'; x.font = '400 44px "Caveat Brush", Georgia, serif'; ['A kite only', 'flies as long', 'as somebody'].forEach((s, i) => x.fillText(s, 24, 66 + i * 48));   // (task MI1)
     x.fillStyle = 'rgba(42,111,140,.45)'; x.font = '400 34px "Caveat Brush", Georgia, serif';
-    ['meet me by', 'the long', 'bridge', '— Mira'].forEach((s, i) => x.fillText(s, 128, 150 + i * 40));
+    // (task MI1) (nothing after it: it is not finished)
     const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
     const gp = new T.Group(); gp.name = 'mira-page-ground';
     const sheet = new T.Mesh(new T.PlaneGeometry(.5, .62), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, toneMapped: false })); sheet.rotation.x = -Math.PI / 2 + .12; sheet.rotation.z = .4; sheet.position.y = .04; gp.add(sheet);
@@ -51,7 +55,8 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
       o.line.close(false);
     }
     const newest = $.things.filter(t => !t.gone).slice(-1)[0];
-    for (const t of $.things.filter(x => !x.gone)) {
+    for (const t of halves) for (const m of t.members) m.holder.visible = true;   // (task MI1)
+    for (const t of $.things.filter(x => !x.gone && !halves.has(x) /* (task MI1) */)) {
       if (t === newest && !frozen.length) {
         for (const m of t.members) { m.body.frozen = true; m.grow = null; m.creature?.whiten(1); m.creature?.freeze(true); if (!m.creature) whitenObj(m.inner); frozen.push({ obj: m.holder, c: m.creature }); }
         continue;
@@ -83,9 +88,19 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
     for (let r = 5.2; r > 2 && !o.walkable(to.x, to.z); r -= .6) to = new T.Vector3(z.x + back.x * .6 + side.x * sd * r, $.g(), z.z + back.z * .6 + side.z * sd * r);
     return to;
   }
+  const halves = new Set<PlayCtx['things'][number]>();   // (task MI1)
+  /** (task MI1) what is still growing stops as far as it has come, white; true: there was one */
+  function stopHalf() {   // (task MI1)
+    for (const t of $.things) { if (t.gone || t.t > 1 || !t.members.some(m => m.grow && m.grow.from < .02)) continue; halves.add(t);   // (task MI1)
+      for (const m of t.members) { if (m.creature && m.grow) m.holder.scale.setScalar(Math.max(m.holder.scale.x, m.grow.to * .8)); /* (one of letters is whole and only small: it stops near its size, or it is a speck) */ m.grow = null; m.slide = null; m.body.frozen = true; m.creature?.whiten(1); m.creature?.tick(.001, o.camera, 0); m.creature?.freeze(true); if (!m.creature) { let half = false; m.inner.traverse(x => { const d = x.userData.drawing as { done: boolean; hold(k: number, color: string): void } | undefined; if (d && !d.done) { d.hold(.52, '#e6ebf2'); half = true; } }); if (!half) whitenObj(m.inner); } frozen.push({ obj: m.holder, c: m.creature }); } }   // (task MI1)
+    if (halves.size) $.fx.burst($.tmp3.set(0, 0, 0), 0, 0, '#e6ebf2');   // (the sparks of its making hang there, pale)   // (task MI1)
+    return halves.size > 0;   // (task MI1)
+  }
+  /** (task MI1) the scene's first cut: it is aside with the rest at once, and out of the Warden's pictures (a piece of it stood at their edge) until the loss */
+  function settleHalf() { for (const t of halves) for (const m of t.members) { m.body.mode = 'owned'; m.holder.position.copy(settleSpot(settledN++)); m.holder.scale.setScalar(Math.min(m.holder.scale.x, .32)); m.holder.visible = false; } }   // (task MI1)
   function settle(away: T.Vector3) {
     settled = true; settleAway.copy(away); if ($.riding) { o.ride(null); $.riding = null; }
-    for (const t of $.things) { if (t.gone) continue;
+    for (const t of $.things) { if (t.gone || halves.has(t) /* (task MI1) */) continue;
       for (const m of t.members) { const to = settleSpot(settledN++);
         m.body.mode = 'owned'; m.grow = null;
         settling.push({ m, from: m.holder.position.clone(), to, u: 0, s0: m.holder.scale.x, s1: Math.min(m.holder.scale.x, .32) }); } }
@@ -93,7 +108,7 @@ export function buildLoss($: PlayCtx): PlayLoss {   // (task SP1)
   function tickSettle(dt: number) { for (const S of [...settling]) { S.u += dt; const e = Math.min(1, S.u / 1.4); S.m.holder.position.lerpVectors(S.from, S.to, e * e * (3 - 2 * e)); S.m.holder.scale.setScalar(S.s0 + (S.s1 - S.s0) * e); if (e >= 1) settling.splice(settling.indexOf(S), 1); } }
   function whitenObj(obj: T.Object3D) { obj.traverse(x => { const me = x as T.Mesh; if (!me.isMesh) return; const ms = (Array.isArray(me.material) ? me.material : [me.material]).map(m => { const c = (m as T.MeshBasicMaterial).clone(); if (c.color) c.color.set('#c9ccd2'); if ((c as any).emissive) (c as any).emissive.set('#000000'); if ((c as any).emissiveIntensity !== undefined) (c as any).emissiveIntensity = 0; (c as any).toneMapped = true; (c as any).vertexColors = false; /* (task LN1) */ /* (task PL4: matte, no glow) */ return c; }); me.material = Array.isArray(me.material) ? ms : ms[0]; }); }
   return {   // (task SP1)
-    frozen, get groundPage() { return groundPage; }, pageMesh, lose, get lostAt() { return lostAt; }, settle, tickSettle,
+    frozen, get groundPage() { return groundPage; }, pageMesh, lose, get lostAt() { return lostAt; }, settle, stopHalf, settleHalf, halves /* (task MI1) */, tickSettle,
   };
 }
 

@@ -214,6 +214,7 @@ export function buildCourtScene(scene: T.Scene, o: {
   const looks = actors.map(() => new T.Vector3());
   const lensTo = new T.Vector3(), aimAt = new T.Vector3();
 
+  const oldHand = (a: Actor) => (window as unknown as { __vlLeaves?: { hand(b: unknown): void } }).__vlLeaves?.hand(a.p.bones);   // (task AF1) his hand, up all morning, until he sets out
   const api: CourtScene = {
     get k() { return ci.k; }, pos: ci.pos, look: ci.look, get zoom() { return 1 - ci.k * (1 - COURT_CLOSE_IN.zoom); },
     actors: actors.map(a => ({ id: a.d.id, p: a.p })),
@@ -243,8 +244,8 @@ export function buildCourtScene(scene: T.Scene, o: {
         else if (!fear && (walking.has(a.d.id) || gone || gazeAt) && a.p.acting?.name && a.p.acting.name !== 'SadTurn') a.p.play?.(null);   // (AN2: the emptied turn is their own)
         else if (!gazeAt && !gone) clipsAt(a, a.f.t);
         const old = a.d.id === 'glass', still = 'graveStill';   // (task MR1) the old man does not smile through it, not even emptied
-        if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, .55, reduced, 0); return; }
-        if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, 0, reduced, 1); return; }
+        if (walking.has(a.d.id)) { a.p.setBase('Stroll'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, .55, reduced, 0); if (old) oldHand(a); return; }   // (task AF1)
+        if (gone) { a.p.setBase('Idle'); a.p.lookAt(gazeAt); a.p.feel(old ? still : 'eased'); a.p.update(dt, 0, reduced, 1); if (old) oldHand(a); return; }   // (task AF1)
         if (gazeAt) { a.p.lookAt(whiteK > .5 || stillK < .5 ? gazeAt : downAt(a, looks[i])); a.p.feel(whiteK > .5 ? old ? still : 'eased' : stillK > .5 ? 'graveLost' : 'graveSee'); a.p.update(dt, 0, reduced, stillK); return; }
         if (a.took) { a.took.t += dt; if (a.took.t > 4.5) a.took = null; }
         const w = woke.get(a); if (w && (w.t += dt) > COURT_SIT.doze.look) woke.delete(a);

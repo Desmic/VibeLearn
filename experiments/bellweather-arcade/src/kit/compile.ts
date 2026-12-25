@@ -27,8 +27,8 @@ export interface CompileLook {
 }
 
 /** what the compile shares across one object's materials */
-export interface CompileUniforms { uCmpK: { value: number }; uCmpY: { value: T.Vector2 }; uCmpCol: { value: T.Color }; uCmpT: { value: number }; uCmpRoot: { value: T.Matrix4 }; uCmpHard: { value: T.Vector2 } }
-export const compileUniforms = (color: string, hard = 1.35, front = 2.4): CompileUniforms => ({ uCmpK: { value: 0 }, uCmpY: { value: new T.Vector2(0, 1) }, uCmpCol: { value: new T.Color(color) }, uCmpT: { value: 0 }, uCmpRoot: { value: new T.Matrix4() }, uCmpHard: { value: new T.Vector2(hard, front) } });
+export interface CompileUniforms { uCmpK: { value: number }; uCmpY: { value: T.Vector2 }; uCmpCol: { value: T.Color }; uCmpT: { value: number }; uCmpRoot: { value: T.Matrix4 }; uCmpHard: { value: T.Vector2 }; uCmpStill: { value: number } }   // (task MI1)
+export const compileUniforms = (color: string, hard = 1.35, front = 2.4): CompileUniforms => ({ uCmpK: { value: 0 }, uCmpY: { value: new T.Vector2(0, 1) }, uCmpCol: { value: new T.Color(color) }, uCmpT: { value: 0 }, uCmpRoot: { value: new T.Matrix4() }, uCmpHard: { value: new T.Vector2(hard, front) }, uCmpStill: { value: 0 } });   // (`uCmpStill`: task MI1)
 
 const VERT_HEAD = 'uniform mat4 uCmpRoot; varying vec3 vCmp;\n';
 const VERT_BODY = `
@@ -37,7 +37,7 @@ const VERT_BODY = `
   cw = instanceMatrix * cw;
 #endif
   vCmp = (uCmpRoot * modelMatrix * cw).xyz; }`;
-const FRAG_HEAD = 'uniform float uCmpK, uCmpT; uniform vec2 uCmpY, uCmpHard; uniform vec3 uCmpCol; varying vec3 vCmp;\n';
+const FRAG_HEAD = 'uniform float uCmpK, uCmpT, uCmpStill; uniform vec2 uCmpY, uCmpHard; uniform vec3 uCmpCol; varying vec3 vCmp;\n';   // (task MI1)
 const FRAG_BODY = `
 { float yN = clamp((vCmp.y - uCmpY.x) / max(1e-3, uCmpY.y - uCmpY.x), 0., 1.);
   float fill = smoothstep(.22, .7, uCmpK) * 1.1 - .05;
@@ -45,7 +45,7 @@ const FRAG_BODY = `
   float res = smoothstep(.6, 1., uCmpK);
   float scan = .8 + .2 * step(.5, fract(vCmp.y * 24. - uCmpT * 2.5));
   float band = (1. - smoothstep(0., .035, fill - yN)) * (1. - res);
-  gl_FragColor.rgb = mix(uCmpCol * uCmpHard.x * scan, gl_FragColor.rgb, res) + uCmpCol * band * uCmpHard.y; }`;
+  gl_FragColor.rgb = mix(mix(uCmpCol * uCmpHard.x * scan, uCmpCol * (.3 + 1.1 * dot(gl_FragColor.rgb, vec3(.3, .59, .11))), uCmpStill), gl_FragColor.rgb, res * (1. - uCmpStill)) + uCmpCol * band * uCmpHard.y; }`;   // (task MI1)
 
 /** a copy of `m` that compiles (the sweep, hard light, resolve) under `u`; its own shader hooks run first */
 export function compileWrap(m: T.Material, u: CompileUniforms): T.Material {
@@ -73,12 +73,12 @@ const LATTICE_VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const LATTICE_FRAG = /* glsl */`
-  uniform vec3 uCol; uniform float uLine, uGain; varying float vA, vHead;
+  uniform vec3 uCol; uniform float uLine, uGain, uHead; varying float vA, vHead;   // (task MI1)
   void main() {
     float a = vA;
     if (uLine < .5) { float d = length(gl_PointCoord - .5); a *= smoothstep(.5, .1, d); }
     if (a < .01) discard;
-    gl_FragColor = vec4(uCol * (uGain + 2.2 * vHead) * a, a);
+    gl_FragColor = vec4(uCol * (uGain + uHead * vHead) * a, a);   // (task MI1)
   }`;
 const GLYPH_VERT = /* glsl */`
   uniform float uScale, uMinPx; attribute float aCell, aSize; varying float vCell, vA;
@@ -143,7 +143,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
     r.g.dispose();
   }
   const pos = new T.BufferAttribute(new Float32Array(Math.max(1, nv) * 3), 3); pos.setUsage(T.DynamicDrawUsage);
-  const LU = { uK: u.uCmpK, uY: u.uCmpY, uCol: u.uCmpCol, uScale: { value: 400 }, uSize: { value: .022 }, uLine: { value: 1 }, uGain: { value: 1.5 }, uMinPx: { value: 3 }, uDir: { value: o.along ?? new T.Vector3(0, 1, 0) } /* (task MW1) */ };
+  const LU = { uK: u.uCmpK, uY: u.uCmpY, uCol: u.uCmpCol, uScale: { value: 400 }, uSize: { value: .022 }, uLine: { value: 1 }, uGain: { value: 1.5 }, uHead: { value: 2.2 }, uMinPx: { value: 3 }, uDir: { value: o.along ?? new T.Vector3(0, 1, 0) } /* (task MW1) */ };   // (task MI1)
   const lineGeo = new T.BufferGeometry(); lineGeo.setAttribute('position', pos); lineGeo.setIndex(lineIdx);
   const lineMat = new T.ShaderMaterial({ uniforms: LU, vertexShader: LATTICE_VERT, fragmentShader: LATTICE_FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false });
   const lines = new T.LineSegments(lineGeo, lineMat); lines.frustumCulled = false; lines.renderOrder = 20; lines.name = 'compile-lattice';
@@ -174,7 +174,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
   function nvOf(p: Part) { let n = 0; for (const q of parts) { if (q === p) return n; n += q.slots.length; } return n; }
   const firstOf = new Map(parts.map(p => [p, nvOf(p)]));
   const inv = new T.Matrix4(), mm = new T.Matrix4(), v = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3();
-  let k = 0, t = 0, done = false, span = 1, stage = 0;
+  let k = 0, t = 0, done = false, span = 1, stage = 0, held = false;   // (`held`: task MI1)
   const arr = pos.array as Float32Array;
   const place = () => {
     obj.updateMatrixWorld(true); inv.copy(obj.matrixWorld).invert(); u.uCmpRoot.value.copy(inv);
@@ -226,7 +226,7 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
     set(next: number) { k = Math.min(1, Math.max(0, next)); u.uCmpK.value = k; while (stage < COMPILE_STAGES.length && k >= COMPILE_STAGES[stage].k) { o.onStage?.(stage, COMPILE_STAGES[stage].name); stage++; } if (k >= .62) for (const h of hidden) h.visible = true; if (k >= 1) finish(); },
     /** step by dt seconds (its own clock: look.secs to finish); `heightPx`, `fovDeg`: the view, so points keep their size */
     tick(dt: number, heightPx = 720, fovDeg = 50) {
-      if (done) return false;
+      if (done) return false; if (held) { place(); return true; }   // (task MI1)
       t += dt; u.uCmpT.value = t; LU.uScale.value = heightPx / (2 * Math.tan(fovDeg * Math.PI / 360));
       // floors in pixels (main's RTX review: a far kite's lattice and glyphs vanished at 844x390): points ~.6% of the frame's
       // height, glyphs ~2.6% (10 CSS px at 390 tall)
@@ -238,6 +238,8 @@ export function compileObject(obj: T.Object3D, look: CompileLook, o: { word?: st
       this.set(k + dt / Math.max(.05, o.secs ?? look.secs));   // (task MW1) secs
       return !done;
     },
+    /** (task MI1) stop half made, for good: held at `at` in one colour, its letters gone; what is filled in stands, the rest is lattice */
+    hold(at: number, color: string) { if (done) return; this.set(Math.max(k, at)); held = true; GU.uA.value = 0; u.uCmpCol.value.set(color); u.uCmpHard.value.y = 0; u.uCmpStill.value = 1; LU.uHead.value = 0; LU.uGain.value = .8; points.visible = false; /* (its points ran together into beads in a small picture) */ lineMat.blending = T.NormalBlending; lineMat.needsUpdate = true; },   // (task MI1)
     /** stop now, as compiled */
     finish() { this.set(1); },
   };

@@ -15,7 +15,8 @@ export interface PlayPage {
   readonly letter: ReturnType<typeof festivalLetter>;
   readonly pagePos: T.Vector3;
   readonly catcher: { t: Thing; m: Member; how: string; k: number; line: string; from?: T.Vector3; at?: number } | null;
-  readonly loosePage: () => void;
+  readonly loosePage: (from?: T.Vector3) => void;   // (task MI1)
+  readonly bringPage: (to: () => T.Vector3) => boolean;   // (task MI1)
   chaser: { t: Thing; m: Member } | null;
   readonly checkPage: (t: Thing, contact?: boolean) => boolean;
   readonly pageLook: boolean;
@@ -30,8 +31,9 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
   const letter = festivalLetter($.root as unknown as T.Scene);
   const pagePos = new T.Vector3(), pageVel = new T.Vector3(), pageTarget = new T.Vector3();
   let catcher: { t: Thing; m: Member; how: string; k: number; line: string; from?: T.Vector3; at?: number /* (task PL1) */ } | null = null, missSaid = false;
-  function loosePage() {
-    if (pageState !== 'waiting' || $.phase !== 'all') return; pageState = 'loose'; pageT = 0; $.bark(PLAY_LINES['page-loose'], 3.2);
+  let pageOff: T.Vector3 | null = null;   // (task MI1) `from`: where it leaves her hand (none: the rail)
+  function loosePage(from?: T.Vector3) {   // (task MI1)
+    if (pageState !== 'waiting' || $.phase !== 'all') return; pageState = 'loose'; pageT = 0; pageOff = from ? from.clone().sub($.tmp3.set(4.7, 2.3, -10.1)) : null; /* (task MI1) */ $.bark(PLAY_LINES['page-loose'], 3.2);
     sfx.paper();
     pageTarget.set(PLAY_PAGE.centre[0], 3.4, PLAY_PAGE.centre[2]);
   }
@@ -57,6 +59,16 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
     if (!contact) { $.flare($.topOf(t), short ? PLAY_MISS_MARK.long : PLAY_MISS_MARK.flies); for (const m of t.members) if (m.body.mode === 'ground' && (t.props.weight ?? .5) < .85) m.body.vel.y = 2.6; }
     if (!missSaid && !contact) { missSaid = true; $.later(1.5, () => $.bark(PLAY_LINES['page-miss'], 2.8)); }
     return false;
+  }
+  /** (task MI1) the page is brought: the nearest thing that a catch rule fits takes it, reach ignored; none fits: the nearest thing standing; nothing stands: the wind lays it into the hands at `to` */
+  let falls: (() => T.Vector3) | null = null, bare = false;   // (task MI1)
+  const given = (t: Thing): Thing['props'] => ($ as unknown as { asks?: (t: Thing) => Record<string, number> }).asks?.(t) ?? t.props;   // (task JB1: MI1 and JN1)
+  function bringPage(to: () => T.Vector3) {   // (task MI1)
+    if (pageState !== 'loose' || catcher || falls || pageT < 3.8) return false; letGo(); let best = null as { t: Thing; m: Member; how: string; line: string; d: number } | null;   // (task MI1)
+    for (const fits of [true, false]) { for (const t of $.things) { if (t.gone || $.riding?.t === t) continue; const c = PLAY_PAGE.catches.find(c => meets(given(t), c.when, { ...t.facts })); if (fits && !c) continue;   // (task MI1)
+      for (const m of t.members) { const d = Math.hypot(m.holder.position.x - pagePos.x, m.holder.position.z - pagePos.z); if (!best || d < best.d) best = { t, m, how: fits ? c!.how : 'hold', line: fits ? c!.line : '', d }; } } if (best) break; }   // (task MI1)
+    if (!best) { falls = to; return true; }   // (task MI1)
+    catcher = { t: best.t, m: best.m, how: best.how, k: 0, line: best.line }; if (best.how === 'fetch' || best.how === 'lift') best.m.body.mode = 'owned'; openSky(best.m); holdTongues(CATCH.go + CATCH.hold + CATCH.bring + CATCH.show, pagePos.clone()); return true;   // (task MI1)
   }
   /** (task PL1, P10) the catch: s it takes to reach the page, hang there with it, bring it, hold it out; how far to his side (m), how high it passes (m over his feet) */
   const CATCH = { go: 1.3, hold: .45, bring: 1.6, show: .7, beside: 1.05, over: 2.9 };   // (task PL1)
@@ -85,7 +97,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
   function tickPage(dt: number) {
     if (pageState === 'loose') {
       pageT += dt;
-      letter.tick(dt, o.zip(), o.camera, false);
+      letter.tick(dt, o.zip(), o.camera, false); if (pageOff && pageT < 3.7) letter.at.addScaledVector(pageOff, (1 - pageT / 3.7) ** 2);   // (task MI1)
       if (chaser?.t.gone) chaser = null;
       if (chaser && chaser.t.t > .5) { const hp = chaser.m.holder.position, s = $.sizeAt(chaser.m); $.tmp3.copy(letter.at).setY(Math.max($.g() + 1.4, letter.at.y - (s.lo + s.hi) / 2 - .5)); $.nu.copy(o.zip()).sub(letter.at).setY(0).normalize(); $.tmp3.addScaledVector($.nu, s.r + .7); chaser.m.holder.rotation.y = Math.atan2(-($.tmp3.z - hp.z), $.tmp3.x - hp.x); hp.lerp($.tmp3, Math.min(1, dt * 2)); }   // (task LN1)
       if (pageT < 3.7) { pagePos.copy(letter.at); return; }
@@ -94,7 +106,10 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
       // and never again: a bird said the moment it came loose flew about and nobody caught the page. It is asked now, newest first
       if (pageT >= 3.8 && pageT - dt < 3.8 && !catcher) for (const t of [...$.things].reverse()) if (!t.gone && t.t < pageT && checkPage(t)) break;
       if (pageT >= 3.8 && chaser) letGo();   // (task LN1)
-      if (!catcher) {
+      if (!catcher && falls) {   // (task MI1) the wind drops: it comes down in long swings, a leaf's way, and lies in the hands
+        const to = $.nu.copy(falls()), up = pagePos.y - to.y, flat = Math.hypot(to.x - pagePos.x, to.z - pagePos.z), sw = Math.min(1, up / 1.2) * .9; pagePos.y -= Math.min(up, dt * (.35 + .55 * Math.min(1, up))); pagePos.x += (to.x - pagePos.x) * Math.min(1, dt * .9) + Math.cos(pageT * 2.3) * sw * dt; pagePos.z += (to.z - pagePos.z) * Math.min(1, dt * .9) + Math.sin(pageT * 1.7) * sw * .6 * dt;   // (task MI1)
+        if (up < .06 && flat < .3) { falls = null; bare = true; caught(); }   // (task MI1)
+      } else if (!catcher) {   // (task MI1)
         // wander above reach, pushed by the gusts
         if (pagePos.distanceTo(pageTarget) < .6) for (let i = 0; i < 14; i++) { pageTarget.set(PLAY_PAGE.centre[0] + (Math.random() - .5) * 2 * PLAY_PAGE.wander[0], PLAY_PAGE.height[0] + Math.random() * (PLAY_PAGE.height[1] - PLAY_PAGE.height[0]), PLAY_PAGE.centre[2] + (Math.random() - .5) * 2 * PLAY_PAGE.wander[1]);
           $.nv.copy(pageTarget).project(o.camera); if ($.nv.z < 1 && Math.abs($.nv.x) < .75 && $.nv.y > -.1 && $.nv.y < .8) break; }   // (task LN1: it wanders where the player can see it)
@@ -123,10 +138,10 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
         }
       }
       letter.at.copy(pagePos);
-    } else if (pageState === 'caught') { letter.tick(dt, o.zip(), o.camera, false); }
+    } else if (pageState === 'caught') { if (bare) letter.hide(); else letter.tick(dt, o.zip(), o.camera, false); }   // (task MI1)
   }
   function caught() {
-    const C = catcher!; pageState = 'caught'; catcher = null;
+    const C = catcher; pageState = 'caught'; catcher = null; if (!C) { sfx.paper(); letter.hide(); $.api.onPageCaught?.('falls', ''); return; }   // (task MI1) nothing caught it: it lies in the hands
     if (C.m.body.mode === 'owned' && $.riding?.m !== C.m /* (task PL1, CR3a-08: while he rode another thing the catcher was left hanging in the air for good) */) { C.m.body.mode = $.modeOf(C.t);   // (task PL1)
       C.m.body.home.copy(C.m.place ?? C.m.holder.position); }
     $.root.getObjectByName('Mira’s festival letter')?.scale.setScalar(1);   // (task QM1, PL1-R3) for one frame it was drawn at the square of its size
@@ -135,7 +150,7 @@ export function buildPage($: PlayCtx): PlayPage {   // (task SP1)
     $.api.onPageCaught?.(C.how, C.t.word);
   }
   return {   // (task SP1)
-    get pageState() { return pageState; }, set pageState(v) { pageState = v; }, letter, pagePos, get catcher() { return catcher; }, loosePage,
+    get pageState() { return pageState; }, set pageState(v) { pageState = v; }, letter, pagePos, get catcher() { return catcher; }, loosePage, bringPage /* (task MI1) */,
     get chaser() { return chaser; }, set chaser(v) { chaser = v; }, checkPage, get pageLook() { return pageLook; }, dressPage, tickPage,
   };
 }

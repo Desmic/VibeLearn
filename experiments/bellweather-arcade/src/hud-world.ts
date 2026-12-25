@@ -150,7 +150,7 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (who === 'Warden' && q.at) wardenSaid = q.at;   // (task SB1)
       const her = who === 'Mira' && !!miraHeadOf(); if (her) q.at = miraAt;   // (task SB1)
       const face = her ? miraFace() : who === 'Warden' && wardenBodyUp() ? wardenFace() : who === 'Zip' && !q.face.length && q.kind !== 'label' ? [zipFace()].filter((f): f is AirRect => !!f) : q.face;
-      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face, len: q.len, voiced: true, thought: q.kind === 'thought', choices, style: q.kind === 'label' ? 'label' : 'line', facing: q.kind === 'label' ? null : facingOf(q.at) });
+      out.push({ key: q.key, who, text: q.text, tint: q.tone === 'warden' ? HUD_WORLD.tints.Warden : tint(who), at: q.at, face, len: q.len, voiced: true, thought: q.kind === 'thought' || (who === 'Zip' && ['lost', 'words'].includes((window as unknown as { __vlPlay?: { phase: string } }).__vlPlay?.phase ?? '') && !new URLSearchParams(location.search).has('aloud')) /* (task AF1: he has no voice: what he has to say stays in him; &aloud: as before) */, choices, style: q.kind === 'label' ? 'label' : 'line', facing: q.kind === 'label' ? null : facingOf(q.at) });
     }
     // a toast: said by Zip (his reaction), or cut where the thing shows it itself (data: HUD_WORLD.toasts); (task P1-H2b) not
     // lettered while his thought is up (the thought outranks it)

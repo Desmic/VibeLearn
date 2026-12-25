@@ -5,6 +5,7 @@ import { COURT_ACTORS, MORNING_LIFE } from '../worlds/first-words-court-acting';
 import { TOWN_FOLK } from '../worlds/bellweather-folk';
 import { MORNING_FOLK } from '../worlds/first-words-opening';
 import { FILM } from '../worlds/first-words-film';
+import { TOWN_MOVES } from '../worlds/first-words-town';   // (task CT1)
 
 // The town's crowd as real people (task PM2): the five townspeople Meshy made from the agreed concept sheet (the baker,
 // the gardener, the tuner of bells, the weaver, the kite-rider) stand in for the body kit's toy figures wherever the level
@@ -109,7 +110,7 @@ export const COURT_CAST: Record<string, { who: TownWho; tint: number; size: numb
 /** (task AN4) `rep`: a repertoire by name (first-words-court-acting.ts REPERTOIRES) in place of the one idle; `at`, `face`: where
  *  they stand in the remade court (OA1, 20 Dec) when it is not bellweather-folk.ts's spot (the reader now leans on the rail) */
 export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: number; walk?: string; walkPace?: number; idle?: string; idlePace?: number; idleFrom?: number; rep?: string; at?: [number, number]; face?: number }> = {
-  chatA: { who: 'cloud', tint: 0, size: 1, idle: 'ConvA' }, chatB: { who: 'topknot', tint: 0, size: 1, idle: 'ConvB' },   // the pair talking by the rail
+  chatA: { who: 'cloud', tint: 0, size: 1, idle: 'ConvA', ...TOWN_MOVES.chatA /* (task CT1) */ }, chatB: { who: 'topknot', tint: 0, size: 1, idle: 'ConvB', ...TOWN_MOVES.chatB /* (task CT1) */ },   // the pair talking by the rail
   // looking out over the court's edge, arms folded and weight shifting (the one at the outlook); waiting under the canopy,
   // hands on the hips; the reader stands shifting, now and then a look at the wrist
   view: { who: 'seagreen', tint: 0, size: 1, idle: 'Waiting', idlePace: .9, rep: 'view' }, canopy: { who: 'twists', tint: 0, size: 1, idle: 'HandsOnHips', idlePace: .95, rep: 'canopy' },

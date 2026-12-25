@@ -1945,7 +1945,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
   (window as unknown as { __vlPeal?: unknown }).__vlPeal = { get thoughts() { return g.thoughtState; }, get points() { return peal.points; }, get step() { return peal.step; }, get log() { return peal.log; }, get state() { return peal.state; } };
 
   // (task SC2) the run's director, built once the town, Mira, the Gate's isle and the Warden are here
-  if (runMode) run = buildFirstRun({ scene, camera: o.camera, host: o.host, zip: o.zip, zipYaw: () => o.zipYaw?.() ?? 0, teleport: o.teleport, walkable: o.walkable,
+  if (runMode) run = buildFirstRun({ more: () => [...morningFolk].map(([id, p]) => ({ id, p })) /* (task CT1) */, scene, camera: o.camera, host: o.host, zip: o.zip, zipYaw: () => o.zipYaw?.() ?? 0, teleport: o.teleport, walkable: o.walkable,
     bark: (id, at, sec, tone) => story.bark(id, at, sec, tone), anchor: (n, at) => g.anchor(n, at), clearGoal: () => goal(null, null), quietAll: () => g.quiet(),
     life: () => life() as Record<string, unknown> | undefined, folk, mira: mira ?? null, warden: courtWarden,
     feel: (n, secs) => zipFeels(n as Parameters<typeof zipFeels>[0], secs), zipLook: o.zipLook, zipVoice: o.zipVoice, zipPulse: o.zipPulse, music: o.music, input: o.input, reduced: o.reduced, warm: o.warm, /* (task RD1) */

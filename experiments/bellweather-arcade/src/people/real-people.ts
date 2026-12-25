@@ -149,7 +149,13 @@ const TINT_GLSL = `if (vCloth > .002) { vec3 c = diffuseColor.rgb;
 const files = new Map<Who, Promise<T.Object3D>>();
 function loadFile(who: Who) {
   let p = files.get(who);
-  if (!p) { p = loaderFor().loadAsync(`/characters/${who}.glb`).then(g => g.scene); files.set(who, p); }
+  if (!p) {    // (task MI1)
+      // (task MI1) a lost request is asked again, five times, 4 s apart; then it is told once (Mira's own scene says so on the screen: nothing goes on without her)
+      const url = `/characters/${who}.glb`, W = window as unknown as { __vlPeopleLost?: Set<string> }, lost = (W.__vlPeopleLost ??= new Set());   // (task MI1)
+      const ask = (n: number): Promise<T.Object3D> => loaderFor().loadAsync(url).then(g => g.scene).catch(e => {   // (task MI1)
+        if (n === 5) { lost.add(who); console.error(`[people] ${url} could not be loaded`, e); throw e; }   // (task MI1)
+        return new Promise(r => setTimeout(r, 4000)).then(() => ask(n + 1)); });   // (task MI1)
+      p = ask(0); files.set(who, p); }   // (task MI1)
   return p;
 }
 const madeGeo = new Map<Who, T.BufferGeometry[]>();

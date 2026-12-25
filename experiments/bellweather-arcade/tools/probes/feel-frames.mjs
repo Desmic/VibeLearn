@@ -102,6 +102,16 @@ const WAY = {
   async film() { if (!(await until('film starts', () => window.__vlFilm.playing, 20000))) return false; await label('film'); return snaps('film', () => !window.__vlFilm.playing, 240000, 5000); },
   async play() {
     await g.wait(2500); await place('morning');
+    if (process.argv.includes('--mira')) {   // (task JB1, step 4) her part as a player answers it; `--mira name`: he calls her, else she comes by the clock
+      const calls = arg('mira') === 'name', stage = (s, max = 120000) => g.until('stage ' + s, a => a.split('|').includes(window.__vlMira.state.stage), max, s), seen = n => g.ev(n => { const M = window.__vlMira, L = M.state, c = window.__vlDebug.camera, q = M.lineAt.clone().set(L.at[0], 1.55, L.at[1]).project(c); return { n, stage: L.stage, shot: L.shot, near: L.near, headInPicture: [+q.x.toFixed(2), +q.y.toFixed(2), q.z < 1] }; }, n), look = async n => { await shot(n); g.log('MIRA', await seen(n)); };
+      await g.say('a red kite'); await g.wait(3500); await shot('made-first'); await g.wait(6000); await shot('court-a'); if (calls) await g.say('Mira');
+      if (!(await stage('comes|gap'))) return false; await g.wait(1500); await look('mira-comes'); if (!(await stage('gap'))) return false; await g.wait(3500); await look('mira-asks'); await g.say('lamp'); await stage('mine'); await g.wait(1500); await look('mira-mine-0'); await g.wait(1800); await look('mira-mine-1');
+      if (!(await stage('start'))) return false; await g.wait(2200); await look('mira-start'); await g.say('goose'); await stage('mother'); await g.wait(2200); await look('mira-mother'); await stage('chase'); await g.wait(1500); await look('mira-chase'); await g.wait(2500); if (await has(() => window.__vlPlay.page.state !== 'caught')) await g.say('bird');
+      if (!(await stage('back|reads', 90000))) return false; await look('mira-back'); if (!(await stage('reads'))) return false; for (let i = 0; i < 6; i++) { await look('mira-reads-' + i); await g.wait(1500); } await stage('quiet'); await g.wait(2500); await look('mira-quiet'); if (!(await stage('hold'))) return false; await g.wait(1800); await look('mira-gives'); await stage('near'); await g.wait(3500); await look('mira-near');
+      for (const [w, x, z] of [['bell', 3.2, 3.2], ['cloud', -2.6, 6]]) { await g.goTo(x, z, 9000); await g.wait(1500); await shot('court-by-' + w); await g.say(w); await g.wait(3000); } await look('mira-after-a-walk');
+      if (!(await until('her last line', () => window.__vlMira.state.last === 'whole', 240000))) return false; await g.wait(1200); await look('mira-last-line'); await g.wait(4000); await look('mira-last-line-later');
+      if (!(await has(() => !!window.__vlDream.line.isOpen))) await g.page.keyboard.press('Enter'); await g.wait(400); await g.page.keyboard.type('a cl', { delay: 160 }); return until('the Warden comes', () => window.__vlRun.phase === 'scene', 60000);
+    }
     for (const [w, ms] of [['a red kite', 3500], ['bigger', 3000], ['lantern', 2500], ['many', 6000], ['cloud', 8000], ['boat', 8000]]) { await g.say(w); await g.wait(ms); await shot('made-' + w); } await place('morning, six things made');
     if (!(await until('page loose', () => window.__vlPlay.page.state === 'loose', 200000))) return false; await label('the page flies'); await g.say('bird');
     if (!(await until('page caught', () => window.__vlRun.caught || ['caught', 'read'].includes(window.__vlPlay.page.state), 25000))) { await g.say('bird'); if (!(await until('page caught by a second bird', () => window.__vlRun.caught, 25000))) return false; }
@@ -110,7 +120,8 @@ const WAY = {
   },
   async scene() {
     if (!(await until('scene', () => window.__vlRun.phase === 'scene', 40000))) return false; await label('the scene'); await g.wait(5000); await place('the Warden stands there', { walk: false, load: 4000 });
-    if (!(await snaps('warden', () => window.__vlRun.phase === 'after', 150000, 3000))) return false; await g.wait(3000); await place('the court after the loss'); return true;
+    if (!(await snaps('warden', () => window.__vlRun.phase === 'after', 150000, 3000))) return false; /* (task JB1, step 4) the first seconds after the loss; --after s|w|none is the key held */ if (LOOK) { for (let i = 0; i < 6; i++) { await shot('after-' + i); g.log('AFTER', await g.ev(() => { const R = window.__vlRun; return { t: +R.t?.toFixed?.(1), step: R.step, held: window.__vlDebug.held() }; })); const k = arg('after', 's'); if (k !== 'none') await g.page.keyboard.down(k); await g.wait(500); if (k !== 'none') await g.page.keyboard.up(k); await g.wait(700); } g.log('he answers the keys', await g.ev(() => window.__arcade.snapshot().position.map(v => +v.toFixed(1)))); }
+    await g.wait(3000); await place('the court after the loss'); return true;
   },
   async shell() {
     await g.say('bridge'); await g.wait(3500); if (!(await until('shell closed', () => window.__vlPlay.trap.state === 'closed', 12000))) return false; await shot('shell-closed');

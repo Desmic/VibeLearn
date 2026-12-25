@@ -11,6 +11,7 @@ import { outOf, type Size, type Spot } from './play-place';
 import { glyph, HOLO } from '../kit/holo';
 import { PLAY_ARCHETYPE_KIND, PLAY_MOVES_KIND, PLAY_BODIES, PLAY_ACTS, PLAY_LIMITS, PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_NUMBERS } from '../worlds/first-words-play';
 import { ZIP_MAKING } from '../worlds/zip-hero-look';
+import type { TownThing } from './town-life';   // (task CT1)
 import type { Member, PlayCtx, Thing } from './play-ctx';   // (task SP1)
 
 
@@ -19,6 +20,13 @@ export type Mods = { scale: number; colour: string | null; count: number; glow: 
 
 export interface PlayMaking {
   readonly lastMade: Thing | null;
+  /** (task MI1) what is his, counted from the hand-over; what `hersMakes(f)` makes is another's */
+  readonly hisCounts: { made: number; acts: number; said: number; rows: number };   // (task MI1)
+  readonly hersMakes: (f: () => void) => void;   // (task MI1)
+  nRows: number;   // (task MI1)
+  rowWords: number;   // (task MI1)
+  /** (task CT1) the words of the line being made (a row sets them too) */
+  saidWords: string[];
   readonly modsOf: (words: string[]) => Mods;
   readonly isMod: (w: string) => boolean;
   readonly isThing: (w: string) => boolean;
@@ -52,11 +60,17 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   const isThing = (w: string) => (o.spec.lexicon[w] as any)?.kind === 'thing';
   const PAINTED_TAILS = new Set(['moon', 'hat', 'ball', 'tree', 'house', 'bridge']);   // (task QM1, WK1-R5)
 
+  // (task CT1) what the town is told of a thing: the kind of each word of the line by itself (before a float or a size), the other words, whether anybody has sorted it
+  let saidWords: string[] = []; const saidOf = new Map<number, { natures: string[]; also: string[] }>();
+  const townThing = (t: Thing): TownThing => { const S = saidOf.get(t.id) ?? { natures: saidWords.filter(w => !isMod(w)).map(w => $.kinds.kindOf(w).kind), also: saidWords.filter(w => w !== t.word) }; saidOf.set(t.id, S);
+    return { id: t.id, read: { word: t.word, kind: t.kind, props: t.props, facts: t.facts, ...S, known: t.painted || $.kinds.kindOf(t.word).inSpace }, at: () => t.members[0].holder.position, body: () => t.gone ? null : t.members[0].holder as T.Object3D, take: () => { if (t.gone) return; t.gone = true; t.members.forEach((m, i) => { $.world.remove(m.body); if (i) m.holder.removeFromParent(); }); if (lastMade === t) lastMade = $.things.filter(x => !x.gone).slice(-1)[0] ?? null; } }; };   // (she keeps the body itself)
   /** the player's line, in the play's hands (dream.ts hands every unblocked line here) */
-  function say(text: string) {
+  let after: (() => void) | null = null;   // (task JB1) what follows a line once its thing is made (CT1's `beside`)
+  function say(text: string) { after = null; sayLine(text); const f = after as (() => void) | null; after = null; f?.(); }   // (task JB1)
+  function sayLine(text: string) {   // (task JB1)
     $.sayGen++;
     if ($.inwardPlace.open) { $.inwardPlace.sayTyped(text); return; }   // (task PF3: here he can only say what is offered)
-    if ($.phase === 'all') $.api.onSaid?.(text);   // (task WO1) the run hears the first thing he says aloud once his words are back
+    if ($.phase === 'all' && !hers) { nSaid++; $.api.onSaid?.(text); }   // (task MI1) (task WO1) the run hears the first thing he says aloud once his words are back
     const words = freeWords(o.spec, text), content = words.filter(w => !$.fillers.has(w));
     $.pushRibbon(words.filter(w => !$.fillers.has(w)));
     if (content.length) $.lastSentence = content.slice(0, 6);
@@ -69,6 +83,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
       $.spendAll(usable.length);
       if (!usable.length) { lostLine = $.clock; return; }
     }
+    saidWords = usable;   // (task CT1)
     // an act on what he made last
     const acts = usable.map(w => PLAY_ACTS[w]).filter(Boolean);
     if (acts.length && acts.length === usable.length && lastMade && !lastMade.gone) { act(acts[acts.length - 1]); return; }
@@ -78,6 +93,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const named = heads[heads.length - 1] ?? null, tail = named?.includes(' ') && !isThing(named) && $.kinds.kindOf(named).kind !== 'still' ? named.split(' ').pop()! : '';   // (task QM1, WK1-R5)
     const head = PAINTED_TAILS.has(tail) && isThing(tail) ? tail : named;   // (task QM1, WK1-R5)
     if ($.phase === 'words' && usable.length >= 2 && head && usable.some(isMod)) $.later(1.6, () => { if (!saidTwo) { saidTwo = true; $.bark(PLAY_LINES['two-words'], 2.6); } });
+    const beside = () => { const a = head && usable.length > 1 ? usable.filter(w => PLAY_ACTS[w] && !isThing(w)).map(w => PLAY_ACTS[w]).pop() : null; if (a && a !== 'ride' && lastMade && !lastMade.gone) act(a); };   // (task CT1) "bigger kite": it is made, and then made bigger
+    after = beside;   // (task JB1)
     if (head && !isThing(head)) { makeCreature(head, mods); return; }
     // a painted thing (or modifiers alone: the catalogue's guess for them)
     const r = readFree(o.spec, [...usable.filter(w => isMod(w) && !(head && PLAY_NUMBERS[w])), ...(head ? [head] : [])].join(' '), { known: $.allKnown });
@@ -124,12 +141,12 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     const k = $.kinds.kindOf(word), kind = grave ? 'still' /* (task QM1, WK1) */ : m.float && k.kind !== 'flies' ? 'floats' : k.kind, n = grave ? 1 : m.count /* (task QM1, WK1) */, props = $.kinds.propsOf(word, kind);
     if (m.glow && !grave /* (task QM1, WK1) */) props.lights = Math.max(props.lights ?? 0, .6 + m.glow * .2);
     const base = grave ? 1 /* (task QM1, WK1) */ : Math.max(.35, Math.min(3, m.scale)) * (kind === 'bridges' && m.long ? 1.8 : 1) * (kind === 'confused' ? .6 : 1);
-    const t = addThing(word, kind, props, { count: n /* (task QM1, WK1) */, long: m.long ? 1 : 0, tiny: m.tiny && !grave /* (task QM1, WK1) */ ? 1 : 0, big: base > 2 ? 1 : 0 }, false, word); t.natures = [grave ? 'still' /* (task QM1, WK1) */ : k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
+    const t = addThing(word, kind, props, { count: n /* (task QM1, WK1) */, long: m.long ? 1 : 0, tiny: m.tiny && !grave /* (task QM1, WK1) */ ? 1 : 0, big: base > 2 ? 1 : 0, scale: grave ? 1 : m.scale /* (task CT1) */ }, false, word); t.natures = [grave ? 'still' /* (task QM1, WK1) */ : k.kind];   // (task WK1) its word's own nature, whatever is laid on it: a floating coffin is still a coffin (read by kit/who-answers.ts)
     const at = $.placed() ? new T.Vector3() : spot(1.2 * base), A = $.placed() ? $.placeAsk(t) : null;
     for (let i = 0; i < n /* (task QM1, WK1) */; i++) {
       const c = creatureFor(word, kind, m.colour, t.id * 7 + i, !!t.natures?.includes('still') /* (task QM1, WK1-D5) */); if (A && !i && (c.plan === 'wall' || c.plan === 'deck') && c.extent.length * base > 3) { const B = $.placeAsk(t, c.extent.length / 2 * base); A.taken = B.taken; A.stands = B.stands; }   // (task WL1, WL1-R4) a word as wide as a wall takes its place, and the small things make way
       if (A) {   // (task LN1) each has a place of its own in the picture
-        const k = base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1), w = $.placeWhole(A, { r: (c.plan === 'wall' || c.plan === 'deck' ? c.extent.length / 2 : Math.max(c.extent.radius, c.extent.length / 2)) * k, lo: 0, hi: c.extent.height * k }, props, $.isGrave(word)), p = w.p, to = new T.Vector3(p.x, $.g(), p.z); if (!i) at.copy(to); $.noteAt(word, w);   // (task WL1)
+        const k = base * (n > 1 /* (task QM1, WK1) */ ? .8 : 1), by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: grave ? 1 /* (task JB1, MI1-D11) a grave word is never made smaller */ : Math.min(1, 1.3 / Math.max(.1, Math.max(c.extent.radius, c.extent.length / 2) * k), 1.9 / Math.max(.1, c.extent.height * k)) } : $.placeWhole(A, { r: (c.plan === 'wall' || c.plan === 'deck' ? c.extent.length / 2 : Math.max(c.extent.radius, c.extent.length / 2)) * k, lo: 0, hi: c.extent.height * k }, props, $.isGrave(word)), p = w.p, to = new T.Vector3(p.x, $.g(), p.z); if (!i) at.copy(to); $.noteAt(word, w);   // (task WL1)
         const mm = member(t, c.root, c, to, c.extent, k * w.k, p.yaw ?? $.sideOn()); if (c.plan === 'deck') mm.inner.position.x = -c.extent.length / 2; /* (task WL1: it lies about its middle, as a painted one does) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props) && mm.s.r > 1.5) $.makeWay(mm, t); /* (task WL1) */ if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at); continue;
       }
       const off = n > 1 ? new T.Vector3((i - (n - 1) / 2) * 1.1, 0, (i % 2) * .8) : null;   // (task QM1, WK1)
@@ -148,14 +165,14 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (spec.archetype === 'span') props.spans = 1;
     if (m.glow || (r.glow ?? 0) > 0) props.lights = Math.max(props.lights ?? 0, .6);
     if (m.tiny) props.weight = Math.min(props.weight, .2);
-    const t = addThing(r.thing!, kind, props, { count: Math.max(1, r.count ?? 1, m.count) /* (task PL1, CR3a-12: twelve were made and one counted) */, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0 }, true, r.thing!);
+    const t = addThing(r.thing!, kind, props, { count: Math.max(1, r.count ?? 1, m.count) /* (task PL1, CR3a-12: twelve were made and one counted) */, long: m.long ? 1 : 0, tiny: m.tiny ? 1 : 0, big: (r.scale ?? 1) > 2 ? 1 : 0, scale: r.scale ?? 1 /* (task CT1) */ }, true, r.thing!);
     const one = { ...r, count: 1 } as FreeRead;
     const n = Math.max(1, r.count ?? 1, m.count), A = $.placed() ? $.placeAsk(t) : null;
     let at: T.Vector3 | null = null;
     for (let i = 0; i < n; i++) {
       const b = o.buildThing(one);
       if (A) {   // (task LN1) each has a place of its own in the picture; what flies starts at the ground under it, whole
-        const s = $.measure(b.body); if (!i && $.spanning(props)) { const B = $.placeAsk(t, s.r); A.taken = B.taken; A.stands = B.stands; } /* (task WL1) */ const w = $.placeWhole(A, s, props, $.isGrave(word)), p = w.p /* (task WL1) */, up = $.airy(props), to = new T.Vector3(p.x, $.g() + (up ? .1 - Math.min(0, s.lo) : 0), p.z); $.noteAt(word, w); /* (task WL1) */ at ??= to.clone().setY($.g());
+        const s = $.measure(b.body); if (!i && $.spanning(props)) { const B = $.placeAsk(t, s.r); A.taken = B.taken; A.stands = B.stands; } /* (task WL1) */ const by = (window as any).__vlMira?.beside as { x: number; y: number; z: number } | null | undefined /* (task MI1) */, w = by ? { p: { ...by, x: by.x + i * .35, bad: 0 } as Spot, k: Math.min(1, 1.3 / Math.max(.1, s.r), 1.9 / Math.max(.1, s.hi - s.lo)) } : $.placeWhole(A, s, props, $.isGrave(word)), p = w.p /* (task WL1) */, up = $.airy(props), to = new T.Vector3(p.x, $.g() + (up ? (by ? .55 : .1) /* (task MI1: in the picture from its first moment) */ - Math.min(0, s.lo) : 0), p.z); $.noteAt(word, w); /* (task WL1) */ at ??= to.clone().setY($.g());
         const mm = member(t, b.body, null, to, { radius: b.radius, height: b.height }, w.k, p.yaw ?? /* (task WL1) */ $.sideOn() + (n > 1 ? (i % 3 - 1) * .3 : .3), kind === 'bridges' ? 0 : Math.min(1.1, .3 + i * .08), s); if ($.spanning(props)) mm.inner.position.y = .06 - s.lo; /* (task WL1, WL1-R3: its planks lay level with the paving, and only the rails were seen) */ $.settleAt(mm, p); $.takeUp(A, mm, mm.place!); if (!$.airy(props)) $.makeWay(mm, t); /* (task WL1) */ if (i) mm.grow!.dur = .5 + i * .05;
         if (mm.body.mode === 'follow' && i) mm.body.offset = to.clone().sub(at).setY(0);
         if (!i) $.twin(b.body); /* (task QM1, QM1-R1) */ o.compile(b.body, word); continue;
@@ -177,12 +194,14 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (stayBy) letGo(); if (alone && $.isGrave(t.word)) stayBy = { t, z: o.zip().clone() };   // (task QM1, WK1) a grave word: he looks at it and stays
     if ($.detail?.thing) $.glide.start($.MAKING.back, $.MAKING.over, undefined, $.MAKING.rate /* (task CM2) */);   // (task LN1, CR2-04: a second making cut the first one's shot off)
     $.detail = null;
+    if (hers) { inRow || ($.pageState === 'loose' && $.checkPage(t)); return; }   // (task MI1) somebody else's: not counted as his, and the town is not told
+    nMade++;   // (task MI1)
     if ($.phase === 'all' && $.madeCount === 0) {
       const origin = o.zip().clone();
       $.detail = { start: $.clock, origin, axis: at.clone().sub(origin).setY(0).normalize(), thing: t };   // (task HT1) (task QM1, CM2-R2: the lens sets out in frameShots, once its side is chosen)
       $.api.onFirstMade?.(at.clone());
     }
-    if ($.phase === 'all') $.api.onMade?.(at.clone());
+    if ($.phase === 'all') $.api.onMade?.(at.clone(), townThing(t));   // (task CT1)
     $.townT = t.natures?.includes('still') ? Infinity : $.townT === Infinity ? $.clock - 5 : $.townT;   // (task WK1, WK1-D8) after a word he only stands beside the town keeps quiet, until something else is made
     const says = !t.painted || ['dragon', 'dog', 'cat', 'bird', 'fish'].includes(t.word) ? [...PLAY_TOWN.made, ...PLAY_TOWN.alive] : PLAY_TOWN.made;   // (task QM1, AS1-R20)
     if ($.phase === 'all') { if ($.madeCount === 0) $.later(1.8, () => $.town(says, at)); else $.town(says, at); $.madeCount++; $.madeAt = $.freeT; }
@@ -200,6 +219,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (!$.pageLook) eyesTo(new T.Vector3().copy(m.holder.position).setY(m.holder.position.y + Math.min(1.3, $.sizeAt(m).hi * .6)));   // (task QM1, WK1)
   }   // (task QM1, WK1)
   let inRow = false;   // (task PL1)
+  let hers = false, nMade = 0, nActs = 0, nSaid = 0, nRows = 0, rowWords = 0;   // (task MI1) what is his, counted; `hers`: what is made now is another's
+  function hersMakes(f: () => void) { const own = lastMade; hers = true; try { f(); } finally { hers = false; if (own && !own.gone) lastMade = own; /* ("bigger" and "ride" are still for the thing he made last) */ } }   // (task MI1)
   /** (task PL1, CR3b-04) his body is told of a making outright. It counted the things standing, and with the most there may be, one goes as one comes: he stopped answering */
   function tellZip(t: Thing) {
     const Z = (window as unknown as { __vlZipV3?: { making?(at: T.Vector3, big?: boolean): void; makingTold?(): void } | null }).__vlZipV3, m = t.members[0]; if (!Z?.making || !Z.makingTold || !m) return;   // (task PL1)
@@ -222,6 +243,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (still && (a === 'many' || a === 'ride')) { const z = o.zip(), near = $.things.slice().reverse().find(u => !u.gone && !u.natures?.includes('still') && Math.hypot(z.x - u.members[0].holder.position.x, z.z - u.members[0].holder.position.z) < 9 /* (task QM1, QM1-R2) the words are offered within 6 m, and a dragon had flown on by the time one was said */);   // (task QM1, QM1-R2) an older thing beside him, the one the word is offered for, takes it
       if (!near) { const at = t.members[0].holder.position, eyes = (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook; eyes?.(at.clone().setY(at.y + Math.min(1.2, $.sizeAt(t.members[0]).hi * .6))); $.later(1.6, () => { if (!$.pageLook && (window as any).__vlRun?.phase !== 'scene') eyes?.(null); }); return; }   // (task QM1, QM1-R10) nothing it can act on: he turns his head to the thing, and says nothing
       t = near; }   // (task QM1, QM1-R2)
+    if (!hers) { nActs++; /* (task MI1) */ if ($.phase === 'all') $.api.onActed?.(townThing(t), a); }   // (task CT1)
+    if (a === 'bigger') t.facts.scale = Math.max(1.8, (t.facts.scale ?? 1) * 1.8); if (a === 'smaller') t.facts.scale = Math.min(.4, (t.facts.scale ?? 1) * .4);   // (task CT1)
     if (a === 'bigger' && !startled && !still /* (task QM1, WK1-R2) */) { startled = true; (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('startle'); }
     if (a === 'bigger' || a === 'smaller') {
       for (const m of t.members) {
@@ -286,6 +309,8 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     for (const [t, q] of puzzled) if (t.gone) { q.removeFromParent(); puzzled.delete(t); }
   }
   return {   // (task SP1)
+    get saidWords() { return saidWords; }, set saidWords(v) { saidWords = v; },   // (task CT1)
+    get hisCounts() { return { made: nMade, acts: nActs, said: nSaid, rows: nRows }; }, hersMakes, get nRows() { return nRows; }, set nRows(v) { nRows = v; }, get rowWords() { return rowWords; }, set rowWords(v) { rowWords = v; },   // (task MI1)
     get lastMade() { return lastMade; }, modsOf, isMod, isThing, say, spot, wingsOf, creatureFor, makeCreature, makePainted,
     get inRow() { return inRow; }, set inRow(v) { inRow = v; }, unmake, act, puzzled, tickKinds, tickStayBy, /* (task QM1, WK1) */
   };

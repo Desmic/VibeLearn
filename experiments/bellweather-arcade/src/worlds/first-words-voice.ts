@@ -77,7 +77,9 @@ export const ZIP_STARTER = {   // (task VZ1)
   moves: { kite: ['run', 'lift', 'clap'], bird: ['run', 'lift', 'clap'], bell: ['ring', 'run'] } as Record<string, string[]>,
 };
 /** a line's own direction, on top of its speaker's style (keyed by the line as shown) */
+import { TOWN_AFTER_HOW } from './bellweather-lines';   // (task CT1)
 export const FIRST_WORDS_DIRECTION: Record<string, string> = {
+  ...TOWN_AFTER_HOW,   // (task CT1)
   // the opening (14 Nov): Lantern Morning, the festival, their sentence game
   'Words are up, Zip! Say them where they belong!': 'calling down from the outlook steps, a net in hand, competitive and delighted',
   // (Mira's "why do you beep…" and "…never once blinked" are back as morning barks with no direction: their 3 Oct clips play)

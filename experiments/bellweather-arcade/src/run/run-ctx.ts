@@ -13,7 +13,8 @@ import type { RunMorning } from './morning';   // (task SP1)
 import type { RunWall } from './wall-way';   // (task RD1)
 
 export type V3 = [number, number, number];
-export interface FirstRunOpts {
+import type { TownLife } from '../city/town-life';   // (task CT1)
+export interface FirstRunOpts { /** (task CT1) the baker and the child with the net */ more?: () => { id: string; p: unknown }[];
   scene: T.Scene; camera: T.Camera; host: HTMLElement;
   zip: () => T.Vector3; zipYaw: () => number; teleport: (x: number, z: number, yaw: number) => void; walkable: (x: number, z: number) => boolean;
   /** a line of the story's script (the story's bark: id, line, seconds, tone); returns how long it is voiced */
@@ -69,6 +70,8 @@ export interface RunCore {
   voiceAt: number;
   readonly clearOf: (lens: T.Vector3 | null, within?: number) => void | undefined;
   readonly o: FirstRunOpts;
+  /** (task CT1) the town's life; null until the run starts */
+  readonly townLife: TownLife | null;
 }
 
 /** everything, whatever file it lives in: `$.name` */

@@ -6,7 +6,11 @@ import type { Directed } from '../people/real-people';
 import { glyph, setHolo } from '../kit/holo';
 import { inked } from '../city/quiet-signs';
 import { sfx } from '../sfx';
+import { buildWardenLeaves } from './warden-leaves';   // (task AF1)
+import { buildPageKept } from '../city/page-kept';   // (task AF1)
+import { buildShellSaysNo } from '../city/shell-says-no';   // (task AF1)
 import { ZIP_FORM } from '../zip-rig';
+import type { Comes } from './morning-clock';   // (task MI1)
 import type { RunCtx, Shot, V3 } from './run-ctx';   // (task SP1)
 
 export interface RunWarden {
@@ -42,7 +46,10 @@ export interface RunWarden {
   readonly STEPS: (typeof FIRST_RUN)['steps'];
   readonly doStep: (id: string) => void;
   readonly upShot: (id: string | null) => void;
-  readonly come: () => void;
+  readonly come: (why?: Comes | 'asked') => void;   // (task MI1)
+  /** (task AF1) the minute after: stepped each frame before his figure is, and its own two pictures placed as they run */
+  readonly tickAftermath: (dt: number) => void;   // (task AF1)
+  readonly sceneShot: () => Shot;   // (task AF1)
 }
 
 export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
@@ -150,6 +157,15 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   // (task MR1, W09, W02) a line and the cut after it: said to its end, taken down, then the cut
   let lineUp = false, lineEnd = 0;
 
+  // ── (task AF1) the minute after: the reach, the old man, his going, her page, the shell's answers ──
+  const eyesTo = (w: T.Vector3 | null) => o.zipLook?.(w), trapOf = () => ($.play() as unknown as { trap?: { state: string; close(lead?: () => number, from?: number): void; tick(dt: number): void; seam: T.Vector3; onNo?: unknown } } | null)?.trap ?? null;   // (task AF1)
+  const leaves = buildWardenLeaves({ scene: o.scene, warden: $.W, zip: o.zip, ground: () => o.zip().y, trap: trapOf, person: id => $.court()?.actors.find(a => a.id === id)?.p.root ?? null, pulse: k => o.zipPulse?.(k), less: lessMotion });   // (task AF1)
+  const kept = buildPageKept({ scene: o.scene, zip: o.zip, ground: () => o.zip().y, play: () => $.play() as unknown as ReturnType<Parameters<typeof buildPageKept>[0]['play']>, look: eyesTo, less: lessMotion,   // (task AF1)
+    free: () => $.phase === 'after' && !$.near.on && !$.openNow() && !($.play() as unknown as { inward?: { open: boolean } } | null)?.inward?.open && !$.dream()?.line.isOpen });   // (task AF1)
+  const saysNo = buildShellSaysNo({ scene: o.scene, camera: o.camera, ground: () => o.zip().y, look: eyesTo, walkable: o.walkable, less: lessMotion });   // (task AF1)
+  const tickAftermath = (dt: number) => { leaves.tick(dt); const tr = trapOf(); if (tr && !tr.onNo) tr.onNo = saysNo.no; saysNo.tick(dt); kept.tick(dt); };   // (task AF1)
+  const sceneShot = () => { const s = leaves.shot(shotId); if (s) { shotV.pos.copy(s.pos); shotV.look.copy(s.look); } return shotV; };   // (task AF1)
+
   // ── the scene's steps ──
   const STEPS = $.F.steps;
   const doStep = (id: string) => {
@@ -158,7 +174,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
       // the making stops half-formed: the play holds where it is; nothing can be said; the sound starts to leave
       $.state.hold = true; $.quietTo = 1; $.quietRate = 1 / 5.5; o.music?.hold?.(.1, 7) /* (task QM2, for MU1: was 2.4; the morning's last chord is written to thin over 7 s) */; o.quietAll(); o.clearGoal();
       (document.activeElement as HTMLElement | null)?.blur?.();
-      const d = $.dream(); if (d?.line.isOpen) { $.typed = d.line.text.trim(); d.line.close(false); }
+      const d = $.dream(); if (d?.line.isOpen) { $.typed = d.line.text.trim(); d.line.close(false); } if (!$.typed) $.typed = $.cutWord;   // (task MI1: his half word, carried to the drain)
       // (task PL4, WD1's pictures: the held making's likely-thing previews hung 1.4 m before the lens over his mask) they go now
       (d as unknown as { limits?: { close(): void } } | null)?.limits?.close();
       o.host.classList.add('cutscene'); $.sayCanvas(false);
@@ -167,6 +183,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
       $.play()?.settle($.wAt); traffic(false);
     }
     if (id === 'come') {
+      if (!$.cutDone) { $.cutDone = true; $.welcome?.cut(); $.hisPlay()?.settleHalf(); }   // (task MI1)
       // a cut: he is there, out over the lake. Zip is in the court's middle, facing him; Mira beside him
       placeStage();
       const [x0, x1, z0, z1] = $.S.box; if (!(z.x > x0 && z.x < x1 && z.z > z0 && z.z < z1)) o.teleport($.S.zip[0], $.S.zip[1], 0);
@@ -214,24 +231,25 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     if (id === 'fall') { o.zipLook?.(null); /* (task MR1: his face shuts in its own shot, `loss`) */   // (ZF1) his head back from her to where she goes, bowed by `loss`: in the held reverse his face is seen, not the back of his head
       // the dome falls; she walks out toward him; the voices go home, but for those who went with him by choice
       direct(null); if (o.mira) o.mira.rotation.y = miraYaw(); domeTo = 0; $.drainTo = 0; $.state.white = 0;   /* (task MR1) */ $.state.still = 0; lift(true, $.F.follow.ids); $.quietTo = .62; $.quietRate = 1 / 4;
-      if (lf) lf.hush = null; $.state.after = $.F.follow.ids; $.state.follow = 0.001;
+      if (lf) lf.hush = null; $.state.after = $.F.follow.ids; leaves.begin(); /* (task AF1: they set out in their own shot, `old`) */
       if (o.mira) { miraFrom.copy(o.mira.position); miraTo.copy(miraFrom).lerp($.tmp.set($.wAt.x, miraFrom.y, $.wAt.z), 0); miraTo.z = Math.max(miraFrom.z, Math.min($.S.walk.rim, miraFrom.z + $.S.walk.far)); /* (task MF2, R1: never backward) */ miraTo.x += ($.wAt.x - miraTo.x) * .25; walkK = 0;
         /* (task MF2, R15) she stands while the dome falls and sets out so that she is before him as the light comes: a short way starts later */
         const W2 = $.S.walk, D = miraFrom.distanceTo(miraTo), secs = D / W2.pace + Math.min(W2.ease, D / W2.pace); walkAt = Math.max(sceneT, STEPS.find(q => q.id === 'gone')!.at - W2.before - secs); }
       o.feel('sad', 4); $.W?.act(.6, .7); o.music?.hold?.(.3, 4);
     }
-    if (id === 'gone') { goneT = 0; $.W?.act(.2, .6); }
-    if (id === 'loss') { if (o.mira) o.mira.userData.offering = false; /* (task MF2, R15) */ o.zipLook?.(null); $.express('dread', .1); $.later(.45, () => $.express('loss', .9)); }   // (task MR1, W07)
-    if (id === 'after') { if ($.W) $.W.show(0); $.state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null);
+    if (id === 'gone') { goneT = 0; $.W?.act(.2, .6); leaves.reach(); }   // (task AF1)
+    if (id === 'old') { $.state.follow = 0.001; o.zipLook?.(null); leaves.old(); }   // (task AF1)
+    if (id === 'loss') { if (o.mira) o.mira.userData.offering = false; /* (task MF2, R15) */ o.zipLook?.(null); $.express('dread', .1); leaves.nothing(); }   // (task MR1, W07)   // (task AF1)
+    if (id === 'after') { leaves.leave(); /* (task AF1) */ $.townLife?.after(); /* (task CT1) */ $.state.gaze = null; if (lf) lf.alarm = null; o.zipLook?.(null);
       // (task AN2) after the loss: Zip catches his breath, slowed (until he moves)
-      (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent');
+      // (task AF1) not in his going: at `free`
       // (task AG1) the Warden's trap: the pale shell closes over the court with him inside, its thin place where Mira's page lies
-      ($.play() as unknown as { trap?: { close(): void } } | null)?.trap?.close(); }
+      { const tr = trapOf(); if (tr) tr.onNo = saysNo.no; } }   // (task AF1) (leaves.leave() has closed it, led by his hand)
     if (id === 'free') {
       // the player again: the play goes on (part 3), the court quiet, its sound thin
       $.express(null, 1.2); $.state.hold = false; $.phase = 'after'; sceneT = -1; upShot(null); $.setLens(null); $.quietTo = $.F.after.quiet; traffic(true); o.music?.hold?.(.45, 3); o.host.classList.remove('cutscene'); $.sayCanvas(true);
       ($.court() as unknown as { yieldLens?(s: number): void } | null)?.yieldLens?.(9);   // (task CM2, AV5 P 237-242) nobody's talk takes the lens as the view is his again: it went wide, close on a passer-by, wide, and down to the letters
-      if ($.W) $.W.root.visible = false;
+      if ($.W) $.W.root.visible = false; leaves.end(); (window as unknown as { __vlZipV3?: { react?: (n: string) => void } | null }).__vlZipV3?.react?.('spent');   // (task AF1)
     }
   };
   /** (task PL4) the craft on their lanes and the kites on their lines: out of the Warden's scene, back after it */
@@ -254,8 +272,8 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   // (task MF2, R25, R22) the light bridge's see-through deck lay across his robe beside her as a flat green slab; the writing over the Gate's bells drew the eye off Zip's face
   const awayIn: [RegExp, string[]][] = [[/^kit:light_bridge:kit_lightdeck/, ['back', 'walk']], [/^(saying-bell-frame|kit:sign:.*)$/, ['seen']]]; let awayFor = '';   // (task MF2)
   const aways = (id: string | null) => { const now = awayIn.map(([, l]) => +(!!id && l.includes(id))).join(''); if (now === (awayFor || '00')) return; awayFor = now; o.scene.traverse(x => { awayIn.forEach(([re], i) => { if (re.test(x.name)) x.traverse(y => unseen(y, now[i] === '1')); }); }); };   // (task MF2)
-  const upShot = (id: string | null) => { aways(id); /* (task MF2) */ glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him', arch = off || id === 'back' || id === 'walk'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; else if (archNames.test(x.name)) x.visible = !arch; /* (task MF2, R9) */ }); };
-  const come = () => { if ($.phase !== 'play') return; $.phase = 'scene'; sceneT = 0; stepI = 0; };
+  const upShot = (id: string | null) => { aways(id); /* (task MF2) */ glows(id); /* (task MR1) */ airs(id); /* (task SM1) */ const off = id === 'low' || id === 'him', arch = off || id === 'back' || id === 'walk' || id === 'leaves'; o.scene.traverse(x => { if (upNames.test(x.name)) x.visible = !off; else if (archNames.test(x.name)) x.visible = !arch; /* (task MF2, R9) */ }); };   // (task AF1)
+  const come = (why?: Comes | 'asked') => { if ($.phase !== 'play') return; $.townLife?.stop(); /* (task CT1) */ $.stopMorning(why); /* (task MI1) */ $.phase = 'scene'; sceneT = 0; stepI = 0; };
   return {   // (task SP1)
     get sceneT() { return sceneT; }, set sceneT(v) { sceneT = v; }, get stepI() { return stepI; }, set stepI(v) { stepI = v; },
     get shotId() { return shotId; }, set shotId(v) { shotId = v; }, get shotT() { return shotT; }, set shotT(v) { shotT = v; }, D, domeMat, dome,
@@ -264,6 +282,6 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     miraTo, get walkK() { return walkK; }, set walkK(v) { walkK = v; }, get walkAt() { return walkAt; }, shotV, placeShot, drift,
     get jokeT() { return jokeT; }, set jokeT(v) { jokeT = v; }, lookV, faceWarden, zipEyes, tickMira,
     get lineUp() { return lineUp; }, set lineUp(v) { lineUp = v; }, get lineEnd() { return lineEnd; }, set lineEnd(v) { lineEnd = v; }, STEPS, doStep,
-    upShot, come,
+    upShot, come, tickAftermath, sceneShot,   // (task AF1)
   };
 }

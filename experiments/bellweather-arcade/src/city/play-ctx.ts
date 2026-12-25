@@ -14,6 +14,7 @@ import type { sparks } from '../kit/holo';
 import type { createLensGlide } from '../kit/lens-glide';
 import type { PlayProblem, PlaySource } from '../worlds/first-words-play';
 import type { quietSigns } from './quiet-signs';
+import type { TownThing } from './town-life';   // (task CT1)
 import type { PlayOpts } from './play';   // (task SP1)
 import type { PlayMaking } from './play-making';   // (task SP1)
 import type { PlayRides } from './play-rides';   // (task SP1)
@@ -36,7 +37,9 @@ export interface Problem { p: PlayProblem; solved: boolean; solid: unknown; vis:
 /** the slots of window.__vlPlay the parts call; the run fills them */
 export interface PlaySlots {
   onPageCaught: null | ((how: string, word: string) => void); onLost: null | (() => void); onCrossed: null | (() => void); onSealOpen: null | (() => void);
-  onSaid: null | ((text: string) => void); onFirstMade: null | ((at: T.Vector3) => void); onMade: null | ((at: T.Vector3) => void);
+  onSaid: null | ((text: string) => void); onFirstMade: null | ((at: T.Vector3) => void); onMade: null | ((at: T.Vector3, thing: TownThing /* (task CT1) */) => void);
+  /** (task CT1) what he did to a thing he had made */
+  onActed: null | ((thing: TownThing, act: string) => void);
 }
 
 /** what the core gives (city/play.ts) */

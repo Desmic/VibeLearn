@@ -58,7 +58,7 @@ interface Greeter { who: Townsperson | null; pos: () => T.Vector3; lines: string
 // What the townsfolk say, and in whose voice, is data (worlds/bellweather-lines.ts).
 const LINES = TOWN_LINES, AFTER = TOWN_AFTER;
 // ...and they keep glancing at the sky where the ship went (over the town, toward the Blossom Isle).
-const GONE = new T.Vector3(0, 30, 46);
+const GONE = new T.Vector3(.6, 1.3, 10.5);   // (task CT1) where she walked out, at a person's height (worlds/first-words-town.ts TOWN_LOOKS.gone)
 
 /** (task GI1) something has just opened: for a few seconds nobody passing by starts a line, and those near turn their eyes to it */
 const opened = { until: 0, at: new T.Vector3() };
@@ -127,7 +127,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   // the one listening turns to the one telling (the teller part of the way); back toward their own facing in the recorded talk
   const chatHome = chatA && chatB ? [chatA.root.rotation.y, chatB.root.rotation.y] : [0, 0];
   const turnPair = (dt: number) => {
-    if (!chatA || !chatB || chat.i < 0) return; const L = CHAT_PHASES[chat.i].listen;
+    if (!chatA || !chatB || chat.i < 0 || chatA.root.userData.town || chatB.root.userData.town /* (task CT1) */) return; const L = CHAT_PHASES[chat.i].listen;
     const to = (p: RealPerson, q: RealPerson) => Math.atan2(-(q.root.position.x - p.root.position.x), -(q.root.position.z - p.root.position.z));
     const mix = (h: number, w: number, k: number) => h + Math.atan2(Math.sin(w - h), Math.cos(w - h)) * k;
     rotateToward(chatA.root, L ? mix(chatHome[0], to(chatA, chatB), L === 'a' ? .85 : .4) : chatHome[0], dt * .9);
@@ -190,7 +190,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
   const bubble = document.createElement('div'); bubble.className = 'speech'; bubble.hidden = true; bubble.setAttribute('aria-live', 'polite'); opts.host.appendChild(bubble);
   let bubbleFor: Greeter | null = null, bubbleT = 0, bubbleHeld = 0, bubbleUp = 0;
   const voiceAt = new T.Vector3(), bubbleAt = new T.Vector3();
-  const say = (g: Greeter, text: string) => { if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); bubbleHeld = bubbleUp = 0; };
+  const say = (g: Greeter, text: string) => { const TL = (window as unknown as { __vlTown?: { quiet: boolean; heard(s: number): void } }).__vlTown; if (TL?.quiet) return; TL?.heard(4); /* (task CT1) one voice at a time */ if (bubbleFor?.who) bubbleFor.who.saying = null; if (g.who) g.who.saying = g.voice; bubble.textContent = text; bubble.dataset.who = g.voice; bubble.hidden = false; bubbleFor = g; const dur = opts.speak?.(g.voice, text, voiceAt.copy(g.pos()).setY(g.pos().y + 1.7)) ?? 0; bubbleT = Math.max(3.6, dur + .8); bubbleHeld = bubbleUp = 0; };
 
   // (task PM1) the real Mira under the Warden (first-run.ts sets her cues: offering, speaking, stepping): she looks up at
   // him; her hands come up and the dome with them, and stay; she answers him; on her second answer she turns to Zip and
@@ -322,6 +322,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     // strollers advance unless greeting
     const clear = root.userData.clear as { at: T.Vector3; r: number } | null | undefined;   // (task TS4) a place people keep out of (first-run.ts: the thin place, while he is shut in)
     for (const s of strollers) {
+      if (s.p.root.userData.town) { s.p.setBase('Idle'); continue; }   // (task CT1) the town has them
       if (!clear && shy.has(s.p)) { shy.delete(s.p); s.p.lookAt(null); }   // (task QM2, TS4-R3) the place is open again while one stood at its edge: they walk on looking where they go
       // (task SB3) the next stride (.35 m ahead) would put them before the letters: they stop and read; one already there walks on out of it, though the Warden's passing had them standing
       const ease = (u: number) => { const c = u % 2, k = c < 1 ? c : 2 - c; return k * k * (3 - 2 * k); }, len = s.a.distanceTo(s.b), put = (u: number) => inSight(s.a.x + (s.b.x - s.a.x) * ease(u), s.a.z + (s.b.z - s.a.z) * ease(u));
@@ -352,6 +353,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     for (const g of greeters) {
       g.cool -= dt;
       const gp = g.pos(), d = zip ? Math.hypot(gp.x - zip.pos.x, gp.z - zip.pos.z) : 99;
+      if (g === miraG && mira.root.userData.welcoming) { miraWaved = true; continue; }   // (task MI1)
       if (g === miraG && mira.root.userData.quiet) {   // the story speaks for her; her hand still greets him, once, the first time he comes near (the recorded wave, no line)
         if (!miraWaved && !alarm && !root.userData.after && zip && d < 4.6 && !opts.host.matches('.card-open,.cutscene,.puzzle-mode') && miraWave(true)) { miraWaved = true; g.who?.lookAt(zipHead); opts.onGreet?.(g.who ? g.who.head.getWorldPosition(greetFrom) : greetFrom.copy(gp).setY(1.6)); }
         continue;
@@ -363,7 +365,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
         if (g.wave && g.spoken === 0 && !root.userData.after) g.who?.wave();
         // (task AN2) the real Mira's greeting: a wave, then open hands as she speaks
         if (g === miraG && miraR && g.spoken === 0 && !miraR.acting?.name) miraR.play(PEOPLE_MESHY.greet.clip, PEOPLE_MESHY.greet.opts);
-        say(g, root.userData.after && g !== miraG ? AFTER[(greeters.indexOf(g) + g.spoken) % AFTER.length] : g.lines[Math.min(g.spoken, g.lines.length - 1)]); g.spoken++;
+        say(g, (root.userData.after || (window as unknown as { __vlTown?: { hurting: boolean } }).__vlTown?.hurting /* (task CT1) */) && g !== miraG ? AFTER[(greeters.indexOf(g) + g.spoken) % AFTER.length] : g.lines[Math.min(g.spoken, g.lines.length - 1)]); g.spoken++;
         opts.onGreet?.(g.who ? g.who.head.getWorldPosition(greetFrom) : greetFrom.copy(g.pos()).setY(1.6));
       }
       if (g.timer >= 0) {

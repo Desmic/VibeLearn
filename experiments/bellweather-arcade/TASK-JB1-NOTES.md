@@ -86,3 +86,6 @@ None.
 - `feel-frames.mjs` new: `--idle`, and with `--look` it says where no frame came for over 1.5 s. Stills `quality/jb1/step-3/`.
 - Zip's blue is not only the tree's shade: his legs are as blue in full sun at the seal.
 - Not looked at: `run=gate` by itself, Medium and Low, sound, a player who steers the ride for long, the moment his feet touch the ground.
+- **Step 4, the morning and the Warden (25 December, 13:02 to 13:25): both scripts in** (jb1-mi1-ct1, af1-glue). 25 files (`_scratch_review/jb1/steps/step-4-files.txt`, none new), tsc 0 in copy and checkout, build b-cebe4cc385c0. Not committed by me. Outside the list: `tools/probes/feel-frames.mjs` has `--mira name|clock` (answers Mira as a player) and `--after s|w|none` (key held after the loss).
+  - Played film to past the gap in one go at 1920x1080 (Mira called by name) and 844x390 (she came by the clock); two short runs of the loss alone. Stills: `quality/jb1/step-4/`.
+  - Open: after the loss a step toward the lens puts it against the shell wall (1920: Zip see-through; 844: he left the picture for three stills). 844 after the film: control returned with the lens on the sea, away from the way out. The goose's big letters stand behind Mira while she reads. Mira stands in the runnel. Man of the glass flowers bends deep (1920x1080-31-mira-gives.jpg).

@@ -1,4 +1,5 @@
 // Data only (split from first-words-run.ts by task SP1; first owner: AF1): the Warden's scene, its stage, shots, steps and crowd, and the court's sound after it.
+import { AFTERMATH } from './first-words-aftermath';   // (task AF1)
 type V3 = [number, number, number];
 
 /** (task SP1) joined into FIRST_RUN in first-words-run.ts */
@@ -61,7 +62,7 @@ export const RUN_WARDEN = {
     // (task MF2, R24, R28) further back, lower and wider: all of him from the mask down, she small before him, and Zip whole on a wide screen too (was behind [.75, 1.25, 2.5], ahead [9, 2.9], lens 46)
     walk: { behind: [.65, 1.05, 3.45] as V3, ahead: [9, 4.25] as [number, number], lens: 54 },   // (task MF2)
     /** (task MR1, W07) his face as the light takes her: near, from under it, since he bows (`face`: to the side, up, out, m; `at` m up) */
-    loss: { face: [.38, 1.05, 1.6] as V3, at: [0, 1.31, 0] as V3, lens: 23, push: .04 },
+    loss: AFTERMATH.reach.shot, old: { lens: AFTERMATH.old.fov }, leaves: { lens: AFTERMATH.exits[AFTERMATH.exit].lens.fov },   // (task AF1)
     /** (task ZF1) a cut to Zip's face, three-quarter, as he sees her give her words away (task MR1: after her line and her
      *  look, not across them). The lens stands `turn` of the way from her toward the
      *  Warden round him (0: from her side, 1: from the Warden's), so his face is seen turned to her; `dist` m out from
@@ -96,8 +97,8 @@ export const RUN_WARDEN = {
     { at: 50.0, id: 'fall', shot: 'walk' },              // the dome falls; she walks out toward him; the voices go home (task MF2)
     { at: 53.6, id: 'gone' },                            // she is gone in his light, seen going (task MF2)
     { at: 55.8, id: 'loss', shot: 'loss' },              // his face as it takes her: his eyes shut (task MF2)
-    { at: 58.6, id: 'after', shot: 'after' },            // the court is quiet; the sound comes back thinly (task MF2)
-    { at: 62.6, id: 'free', shot: null },                // the player again, part 3 of the play (task MF2)
+    { at: AFTERMATH.steps.old, id: 'old', shot: 'old' }, { at: AFTERMATH.steps.leaves, id: 'after', shot: 'leaves' },            // the court is quiet; the sound comes back thinly (task MF2)   // (task AF1)
+    { at: AFTERMATH.steps.free, id: 'free', shot: null },                // the player again, part 3 of the play (task MF2)   // (task AF1)
   ] as { at: number; id: string; shot?: string | null; line?: [string, string]; sec?: number; /** (task MR1) waits for the line before it, without a cut */ wait?: boolean }[],
   /** (task MR1) a line is taken down this long (s) before the cut that follows it (it dries where it was read) */
   clear: 1.05,

@@ -278,13 +278,14 @@ export function buildTrap(o: {
     tried(at: T.Vector3, bring: boolean) { if (state !== 'closed') return; heardAt = t; hummed = -99; const i = waveI++ % 2; uW[i].set(at.x, at.y, at.z, 0); waves[i].on = true; waves[i].d = at.distanceTo(doorMid()); if (bring) bringAt = waves[i].d / P.ring.speed + .35; },   // (task TS3)
     /** (task TS4) Mira's page, still unread, is carried to him on the thin place's breath */
     bring() { if (state !== 'closed' || carry.on || bringAt >= 0) return; stir = 1; bringAt = .35; },   // (task TS4)
+    /** (task AF1) a thing here met none of what opens it, and is not too heavy either */ onNo: null as null | ((th: RowThing, seam: T.Vector3, out: T.Vector3) => void),
     onOpen: null as null | ((how: string) => void), /** (task TS2) how often a thing brought here was turned away, for the probes */ thuds: 0,
     tick(dt: number) {
       tickPage(dt);   // (task TS3)
       if (asideAt >= 0 && (asideAt -= dt) < 0) bearAside(); if (state === 'opening' && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS4) (the wait below is not reached once it opens)
       if (state === 'off' || state === 'open') { waited = 0; return; }   // (task TS4)
       if (state !== 'opening' /* (task TS4) */ && bringAt >= 0 && (bringAt -= dt) < 0) carryPage(1);   // (task TS3)
-      if (wait_ >= 0 && (wait_ -= dt) < 0) carryPage(-1);   // (task TS3)
+      if (wait_ >= 0 && (wait_ -= dt) < 0 && (window as unknown as { __vlPlay?: { page?: { state: string } } }).__vlPlay?.page?.state !== 'read') carryPage(-1);   // (task AF1: read, it is his)   // (task TS3)
       waited = state === 'closed' && !down.size && !typing() && !padded() ? waited + dt : 0;   // (task TS4)
       t += dt; mat.uniforms.uT.value = t; o.camera.getWorldPosition(mat.uniforms.uCam.value);
       { const c = mat.uniforms.uCam.value as T.Vector3; o.camera.getWorldDirection(vd); view = facing(c.x, c.z, vd.x, vd.z); }
@@ -310,6 +311,7 @@ export function buildTrap(o: {
         // (task TS2, CR2-05) a thud each time a thing is brought here (not over and over while it lies here); his line about it once in P.again
         const came = t - (atSeam.get(th) ?? -99) > 1.2; atSeam.set(th, t);
         if (no && came) { if (t - refused > P.again) { refused = t; o.bark(no.line, 2.8); } api.thuds++; sfx.thud(); }
+        else if (!no && came) api.onNo?.(th, s, seamDir);   // (task AF1)
       }
     },
     dispose() { for (const f of offs) f(); /* (task TS4) */ holdLens(false); shell.removeFromParent(); pool.removeFromParent(); for (const h of solids) o.solid?.remove(h); },

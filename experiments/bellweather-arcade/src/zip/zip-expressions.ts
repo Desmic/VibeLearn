@@ -61,6 +61,7 @@ export const ZIP_V4_EXPRESSIONS: Record<string, ZipExpression> = {
   // (ZF1) dread: he sees what is about to happen and cannot speak. Brows up and in, lids wide, the mouth come a little
   // open with its corners down; the eyes are the gaze's (on her, where the scene points them: eyes null), held; the head
   // a little forward and down toward her, the shoulders drawn in
+  call: { face: { browSad: 1, browUp: .6, wide: .9, open: .85, frown: .5 }, head: [.1, 0, .03], chest: [.05, 0, 0], eyes: null, still: 1, blinkEvery: [7, 11], ownMouth: true },   // (task AF1: her name, and nothing comes)
   dread: { face: { browSad: 1, browUp: .35, wide: 1, open: .3, frown: 1 }, head: [-.06, 0, .04], chest: [-.08, 0, 0], eyes: null, still: 1.2, blinkEvery: [7, 11], ownMouth: true },
   closed: { face: { blink: 1 }, eyes: [0, 0], still: 0, blinkEvery: [60, 60] },
   /** (task ZM1, for AF1) he opens his mouth as wide as it goes and nothing comes: the brows up in the middle, the lids wide, the chin a little out; it holds while he is mute */

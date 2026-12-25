@@ -50,6 +50,7 @@ export interface PlayOpts {
 import { meshFirstHit } from '../kit/tri-bvh';   // (task CM2)
 import { stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task QM1, AS1-R3, AS1-D1)
 import { quietSigns, QUIET } from './quiet-signs'; import { keepSight } from '../painted-life';   // (task GI1; keepSight: task SB3)
+import type { TownThing } from './town-life';   // (task CT1)
 import { buildMaking, type PlayMaking } from './play-making';   // (task SP1)
 import { buildRides, type PlayRides } from './play-rides';   // (task SP1)
 import { buildProblems, type PlayProblems } from './play-problems';   // (task SP1)
@@ -121,7 +122,7 @@ export function buildPlay(o: PlayOpts) {
   let townAt = new T.Vector3(), townWho: T.Object3D | null = null; o.guide.anchor('Town', () => townWho ? new T.Vector3().setFromMatrixPosition(townWho.matrixWorld).add(nu.set(0, 2.1, 0)) : townAt.clone().setY(townAt.y + 1.6));
   /** (task QM1, AS1-R15: a bystander's remark was painted over the new thing) who says it: the nearest one to be seen in the picture who stands clear of the thing */
   const speaker = (at: T.Vector3) => { let best: T.Object3D | null = null, bd = 14; for (const f of (folkAll ?? []).filter(shown)) { nv.setFromMatrixPosition(f.matrixWorld); const d = Math.hypot(nv.x - at.x, nv.z - at.z); if (d < 2.5 || d > bd) continue; nv.y += 2.1; nv.project(o.camera); if (nv.z < 1 && Math.abs(nv.x) < .8 && Math.abs(nv.y) < .85) { bd = d; best = f; } } return best; };   // (task QM1, AS1-R15)
-  const town = (lines: string[], at: T.Vector3) => { if (clock - townT < 5 || phase !== 'all' || regained || !!$.catcher /* (task QM1, PL1-R5: they were silent all the while the page flew) (task PL1, P10: "Oh, it has eyes" lay over the catch) */) return; townT = clock; townAt.copy(at); const line = pick(lines), speak = () => { if (phase !== 'all' || !!$.catcher /* (task PL1) (task QM1, PL1-R5) */) return; if (townT === Infinity) return; /* (task QM1, WK1-R4) he has said a word nobody jokes beside since */ if (clock < hisLine + .3) { setTimeout(speak, 250); return; } townWho = speaker(at); /* (task QM1, AS1-R15) */ o.guide.bark('Town', line, 2.4, { ambient: true } as any); }; setTimeout(speak, 900); };   // (task LN1)
+  const town = (lines: string[], at: T.Vector3) => { if ((window as unknown as { __vlTown?: unknown }).__vlTown /* (task CT1) the town answers for itself */ || clock - townT < 5 || phase !== 'all' || regained || !!$.catcher /* (task QM1, PL1-R5: they were silent all the while the page flew) (task PL1, P10: "Oh, it has eyes" lay over the catch) */) return; townT = clock; townAt.copy(at); const line = pick(lines), speak = () => { if (phase !== 'all' || !!$.catcher /* (task PL1) (task QM1, PL1-R5) */ || (window as any).__vlRun?.phase === 'scene' /* (task MI1: a passer-by spoke into the stillness as he came) */) return; if (townT === Infinity) return; /* (task QM1, WK1-R4) he has said a word nobody jokes beside since */ if (clock < hisLine + .3) { setTimeout(speak, 250); return; } townWho = speaker(at); /* (task QM1, AS1-R15) */ o.guide.bark('Town', line, 2.4, { ambient: true } as any); }; setTimeout(speak, 900); };   // (task LN1)
 
   // ── the world of made things ──
   const world = thingWorld({
@@ -731,7 +732,9 @@ export function buildPlay(o: PlayOpts) {
     /** (round 2) the first thing made (the run shows his face near) */
     onFirstMade: null as null | ((at: T.Vector3) => void),
     /** every thing made while he has all his words (the court's people may answer it) */
-    onMade: null as null | ((at: T.Vector3) => void),
+    onMade: null as null | ((at: T.Vector3, thing: TownThing) => void),   // (task CT1)
+    /** (task CT1) what he did to a thing he had made */ onActed: null as null | ((thing: TownThing, act: string) => void),
+    /** (task MI1) what is his, counted from the hand-over; `hers(f)`: what f makes is another's */ get his() { return $.hisCounts; }, hers: $.hersMakes, get rowWords() { return $.rowWords; }, bringPage: $.bringPage, stopHalf: $.stopHalf, settleHalf: $.settleHalf, /** (test: nothing stands) */ clearAll() { for (const t of things) if (!t.gone) $.unmake(t, false); }, get halves() { return [...$.halves].map(t => ({ word: t.word, at: t.members[0].holder.position.toArray(), scale: +t.members[0].holder.scale.x.toFixed(2) })); },
     settle: $.settle, /** (the play is held during a directed scene: the run drives the settling) */ settleTick: (dt: number) => { $.tickSettle(dt); tickFurl(dt, true); /* (task WL1) */ }, get pagesOn() { return $.wayPages.filter(p => p.state === 'shown').map(p => p.i); },
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
@@ -777,7 +780,7 @@ export function buildPlay(o: PlayOpts) {
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       { const w = !!(window as any).__vlRun?.wall?.riding; if (w !== wallQuiet) wallQuiet = hushed = w; }   // (task LW1, LW1-D5) on the wall of water the court's tags and marks stand down
-      if (phase === 'all' && !wallQuiet /* (task LW1) */ && $.pageState === 'waiting') { const L = PLAY_PAGE.loose; if ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone) $.loosePage(); }
+      if (phase === 'all' && !wallQuiet /* (task LW1) */ && $.pageState === 'waiting') { const L = PLAY_PAGE.loose; if (!(window as unknown as { __vlMira?: { keeps: boolean } }).__vlMira?.keeps /* (task MI1) */ && ((madeCount >= L.made && freeT > L.after && freeT - madeAt > L.breath) || freeT > L.alone)) $.loosePage(); }
       // (round 2) while the story holds a close lens on people, the play's tags and marks stand down
       if (hushed !== hushShown) { hushShown = hushed; for (const S of $.sources) if (S.word) S.word.visible = !hushed; for (const q of $.puzzled.values()) q.visible = !hushed; for (const m of $.fanGlyphs.values()) m.visible = !hushed; }
       if (hushed) for (const d of $.drifts) d.m.visible = false;
