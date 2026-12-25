@@ -97,6 +97,7 @@ import { loadProp } from './kit/kit';
 import { buildTitle } from './title';
 import { save } from './save';
 import { levelRun, savedGame, straightBack } from './save';   // (task SV1)
+import { lookAfterFrame, wireLook } from './last-look';   // (task TG1)
 import { BUILD } from './build-info';
 import { buildUtterLab } from './utter-lab';
 import { UTTER_LAB, UTTER_LAB_SOURCES, UTTER_LAB_B, UTTER_LAB_B_SOURCES, UTTER_LAB_B_VARIANT } from './worlds/utter-lab';
@@ -1279,7 +1280,7 @@ function render(){
   // (task MT1) one walk of the world a frame, redoing only what moved, and every pass drawn from it (`walk=0`: three's own walk in every pass)
   zipShadow?.tick();   // (task FG1)
   const passes=()=>{promenade?.beforeRender();hudWorld?.draw();benchFrameHook?.before();if(post)post.render();else renderer.render(scene,camera)};
-  if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();frames++;adaptRes?.();governor?.();flickLog?.();
+  if(oneWalk)drawFrame(scene,passes);else passes();benchFrameHook?.after();lookAfterFrame();/* (task TG1) */frames++;adaptRes?.();governor?.();flickLog?.();
 }
 // diagnostics for "characters flicker after idling" (11 Oct, PC): &flicklog=1 logs every change
 // in what could make a figure flicker (resolution steps, the dither fades, shader recompiles,
@@ -1586,6 +1587,7 @@ for(let n=-1;n!==timesLost;){await pictureBack();n=timesLost;   // (task UI1, UI
 if(paintedStudy&&post)for(let had=-1,until=performance.now()+12000;performance.now()<until;){await new Promise(r=>setTimeout(r,0));if(faders&&folkFade){adoptFaders(faders,scene,true);if(smoothFade)smoothFades(scene)}/* (task SM1: bodies that came in since the scan too) *//* (asked by task LD1: people's fading look, so its programs are asked for here too) */const prev=renderer.getRenderTarget(),n=()=>renderer.info.programs?.length??0;try{renderer.setRenderTarget(sceneTargetOf());const job=renderer.compileAsync(scene,camera);renderer.setRenderTarget(prev);if(n()===had){await job;break}had=n();await Promise.race([job,new Promise(r=>setTimeout(r,8000))])}catch{renderer.setRenderTarget(prev);break}}
 }   // (task UI1)
 performance.mark('vl:linked');
+wireLook({canvas:renderer.domElement,draw:render,may:()=>drawn&&levelRun()&&!title?.active&&!['title-first','vl-film','vl-lab'].some(c=>appHost.classList.contains(c))&&!(window as any).__vlFilm?.playing&&!renderer.getContext().isContextLost(),behind:()=>drawn&&!!title?.active&&!renderer.getContext().isContextLost(),from:(p,l)=>{camOverride={p:new T.Vector3(p[0],p[1],p[2]),t:new T.Vector3(l[0],l[1],l[2])};cameraUpdate(0);render();camOverride=null},signs:()=>{const out:T.Object3D[]=[];scene.traverse(o=>{if(o.name==='hand-mark'||o.name==='sign-F'||o.name==='touch-mark')out.push(o)});return out}});   // (task TG1) the picture of where he left the world
 render();drawn=true/* (task UI1) */;get('loading').hidden=true;gate?.open();warmZipFade();if(shadowWarmer)void shadowWarmer.warm().then(r=>{(window as any).__vlShadowWarm=r});
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}

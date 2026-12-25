@@ -884,3 +884,14 @@ The supervisor's call inside it (his to overrule): a player with nothing saved a
 - **What the Gemini command-line tester is for (the supervisor's reading, his to overrule):** one run per milestone copy as an outside opinion on whether the first minutes explain themselves. Regular blind play stays with the Claude testers; Gemini's video and hearing stay with the web app and a recording. Reasons and figures: `docs/research/GEMINI-PLUS-FOR-PLAYTESTS-20261225.md`, "The first play-test with it".
 - **Three rows from the run wait for the next walk** (ledger AG1226-01 to -03): the flowered arch at the court's edge read as the way across; the page was caught without the player knowing; the lens behind a pillar. None is acted on from stills alone.
 
+## 26 December 2026, about 01:05: the supervisor's calls on the title's glitch and the seal
+
+- **The title glitches through to the world again (TG1), as Desmic asked on 25 December at 23:47 and 23:49** ("it was designed before and was working, also current glitch patter is good and should be kept"; "keep a screenshot of it"). One small picture is taken from the game's own canvas where the player left the world and kept on the device beside the save; the title's tears show bands of it across the whole room. Today's pattern (when it fires, the tears, the strong one with the eyes, the sound) is the same code as before.
+- **The picture lives exactly as long as the save it belongs to** (the supervisor's change to the brief, after the review): Start does not clear it, a new run's first save replaces it, a cleared save takes it along. So the glitch and Continue never show different places.
+- **A new player sees the court the film opens on**, taken live from the city behind the title (the supervisor's addition in the brief; his to overrule).
+- **After the strong glitch the world stays inside the monitor behind the eyes for a second and a half and sinks back.** The builder's addition; kept for Desmic to judge when he sees it move. To drop it: one line of `src/title.ts`.
+- **In play the picture is taken at a new place and otherwise at most every two minutes** (the builder had 20 s): one capture costs about 10 ms on its frame by a rough figure, a missed frame. The picture taken on leaving is the one that matters.
+- **Parked:** a finished game continued on a later day keeps the picture from the day it was finished; it waits for what follows the end.
+- **The seal's mends were landed with eight further rows open** (`d16fde8`; the rows in `experiments/bellweather-arcade/qa/reviews/review-ST3-mends-1.md`, back with ST3): the landed state is better than `8c181eb`, which had the first thing he says with his voice back drawn away on every play.
+- **The close shot of his joy stays a shot of his face.** ST3 noted that the thing he has just made is outside that picture. It is beside him when the lens goes back, which the mend now guarantees; nothing is asked of the shot.
+

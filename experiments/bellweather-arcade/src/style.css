@@ -831,6 +831,13 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 /* the tear, and who is in there */
 .title-screen:not(.over-world).glitch{-webkit-mask-image:none;mask-image:none}
 .title-tear{position:absolute;inset:0;z-index:2;pointer-events:none;background:#03230f}
+/* (task TG1) the world they are running, where the title tears: over the room, under the monitor; and in its glass, under the tears */
+.title-world{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.title-world[hidden]{display:none}
+.title-world.in-glass{z-index:1}.title-world.in-glass:not([hidden])~.title-tear{background:none}
+.title-world.stays{animation:tg1-sink 1.5s ease-in both}
+/* (task TG1) the line that says who looks out stays over the world in the glass */
+.title-screen.watched .title-console{position:relative;z-index:2}
+@keyframes tg1-sink{0%{opacity:.6}40%{opacity:.45}100%{opacity:0}}
 .title-eyes{position:absolute;left:50%;top:60%;width:62%;transform:translate(-50%,-50%);z-index:2;opacity:0;pointer-events:none;fill:#d8ffe6;filter:drop-shadow(0 0 10px #1fdc6a)}
 .title-eyes g{transform-origin:50% 50%}
 .title-screen.watched .title-eyes{opacity:.62;transition:opacity .25s}.title-screen.watched .title-eyes g{animation:ui1-look 2s ease-in-out both}
@@ -838,6 +845,7 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 @keyframes ui1-look{0%,22%{transform:scaleY(1)}26%{transform:scaleY(.06)}30%,58%{transform:translateX(-7px)}66%,84%{transform:translateX(7px)}90%{transform:translateX(7px) scaleY(.06)}96%,100%{transform:scaleY(1)}}
 /* a run begins: the monitor goes out as an old one does, and the room is black (the city waits for the film) */
 .title-screen:not(.over-world).leaving{opacity:1;background:#000}
+.title-screen:not(.over-world).leaving .title-world{display:none}/* (task TG1) no world on the black once the monitor goes out */
 .title-screen:not(.over-world).leaving .title-rain,.title-screen:not(.over-world).leaving .title-desk{opacity:0;transition:opacity .5s}
 .title-screen:not(.over-world).leaving .title-monitor{animation:ui1-off .42s ease-in both}
 @keyframes ui1-off{0%{transform:none;filter:none}45%{transform:scale(1,.012);filter:brightness(4)}80%{transform:scale(.3,.008);filter:brightness(6);opacity:1}100%{transform:scale(0,.004);opacity:0}}

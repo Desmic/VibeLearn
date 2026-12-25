@@ -8,7 +8,10 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - ST4's first list landed and was pushed at 00:11 (`6937992`): the Gate's face stays on its isle after the credits, the ride's water ends in foam, the old far islands leave this level. Its start check ran on an RTX look slot because the Intel lane was held by the play-test.
 - The first fresh player of the first level: a Gemini agent through Antigravity's command line, signed in by Desmic ("signed in, check it and run the play-test"). Blind run 59: 20 actions in stills, 7.5 out of 10, would keep playing; its own typed word standing in the world was what it liked most; the flowered arch at the court's edge read to it as the way across. It cost 66 percent of the week's Gemini allowance, and Antigravity began refusing the agent's commands partway, so the supervisor ended the run and carried the interview by hand.
 - Skydive's hour ended at midnight unused; the tester page and the fixed copy stay in place.
-- Running at this hour: TG1 (the title's glitch shows the world again), ST3 (the seal's mends), ST4 (the bare isle), JB1 (a confirming run before the uncut walk).
+- JB1 confirmed on the running game that the first thing he says with his voice back was drawn away through the opening, and that the contest's boat came back to hang over him; both went to ST3 with the review's rows.
+- The seal's mends landed at 01:04 (`d16fde8`): set down dry, the tide waits for a word or a step, a thing said with his voice back stays beside him, the contest's things keep to the keeper's house. Four readers checked the mends and confirmed eight further small rows, back with ST3 the same hour.
+- The title glitches through to the world again (TG1, on Desmic's two messages of 25 December 23:47 and 23:49): a small picture of where the player left the world, kept beside the save, shows in the tears; today's pattern is unchanged. Six readers reviewed it; four rows were mended before landing, and the picture now lives exactly as long as its save.
+- Running at 01:05: ST3 (the eight rows), ST4 (the bare isle); JB1 waits for the uncut walk.
 
 ## Friday 25 December 2026
 

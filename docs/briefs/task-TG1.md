@@ -28,3 +28,10 @@ Desmic, 25 December, about 23:47: "I noticed that the main menu screen doesn't g
 - Notes in `TASK-TG1-NOTES.md` (done, next, what was seen), with the model you run as.
 
 If a constraint cannot be met, stop and report instead of working around it. Put deviations, ideas and doubts under "Proposed changes" in your report; do not silently change the brief.
+
+## Changed after the review (26 December, about 00:50)
+
+- **The picture lives exactly as long as the save it belongs to.** This brief asked for "Start again" to clear the picture. Start does not clear the save (SV1-R1), so a player who pressed Start and left in the first moments came back to a Continue for the old place beside a glitch of the opening court. Now nothing is cleared at the press: a new run's first save replaces the picture, and a cleared save takes it along. Check (c) reads: with a save and its picture, press Start, leave during the film, come back: Continue offers the old place and the glitch shows the old place's picture.
+- **In play a picture is taken at a new place, and otherwise at most every 120 seconds** (was 20): one capture costs about 10 ms on its frame, a missed frame. The picture taken on leaving is the one that matters.
+- The review and its five rows: `experiments/bellweather-arcade/qa/reviews/review-TG1-1.md`.
+

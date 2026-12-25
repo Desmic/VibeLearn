@@ -1,6 +1,7 @@
 import { sfx } from './sfx';
 import { isPortraitTouch, once, tryLandscape } from './kit/orient';
 import { LAB_WHO } from './worlds/first-words-lab';
+import { lastLook } from './last-look';   // (task TG1)
 
 // Title screen: the game menu as the screen of the lab running "the
 // simulation". Green code rain, a sci-fi monitor holding the menu, and two
@@ -129,21 +130,36 @@ export function buildTitle(o: Opts) {
 
   // glitches: the monitor's own picture tears (task UI1, SB1-D5: bands of the finished city used to show through the whole room,
   // with the pause mark, seconds before the film opens on it). The strong one shows, for a moment, who is looking out
-  const mend = () => { for (const t of root.querySelectorAll('.title-tear')) t.remove(); root.classList.remove('glitch', 'watched'); };
-  const glitch = (strong = false) => {
-    if (!active || o.early?.()) return; mend();   // (task UI1, to the end of this function)
+  // (task TG1) and where it tears, the world they are running shows through, the whole width of the room: one picture of where the player left it
+  // (src/last-look.ts), seen through the slits. `room` lies over the rain and the two at the desk and under the monitor, `glass` in the monitor
+  // under its tears; both show the same picture in the same place on the screen
+  const look = lab ? lastLook() : null, room = document.createElement('canvas'), glass = document.createElement('canvas'); let holdTill = 0;   // (task TG1)
+  if (lab) { room.className = 'title-world'; glass.className = 'title-world in-glass'; for (const c of [room, glass]) { c.hidden = true; c.setAttribute('aria-hidden', 'true'); } root.appendChild(room); monitor.appendChild(glass); }   // (task TG1)
+  /** the picture through `slits` (each a top and a height, in parts of the glass); none given: all of the glass and nothing of the room */   // (task TG1)
+  const through = (slits: [number, number][] | null) => {   // (task TG1)
+    const p = look?.picture; if (!p) return;   // (task TG1)
+    const R = root.getBoundingClientRect(), M = monitor.getBoundingClientRect(), gx = M.left - R.left + monitor.clientLeft, gy = M.top - R.top + monitor.clientTop, gw = monitor.clientWidth, gh = monitor.clientHeight;   // (task TG1)
+    const k = Math.max(R.width / p.width, R.height / p.height), w = p.width * k, h = p.height * k, x = (R.width - w) / 2, y = (R.height - h) / 2;   // (task TG1)
+    const put = (c: HTMLCanvasElement, W: number, H: number, ox: number, oy: number) => { c.width = Math.round(W); c.height = Math.round(H); const g = c.getContext('2d'); if (!g) return; g.beginPath(); if (slits) for (const [a, b] of slits) g.rect(0, gy - oy + a * gh, W, b * gh); else g.rect(0, 0, W, H); g.clip(); g.drawImage(p, x - ox, y - oy, w, h); c.hidden = false; };   // (task TG1)
+    if (slits) put(room, R.width, R.height, 0, 0); put(glass, gw, gh, gx, gy);   // (task TG1)
+  };   // (task TG1)
+  const mend = () => { for (const t of root.querySelectorAll('.title-tear')) t.remove(); root.classList.remove('glitch', 'watched'); room.hidden = glass.hidden = true; glass.classList.remove('stays'); /* (task TG1) */ };
+  const glitch = (strong = false, hold = 0 /* (task TG1) ms, for a still */) => {
+    if (!active || o.early?.() || (!hold && performance.now() < holdTill) /* (task TG1) */) return; mend();   // (task UI1, to the end of this function)
+    if (hold) holdTill = performance.now() + hold; const slits: [number, number][] = [];   // (task TG1)
     if (!o.reduced()) {
-      const pic = [...monitor.children].filter(c => !c.classList.contains('title-eyes')), pad = getComputedStyle(monitor).padding;
+      const pic = [...monitor.children].filter(c => !c.classList.contains('title-eyes') && c !== glass /* (task TG1) */), pad = getComputedStyle(monitor).padding;
       for (let i = 0; i < (strong ? 6 : 3 + (Math.random() * 2 | 0)); i++) {
         const a = Math.random() * 90, h = 2 + Math.random() * (strong ? 12 : 6), t = document.createElement('div');
         t.className = 'title-tear'; t.setAttribute('aria-hidden', 'true'); t.inert = true; t.append(...pic.map(c => c.cloneNode(true)));
         for (const b of t.querySelectorAll('[data-act]')) b.removeAttribute('data-act');
         t.style.padding = pad; t.style.clipPath = `inset(${a}% 0 ${Math.max(0, 100 - a - h)}% 0)`; t.style.transform = `translateX(${((Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * (strong ? 7 : 3))).toFixed(1)}%)`;
-        monitor.appendChild(t);
+        monitor.appendChild(t); slits.push([a / 100, Math.min(h, 100 - a) / 100]);   // (task TG1)
       }
+      through(slits);   // (task TG1)
     }
     root.classList.add('glitch'); if (strong && !o.reduced() && !starting) root.classList.add('watched'); sfx.glitch();
-    later(strong ? 520 : 160 + Math.random() * 180, () => { const w = root.classList.contains('watched'); mend(); if (w) { root.classList.add('watched'); later(1500, () => root.classList.remove('watched')); } });
+    later(hold || (strong ? 520 : 160 + Math.random() * 180) /* (task TG1) */, () => { const w = root.classList.contains('watched'); mend(); if (w) { through(null); glass.classList.add('stays'); /* (task TG1) the world stays a moment behind the eyes, and sinks back */ root.classList.add('watched'); later(1500, () => root.classList.remove('watched')); } });
   };
   const glitchLoop = () => { if (!active) return; if (!o.reduced()) { glitch(); if (Math.random() < .35) later(140, () => glitch()); } later(5500 + Math.random() * 6500, glitchLoop); };
   if (lab) later(4200, glitchLoop);
@@ -181,6 +197,7 @@ export function buildTitle(o: Opts) {
   });
   const stop = () => { active = false; o.host.classList.remove('title-up'); timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', resize); root.remove(); };
   ($<HTMLButtonElement>('.title-menu .primary')).focus({ preventScroll: true });
+  if (lab) (window as unknown as { __vlTitle: object }).__vlTitle = { /** a weak or a strong one now, held for `ms` if given */ glitch: (strong = false, ms = 0) => glitch(strong, ms), get world() { return look?.from ?? null; } };   // (task TG1) to look at it
   return { get active() { return active; }, /** (task UI1) a run was asked for: the monitor is going out */ get starting() { return starting; }, skip() { stop(); } };
 }
 

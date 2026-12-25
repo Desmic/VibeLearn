@@ -8,8 +8,11 @@ export const save = createSave<Checkpoint>(GAME.storage, GAME.progress);
 
 // (task SV1) The new first level's own save. Only the place is under a new key: what was answered on this device still counts as answered.
 // The old story's save above is neither read, changed nor deleted by this level.   (task SV1)
-export const LEVEL_KEYS = { save: 'bellweather.first-level.save.v1', learning: GAME.storage.learning, decided: GAME.storage.decided, seen: 'bellweather.first-level.seen.v1', later: 'bellweather.first-level.save.later' };   // (task SV1)
+export const LEVEL_KEYS = { save: 'bellweather.first-level.save.v1', learning: GAME.storage.learning, decided: GAME.storage.decided, seen: 'bellweather.first-level.seen.v1', later: 'bellweather.first-level.save.later', look: 'bellweather.first-level.look.v1' /* (task TG1) */ };   // (task SV1)
 export const levelSave = createSave<LevelPlace>(LEVEL_KEYS, FIRST_LEVEL_PROGRESS);   // (task SV1)
+/** (task TG1) `told` hears of each write of the save (src/last-look.ts keeps a picture beside it); a cleared save takes the picture with it */   // (task TG1)
+export const levelSaved: { told: ((at: LevelPlace) => void) | null } = { told: null };   // (task TG1)
+{ const { set, clear } = levelSave; levelSave.set = at => { set(at); levelSaved.told?.(at); }; levelSave.clear = () => { clear(); try { localStorage.removeItem(LEVEL_KEYS.look); } catch { /* no storage */ } }; }   // (task TG1)
 
 /** (task SV1, SV1-D5) a save a later build wrote: its place may be unknown here, or its facts newer. `v`: the newest version this build writes */   // (task SV1)
 export function fromLater(v: number): boolean { try { const s = JSON.parse(localStorage.getItem(LEVEL_KEYS.save) || 'null'); return !!s && typeof s.at === 'string' && Number(s.level?.v) > v; } catch { return false; } }   // (task SV1)
