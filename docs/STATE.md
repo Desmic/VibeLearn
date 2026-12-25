@@ -1,4 +1,4 @@
-## Now (25 December 2026, written 12:45)
+## Now (25 December 2026, written 12:33)
 
 - **The commit is the game he plays.** `d9feb76` (25 Dec 12:28) holds the checkout as it stood: *The First Words* from the film to the lab, with everything that was unlanded. Type check clean; the staged tree built and started once; nothing played past the first seconds. Not pushed: GitHub answers "You must verify your email address" for Desmic's account (his to do).
 - **The first job: join the waiting work where he plays.** Of 49 tasks landed in B8 and B9a, 15 are fully in his game and 26 wait behind wire scripts. One owner (JB1) puts them into the checkout group by group, each seen running, one commit per group: the look (light, tree, ground, town shapes) first, then the wall ride and the Gate, morning and Warden, the middle, moving and Zip, saves, then one whole walk at 1920x1080. Order and clashes: `_scratch_review/sup/bn/integration.md`, part 3.
