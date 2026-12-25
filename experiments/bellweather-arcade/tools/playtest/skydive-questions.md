@@ -21,3 +21,11 @@ Now the same play again, looked at and listened to more closely. Name the moment
 16. Did the picture ever stutter, hang or go blank? Where, and for about how long?
 17. If you used `skydive-play.cmd 2` or `skydive-play.cmd 3`: where were you each time, what had you tried, and what did you think the game wanted?
 18. If you could change three things before a friend plays it, what would they be, in order?
+
+Last, plainly. Answer these after the ones above, and leave your earlier answers as they are.
+
+19. Was it easy to play? What made it easy, and what made it hard?
+20. Did the game explain itself to you? Where did it, and where did it leave you guessing?
+21. How hard was it to work out how to play: first how to move, then how to do the main thing the game wants from you? About how long did each take, and what made it click?
+22. Did you enjoy it? Which part most, which least? Would you play again tomorrow, and would you tell a friend to?
+23. Was there a hint or a tutorial you wished for? Where exactly, and what should it have shown you?
