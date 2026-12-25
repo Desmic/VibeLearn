@@ -120,3 +120,15 @@ None.
 - 5cbd79e (b-2b8d55f98764), film onward, 1920x1080: JB1-W4 mended (Zip in the picture, S held). JB1-W1 again, 184 to 214 s. The walk stopped in the shut shell: the probe walked straight at ST1's planted bed, and he stands against it without sliding past; the probe goes round it now. `tools/probes/jb1-kite.mjs`: walks straight into the parked kite four times, then E, then Enter during the ride.
 - `jb1-kite.mjs` on 5cbd79e: taken on the first pass; on 37f251d (b-687305be7275): four passes, never taken, E takes him, his line opens while he rides.
 - Rehearsal, 37f251d, film to lab uncut with MU1's recorder (`mu1-record.mjs <copy> <out> --from film --to gate --mira name --keys --size 1920x1080`), no page error. `quality/jb1/rehearsal-37f251d/`: three parts under 9 MB, one file of 43 MB, stills every 3 s. Game times: Warden 221, free about 294, shell open 336, gap crossed 427, seal open 580, Gate 634, lab 667.
+- `tools/probes/jb1-w.mjs` (37f251d, 1920x1080, `run=warden`): only W held from where he is left; at the thin place after about 3 s, not stopped.
+- `feel-frames.mjs`: at the gap he waits for ground, then walks over it (`hop: false`), up to three tries, `OVER THE GAP AT` in the log.
+- Tonight's copy: 84ae646 built (b-2e5891435bdd), its walk withdrawn at 19:36: the court goes black when the Gate's face is first drawn from it (ST2). Next: the commit the supervisor names; `_scratch_review/jb1/steps/tonight-build.sh <commit>`, `tonight-film.sh`, `filmout.py`, `tonight-skydive.sh`.
+
+## 25 December, tonight's copy: 1484eae, b-1666945ae6d5
+
+- Built from the commit alone (tsc 0, build 0). Film to lab uncut at 1920x1080 with MU1's recorder; no page error in the log. Game times: Warden 215, free 288, shell open 323, dark ended 389, door 416, gap crossed 432, pool solved 492, seal won 557, his line open 565, Gate 631, lab 662.
+- `feel-frames.mjs` turns the lens back to the court twice before the door (`LOOKED BACK AT THE COURT`): lit both times (stills s-180 and s-199, `quality/jb1/tonight-1484eae/stills/`). Gap over on the first try at (2.6, -18.2).
+- Sound of the recording: mean -23.0 dB, peak -5.0 dB, -19.4 LUFS (the rehearsal was -31.2 LUFS).
+- `quality/jb1/tonight-1484eae/`: three parts under 9 MB, one file of 26.9 MB, 300 stills. Not listened to.
+- Copied over `_scratch_review/skydive/game`; two files of the older build are left there (`characters/zip-hero.glb`, `.json`), nothing was removed.
+- Ledger: W1225-07, -08 seen mended; -09 not settled; -10 still there (8.9 s).

@@ -285,6 +285,7 @@ Use motion footage and game audio when available. Record the build, time range a
 |---|---|
 | Anything lands, is merged or is ported | `docs/STATE.md`: update the "Now" block, add a dated entry (what changed for the player, numbers, checks, weak spots, not verified). Copy the new "Now" block to `claude/state-now.md` in the claude.ai Project |
 | End of a working day | `docs/DAILY-LOG.md`: three to six plain sentences under the day |
+| A copy is cut for Desmic to play | `docs/WHEN-YOU-PLAY.md`, rewritten for that copy: what to open, what is new, what is known to be wrong, what nobody has checked, the builders' new lines for his ear (since 25 Dec 2026) |
 | Desmic decides something, or an agent decides for him | `docs/DECISIONS-20261210.md`: his words quoted, what was decided, by whom, what stays his. If it touches the story or how the world works, the same day: `docs/STORY-AND-WORLD.md`, the briefs now running and the game's lines, found by searching for the old words; older pages get a dated note, never a rewrite |
 | A blind run | `experiments/bellweather-arcade/tools/AI-PLAYTEST.md` |
 | The design changed | The design document itself (`WORLD-BIBLE`, `IN-WORLD-INTERFACE`, `DUEL-OF-WORDS`, …), and its copy in the claude.ai Project |
