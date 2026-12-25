@@ -133,7 +133,7 @@ export function buildTitle(o: Opts) {
   // (task TG1) and where it tears, the world they are running shows through, the whole width of the room: one picture of where the player left it
   // (src/last-look.ts), seen through the slits. `room` lies over the rain and the two at the desk and under the monitor, `glass` in the monitor
   // under its tears; both show the same picture in the same place on the screen
-  const look = lab ? lastLook() : null, room = document.createElement('canvas'), glass = document.createElement('canvas'); let holdTill = 0;   // (task TG1)
+  const look = lab ? lastLook() : null, room = document.createElement('canvas'), glass = document.createElement('canvas'); let holdTill = 0, ending = 0;   // (task TG1)
   if (lab) { room.className = 'title-world'; glass.className = 'title-world in-glass'; for (const c of [room, glass]) { c.hidden = true; c.setAttribute('aria-hidden', 'true'); } root.appendChild(room); monitor.appendChild(glass); }   // (task TG1)
   /** the picture through `slits` (each a top and a height, in parts of the glass); none given: all of the glass and nothing of the room */   // (task TG1)
   const through = (slits: [number, number][] | null) => {   // (task TG1)
@@ -145,7 +145,7 @@ export function buildTitle(o: Opts) {
   };   // (task TG1)
   const mend = () => { for (const t of root.querySelectorAll('.title-tear')) t.remove(); root.classList.remove('glitch', 'watched'); room.hidden = glass.hidden = true; glass.classList.remove('stays'); /* (task TG1) */ };
   const glitch = (strong = false, hold = 0 /* (task TG1) ms, for a still */) => {
-    if (!active || o.early?.() || (!hold && performance.now() < holdTill) /* (task TG1) */) return; mend();   // (task UI1, to the end of this function)
+    if (!active || o.early?.() || (!hold && performance.now() < holdTill) || (!strong && root.classList.contains('watched')) /* (task TG1; TG1-D2: a weak one leaves the eyes alone) */) return; clearTimeout(ending); /* (task TG1, TG1-D1) the old one's end is not this one's */ mend();   // (task UI1, to the end of this function)
     if (hold) holdTill = performance.now() + hold; const slits: [number, number][] = [];   // (task TG1)
     if (!o.reduced()) {
       const pic = [...monitor.children].filter(c => !c.classList.contains('title-eyes') && c !== glass /* (task TG1) */), pad = getComputedStyle(monitor).padding;
@@ -159,13 +159,14 @@ export function buildTitle(o: Opts) {
       through(slits);   // (task TG1)
     }
     root.classList.add('glitch'); if (strong && !o.reduced() && !starting) root.classList.add('watched'); sfx.glitch();
-    later(hold || (strong ? 520 : 160 + Math.random() * 180) /* (task TG1) */, () => { const w = root.classList.contains('watched'); mend(); if (w) { through(null); glass.classList.add('stays'); /* (task TG1) the world stays a moment behind the eyes, and sinks back */ root.classList.add('watched'); later(1500, () => root.classList.remove('watched')); } });
+    later(hold || (strong ? 520 : 160 + Math.random() * 180) /* (task TG1) */, () => { const w = root.classList.contains('watched'); mend(); if (w) { through(null); glass.classList.add('stays'); /* (task TG1) the world stays a moment behind the eyes, and sinks back */ root.classList.add('watched'); later(1500, () => root.classList.remove('watched')); ending = timers[timers.length - 1]; /* (task TG1) */ } }); ending = timers[timers.length - 1];   // (task TG1)
   };
   const glitchLoop = () => { if (!active) return; if (!o.reduced()) { glitch(); if (Math.random() < .35) later(140, () => glitch()); } later(5500 + Math.random() * 6500, glitchLoop); };
   if (lab) later(4200, glitchLoop);
   // once in a while a big one, and Zip thinks through it
   // (task UI1) the page is still building at 15 s, and glitch() holds back then: he waits for it
-  const watch = () => { if (!active) return; if (o.early?.() || document.querySelector('.menu.from-title:not([hidden])')) { later(1000, watch); return; } glitch(true); consoleEl.textContent = '> zip.v15: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; };
+  let eyesBy = 0;   // (task TG1) the eyes wait for the world behind them, 10 s at most
+  const watch = () => { if (!active) return; if (o.early?.() || document.querySelector('.menu.from-title:not([hidden])')) { later(1000, watch); return; } if (look?.due && !o.reduced() && performance.now() < (eyesBy ||= performance.now() + 10000)) { later(100, watch); return; } /* (task TG1, W1226-JB1-09) */ glitch(true); consoleEl.textContent = '> zip.v15: …is someone watching me?'; later(2200, () => { consoleEl.textContent = ''; }); glitchNext = true; };
   if (lab) later(15000, watch);   // (task UI1)
 
   root.querySelector('.title-menu')!.addEventListener('click', e => {

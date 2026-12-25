@@ -24,3 +24,20 @@ Nothing open. If wanted: the cost, in a timing run.
 - T2: the console line lies over the world in the glass.
 - T3: the picture lives as long as its save; Start no longer clears it. Start, left in the film, back: Continue and the glitch both have the old place.
 - Cost, INDICATIVE ONLY (a look run, shared card): 11 to 18 ms of script on the one frame, nearly all of it in the browser's `toBlob`; the write 0.3 to 0.6 ms, about 1.2 s later.
+
+## W1226-JB1-09 (26 December, build b-8d3cc42b19bb, `quality/tg1/first-strong-844.jpg` and `-1920.jpg`, `tools/probes/tg1-first.mjs`)
+- The eyes wait for a picture that is on its way (`due`), 10 s at most. The first picture of the city is taken after its second frame and used as drawn (no JPEG); taken again after 60 frames. A picture kept with a save is untouched.
+- Weak tears go on without the world while it waits.
+- Seen: a weak glitch still running when the strong one starts ends its tears early: TG1-D1, below.
+
+## TG1-D1 (26 December, build b-367cca19ee5e, 844x390, `tools/probes/tg1-overlap.mjs`, logs in `_scratch_review/tg1/ov-after/`)
+- Mended in `src/title.ts`: a new glitch cancels the old one's end timer (`ending`).
+- Forced overlap, a weak tear 60 ms or so before a strong one. Before (b-8d3cc42b19bb), six of six: strong tears 132 to 282 ms, not 520. The hold of the eyes was 1.5 s already; the first report's "cut to half a second" was wrong.
+- After, six tries: four ran whole (tears 530 to 558 ms, hold 1519 to 1582 ms). The other two were cut by the title's own next weak tear: TG1-D2.
+
+## Open rows
+- TG1-D3: Start's own two strong glitches do not wait for a picture, so a new player who presses in the first second after the city is ready may see no world in them. Left as it is (coordinator, 26 December).
+
+## TG1-D2 (26 December, build b-77b31fe1cb13, `quality/tg1/overlap-hold-844.png`, log in `_scratch_review/tg1/ov-d2/`)
+- Mended in `src/title.ts`: a weak glitch does nothing while the eyes are up (`.watched`), so one that starts during the strong tears or the hold no longer wipes them.
+- Forced at 844x390, a weak one before, one during the tears and one during the hold: six of six whole (tears 529 to 645 ms, hold 1513 to 1598 ms).
