@@ -14,6 +14,14 @@ this one>; <the source files and tools involved>.
 - <exact behaviour wanted; data lives in `src/worlds/`, reusable code in `src/kit/`>
 ### 2. <part>
 
+## Does it belong (only for a task that makes or dresses the world: a person, a thing, a place, a line)
+<One sentence, written here by the brief's author and again by the maker before anything is drawn, modelled or written:
+who there keeps this, and why: because it is beautiful, because it is good at what it does, or because they love it? These
+people can have anything, are never ill or weak, and do nothing because they must. How would *they* make it? Handmade,
+simple and old are welcome when somebody loves them. A question of taste, never a list of bans (`docs/YEAR-4000.md`,
+sections 1 and 3; Desmic, 25 Dec). The first picture is looked at fresh, beside painting 39 (people) or 34 (places and
+things), before a model is ordered or a credit is spent.>
+
 ## Not in this task
 <What looks related and must be left alone, and who has it.>
 
@@ -26,6 +34,8 @@ this one>; <the source files and tools involved>.
 - Keep each file's line endings.
 
 ## Measure and report
+- Done means seen in the checkout's own build (what `play-local.cmd` builds): a before and after of one place or one
+  minute of play. The change goes into the files the game loads; no wire script, no module that waits to be switched on.
 - Before and after, same script, same machine: <the numbers wanted>.
 - Evidence: <sheets or frames at 844x390 (and 740x360, 932x430 where layout is at stake); which moments>. Look at every frame you take.
 - Say plainly what is not verified (a real GPU, a phone, a person's eye, sound).

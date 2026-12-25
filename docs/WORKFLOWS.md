@@ -151,6 +151,18 @@ section stands in for steps 7 and 8 of section 3.
 5. Push the reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Publishing (the hosted demo,
    the artifact) still waits for his word.
 
+**The short landing (since 25 December 2026; it replaces the batch review below, which is kept as a record).** Measured on
+batches B8 and B9a: each took about 82 minutes and 73 to 85 review agents, held one task of 52, found no leak, and more than
+half of the findings were about code nothing called. So a landing is now: (1) list the changed files by exact path (source,
+tools, models, notes; never evidence pictures, sound masters or the files `AGENTS.md` keeps out) and `git add` that list;
+(2) scan the staged diff for keys and for Desmic's email; (3) `bash tools/landing/idx-tsc.sh` then
+`bash tools/landing/idx-start.sh` (type check, build and one start of the staged tree); (4) one look at the changed scene in
+the checkout's own build; (5) commit, push `main` and `dev`. The first one (`d9feb76`, 267 files) took three minutes. A
+reader is kept only for changes to saves, deletions and anything sent off the PC. Defects go in the ledger only when a
+player of `play-local.cmd` can meet them or somebody saw or heard them in a run; findings about code not yet switched on
+stay in that task's notes. Work is joined into the checkout by one owner, group by group, each group seen running before
+the next (the order: `_scratch_review/sup/bn/integration.md`, part 3).
+
 **A batch of many tasks (since 24 December 2026; batch B8 was 22 tasks in one commit).** On a full machine every `git`
 command takes minutes, so many small commits cost more than they give, and a review that starts programs stops the machine.
 
