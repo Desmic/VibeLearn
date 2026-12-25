@@ -64,12 +64,14 @@ Model: Claude Opus 5.6 (`claude-opus-5-6`). Started 25 December 2026, 14:07. Bri
 - J1 the first win sets him on the dry stone; the high wave waits for something he does. J2b nothing said after the opening is parked. J3 what flies goes over the house and waits behind it, left of the bridge. J6 it stays there for good: the contest's things do not follow him to the wall or the Gate. J4 the sheet's sides are ragged. J5 Enter while the seal gives: it opens about 5 s after the last word (was 7.3) and his line is there. Only for a key; without a press, or by touch, it is 7.3 s as before.
 - What floats or flies counts wherever it drifts round the stone (6.5 m to a side, 4 m past the seal): a boat said against the high wave had drifted past the seal's foot, was not counted, and he was swept (seen once, 26 Dec).
 - What wins is unchanged.
+- The four readers' rows (26 Dec, b-93c80b2faedb). N1 after a lost duel only the contest's own things are parked. N2 a ride lets nothing go; the one he rides leaves the row. N3 many, bigger, smaller bring the parked thing to him. M1 walking in clears "said from the bridge". M2 off a word he stood on counts as walking in. M3 a decided tide is counted wherever he runs. N4 the opening comes 6 s after the last word without a press (was 7.3); N5 with Enter 5.4 s (was 4.6). His voice is .5 s later.
 - C9 stays (Mira's page on the seal names the kite, which wins the low tide): the supervisor's call of 25 Dec, and Desmic's to overrule. C10 (the wave's cost on Medium and Low) waits for the tier pass.
 
 ## Next
 - The supervisor's viewing of the contest; somebody who does not know the answers; sound; frame times alone; one recording from the gap to the open seal.
 
 ## Asked for
+- play.ts:818 with main.ts:1167 (`groundY`): `g()` is the height he is lifted to now, not the paving. Once he steps up on a letter block `top > g() + .05` fails in the next frame, `standY` is null again, and he stays about .35 m up in the air wherever he walks (seen at the seal, 1920, about 25 s). So the low tide cannot really be won on letters. The paving's height would have to be kept from before he stepped up.
 - first-run.ts:333 / run/return.ts (WO1, CS2): the close shot of his first word aloud frames him alone. The thing he said now stays 2 to 3 m before him, but out of the picture. `aloud` already takes `bg`, what is to stand behind him: the new thing could be given there. Not tried.
 - ST4: `opened.aim` about 1.6 (was .2), so the wall of water is in the frame as the seal opens. Not tried.
 - JB1: at the `pf3=inward` start the say line stands open and W types; does it on the real way across the gap?

@@ -201,11 +201,14 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
   }   // (task DU1)
   // (task ST3) while the seal's face is written on, what flies keeps to its left; the round over, it goes up over the keeper's house and waits on the far side, to the
   // left of the bridge, and stays there (J6: the things of the contest do not follow him out of the seal's place): clear of the face, of him and of the lens (J3: a boat went by right before it), and out of the picture of the wall ride, which looks the other way
-  const parked = new Map<Thing, number>(); let openT = 0;
+  const parked = new Map<Thing, number>(), was1 = new Map<Thing, string>(); let openT = 0;   // (task ST3, N3) was1: how many it was, and how big
   function park(dt: number) {
-    if (seal.root.userData.opening) openT += dt; const over = done || part === 'last' || !deed && !!result?.won && bands + 1 >= TIDE.bands, on = !$.riding && (over /* (task ST3, J6) for good: let go, they came back to him, and the boat's hull hung over him at the edge */ || !!ink && !deed /* (and while anything is being written on its face, they keep to the side) */ && Math.hypot(o.zip().x - seal.at.x, o.zip().z - seal.at.z) < SEAL.near + 1);
-    if (on && !openT /* (task ST3, J2) what he says once it opens is his at once: it was taken along with the others */) for (const x of $.things) if (!parked.has(x) && here(x) && ['hover', 'float'].includes($.modeOf(x)) /* (task ST3, C6) what walks with him stays on its feet */) { parked.set(x, parked.size); for (const m of x.members) m.body.mode = 'owned'; }
-    for (const [x, i] of [...parked]) { if (x.gone || deed?.thing === x) { parked.delete(x); continue; }
+    if (seal.root.userData.opening) openT += dt; const over = done || part === 'last' || !deed && !!result?.won && bands + 1 >= TIDE.bands, on = over /* (task ST3, J6) for good: let go, they came back to him, and the boat's hull hung over him at the edge. (N2) Whatever he rides */ || !$.riding && !!ink && !deed /* (and while anything is being written on its face, they keep to the side) */ && Math.hypot(o.zip().x - seal.at.x, o.zip().z - seal.at.z) < SEAL.near + 1;
+    if (on && !openT && !$.riding /* (task ST3, J2) what he says once it opens is his at once: it was taken along with the others */) for (const x of $.things) if (!parked.has(x) && (!done || seen.has(x.id)) /* (task ST3, N1) the contest's own: what he says after a lost duel is his */ && here(x) && ['hover', 'float'].includes($.modeOf(x)) /* (task ST3, C6) what walks with him stays on its feet */) { parked.set(x, parked.size); for (const m of x.members) m.body.mode = 'owned'; }
+    for (const [x, i] of [...parked]) { if (x.gone || deed?.thing === x || $.riding?.t === x /* (task ST3, N2) the one he rides leaves the row as it is */) { parked.delete(x); continue; }
+      const now = [x.members.length, x.facts.scale ?? 1].join(), old = was1.get(x); was1.set(x, now);
+      if (openT > 0 && old !== undefined && old !== now) {   // (task ST3, N3) his voice is back and he has made it many, or bigger: it comes to him
+        const z = o.zip(), y = o.zipYaw(), fx = -Math.sin(y), fz = -Math.cos(y); x.members.forEach((m, j) => { const a = 2.5 + (j / 4 | 0) * .9, b = 1.2 + (j % 4) * .9; m.body.home.set(z.x + fx * a - fz * b, $.g(), z.z + fz * a + fx * b); m.place = m.body.home.clone(); m.body.vel.set(0, 0, 0); m.body.mode = $.modeOf(x); }); parked.delete(x); continue; }
       if (!on) { for (const m of x.members) { m.body.home.copy(m.holder.position).setY($.g()); m.body.vel.set(0, 0, 0); m.body.mode = $.modeOf(x); } parked.delete(x); continue; }
       x.members.forEach((m, j) => { const col = (j % 3) * .55, row = (j / 3 | 0) * .5; /* (task ST3, C5) many of a kind keep together, away from the middle: they were a row across the seal's face */
         if (over) { r2.set(midX - 8.6 - 1.4 * (i % 2) - col, 0, seal.at.z - 5.5 - 1.8 * (i >> 1)); const h = m.holder.position; r2.y = $.g() + 2.8 + row + .9 * (i % 2) + .08 * Math.sin(clock * 1.6 + i) + Math.min(3.6, .7 * Math.hypot(h.x - r2.x, h.z - r2.z)); }   // (up first, then over the roof)
@@ -218,7 +221,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     const D = deed!; deed = null; if (D.him !== 'stay') { const z = o.zip().clone().setY($.g()); if (!D.v.won) z.copy(dry()); o.ride(z, 0); o.ride(null); o.lift($.g()); }   // (task DU1)
     if (D.thing && !D.thing.gone) { const x = D.thing; x.members.forEach((m, i) => { m.holder.rotation.z = D.rot[i] ?? 0; const h = m.holder.position; m.body.mode = $.modeOf(x); if (m.body.mode === 'ground' || m.body.mode === 'follow') h.y = $.g(); m.body.home.copy(h).setY($.g()); m.body.vel.set(0, 0, 0); m.place = h.clone(); });   // (task DU1)
       if (D.v.rule.leaves === 'grown' && !x.facts.grown) { x.facts.grown = 1; for (const m of x.members) { const to = m.holder.scale.x * 1.6; m.grow = { from: m.holder.scale.x, to, t: 0, dur: .8 }; m.body.radius *= 1.6; m.body.height *= 1.6; } sfx.expand(); } }   // (task DU1)
-    result = D.v; wasWet = wet(o.zip());   // (task DU1)
+    result = D.v; wasWet = D.him !== 'stay' && wet(o.zip()); /* (task ST3, M2) */   // (task DU1)
   }   // (task DU1)
   let result: Verdict | null = null, judged = false;   // (task DU1)
 
@@ -253,7 +256,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
     for (const x of $.things) if (!x.gone && !seen.has(x.id) && x.members.length && by(x)) { seen.add(x.id); if (still(x)) { ask = false; continue; } fresh = x; letters = null; far(); note('made', { word: x.word, on: shape }); }   // (task DU1)
     if ($.newest && $.newest.at > lettersAt) { lettersAt = $.newest.at; const b = $.newest.bs[0]; if (b && onStone(b.m.position, 1)) { letters = { bs: $.newest.bs, at: clock }; fresh = null; ask = true; far(); note('letters', { word: letters.bs.map(x => x.ch).join('') }); } }   // (task DU1)
     if (fresh && (fresh.gone || fresh.t >= arrival(fresh))) { if (!fresh.gone) ask = true; fresh = null; }   // (task DU1)
-    const w = wet(o.zip()); if (w && !wasWet && !$.riding) { ask = true; note('walks in'); } wasWet = w;   // (task DU1)
+    const w = wet(o.zip()) && $.standY === null; /* (task ST3, M2) down off a word he stood on is walking in */ if (w && !wasWet && !$.riding) { ask = true; fromFar = false; /* (task ST3, M1) */ note('walks in'); } wasWet = w;   // (task DU1)
   }   // (task DU1)
   /** a word he only stands beside (death, grief): no tide comes near it */   // (task DU1)
   const quiet = () => { const x = $.things.filter(here).pop(); return !!x && still(x); };   // (task DU1)
@@ -280,7 +283,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)
       const may = $.phase === 'words' && near && $.inwardPlace.active && (was?.() ?? true) && !scene && !quiet();   // (task DU1)
-      if (!may && !deed && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = judged = false; result = null; heldFor = restFor = 0; /* (task ST3, C4) the next tide is a new one */ tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
+      if (!may && !deed && !result /* (task ST3, M3) what is decided is counted, wherever he runs */ && part !== 'last' && part !== 'home') { if (part !== 'away') { go('away'); ask = judged = false; result = null; heldFor = restFor = 0; /* (task ST3, C4) the next tide is a new one */ tide.set(null); win().__vlZipLook?.(null); tickPage(0, dt); } tide.tick(dt); return; }   // (task DU1)
       if (part === 'away') { go('gather'); wasWet = false; if (!met) { met = true; say(VOICE_LINES[0].text, 3.6); note('first tide'); } }   // (task DU1)
       if (!deed) listen(); const arriving = !!fresh, slow = !deed && (typing() || arriving) ? TIDE.slow : 1;   // (task DU1)
       if (part === 'last') { t += dt; if (clock >= endAt) { done = true; tide.set(null); win().__vlZipLook?.(null); note('done'); } tide.tick(dt); return; }   // (task DU1)

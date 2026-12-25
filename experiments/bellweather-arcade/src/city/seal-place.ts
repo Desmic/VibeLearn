@@ -143,7 +143,7 @@ export function buildSeal(o: SealOpts) {
     lights[cracks] && ((lights[cracks].material as T.MeshBasicMaterial).opacity = .08); cracks++;
     o.burst(at.clone().setY(g() + 2.4), 40, 2.4, VIOLET);
     ex++;
-    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.sealed = true; /* (task TS4, TS4-D2: its speakers hang out no more lines over its last one) */ o.inward.later(2.6, () => say(SEAL_LINES.broken, 4)); wonT = 0; o.inward.later(7.3, giveWay); return; }   // (task SM1: 1.2 and 6.8; the word that broke it has its beat on the face first)
+    if (ex >= SEAL.exchanges.length) { set('won'); o.inward.sealed = true; /* (task TS4, TS4-D2: its speakers hang out no more lines over its last one) */ o.inward.later(2.6, () => say(SEAL_LINES.broken, 4)); wonT = 0; o.inward.later(6, giveWay); /* (task ST3, N4; was 7.3) */ return; }   // (task SM1: 1.2 and 6.8; the word that broke it has its beat on the face first)
       // (task PS1, AV4 S04: its last line has been read before the picture cuts)
     if (ex === 1) o.inward.later(2.6, () => say(SEAL_LINES.between, 3.6));   // (task SM1: 1.4)
     o.inward.later(ex === 1 ? 6.8 : 5.2, () => { if (state === 'between') beginExchange(); }); set('between');
@@ -174,7 +174,7 @@ export function buildSeal(o: SealOpts) {
   }
   // (task ST3, J5) he presses for his line while the seal is still giving: once its last line has been read it gives way, and does not keep him the rest of the time
   let wonT = -1, given = false; const giveWay = () => { if (given) return; given = true; win(); };   // (task ST3)
-  window.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat && state === 'won' && !given && wonT > .5) o.inward.later(Math.max(0, 4.6 - wonT), giveWay); }, true);   // (task ST3)
+  window.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat && state === 'won' && !given && wonT > .5) o.inward.later(Math.max(0, 5.4 /* (task ST3, N5) its last word stands 1.5 s */ - wonT), giveWay); }, true);   // (task ST3)
   function win() {
     unwrite(); /* (task SM1) */ giveBack(); o.inward.forceOpen = false; o.inward.duelSay = null; o.inward.sealed = true; o.guide.quiet('inward-seal');
     root.userData.opening = 1; o.inward.opening = true; /* (task ST3) */ o.inward.quiet.thaw(1); /* (task QI1: the colour comes back) */ /* (task ST3: the sound and the light come as it opens, after the breath) */ o.bark(SEAL_ZIP.won, 2.6); o.onWon();
