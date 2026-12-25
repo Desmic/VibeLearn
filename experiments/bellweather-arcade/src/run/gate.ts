@@ -3,12 +3,13 @@
 import * as T from 'three';
 import { FIRST_RUN } from '../worlds/first-words-run';
 import type { LensGlide } from '../kit/lens-glide';
-import { ZIP_FORM } from '../zip-rig'; import { buildGateFace, type GateFace } from '../city/gate-face'; import { GATE_FACE } from '../worlds/first-words-gate-face';   // (task GT2)
+import { ZIP_FORM } from '../zip-rig'; import { buildGateFace, type GateFace } from '../city/gate-face'; import { GATE_FACE, GATE_PAGE } from '../worlds/first-words-gate-face';   // (task GT2)
 import type { RunCtx, Shot, V3 } from './run-ctx';   // (task SP1)
 
 export interface RunGate {
   gateT: number;
   readonly asked: boolean;
+  /** (task ST4) what the Gate's picture put away stands again */ readonly giveBack: () => void;
   readonly labLines: { el: HTMLElement; k: number; secs?: number }[];
   readonly GW: (typeof FIRST_RUN)['gate'];
   readonly gateHeld: boolean;
@@ -61,7 +62,7 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
     const eased = (t0: number, secs: number) => { const u = Math.min(1, Math.max(0, t0 / secs)); return u * (2 - u); };   // (task GT1)
     if (endT >= 0) { const L = GW.last, k = eased(endT, L.secs); mix(gateV.pos, L.pos, L.end, k); mix(gateV.look, L.look, L.lookEnd, k); set('last', L.lens, true); return gateV; }   // (task GT1)
     if (answerT > 1 && (replyAt < 0 || answerT - replyAt < GW.reply.secs)) { const S2 = GW.reply; if (replyAt < 0) { replyAt = answerT; gateAct('answered'); o.zipLook?.(o.isle.gateAt.clone().setY(z.y + 3.1)); } const k = eased(answerT - replyAt, S2.secs); gA.set(z.x, z.y, z.z); mix(gateV.pos, S2.pos, S2.end, k, gA); mix(gateV.look, S2.look, S2.lookEnd, k); set('reply', S2.lens, true); return gateV; }   // (task GT2) the Gate has an answer it has nothing written for
-    if (answerT > 1) { const W2 = GW.wide; if (gateId !== 'wide') { wideAt = answerT; glideFrom(GW.out); gateAct('passes'); $.later(.5, () => strollTo(GW.last.from[0], GW.last.from[1] + .5, W2.speed, true)); /* (task GT2: it lets him in, and he goes) */ } const k = eased(answerT - wideAt, W2.secs); mix(gateV.pos, W2.pos, W2.end, k); gateV.look.set(...W2.look); set('wide', W2.lens, true); return gateV; }   // (task GT1)
+    if (answerT > 1) { const W2 = GW.wide; if (gateId !== 'wide') { wideAt = answerT; glideFrom(GW.out); gateAct('passes'); $.later(.5, () => { const q = o.zip(); o.teleport(q.x, q.z, Math.atan2(-(GW.last.from[0] - q.x), -(GW.last.from[1] + .5 - q.z))); /* (task ST4) he turns to where he goes: the near picture of his first word had left him facing the lens, and he went through backward */ strollTo(GW.last.from[0], GW.last.from[1] + .5, W2.speed, true); }); /* (task GT2: it lets him in, and he goes) */ } const k = eased(answerT - wideAt, W2.secs); mix(gateV.pos, W2.pos, W2.end, k); gateV.look.set(...W2.look); set('wide', W2.lens, true); return gateV; }   // (task GT1)
     if (gateT >= 0) { let s = GW.shots[0]; for (const x of GW.shots) if (gateT >= x.at) s = x; const k = Math.min(1, (gateT - s.at) / s.secs), from = s.by === 'zip' ? gA.set(z.x, z.y, z.z) : undefined;   // (task GT1)
       mix(gateV.pos, s.pos, s.end, k, from); if (s.lookZip) gateV.look.set(...s.lookZip).add(gB.copy(z)); else mix(gateV.look, s.look!, s.lookEnd ?? s.look!, k); set(s.id, s.lens, true); return gateV; }   // (task GT1)
     if (crossT >= 0) { const C = GW.cross; $.side.set(-crossDir.z, 0, crossDir.x); gateV.pos.copy(crossFrom).lerp(z, .8).addScaledVector(crossDir, -C.back).addScaledVector($.side, C.side).setY(z.y + C.up); gateV.look.copy(z).addScaledVector(crossDir, 5).setY(z.y + C.lookUp); set('cross', C.lens, true); return gateV; }   // (task GT1)
@@ -82,12 +83,13 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
   };
   /** (task GT1, AV4-G03) the lab's shot over: not black but him, gone through the Gate and going on, not knowing; the world's sound back, the name over the picture as it holds */
   const lastPicture = () => { const L = GW.last; gateAct('last'); /* (task GT2) */ const ll = document.querySelector<HTMLElement>('.vl-lab-layer'); if (ll) ll.style.display = 'none'; inLab = false; endT = 0;   // (task GT1)
-    o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
+    o.host.classList.add('cutscene'); o.teleport(L.from[0], L.from[1], Math.atan2(-(L.to[0] - L.from[0]), -(L.to[1] - L.from[1]))); (window as unknown as { __vlZipV3?: { settleTurn?: () => void } | null }).__vlZipV3?.settleTurn?.(); /* (task ST4) */ o.zipLook?.(null); strollTo(L.to[0], L.to[1], L.speed, true);   // (task GT1)
     $.setVeil(0, L.up); $.quietTo = 0; $.quietRate = 1 / 2.5; o.music?.hold?.(1, 2.5);   // (task GT1)
     const n = document.createElement('div'); n.style.cssText = 'opacity:0;font-family:Fraunces,Georgia,serif;font-weight:600;color:#fffaf0;text-shadow:0 2px 22px #ffcf7a99,0 2px 5px #0009;line-height:1.15'; n.innerHTML = `<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(0deg,#1a1030e6,#1a1030a6 20%,#1a103000 42%)"></div><div style="font-size:clamp(32px,9.4vh,96px)">${L.name[0]}</div><div style="font-size:clamp(14px,3.6vh,36px);letter-spacing:.04em;margin-top:.1em">${L.name[1]}</div>`;   // (task GT1)
     $.later(L.nameAt, () => { labBox.style.justifyContent = 'flex-end'; labBox.style.paddingBottom = '10.5vh'; /* (task GT2: under him, off the face) */ labBox.appendChild(n); labLines.push({ el: n, k: 0, secs: L.nameIn }); }); };   // (task GT1)
   /** (task PL4) nothing of the old game at the Gate: the notice boards and their lights, the satchel's pedestal, the relay,
    *  the face and the painted view in the arch, Mira's left lantern, the stray sparks; the arch itself and the isle stay */
+  const putAway: T.Object3D[] = [];   // (task ST4)
   const clearIsle = () => {
     const isle = o.scene.getObjectByName('blossom-isle-greybox');
     // kept: the ground and rock under it (its first two), the trees, the hedges, the arch's group; the rest is the old game's
@@ -95,11 +97,15 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
     const keep = (x: T.Object3D, i: number) => i < 2 || (x.userData.fade && (x.userData.fade.y1 === 3.2 || x.userData.fade.halfW === 1.9)) || ((x as T.Mesh).isMesh && ((x as T.Mesh).geometry as T.BoxGeometry).parameters?.width === 8);
     kids.forEach((c, i) => { if (!keep(c, i)) c.visible = false; });
     o.scene.traverse(x => { if (/^(left-lantern|finds|light-flight|gate-puzzle)$/.test(x.name)) x.visible = false; });
+    o.scene.traverse(x => { if (GW.quiet.includes(x.name) && x.visible) { x.visible = false; putAway.push(x); } });   // (task ST4)
   };
+  /** (task ST4) what the Gate's picture put away stands again */
+  const giveBack = () => { for (const x of putAway) x.visible = true; putAway.length = 0; };
   const ask = () => { if (asked) return; asked = true;
     // (task WO1) if he has said nothing since his voice came back, this answer is the first thing he says aloud
     gateAct('asks'); gateFace?.speak('What are you after?');   // (task GT2: its mouth, till there is a clip)
-    const s = o.bark('gate_ask', 'start', 2.4); $.later(Math.max(2.4, s) + .5, () => { const first = $.aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); $.aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4); void first; answerT = 0; o.zipLook?.(null);   // (task GT1)
+    const s = o.bark('gate_ask', 'start', 2.4); { const g = o.isle.gateAt, P = GATE_PAGE; $.later(P.at + P.secs * .3, () => { o.zipLook?.(gA.set(g.x + 1, o.zip().y + 1.5, g.z + 2.8).clone()); $.express('wonder', .5); }); $.later(P.at + P.secs * .62, () => o.zipLook?.(new T.Vector3(g.x + P.through[0], o.zip().y + P.through[1], g.z + P.through[2]))); }   // (task ST4) he looks after her page
+    $.later(Math.max(2.4, s) + .5 + GATE_PAGE.answer, () => { const first = $.aloudArmed, gAt = o.isle.gateAt.clone().setY(o.zip().y); $.aloud(gAt, () => { const a = o.bark('gate_ask', 'answer', 2.4); void first; answerT = 0; o.zipLook?.(null);   // (task GT1)
       $.later(Math.max(GW.dark, a + 3), () => { $.setVeil(1, .9, '#000'); /* (task GT1) */ $.phase = 'end'; $.quietTo = 1; $.quietRate = 1 / 1.2; o.music?.hold?.(0, 1.2);
         // (round 2, FL1) the lab's own shot (a monitor in a dim room, the two lines in it) in place of the text over black
         const LAB = (window as unknown as { __vlLab?: { play?: (id?: string) => void; onDone?: (() => void) | null; playing?: boolean } }).__vlLab;
@@ -112,6 +118,7 @@ export function buildGate($: RunCtx): RunGate {   // (task SP1)
     get crossT() { return crossT; }, set crossT(v) { crossT = v; }, get endT() { return endT; }, set endT(v) { endT = v; },
     get gateId() { return gateId; }, strollTo, tickStroll, holdPlayer, gateNow, get answerT() { return answerT; }, set answerT(v) { answerT = v; },
     toGate, lastPicture, ask, get labDone() { return labDone; },
+    giveBack,   // (task ST4)
     gateFace, get replyAt() { return replyAt; },   // (task GT2)
   };
 }

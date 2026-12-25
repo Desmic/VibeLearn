@@ -14,7 +14,7 @@ export const ZIP_PLACES: ZipPlace[] = [
   // by the water: coral stone and turquoise. The deep goes to ink violet, so the water does not swallow him
   { id: 'water', box: [-30, 40, -60, -18], paint: { light: '#f4d9c4', warm: '#f0b07c', deep: '#2a1f66', rim: '#bff7ff' }, fill: .06, rimK: .45, film: .75, seam: .26 },
   // the court's low sun on pale paving: petrol under pearl
-  { id: 'court', paint: { light: '#efcfae', warm: '#e8a765', deep: '#0b3a50', rim: '#ffe2b8' }, fill: .03, rimK: .42, film: .7, seam: .24 },
+  { id: 'court', paint: { light: '#efcfae', warm: '#e8a765', deep: '#0b3a50', rim: '#ffe2b8' }, fill: .18 /* (task ST1) was .03: one deep blue all over in the tree's shade */, rimK: .52 /* (task ST1) was .42 */, film: .7, seam: .24 },
 ];
 
 /** what a feeling does to him, over the place's own paint (`mix`: how much of the place is left out) */

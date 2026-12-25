@@ -16,7 +16,7 @@ export interface GateKey {
   look?: GateLook; /** reading him: `lines` sweeps `wide` degrees across, from `from` to `to` degrees below his face */ read?: { secs: number; lines: number; wide: number; from: number; to: number };
   /** shut for this long (s); `slow` times a blink's usual pace */ blink?: number; slow?: number;
   /** nods and tilts of the sheet itself, degrees: `tip` + is down, `turn` + is its head to +x */ tip?: number; turn?: number;
-  /** a loose page comes through the air along `path` (the group's own frame) and is shut in at the end of it */ leaf?: { secs: number; path: V3[]; size: V3 };
+  /** a loose page comes through the air along `path` (the group's own frame) and is shut in at the end of it */ leaf?: { secs: number; path: V3[]; size: V3; /** (task ST4) it is not caught: it goes on, and turns its face to the lens halfway */ on?: boolean };
   /** the leaves: [s, how far turned] */ pages?: [number, number][]; light?: number; /** told to the run (`on`) */ sound?: string;
 }
 export interface GateFaceData {
@@ -81,15 +81,22 @@ export function buildGateFace(o: GateFaceOpts) {
     if (k.light !== undefined) { light.to = k.light; light.secs = Math.max(.5, secs); }
     if (k.sound) o.on?.(k.sound); };
   // ── a loose page on the wind ──
-  let leaf: { m: T.Mesh; c: T.CatmullRomCurve3; t: number; secs: number } | null = null;
+  let leaf: { m: T.Mesh; c: T.CatmullRomCurve3; t: number; secs: number; on?: boolean } | null = null; const lq = new T.Quaternion();
+  const lp = new T.Vector3(), lup = new T.Vector3(0, 1, 0), lm = new T.Matrix4(), lq2 = new T.Quaternion();   // (task ST4)
   const noLeaf = () => { if (!leaf) return; root.remove(leaf.m); leaf.m.geometry.dispose(); const M = leaf.m.material as T.MeshLambertMaterial; M.map?.dispose(); M.dispose(); leaf = null; };
-  const loose = (k: NonNullable<GateKey['leaf']>) => { noLeaf(); const c = document.createElement('canvas'); c.width = 128; c.height = 160; const x = c.getContext('2d')!;
-    x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 128, 160); x.strokeStyle = '#2a6f8c'; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { x.lineWidth = i ? 5 : 9; x.beginPath(); for (let j = 0; j <= 8; j++) x.lineTo(16 + j * (i === 5 ? 7 : i ? 12 : 9), 26 + i * 22 + Math.sin(j * 2.3 + i * 1.7) * (i ? 2.5 : 5)); x.stroke(); }
+  const loose = (k: NonNullable<GateKey['leaf']>) => { noLeaf(); const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d')!; x.scale(2, 2);
+    x.fillStyle = '#fff4d6'; x.fillRect(0, 0, 128, 160); x.lineCap = x.lineJoin = 'round';
+    // (task ST4) her hand, quick ink: the two of them, she with her arm up, he with his hair on end and the scarf flying; a line of writing under them
+    { const L = (col: string, w: number, ...p: number[]) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }, O = (col: string, a: number, b: number, r: number) => { x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }, ink = '#2a3f6c';
+      O('#241a30', 45, 27, 11); O('#241a30', 35, 35, 6); O('#241a30', 56, 35, 6); O('#241a30', 49, 14, 6.5); L('#e0a02c', 2.6, 40, 17, 62, 8); O('#c98554', 46, 33, 7.5); x.fillStyle = '#4a2458'; x.beginPath(); x.moveTo(41, 46); x.lineTo(51, 46); x.lineTo(60, 88); x.lineTo(32, 88); x.fill(); x.fillStyle = '#e2502e'; x.beginPath(); x.moveTo(40, 43); x.lineTo(52, 43); x.lineTo(62, 57); x.lineTo(46, 62); x.lineTo(30, 57); x.fill(); L(ink, 3.2, 42, 88, 40, 108); L(ink, 3.2, 51, 88, 53, 108); L(ink, 3.2, 41, 50, 26, 38, 20, 20); L(ink, 3.2, 51, 50, 64, 66, 74, 70);
+      L('#c79a3a', 3, 84, 44, 80, 32, 87, 40, 90, 28, 94, 40, 101, 32, 98, 45); O('#f2dcb0', 91, 49, 8); L(ink, 3.6, 91, 60, 91, 84); L(ink, 3.2, 91, 84, 84, 108); L(ink, 3.2, 91, 84, 99, 108); L(ink, 3.2, 91, 65, 80, 72, 74, 70); L(ink, 3.2, 91, 65, 104, 58); L('#f0682a', 5, 84, 59, 98, 59, 110, 52, 120, 58); }
+    x.strokeStyle = '#2a6f8c'; for (let i = 4; i < 6; i++) { x.lineWidth = i ? 5 : 9; x.beginPath(); for (let j = 0; j <= 8; j++) x.lineTo(16 + j * (i === 5 ? 7 : i ? 12 : 9), 26 + i * 22 + Math.sin(j * 2.3 + i * 1.7) * (i ? 2.5 : 5)); x.stroke(); }
     const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(k.size[0], k.size[1]), new T.MeshLambertMaterial({ map, side: T.DoubleSide, emissive: '#fff4d6', emissiveMap: map, emissiveIntensity: .25 })); m.name = 'gate-loose-page'; m.castShadow = true;
-    leaf = { m, c: new T.CatmullRomCurve3(k.path.map(a => new T.Vector3(...a))), t: 0, secs: k.secs }; m.position.copy(leaf.c.points[0]); root.add(m); };
+    leaf = { m, c: new T.CatmullRomCurve3(k.path.map(a => new T.Vector3(...a))), t: 0, secs: k.secs, on: k.on }; m.position.copy(leaf.c.points[0]); root.add(m); };
   const tickLeaf = (dt: number) => { if (!leaf) return; leaf.t += dt; const u = leaf.t / leaf.secs; if (u >= 1) { noLeaf(); return; }
     const e = 1 - (1 - u) ** 1.7, air = 1 - clamp((u - .7) / .25, 0, 1), shut = clamp((u - .88) / .12, 0, 1), a = leaf.t; leaf.c.getPoint(e, leaf.m.position); leaf.m.position.y += Math.sin(a * 5.2) * .09 * air;
-    leaf.m.rotation.set((.5 + Math.sin(a * 6.1) * .7) * air, Math.sin(a * 3.7) * 1.1 * air + 1.35 * shut, (Math.sin(a * 2.9) * .8 + .4) * air); leaf.m.scale.setScalar(1 - .35 * shut); };
+    leaf.m.rotation.set((.5 + Math.sin(a * 6.1) * .7) * air, Math.sin(a * 3.7) * 1.1 * air + 1.35 * shut, (Math.sin(a * 2.9) * .8 + .4) * air); leaf.m.scale.setScalar(1 - .35 * shut);
+    if (leaf.on) { const pU = clamp(u, 0, 1); leaf.c.getPoint(pU < .34 ? pU * 1.5 : pU < .66 ? .51 + (pU - .34) * .34 : .619 + (pU - .66) * 1.12, leaf.m.position); leaf.m.position.y += Math.sin(a * 4.1) * .05; leaf.m.scale.setScalar(1 - clamp((u - .9) / .1, 0, 1)); const face = clamp((u - .2) / .14, 0, 1) * (1 - clamp((u - .6) / .12, 0, 1)) * .95; if (face > 0) { root.updateWorldMatrix(true, false); lp.copy(o.lens()); root.worldToLocal(lp); lm.lookAt(lp, leaf.m.position, lup); lq.setFromRotationMatrix(lm); lq2.setFromAxisAngle(lup, Math.sin(a * 2.6) * .22); leaf.m.quaternion.slerp(lq.multiply(lq2), face); } } };   // (task ST4)
   function begin(n: string) { noLeaf(); act = n; actT = 0; next = 0; const K = F.acts[n]; while (next < K.length && K[next].at <= 0) doKey(K[next++]); }
 
   // ── its words with no clip yet: the letters it is saying ──

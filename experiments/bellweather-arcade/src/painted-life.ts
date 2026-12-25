@@ -156,7 +156,7 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
     // the shadow map is baked once, so a walker's shadow would stay behind; walkers get a soft contact shade instead
     p.root.traverse(o => { o.castShadow = false; }); p.root.add(contactShade());
     const g: Greeter = { who: p, pos: () => p.root.position, lines, voice: TOWN_VOICES[key] ?? 'folk0', cool: 0, timer: -1, spoken: 0, wave: true };
-    greeters.push(g);
+    if (lines?.length) greeters.push(g);   // (task ST1) one with nothing to say (the child on the water) only walks
     // (task PM3) one walks their own way (FOLK_CAST walk: the thoughtful walk, a hand to the chin), acted over the stroll
     const c = FOLK_CAST[key], walk = c?.walk && (p as RealPerson).play ? { clip: c.walk, pace: c.walkPace ?? 1, on: false } : undefined;
     strollers.push({ p, a: new T.Vector3(a[0], .13, a[1]), b: new T.Vector3(b[0], .13, b[1]), speed, u, g, walk });
@@ -327,7 +327,11 @@ export function buildPaintedLife(scene: T.Scene, solid: Solid, withBirds = true,
       // (task SB3) the next stride (.35 m ahead) would put them before the letters: they stop and read; one already there walks on out of it, though the Warden's passing had them standing
       const ease = (u: number) => { const c = u % 2, k = c < 1 ? c : 2 - c; return k * k * (3 - 2 * k); }, len = s.a.distanceTo(s.b), put = (u: number) => inSight(s.a.x + (s.b.x - s.a.x) * ease(u), s.a.z + (s.b.z - s.a.z) * ease(u));
       const aside = !alarm && put(s.u), greeting = (s.g.timer >= 0 || !!alarm || after) && !aside;   // (task SB3)
-      const paused = !greeting && !!clear && shyOf(s, clear, dt);   // (task TS4)
+      // (task ST1) while Mira is with him nobody walks through their picture: who is under way near them turns back to the far end of the walk and waits there
+      const hers = !!mira.root.userData.herFloor && !!zip && Math.min(s.a.distanceTo(zip.pos), s.b.distanceTo(zip.pos)) < 5, farA = !!zip && s.a.distanceTo(zip.pos) > s.b.distanceTo(zip.pos), c2 = s.u % 2;
+      if (hers) { if (farA ? c2 < 1 : c2 >= 1) s.u = 2 - c2; }
+      const waits = hers && (farA ? s.u % 2 > 1.97 || s.u % 2 < .03 : Math.abs(s.u % 2 - 1) < .03);
+      const paused = waits || !greeting && !!clear && shyOf(s, clear, dt);   // (task TS4)
       const reads = !greeting && !paused && !alarm && !put(s.u) && put(s.u + .35 / len); if (reads !== !!s.reads) { s.reads = reads; s.p.lookAt(reads ? new T.Vector3().addVectors(sight.a, sight.b).multiplyScalar(.5) : null); }
       if (!greeting && !reduced && !paused /* (task TS4) */ && !reads) s.u += dt * s.speed / len;
       const cyc = s.u % 2, f = cyc < 1 ? cyc : 2 - cyc, e = f * f * (3 - 2 * f);

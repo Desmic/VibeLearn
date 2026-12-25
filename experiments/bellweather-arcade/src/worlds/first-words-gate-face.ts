@@ -10,6 +10,8 @@ import type { GateFaceData, GateKey } from '../city/gate-face';
 
 /** when the lens is where (worlds/first-words-run.ts `gate.shots` has the same numbers: `comes` is played against them) */
 export const GATE_TIMES = { wake: 3.6, zip: 7.6, two: 9.9, ask: 11.1, reply: 6.6 };
+/** (task ST4) s after the question that her page comes by, s it takes, and s more that he looks after it before he answers */
+export const GATE_PAGE = { at: 2.2, secs: 4.2, answer: 3.4, through: [.4, 2.1, -6] as [number, number, number] };
 const W = GATE_TIMES.wake;
 /** a page of Mira's blows over the arch into the Gate's book, after the name. A NEW STORY FACT, for Desmic when he plays: false takes it out */
 const MIRA_PAGE = true;
@@ -62,6 +64,11 @@ export const GATE_FACE: GateFaceData = {
       { at: 0, pose: 'asking', secs: .28, look: 'him', turn: 1.6 },
       { at: 1.9, blink: 0 },
       { at: 2.4, pose: 'listening', secs: .5, turn: 0 },
+      // (task ST4) the question is out, and one of the pages she marks her way with comes in off the water, turns before him and goes on under the arch: what he is after, shown and not said. A NEW PICTURE, for Desmic when he plays
+      ...(MIRA_PAGE ? [
+        { at: GATE_PAGE.at, leaf: { secs: GATE_PAGE.secs, path: [[4.6, 3.6, 1.0], [2.5, 2.35, 2.6], [1.0, 1.68, 3.15], [.55, 1.55, 2.95], [.25, 1.6, 1.3], [.1, 1.75, -1.2], [.5, 2.3, -5.0], [1.6, 3.6, -9.5]], size: [.6, .75, 0], on: true } },
+        { at: GATE_PAGE.at + .25, look: 'leaf', pose: 'seen', secs: .3 }, { at: GATE_PAGE.at + 2.5, look: 'him', pose: 'listening', secs: .5 },
+      ] as GateKey[] : []),
     ],
     // his answer has been heard. From the cut to its face: it waits for the rest of it; there is no rest; it looks it up; it is not in there
     answered: [

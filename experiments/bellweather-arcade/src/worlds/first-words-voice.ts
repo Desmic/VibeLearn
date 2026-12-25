@@ -96,6 +96,7 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'It didn\'t catch that. Finish it properly!': 'teasing',
   'Blossom Isle. Today you come with me.': 'happy, decided, a promise',
   'Arrivals should see where the words go.': 'gentle, a little wistful',
+  // (task ST1) OLD GAME ONLY, not to be acted again: in the first level Mira goes by her own act
   'Zip!': 'screaming his name as she is pulled into the sky',
   'What is THAT?': 'shocked, shouting up at the sky',
   'MIR— kkzzht… krrsh…': 'a desperate shout after her',
@@ -141,7 +142,7 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'He wants the new words.': 'low and quick, to herself, working it out as she steps forward; no teasing in it',
   'They\'re mine! Take me, and leave theirs.': 'stepping between him and the crowd: a lie told bravely, firm, breath short, afraid underneath; no teasing',
   'I\'ll let you know.': 'quiet and honest, a small smile in it: the first thing he says with his own voice back; a real voice, no machine left in it',
-  // (task LX1) the first level (22 Dec): Zip while he has all his words, to the person playing beside him
+  // (task LX1) the first level (22 Dec): Zip while he has his voice, to the person playing beside him
   'No listening, then.': 'to the one beside him, not hurt at all: easy, moving on',   // (task RP1)
   'No ears for that here.': 'to the one beside him, touching the side of his smooth head: amused, no apology in it',   // (task RP1)
   'Bigger. BIGGER.': 'urging the thing he made to grow: the first word testing, the second thrilled',   // (task LX1)
@@ -167,11 +168,11 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Hang on. I had it a minute ago.': 'patting himself down for the answer to a very large question: honest, a small joke at his own expense, nobody else\'s',   // (task LX1)
   // (task LX1) ... after the Warden: he thinks and cannot speak (the Stream), so these are thoughts, close and clear, no machine in them
   '…I’m still in here.': 'in his own head, not aloud: after the mouth has opened on nothing: very small, a hand on his own chest, holding on',   // (task RP1)
-  'Just letters. Well. Letters are something.': 'in his own head, not aloud: looking at what is left of his word; low, then making the best of it',   // (task RP1)
+  'Just letters. Well. Letters are something.': 'in his own head, not aloud: looking at what the word he tried to say has become; low, then making the best of it',   // (task RP1)
   'Letters again. Good for standing on, not much else.': 'in his own head, not aloud: dry, a little tired, already testing one with a foot',   // (task LX1)
   'Stepping stones. Made of a word I don’t even have.': 'in his own head, not aloud: halfway over, amazed that it holds',   // (task LX1)
   'Some of a bridge.': 'in his own head, not aloud: looking along it to where it stops: fair-minded, unhurried',   // (task RP1)
-  'They’re holding hands.': 'in his own head, not aloud: very soft, as if they might notice him looking; the first gladness since he lost them',   // (task RP1)
+  'They’re holding hands.': 'in his own head, not aloud: very soft, as if they might notice him looking; the first gladness since his voice went',   // (task RP1)
   '…Hello?': 'in his own head, not aloud: to the dark itself: polite, small, waiting for a reply',   // (task RP1)
   'Rude.': 'in his own head, not aloud: to a door that has not moved: one flat word',   // (task RP1)
   'That goes all the way down.': 'in his own head, not aloud: leaning over the edge: interest first, then his stomach',   // (task RP1)
@@ -236,19 +237,22 @@ export const FIRST_WORDS_DIRECTION: Record<string, string> = {
   'Mira was up all night over one line.': 'over a shoulder, fond gossip about a friend',   // (task RP1)
   'Mind the lilies. They close at the first bell.': 'to the newcomer, hands in the earth: fond, a little proud of them',   // (task LX1)
   'Heard the old one answered someone yesterday.': 'lowering her voice over a bit of news she only half believes',   // (task LX1)
-  'Its maker let the Old Bridge go. It\'s fraying.': 'telling the newcomer about something out in the distance: mild, a little wistful',   // (task LX1)
+  'The Old Bridge stops halfway. Best seat in town.': 'telling the newcomer about something out in the distance: mild, a little proud of it',   // (task ST1)   // (task LX1)
   'There was one before you. Quiet one.': 'remembering to the newcomer: soft, not sure how it makes them feel',   // (task LX1)
   'Never asked anyone a single question.': 'to the newcomer, after a moment: still puzzled by it, years on',   // (task RP1)
   'It only says one thing. "Hello?" With a question mark.': 'looking up from the page at last: quiet, moved, giving the word its small lift',   // (task RP1)
   'See the tower on the horizon? Gran called it the listening tower.': 'pointing it out in passing: easy, an old family story',   // (task RP1)
   'It hears everybody, she said. Nobody asked what it felt.': 'the end of the story, not smiling quite so much',   // (task RP1)
-  'That bell plays one tune. Has done for years.': 'to the newcomer, strolling: amused, fond of the old thing',   // (task LX1)
+  'That bell plays one tune.': 'to the newcomer, strolling: amused, fond of the old thing',   // (task ST1)
+  'I sang it another. It was very polite about it.': 'the confession after it: dry, a little hurt on the bell\'s behalf and their own',   // (task ST1)
+  'We\'d worked out what it\'s all for. Then she laughed, and we lost it.': 'to the newcomer, about a friend, helplessly pleased about it',   // (task ST1)
+  'I finished it. It\'s perfect. I\'ve been sitting in front of it for a week.': 'to the newcomer, not turning from it: contented, a little stuck',   // (task ST1)
+  'Eleven years we\'ve argued where that bench should face. Don\'t you dare settle it.': 'mock stern, over a shoulder: an old game that is not to be spoiled',   // (task ST1)
   'Mira\'s writing this year\'s first line.': 'sharing a delicious secret with the newcomer',   // (task LX1)
   'What are you after?': 'the one thing it asks every arrival: the pomp set aside for a moment, plain and truly curious',   // (task LX1)
   'Is it staying?': 'to a friend, eyeing the thing as one eyes a new neighbour: mild',   // (task RP1)
   'Did the new one say that?': 'to a friend, as at a child\'s first word: charmed',   // (task LX1)
   'Does it bite?': 'at a safe distance, interested rather than afraid',   // (task RP1)
-  'Again! Do it again!': 'calling to the newcomer, clapping',   // (task LX1)
   'That is not how those work.': 'fondly, to nobody, with a lifetime of knowing how those work',   // (task RP1)
   'Oh, it has eyes.': 'bending to look: surprised, tender',   // (task LX1)
   'Somebody write that down.': 'over a shoulder, only half joking',   // (task LX1)
@@ -286,6 +290,7 @@ export const ZIP_CLARITY = { meet: .25, skiff: .3, loom: .5, chime: .7, done: .8
 /** Zip's thoughts that are voiced (task P1-S, DECISIONS D2: about 15 key lines, one a beat, his voice coming back as he
  *  learns). In story order; each line's acting is in FIRST_WORDS_DIRECTION below, from clipped and flat to warm and
  *  sure. Every other thought stays silent text. tools/voice-lines.mjs lists these for the TTS. */
+// (task ST1) OLD GAME ONLY: not to be acted. The lab knows about the Warden, and the first level's Zip makes no jokes about simulations
 export const ZIP_VOICED: string[] = [
   '…Is this a simulation?',
   'I didn\'t choose “moon”. It just… came next.',

@@ -88,7 +88,7 @@ import './kit/input-mode';
 import { createVoice } from './kit/voice';
 import { FIRST_WORDS_CAST, FIRST_WORDS_SPOKEN, FIRST_WORDS_DIRECTION } from './worlds/first-words-voice';
 import { sfx, audio, holdSound /* (task FS1) */, onNewSound /* (task MU1) */ } from './sfx';
-import { createSoundscape } from './kit/soundscape';
+import { createSoundscape } from './kit/soundscape';import { viewBack } from './kit/view-back'; /* (task ST2) */
 import { FIRST_WORDS_SOUND, FIRST_WORDS_BEAT_SOUND } from './worlds/first-words-sound';
 import { createBumpFeedback } from './kit/bump';
 import { loadBodyKit, type BodyKit } from './kit/body-kit';
@@ -660,13 +660,16 @@ function pierAt(from:T.Vector3,full:number):number{roomO.copy(from).addScaledVec
     if(d<3.4){n++;most=Math.max(most,d*Math.cos(a))}}
     if(n>=2)lim=Math.min(lim,Math.max(Math.min(full,2.4),full-most-.5))}
   return lim}
-function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
+// (task ST1) the first view: the lens stands farther back and flatter than the walk's (`lens` in worlds/first-words-run-morning.ts) and comes in to the walk's own as he goes the first metres; the player's own zoom or tilt ends it
+let firstView:{x:number,z:number,zoom:number,pitch:number,to:number,laidZ:number,laidP:number}|null=null;(window as any).__vlFirstView=(z:number,p:number)=>{firstView={x:zip.position.x,z:zip.position.z,zoom:z,pitch:p,to:startZoom(),laidZ:z,laidP:p};zoom=z;pitch=p;shoulder.side=1;shoulder.k=1;shoulder.wantFor=0};
+function firstViewTick(){const F=firstView;if(!F)return;if(Math.abs(zoom-F.laidZ)>.01||Math.abs(pitch-F.laidP)>.01){firstView=null;return}const d=Math.hypot(zip.position.x-F.x,zip.position.z-F.z),k=T.MathUtils.smoothstep(d,.6,5);zoom=F.laidZ=F.zoom+(F.to-F.zoom)*k;pitch=F.laidP=F.pitch+(arrivalPitch-F.pitch)*k;if(k>=1)firstView=null}
+function cameraUpdateInner(dt:number){firstViewTick();if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
   if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);if(Math.abs(camera.fov-ciLaid)<1e-6){camera.fov=ciFov;camera.updateProjectionMatrix()}/* (task CM1) */}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.
   const shot=(story?.shot??utterLab?.shot);SIGHT_SHOT.value=shot||guide?.cardOpen?1:0;
-  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom;if(!shotWasCut)viewFromShot(camera.position,look)/* (task CM2, AV5 P 324-351: each word by the pool leaned the lens in and swung it back) a shot that eased in leaves him the way it looks */}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear();/* (task CM1) */followSnap=true;const turn=Math.atan2(camera.position.x-zip.position.x,camera.position.z-zip.position.z)-yaw,round=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));if(moved||(shotWasCut&&round>HAND.cut))handOver.stop();else handOver.start(HAND.out.secs,0,undefined,HAND.out.rate)}
+  if(!shot&&wasShot){wasShot=false;const moved=!preShot.own||Math.hypot(zip.position.x-preShot.x,zip.position.z-preShot.z)>SHOT_FRESH,y0=yaw;if(moved){yaw=zip.rotation.y;pitch=arrivalPitch;zoom=startZoom()}else{yaw=preShot.yaw;pitch=preShot.pitch;zoom=preShot.zoom;if(!shotWasCut)viewFromShot(camera.position,look)/* (task CM2, AV5 P 324-351: each word by the pool leaned the lens in and swung it back) a shot that eased in leaves him the way it looks */}/* (task ST2) a scene that ends with something to go to says which way he looks */const back=viewBack.take();if(back!==null){yaw=back;pitch=arrivalPitch}facadeMoveYaw=yaw;roomSlip=0;roomWant=0;camDist=0;camTurn.resume+=Math.abs(((yaw-y0+Math.PI*3)%(Math.PI*2))-Math.PI);camLog('shot-back',{yaw:+yaw.toFixed(2),fresh:moved});resumeClear();/* (task CM1) */followSnap=true;const turn=Math.atan2(camera.position.x-zip.position.x,camera.position.z-zip.position.z)-yaw,round=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)));if(moved||(shotWasCut&&round>HAND.cut))handOver.stop();else handOver.start(HAND.out.secs,0,undefined,HAND.out.rate)}
   if(shot){const fresh=!wasShot;if(fresh){preShot.yaw=yaw;preShot.pitch=pitch;preShot.zoom=zoom;preShot.x=zip.position.x;preShot.z=zip.position.z;preShot.own=viewOwned}wasShot=true;shoulder.k=0;camSlide=slideWant=0;shoulderOff=0;const sc=(shot as {cut?:number}).cut,r=(shot as {rate?:number}).rate??4,cutNow=sc!==undefined&&sc!==lastCut;if(cutNow){camera.position.copy(shot.pos);look.copy(shot.look);handOver.stop()/* (task CM1) */}else if(fresh){/* (task CM1) a shot that eases in: the hand-over does the easing */camera.position.copy(shot.pos);look.copy(shot.look);handOver.start(HAND.in.secs,0,undefined,HAND.in.rate)}if(cutNow||fresh)shotWasCut=cutNow;ciIn=false;ciWas=1;lastCut=sc;
     if(shotClear){/* (K5) the shot's own place, eased, apart from the step it takes off what is near its lens */if(cutNow)shotBase.copy(shot.pos);else if(fresh)shotBase.copy(camera.position);shotBase.lerp(shot.pos,Math.min(1,dt*r));camera.position.copy(shotBase)}else camera.position.lerp(shot.pos,Math.min(1,dt*r));
     look.lerp(shot.look,Math.min(1,dt*Math.max(r,3)));const k=reduced?0:((shot as {shake?:number}).shake??0);if(k>.01)camera.position.add(shakeV.set((Math.random()-.5)*k*.5,(Math.random()-.5)*k*.35,(Math.random()-.5)*k*.5));
@@ -725,7 +728,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
       /* (task CM2, CM2-D2) */if(moveAmount>0||dragging){pierStill=0;pierLim=1e9}else{pierStill+=dt;pierT-=dt;if(pierStill>.6&&pierT<=0){pierT=.4;pierLim=Math.min(pierLim,pastPier(pivot,full))/* (kept until he moves or turns the view: the pier thins out for the lens, is not found the next time, and the lens went 3 to 4.3 m and back every 1.2 s) */}}lim=Math.min(lim,pierLim);
       crowdT=cut>.1?Math.min(1,crowdT+dt):Math.max(0,crowdT-dt*2);if(crowdT>.3&&past<full)lim=Math.min(lim,past);
       crowdUp=dt>=.5?0:crowdUp+((crowdT>.3&&past>=full?cut*.8:0)-crowdUp)*(1-Math.exp(-dt*2));
-      camPerson=dt>=.5||!(camPerson>0)?lim:camPerson+(lim-camPerson)*(1-Math.exp(-dt*(lim<camPerson?3:1.2)));if(camPerson<camDist)camDist=camPerson}
+      if(firstView)lim=full/* (task ST1) the first view is composed: nobody stands on its line, and the lens is not brought in past the people beside it */;camPerson=dt>=.5||!(camPerson>0)?lim:camPerson+(lim-camPerson)*(1-Math.exp(-dt*(lim<camPerson?3:1.2)));if(camPerson<camDist)camDist=camPerson}
     const tight=1-T.MathUtils.smoothstep(camDist,1.3,3.2);
     desired.copy(pivot).addScaledVector(camDir,camDist);desired.y+=camOver+(framingOn?crowdUp:0)/* (task CM2) */;
     // Whiskers: squeezed against a wall, the camera eases round to the side with more room
@@ -749,7 +752,7 @@ function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOv
       if(b&&!dragging&&Math.hypot(b.x-zip.position.x,b.z-zip.position.z)>3){const aP=Math.atan2(pivot.x-desired.x,pivot.z-desired.z),aB=Math.atan2(b.x-desired.x,b.z-desired.z);goal=-Math.atan2(Math.sin(aB-aP),Math.cos(aB-aP))}
       if(lastZip.x<1e8&&dt>0&&dt<.5&&!dragging){const mx=zip.position.x-lastZip.x,mz=zip.position.z-lastZip.z,m=Math.hypot(mx,mz);if(m>dt*.8)side=(mx*sideN.x+mz*sideN.z)/m}
       lastZip.copy(zip.position);
-      /* (task CM2) between walls the view opens to the roomier side, whatever the goal's side */if(open>0){roomSideT-=dt;if(roomSideT<=0||dt>=.5){roomSideT=.2;roomSide=widerSide(desired)}if(roomSide){goal=roomSide*.5;side=0}}else roomSide=0;
+      /* (task CM2) between walls the view opens to the roomier side, whatever the goal's side */if(open>0){roomSideT-=dt;if(roomSideT<=0||dt>=.5){roomSideT=.2;roomSide=widerSide(desired)}if(roomSide){goal=roomSide*.5;side=0}}else roomSide=0;if(firstView&&open>0){goal=.5;side=0}/* (task ST1) he stands on the left third of the first view, always */
       const k=stepShoulder(shoulder,dt,open,goal,side,STEADY_SHOULDER),tanH=Math.tan(camera.fov*Math.PI/360)*camera.aspect;
       let want=shoulderOffset(k,SHOULDER.across,tanH,Math.hypot(desired.x-pivot.x,desired.z-pivot.z));
       if(Math.abs(want)>.02){cameraDelta.copy(sideN).multiplyScalar(want);const w=firstCameraHit(desired,cameraDelta,.05);if(w)want=Math.sign(want)*Math.max(0,w.distance-.35);

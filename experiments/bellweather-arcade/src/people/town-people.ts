@@ -120,6 +120,7 @@ export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: numbe
   // the stall, a second at the rail
   floorA: { who: 'seagreen', tint: 9, size: .95 }, floorB: { who: 'topknot', tint: 12, size: 1.05 },
   bed: { who: 'gardener', tint: 0, size: 1 }, stall: { who: 'tails', tint: 3, size: 1 }, rail2: { who: 'twists', tint: 5, size: 1.05 },
+  waterkid: { who: 'child', tint: 9, size: .92 },   // (task ST1)
   stroll1: { who: 'braid', tint: 7, size: .95 }, stroll2: { who: 'tails', tint: 0, size: 1, walk: 'ThoughtWalk', walkPace: 1 }, stroll3: { who: 'twists', tint: 3, size: .95 },
 };
 

@@ -37,7 +37,7 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
   // nestWall: { from: [9.45, -1.2], to: [9.45, 6.8], bow: .9, y: -.4, height: 4.6, ends: 1.9, thick: .9, rows: 4, hole: .36, nests: 7, birds: 9, seed: 4 },
   breath: { at: [-4.6, 9.05], yaw: 0, length: 3.2, depth: .95, height: .34, y: .13, bench: 1.9, mist: 46, seed: 11 },
   arches: [
-    { at: [.95, .32, 9.86], yaw: 0, span: 2.9, height: 3.2, seed: 2 },        // over the light bridge's landing
+    { at: [.95, .32, 9.86], yaw: 0, span: 6.8, height: 4.8, seed: 2 },        // (task ST1: was 2.9 by 3.2, a leg of it stood across the first view) over the light bridge's landing
     { at: [-8.86, .96, .7], yaw: Math.PI / 2, span: 2.6, height: 2.5, seed: 9 }, // on the west wall, over the bench beneath it
   ],
   bridges: [{ from: [-9.0, .9, 6.9], to: [-11.4, -.32, 7.3], width: 1.1, rise: .45, seed: 3 }],
@@ -58,9 +58,10 @@ export const COURT_GARDEN: Omit<HalfGardenSpec, 'low'> = {
     { at: [26, -18, -14], r: 3.4, h: 2.6 },
     { at: [4, -7.5, 15], r: 2.6, h: 2.0, tether: [2, -2.4, 12] },
   ],
-  ridges: [
+  // (task ST1, asked by ST4) put away for the whole level: from the ride one stood bare and olive in the lake. Kept here
+  /* ridges: [
     { at: [30, -70, -230], yaw: 0, width: 420, depth: 110, height: 60, seed: 5 },
     { at: [235, -70, -40], yaw: -Math.PI / 2, width: 360, depth: 110, height: 52, seed: 8 },
     { at: [-200, -70, -190], yaw: Math.PI / 4, width: 300, depth: 100, height: 46, seed: 13 },
-  ],
+  ], */
 };

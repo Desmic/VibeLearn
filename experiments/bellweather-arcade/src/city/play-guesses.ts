@@ -78,7 +78,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     let g4 = ghosts.slice(0, 4); const total = g4.reduce((x, g) => x + g.c, 0) || 1;
     if (!ghostsOn) g4 = g4.slice().sort((x, y) => x.w < y.w ? -1 : 1);
     const held = $.phase === 'all' ? [...new Set([...ribbon.map(r => r.word).reverse(), ...PLAY_STAPLES])] : [...[...$.borrowed.keys()], ...[...$.met].reverse()];
-    const words = held.filter(w => !g4.some(g => g.w === w) && !$.fillers.has(w)).slice(0, 8);
+    const words = held.filter(w => !g4.some(g => g.w === w) && !$.fillers.has(w)).slice(0, $.phase === 'all' ? 5 : 8);   // (task ST1) five in the morning: eight were a row across the whole picture
     const out: FanItem[] = [];
     g4.forEach((g, i) => out.push({ key: 'g:' + g.w, word: g.w, row: 'ghost', col: $.borrowed.has(g.w) ? '#d79bff' : '#fff2b8', i, share: ghostsOn ? g.c / total : .25 }));
     words.forEach((w, i) => out.push({ key: 'w:' + w, word: w, row: 'word', col: $.borrowed.has(w) ? '#d79bff' : $.phase === 'all' ? '#ffe7a0' : '#ffd36b', i }));
@@ -107,8 +107,9 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
       if (bead) { const left = $.borrowed.get(it.word), mine = $.met.has(it.word) || $.phase === 'all';
         bead.set(mine ? { inner: Math.min(1, .4 + ($.metCount.get(it.word) ?? 1) * .2), outer: 0 } : { inner: 0, outer: (left ?? 0) / $.BORROW_LIFE * .8 + .2, ticks: $.BORROW_LIFE, left: left ?? 0, cost: Math.min(left ?? 0, cost) }, dt); }
       else if (!m.userData.ofLight) setHolo((m as T.Mesh).material as T.Material, { color: it.col, intensity: it.row === 'ghost' ? (ghostsOn ? 1.4 + (it.share ?? .25) * 3 : 2.1) : 1.6 });
-      const n = rows[it.row], u = n > 1 ? it.i - (n - 1) / 2 : 0;
-      const spread = it.row === 'ghost' ? .95 : it.row === 'word' ? .78 : .55, up = it.row === 'ghost' ? .55 : it.row === 'word' ? 2.05 + Math.abs(u) * -.06 : 2.6, fwd = it.row === 'ghost' ? 1.1 : .35;
+      const calm = it.row === 'word' && $.phase === 'all' ? (window as any).__st1fan ?? ((window as any).__vlMira?.lens ? { from: .35, spread: .34, up: .95, fwd: 1.1, arc: .03 } /* (in her shots the lens is at his shoulder: nearer him, all of them in the picture) */ : { from: .9, spread: .5, up: .5, fwd: .5, arc: .05 }) : null;   // (task ST1) in the morning they stand low beside him over the open floor, not over the bells and the people
+      const n = rows[it.row], u = calm ? it.i + calm.from : n > 1 ? it.i - (n - 1) / 2 : 0;
+      const spread = calm ? calm.spread : it.row === 'ghost' ? .95 : it.row === 'word' ? .78 : .55, up = calm ? calm.up + Math.sin(it.i / Math.max(1, n - 1) * Math.PI) * calm.arc + Math.sin($.clock * 1.6 + it.i * 1.3) * .025 : it.row === 'ghost' ? .55 : it.row === 'word' ? 2.05 + Math.abs(u) * -.06 : 2.6, fwd = calm ? calm.fwd : it.row === 'ghost' ? 1.1 : .35;
       m.position.set(z.x + right.x * u * spread + toCam.x * fwd, z.y + up + (it.row === 'ghost' ? Math.sin($.clock * 3 + it.i) * .03 : 0), z.z + right.z * u * spread + toCam.z * fwd);
       const size = it.row === 'ghost' && ghostsOn ? .75 + (it.share ?? .25) * 1.1 : 1;
       m.quaternion.copy(o.camera.quaternion); m.scale.setScalar(Math.min(size, m.scale.x + .12) * (it.row === 'bead' && it.i === swapAt ? 1 + Math.sin($.clock * 10) * .08 : 1));

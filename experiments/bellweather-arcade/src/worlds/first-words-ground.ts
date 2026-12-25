@@ -47,7 +47,8 @@ export const COURT_GROUND: GroundSpec = {
   stone: { tones: ['#8f82a0', '#9e8ea4', '#7f7698', '#ac9aa4'], joint: '#463a5e', worn: '#e8cfc6', walk: '#bca8b0', lift: '#ffab9c', sunlit: [2.15, 2.7, 3.95],
     course: 1.3, slab: [2.2, 4.6], lie: -.22, gather: .05, jointW: .011 },
   sweep: {
-    line: [[-4.6, 10.2, .6], [-2.7, 9.1, .78], [-1.0, 7.95, .88], [.35, 6.65, .86], [1.12, 5.1, .76], [1.38, 3.3, .66], [1.3, 1.1, .6], [1.12, -1.6, .54], [1.1, -4.6, .5], [.75, -8, .44], [.2, -11.8, .34]],
+    // (task ST1) it runs under him where he first stands (-1.2, 5.6) and over the stones, so the eye comes along it to him; it swept past him at x .9
+    line: [[-4.6, 10.2, .6], [-3.0, 9.2, .78], [-1.75, 7.9, .9], [-1.2, 6.5, .9], [-1.0, 5.3, .82], [-.5, 4.15, .72], [.6, 2.95, .66], [1.3, 1.1, .6], [1.12, -1.6, .54], [1.1, -4.6, .5], [.75, -8, .44], [.2, -11.8, .34]],
     dry: [[0, .2], [.2, .3], [.4, .42], [.7, .55], [1, .85]],
     colors: {
       vermilion: { deep: '#ca505c', body: '#e6686a', lit: '#f59290' },
@@ -64,5 +65,5 @@ export const COURT_GROUND: GroundSpec = {
   shade: { bough: 4.6, high: 4.2, falls: [] },   // (none: PT1's tree throws its real shadow, and every tier draws the sun's shadow map)
   leaves: { drifts: [[-4.1, 6.3, 1.0, 34], [-6.6, 1.2, 1.2, 34], [3.1, 6.2, .55, 14], [-3, -1.1, 1.1, 22], [-1.5, 6.8, 3.2, 20], [1.5, 1.5, 4, 22]],
     colors: ['#d8323a', '#ee5a3c', '#b41f46', '#f58a4c'], size: [.085, .15], clear: [[[3.72, 6.95], [2.7, 5.55], [1.1, 4.25], [-.6, 4.15], [-2.3, 3.75], [-3.9, 3.35], [-6.5, 3.05]], .62], off: OA_BEDS, stir: { r: .75, from: 1.6 } },
-  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .13, sweepLift: .7, wet: .68 /* (task GP1: was .56) */, held: .8, day: [3.19, 1] },
+  dark: { stone: .76, sweep: 1, joint: .75, shade: .82, lift: .28 /* (task ST1) was .13: the shaded floor of the first view was near black violet */, sweepLift: .7, wet: .68 /* (task GP1: was .56) */, held: .8, day: [3.19, 1] },
 };

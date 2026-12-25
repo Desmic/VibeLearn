@@ -25,7 +25,8 @@ export const TOWN_FOLK: { stand: FolkSpot[]; stroll: FolkStroll[] } = {
   ],
   // strollers keep to open ground away from the route; they pause to greet
   stroll: [
-    { key: 'stroll1', seed: 33, a: [-7.6, 0.4], b: [-2.4, 0.9], speed: .55, u: .1 },
+    { key: 'stroll1', seed: 33, a: [-5.5, 3.21], b: [-1.55, 3.9], speed: .55, u: .1 },   // (task ST1) along the channel, on the water (city/water-steps.ts); was [-7.6, .4] to [-2.4, .9]
+    { key: 'waterkid', seed: 73, a: [-5.5, 3.21], b: [-1.55, 3.9], speed: .55, u: 1.93 },   // (task ST1) a child, a few steps behind, in the same rounds of light
     { key: 'stroll2', seed: 38, a: [3.4, -0.6], b: [7.6, 0.6], speed: .48, u: .62 },
     { key: 'stroll3', seed: 41, a: [-7.6, -6.8], b: [-1.6, -6.9], speed: .5, u: .35 },
   ],

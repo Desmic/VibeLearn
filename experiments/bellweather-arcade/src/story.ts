@@ -946,7 +946,8 @@ export function buildStory(scene: T.Scene, o: Opts) {
   };
   const inFront = (at: T.Vector3, yaw: number, r: number) => { const z = o.zip(), dx = z.x - at.x, dz = z.z - at.z; return Math.hypot(dx, dz) < r && dx * Math.sin(yaw) + dz * Math.cos(yaw) > .2 && Math.abs(z.y - at.y) < 4; };
   // the outlook: the courier's mooring post, its two plates (the older one dim)
-  { const [bx, bz] = C.berth.at, f = new T.Vector3(Math.sin(C.berth.yaw), 0, Math.cos(C.berth.yaw));
+  // (task ST1) in the first level there is no post: a worn 14 lies in the paving there (city/court-bed.ts)
+  if (!cityLevel) { const [bx, bz] = C.berth.at, f = new T.Vector3(Math.sin(C.berth.yaw), 0, Math.cos(C.berth.yaw));
     const post = new T.Mesh(new T.CylinderGeometry(.05, .07, 1.45, 10), brass); post.position.set(bx, .13 + .725, bz); post.name = 'clue-berth'; scene.add(post); o.solid(bx, bz, .12);
     for (const pl of C.berth.plates) {
       const { tex, aspect } = clueTex([pl.text], pl.old ? { bg: '#5d4b33', ink: '#cdb88c', font: '700 60px Georgia, DejaVu Serif, serif', lh: 88, pad: 22, W: 700, edge: '#3b2f20' } : { bg: '#d8a94a', ink: '#2a1d0e', font: '700 60px Georgia, DejaVu Serif, serif', lh: 88, pad: 22, W: 460, edge: '#8a6424' });
@@ -2155,7 +2156,7 @@ export function buildStory(scene: T.Scene, o: Opts) {
       idleT = free && z.distanceTo(lastZip) < .005 && !looked ? idleT + dt : 0; lastZip.copy(z);
       // (10 Dec, review D: the idle nag "Hello? Player?" is cut; idleT stays for the debug readout)
       // (the first minute keeps one meta joke, his reaction to the first thing he makes: "NPCs?" waits for the morning's end)
-      if (free && beat !== 'isle' && (beat !== 'meet' || morningDone)) for (const f of folk) {
+      if (!cityLevel /* (task ST1) none of his old jokes about simulations and NPCs in the first level */ && free && beat !== 'isle' && (beat !== 'meet' || morningDone)) for (const f of folk) {
         if (Math.hypot(f.position.x - z.x, f.position.z - z.z) > 2.8) continue;
         if (!firstNpc) { firstNpc = f; npcAt = t; story.thinkOnce('npc'); }
         break;

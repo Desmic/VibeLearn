@@ -1,7 +1,7 @@
 // (task P1-X, blind runs 48-50: "a 'sim lab' screen with people commenting on the robot like it's being tested"; "lab people
 // talking over a loading screen and I didn't know who they were") who the operators are and what they do, in one line, on the
 // title's monitor the first time they are seen (the v14 script: two researchers at a small lab, training run v15 inside a simulated sky town; task RP1)
-export const LAB_WHO = 'Pim &amp; Gus’s AI lab · training <b>v15</b> in a simulated town';   // (one line on the monitor at 844 px)
+export const LAB_WHO = 'Pim &amp; Gus’s AI lab · training <b>v15</b> in a simulated world';   // (one line on the monitor at 844 px)
 // The sim-lab's operators (title.ts): what they said over the glitch as a new training run started (R-story D, Desmic 1 Nov:
 // "usually visuals + narration does the trick"). Two lines, Hades-style: the world's rule and a joke about the real one.
 // (task P1-X: no longer played: they spoke over the loading screen, before anyone knew who they were. Kept for the voice
