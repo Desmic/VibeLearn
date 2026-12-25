@@ -20,6 +20,11 @@ export const WAY_DOOR = {
   sides: [[-1.56, -.74], [.74, 1.56]] as [number, number][], deep: [-.38, .45] as [number, number], clear: .7,
   /** its paint lit from itself by this share: its face is on the shade side in the morning */
   fill: { stone: .2, leaf: .34 }, seam: 1.5,
+  /** (task ST1, AG1226-01) in the morning the arch is a place to look out from: its own branches grown across the opening, low enough to lean on (city/door-rail.ts). m, from the
+   *  arch's middle: `half` the opening, `past` how far each branch goes by the middle, `z` where it stands, `top` its height (he is 1.05 m tall); `hold`: solid, z from here to there;
+   *  `back`: s to draw back into the stone when the door shuts */
+  rail: { half: .8, past: .16, z: .2, top: .54, thick: .034, shoots: 6, clumps: 8, clump: .13, trail: 6, flowers: 30, flower: .062, hold: [-1.05, .45] as [number, number], back: .9,
+    bark: '#a8765a', barkLight: '#dcae88', under: '#6b4a58', leaf: ['#5f9a55', '#7cb35e', '#4a8560'], bloom: ['#e8384a', '#ff7a62', '#c92a4c', '#ffd3b8'] },
 };
 
 /** the swifts. Perches: `x, y, z` of the bird on a wall that faces `out` (x, z); `roll` in radians, how it hangs */

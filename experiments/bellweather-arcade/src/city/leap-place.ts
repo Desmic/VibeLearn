@@ -28,10 +28,14 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   // the letters lying about: on foot the play lifts him on to one (`own`), in the air he comes down on them himself (read once a frame)
   let letters: [string, number, number, number][] = []; const onLetter = (x: number, z: number, feet: number) => { let t: number | null = null; if (leap.up || onTop) for (const [, bx, by, bz] of letters) { const h = Math.max(.08, Math.min(LETTER, by - LEAP_FLOOR)); /* (task ST3) half of this letter: a long word's are smaller, and he stood .11 m over them */ if (by + h <= feet + .01 && Math.abs(x - bx) < h * 1.24 && Math.abs(z - bz) < h * 1.24) t = Math.max(t ?? -1e9, by + h); } return t; };
   const tops = (x: number, z: number, feet: number) => { let t = own(x, z, feet); for (const h of [onLetter(x, z, feet), w.__vlHigh?.ground.top(x, z, feet), w.__vlExtraFloor?.(x, z)]) if (h !== null && h !== undefined && h <= feet + .01) t = Math.max(t ?? -1e9, h); return t; };
+  // (task ST1, A1) the morning's low rail across the arch: on foot its solid stops him, in the air only its own height does. Whoever comes over it is not set down behind it
+  // (he could not walk out, and the door shuts there): the wind that guards the edge takes him back into the court, sooner than past the open rails
+  const rail = () => (w as { __wl2?: { wayDoor: { railed: { box: { minX: number; maxX: number; minZ: number; maxZ: number }; top: number } | null } } }).__wl2?.wayDoor.railed ?? null;
+  const overRail = (x: number, z: number, feet: number, r: number, h: number) => { const R = rail(); return !!R && feet < LEAP_FLOOR + h && x > R.box.minX - r && x < R.box.maxX + r && z > R.box.minZ - r && z < R.box.maxZ + r; };
   const world = buildGround({
-    floor: LEAP_FLOOR, rects: [LEAP_COURT], discs, solids: o.near, posts: LEAP_POSTS, ...LEAP_BODY, home: LEAP_HOME,
+    floor: LEAP_FLOOR, rects: [LEAP_COURT], discs, solids: (x, z, R) => { const s = o.near(x, z, R), b = rail()?.box; return b ? { ...s, boxes: s.boxes.filter(k => k !== b) } : s; } /* (task ST1) */, posts: LEAP_POSTS, ...LEAP_BODY, home: LEAP_HOME,
     low: [...LEAP_RAILS, ...OA_BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]] as [number, number], z: [b.z[0], b.z[1]] as [number, number], top: LEAP_FLOOR + b.h }))],
-    more: { top: tops, free: (x, z, feet) => w.__vlHigh?.ground.free(x, z, feet) ?? true },
+    more: { top: tops, free: (x, z, feet) => !overRail(x, z, feet, LEAP_BODY.body, rail()?.top ?? 0) /* (task ST1) */ && (w.__vlHigh?.ground.free(x, z, feet) ?? true) },
     holds: () => problemsOn() ? LEAP_HOLDS.filter(h => !done(h.until)) : [], calm: () => LEAP_CALM.filter(c => done(c.until)),
     roof: (x, z, feet) => { const s = w.__vlShell; if (!s?.shut) return w.__vlHigh?.ground.roof(x, z, feet) ?? null; const d = Math.hypot(x - s.centre.x, z - s.centre.z), R = s.radius; return d < R ? LEAP_FLOOR + Math.max(0, Math.sqrt(R * R - d * d) - 1.1) : LEAP_FLOOR; },
   });
@@ -86,6 +90,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     regions = null; const z = o.zip.position, was = leap.up;
     const p = leap.tick(dt, { x: z.x, z: z.z, vx, vz, push: st.push, on: may() }, asked);
     if (p.up || was) { z.x = p.x; z.z = p.z; if (Math.hypot(p.vx, p.vz) > .4 && p.state !== 'back') face(p.vx, p.vz, dt, p.state === 'glide' ? 5 : 8); }
+    if ((p.up && p.vy < 0 && p.state !== 'bring' && p.state !== 'back' || p.landed) && overRail(z.x, z.z, p.y, .3, 1.02)) { gust = 1; leap.bring(z.x, (rail()?.box.maxZ ?? z.z) + .9, .7); }   // (task ST1, A1) 1.02: over the sill strip's top, on which he would have stood on air
     onTop = !p.up && p.stand > o.standY() + o.feetOff + .04; if (p.up || onTop || was) z.y = p.y - o.feetOff;
     if (p.state === 'glide') { const n = p.bank > .3 ? 'LeapGlideR' : p.bank < -.3 ? 'LeapGlideL' : Math.abs(p.bank) < .15 ? 'LeapGlide' : lean; if (n !== lean) { lean = n; act(n, { hold: true, loop: true, blend: .3 }); } }
     if (p.up || onTop) shadow(); else o.contact.scale.setScalar(1);

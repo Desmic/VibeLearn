@@ -2,6 +2,7 @@ import * as T from 'three';
 import { loadProp } from '../kit/kit';
 import { again } from '../kit/again';
 import { WAY_DOOR } from '../worlds/first-words-creatures';
+import { buildDoorRail } from './door-rail'; import { clearSight } from '../canopy';   // (task ST1)
 
 // (task WL2) The door of the way: folded stone with a gold lip, two pleated leaves along a seam of light, a latch a bird can lift.
 // The play's own door (a group `warden-door`, its leaf in userData.leaf) goes on being the door the play knows: it is hidden here, and
@@ -35,15 +36,20 @@ export function softSpot(w: number, d: number, dark = .4) {
 
 export function buildWayDoor(o: WayDoorOpts) {
   const W = WAY_DOOR, root = new T.Group(); root.name = 'way-door'; root.visible = false; o.root.add(root);
+  const seeHim = <M extends T.Material>(m: M) => clearSight(m, 'dither', { near: [.9, 1.5] });   // (task ST1) from the lake's side the stone stood between the lens and him for as long as he stayed: it thins on the line to him, as piers and posts do
   const none = new T.Object3D(), part = { leafL: none, leafR: none, latch: none, charms: none, seam: none as T.Object3D };
   let ready = false, clock = 0, open = W.morning ? 1 : 0, opening = -1, shake = 0, sway = 0, swayV = 0, lastLatch = 0, met = false, k = { latch: open, leaves: open };
   let seamMat: T.MeshStandardMaterial | null = null, middle: unknown = null, sides: unknown[] = [];
   const [cx, cz] = W.at, z0 = cz + W.deep[0], z1 = cz + W.deep[1];
   const holdMiddle = (on: boolean) => { if (!o.solid) return; if (on && !middle) middle = o.solid.add(cx + W.sides[0][1], cx + W.sides[1][0], z0, z1); else if (!on && middle) { o.solid.remove(middle); middle = null; } };
-  const stand = () => { root.visible = true; if (o.solid && !sides.length) sides = W.sides.map(([a, b]) => o.solid!.add(cx + a, cx + b, z0, z1)); };
+  // (task ST1, AG1226-01) the morning's arch is looked out of, not walked through: a low rail of its own branches stands across it until the door is shut
+  const rail = W.morning ? buildDoorRail(m => seeHim(matt(m, W.fill.leaf))) : null; let railK = 1, railHold: unknown = null; if (rail) root.add(rail.root);   // (task ST1)
+  const railGoes = (at = false) => { if (railHold) { o.solid?.remove(railHold); railHold = null; } if (at && rail) { railK = 0; rail.grown(0); } };   // (task ST1)
+  const stand = () => { root.visible = true; if (rail && !met && !railHold) railHold = o.solid?.add(cx - W.rail.half, cx + W.rail.half, cz + W.rail.hold[0], cz + W.rail.hold[1]);   // (task ST1)
+    if (o.solid && !sides.length) sides = W.sides.map(([a, b]) => o.solid!.add(cx + a, cx + b, z0, z1)); };
   void again(() => loadProp(...W.file)).then(g => {
     g.traverse(c => { const m = c as T.Mesh; if (!m.isMesh) return; const mt = m.material as T.MeshStandardMaterial;
-      if (mt.name === 'DoorSeam') { seamMat = mt.clone(); seamMat.emissiveIntensity = W.seam; m.material = seamMat; } else m.material = matt(mt, mt.name === 'DoorStone' ? W.fill.stone : W.fill.leaf);
+      if (mt.name === 'DoorSeam') { seamMat = mt.clone(); seamMat.emissiveIntensity = W.seam; m.material = seamMat; } else m.material = seeHim(matt(mt, mt.name === 'DoorStone' ? W.fill.stone : W.fill.leaf));   // (task ST1)
       m.castShadow = c.name === 'Frame'; m.receiveShadow = c.name === 'Frame'; });
     const by = (n: string) => g.getObjectByName(n) ?? none;
     Object.assign(part, { leafL: by('LeafL'), leafR: by('LeafR'), latch: by('Latch'), charms: by('Charms'), seam: by('Seam') });
@@ -60,13 +66,14 @@ export function buildWayDoor(o: WayDoorOpts) {
     if (seamMat) { const lit = opening >= 0 || k.latch > 0 ? 1 - clamp(k.latch * 1.6 - .5) : 1; part.seam.visible = lit > .02 && k.leaves < .02; seamMat.emissiveIntensity = W.seam * lit * (1 - W.shake.seam * shake * (.5 + .5 * Math.sin(clock * 31))) * (.92 + .08 * Math.sin(clock * 1.3)); }
   }
   /** straight to open or shut (a start of its own that begins past the door) */
-  const set = (to: 0 | 1) => { open = to; opening = -1; k = { latch: to, leaves: to }; holdMiddle(!to); if (ready) pose(); };
+  const set = (to: 0 | 1) => { railGoes(true); /* (task ST1) */ open = to; opening = -1; k = { latch: to, leaves: to }; holdMiddle(!to); if (ready) pose(); };
 
   function tick(dt: number) {
     clock += dt; root.position.set(cx, o.ground(), cz);
     const old = o.old(); if (old) old.visible = false;
-    if (old && !met) { met = true; stand(); const a = (old.userData.leaf as T.Object3D | undefined)?.rotation.y ?? 0; if (Math.abs(a) > 1.2) set(1); else open = 0; }   // the loss shuts it
+    if (old && !met) { met = true; railGoes(); /* (task ST1) */ stand(); const a = (old.userData.leaf as T.Object3D | undefined)?.rotation.y ?? 0; if (Math.abs(a) > 1.2) set(1); else open = 0; }   // the loss shuts it
     if (!ready || !root.visible) return;
+    if (met && rail && railK > 0) { railK = Math.max(0, railK - dt / W.rail.back); rail.grown(ease(railK)); }   // (task ST1)
     const leaf = old?.userData.leaf as T.Object3D | undefined, a = leaf?.rotation.y ?? 0;
     if (met && open === 0 && a > .1) { open = 1; if (a > 1.2) set(1); else { opening = 0; holdMiddle(true); } }
     // his knock, a heavy thing: the old leaf trembles by up to .018
@@ -86,7 +93,9 @@ export function buildWayDoor(o: WayDoorOpts) {
     get leafL() { return part.leafL; }, get leafR() { return part.leafR; }, get latch() { return part.latch; }, get ready() { return ready; },
     /** the latch's turned-up tip in the world: where a bird sets down */
     tip: (out = new T.Vector3()) => { root.updateWorldMatrix(true, true); return part.latch === none ? out.set(cx + .547, o.ground() + 1.963, cz + .179) : part.latch.localToWorld(out.set(1.207, .223, -.096)); },
-    get state() { return { ready, there: root.visible, open, opening: +opening.toFixed(2), latch: +k.latch.toFixed(2), leaves: +k.leaves.toFixed(2), shake: +shake.toFixed(2), held: !!middle, sides: sides.length }; },
+    get state() { return { ready, there: root.visible, open, opening: +opening.toFixed(2), latch: +k.latch.toFixed(2), leaves: +k.leaves.toFixed(2), shake: +shake.toFixed(2), rail: +railK.toFixed(2) /* (task ST1) */, held: !!middle, sides: sides.length }; },
+    /** (task ST1, A1) the morning's rail while it stands across the opening: its solid, and how high it is over the paving (src/city/leap-place.ts) */
+    get railed() { return railHold ? { box: railHold as { minX: number; maxX: number; minZ: number; maxZ: number }, top: W.rail.top } : null; },
     set, tick,
   };
 }

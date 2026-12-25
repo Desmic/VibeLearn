@@ -119,3 +119,26 @@ The brief's own list. After the loss a lantern stays where it is put (the dark i
 - Jury file: 26 of 74 rows open. The waits (V1-49, V3-05, V3-06) are the morning clock's design and are left.
 - Next, in order: V1-45 (the red kite before the red tree), V2-36 (made things' plain facets beside painted people), V2-45 (the beds' leaf cards close up), V3-21 and V3-36 (people large or pressed together by the lens), V2-06 (the arch's half-thinned leg), the bridge across the stream (p54.py), the reed bed and the fern bed as circles.
 - No clips recorded; the lines that fell silent and the new lines are listed in the final report.
+
+## 26 December, 02:50 to 03:50: five rows of the morning (model: claude-opus-5-6)
+- Seen on the RTX, muted, build b-80d084529bbc, at 844x390 and 1920x1080 (Mira's whole minute at 844x390 was seen on b-c90d0bcd9405, the same but for the arch's stone thinning). Stills: `quality/st1/rows-1226/`, sheet `quality/st1/rows-1226-sheet.jpg`, two strips at four frames a second.
+- AG1226-01: a flowering parapet across the way-door's opening, for a person to lean on and look out (`city/door-rail.ts`, new; `WAY_DOOR.rail`). Somebody who loves the view trained the arch's own branches across. It draws back when the loss shuts the door. The arch's stone thins on the line to him.
+- AG1226-02: a catch that begins out of the picture takes the chase shot until the page is by him (`mira-welcome.ts`, `play.ts` `page.catching`).
+- GW1225-06, W1226-JB1-13: the chase lens keeps its direction once the page is held; the first view's 6.6 m no longer comes back after her shots (`main.ts` firstView).
+- GW1225-11: no idle act while Mira has the floor (`zip-notices.ts`). That the idle sit was the low move is an inference: not reproduced on the old build.
+- `play-making.ts` tag lines: done, to land. `kit/payoff.ts`: no difference in content.
+- Asked for: nothing. New lines of dialogue or story facts: none, except who trained the branches (nobody says it).
+
+## 26 December, 03:55 on: three rows of the review (`qa/reviews/review-ST1-rows-1.md`)
+- C1 (`main.ts`): the first view is worked before the leap's distance is laid on the zoom; only his own zoom drops it; a tilt is his, and the lens comes in to the walk's distance in a second.
+- C2, C4 (`mira-welcome.ts`): the look at the catch waits for him to stand with no drag on the picture, and lets go as he walks.
+- C2, found on the running game (build b-2292385f4bdd): let go half way round, his view became the way the shot was going, and W ran him at the lens for two seconds. A shot marked `asDrawn` (Mira's) now leaves him the picture as last drawn (`kit/lens-glide.ts` `drawn`, `main.ts` 673).
+- A1 (`leap-place.ts`, `way-door.ts` `railed`): the parapet is a wall on foot only; in the air its own .54 m counts. Whoever comes down over it is carried back into the court by the wind (the leap's own `bring`), never set down behind it.
+
+**Seen on the running game (RTX, muted, look runs: no timing numbers), 04:10 to 04:58, 26 December.** Stills and sheets: `quality/st1/rows-1226-b/`.
+
+- **C1.** The first look-round showed the mend still weak: a slow drag (two pixels a frame) stayed under the .01 test and was put back each frame, and a level turn stopped part-way between the two distances. Now any drag that tilts counts, and a turn past .25 rad or a tilt starts one blend that runs to its end in a second. Final build b-7d6b781e91e6: slanted drag at both sizes, the walk's zoom goes 6.6 to 5.12 in about a second, the tilt he gave stays, and it holds through the first word and the walk. Through Mira's part and after it: seen on the build before (b-c69b1d6bd9b6, same slant path), both sizes, 5.12 throughout. Tilt alone (1920) and level turn (844): kept. A level turn under .25 rad leaves the first view's distance, on purpose.
+- **C2, C4.** Build b-610737f7c178. W during the turn lets go at once, no cut, and he goes the way the picture looks, both sizes; standing still the look still comes and holds until the page is caught, both sizes.
+- **A1.** Same build. Standing hop (both sizes) and running leap (844): over the hedge, then the wind carries him back into the court; never set down behind it. At 1920 the running leap drifted into the arch's side and stopped there, so that one is seen at 844 only.
+- Open, not mended: a drag made while the saying's own shot holds the picture is dropped when the shot lets go (1920, run 35: a turn of .11 rad went back).
+- Not checked: thumb and touch; the door shutting while he is over the parapet; sound; C2 and A1 were not run again on the last build (of my lines only `firstViewTick` in `src/main.ts` changed after them; the build also took in what other builders had in src by then).

@@ -25,6 +25,8 @@ export function createLensGlide(cam: T.PerspectiveCamera, subject: () => T.Vecto
   const aim = (out: T.Vector3, off: T.Vector3, d: T.Vector3) => out.copy(off).addScaledVector(d, Math.max(1, Math.hypot(off.x, off.z)) / Math.max(.35, Math.hypot(d.x, d.z)));
   return {
     get active() { return k < 1; },
+    /** (task ST1) the picture as it was last drawn, wherever the glide was going: where the lens stood and a point it looked at. null: none drawn yet */
+    get drawn() { if (!seen.ok) return null; const pos = subject().clone().add(seen.off); return { pos, look: pos.clone().addScaledVector(seen.dir, Math.max(1, Math.hypot(seen.off.x, seen.off.z))) }; },
     /** (task CM2) how many moves have begun, and the picture this one goes to (the game's own lens, as it stands now) */
     get starts() { return starts; }, get end() { return laid ? own2 : null; },
     /** begin: from the picture last drawn, or from `pose`; `rise`: metres the lens goes up in the middle of the way (over heads) and down again */

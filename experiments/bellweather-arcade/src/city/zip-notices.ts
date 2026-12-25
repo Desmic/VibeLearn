@@ -198,7 +198,7 @@ export function buildZipNotices(o: ZipNoticesOpts) {
       if (d > .05 && d < P.near && offNose(x, q) < P.off) { const w = new T.Vector3(x + (x - z.x) / d * .35, P.y, q + (q - z.z) / d * .35); if (moment('mirror', () => w)) return; } }
     if (hurt && read && !pageLoose && !riding && !looked() && still > NOTICE_OWN.after && clock - lostAt > NOTICE_OWN.since && moment('hands')) return;
     // (task ZT1) nothing to do: a small act of his own. Not hurt, not looked at, not while a line is being said to him or a thing he made is new
-    if (still === 0) idleAt = -1;
+    if (still === 0 || (window as unknown as { __vlMira?: { floor: boolean } }).__vlMira?.floor) idleAt = -1;   // (task ST1, GW1225-11) nor while Mira is with him: after the catch he sat down on the ground as she came with her page, and from afar it read as a fall
     if (idleAt < 0) idleAt = clock + I.after;
     if (clock > idleAt && still > I.after && !hurt && !low() && !pageLoose && !riding && !looked() && !theirs.face && !talking && clock - typedAt > I.after && clock - madeAt > I.after && clock > theirs.bodyTill) {   // (task ZT1)
       const pick = I.acts.map((_, i) => I.acts[(idleN + i) % I.acts.length]).find(a => still > (a.still ?? 0) && (!a.made || firstDone));   // (task ZT1)

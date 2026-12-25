@@ -1,5 +1,6 @@
 // The play's making (split from play.ts by task SP1; first owner: SY1): what a line says (acts, modifiers, the head word), the thing it
 // makes, creature or painted, the acts on it, what it eats and puzzles over.
+import { SAID_WAYS } from '../worlds/first-words-said-looks';   // (task ST1)
 import * as T from 'three';
 import { sfx } from '../sfx'; import { tell } from '../zp1-tells';   // (task ZP1)
 import { materialOf } from '../worlds/first-words-sound';
@@ -181,7 +182,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   /** each frame, after the letters are laid */
   function tickMade(dt: number) {
     ringsOf?.tick(dt); const z = o.zip(), h = innerHeight * Math.min(devicePixelRatio, 1.5);
-    for (const t of $.things) if (!t.gone) for (const m of t.members) m.made?.tick(dt, h, Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z));
+    for (const t of $.things) if (!t.gone) for (const m of t.members) m.made?.tick(dt, h, SAID_WAYS[t.word]?.way === 'tag' ? 99 /* (task ST1) one that always keeps him company: its stroke rests, else it never would */ : Math.hypot(z.x - m.holder.position.x, z.z - m.holder.position.z));
   }
   function makeCreature(word: string, m: Mods, as?: SaidThing) {   // (task SY1)
     const grave = $.isGrave(as?.means ?? word) /* (task SY1: `means`) */;   // (task QM1, WK1) death, illness, grief: one, at full size, whatever else was said of it
