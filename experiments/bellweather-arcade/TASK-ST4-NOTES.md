@@ -240,3 +240,23 @@ Open, not for this round:
 - st4-stone.mjs --menu, 1920x1080: ride over, the lens lifted by the script over the east rail: both stones lie in the lake with their foam and the house on one.
 - Not seen, by code only: Q3, Q5, Q6, Q7, Q8, R3, the wheel's half of Q1. Not timed. No real phone, no pad, not Medium or Low.
 - Stills: quality/st4/list4/.
+
+## 26 December, 05:39 on: the seven rows of qa/reviews/review-two-landings-1.md (model: Opus 5.6)
+- RING-1 (city/play-rides.ts, run/wall-way.ts): the lent thing has `asked`. "ride" to a thing that is out on loan sets it, no loop; while it waits, he on his feet, not writing, within mark.far (15 m): comeFor(), as E does. Farther off the word is dropped.
+- RING-2 (the same two): `gone` on the lent thing; the wait ends before the ring's tick, back to 'armed'; comeFor and giveBack do nothing with a gone thing.
+- RING-3 and STONE-1 (run/wall-way.ts): RING-3's mend, `edgeSince` (when he last came past z -47): once the city is his only a thing made since then goes out. Chosen over STONE-1's courtId because that one remembers a single thing: undo the newest at the edge and the next older court thing would go out. It too never asks where the thing stands, which was STONE-1's objection to the first reader's mend. Its price: a word said at the edge less than 6.2 s before he steps back does not go out when he returns.
+- RING-4 (play-rides.ts stir, wall-way.ts hang, play-making.ts, talk.ts): "bigger" ends its grow at once on the lent thing, and it is eased to its new size, still at most 1.9 m in radius while it waits; "many" does nothing to it.
+- RING-5 (play-rides.ts newestThing): a word that is 'still' is never sent out.
+- STONE-2 (play-making.ts unmake, play-rides.ts startRide, talk.ts): "it" after an undo, and a thing's name, mean what stands on the ground he is on, his stone or the court. "undo all" still means all.
+- STONE-3 (kit/thing-world.ts): a floater that holds something has no slack beyond the stone's square.
+- The join with RD1: the same file (play-rides.ts), no line in common.
+
+### Seen, 05:54 to 06:59 (RTX, muted, all on b-2a398b74c462; it also holds other builders' unlanded lines of 05:43)
+- tools/probes/st4-undo.mjs (new), 1920x1080 and 844x390: a kite waits; "undo": it breaks into letters, ring gone; E does nothing; the next word (boat, kite) goes out and waits with the ring. "bigger" to a waiting kite: larger over the water (844x390). To a waiting boat: nothing to see, it already hangs at the 1.9 m limit (1920x1080). "many": nothing happens.
+- tools/probes/st4-ride.mjs --by ride --house (new switches), both sizes: "ride" to the waiting kite takes him down the wall; "ride it" too (844x390). Then through Gate, credits and home: a house made in the court stays where it is while he stands 9 s at the edge and says nothing; a kite said there goes out. (He is set down at z -42 and walks from there.)
+- By code only: RING-5, STONE-2, STONE-3; the size of a "bigger" thing after the ride.
+- Stills: quality/st4/list5/. Type check clean. Not timed.
+
+Open, seen in these runs, not mended (outside the seven rows):
+- "ride the boat", the waiting thing by its name, makes a second boat: talk.ts looks for names among $.things, and what waits is not in it. Mend: byName, and the list given to the reader, also take o.last() when its word is the one named.
+- "bigger" to a thing at the 1.9 m limit shows nothing until the ride is over (WALL_WAY.waits.most).

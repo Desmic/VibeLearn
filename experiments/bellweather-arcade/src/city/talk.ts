@@ -13,6 +13,7 @@ import { bodyOf, graveOf, puzzledSort } from '../worlds/first-words-lexicon';
 import { HUSHED, MORE, STUFF_COLOUR /* (task SY1, B2-01) */, TAKEN_BACK } from '../worlds/first-words-said';
 import { saidReader, type There /* (task SY1, B1-03) */, type Said, type SaidLine, type SaidMods, type SaidThing } from './said';
 import { buildWordWeather } from './word-weather';
+import { bareGround, onStone } from './bare-isle';   // (task ST4)
 
 interface Size { r: number; lo: number; hi: number }
 interface TMember { holder: T.Group; inner: T.Group; creature: LetterCreature | null; body: Body; base: number; s: Size; grow: { from: number; to: number; t: number; dur: number } | null; place: T.Vector3 | null }
@@ -61,7 +62,7 @@ export function buildTalk(o: TalkHost) {
   const stands = (t: TThing) => !!t.natures?.includes('still') || !!graveOf(looks.get(t)?.means ?? t.word), solemn = (t: TThing) => !!graveOf(looks.get(t)?.means ?? t.word) || !!looks.get(t)?.as?.low;
   /** he turns his head to it, and says nothing */
   function look(t: TThing) { const m = t.members[0], eyes = W.__vlZipLook as ((p: T.Vector3 | null) => void) | undefined; if (!m || companyT > 0 || W.__vlRun?.phase === 'scene') return; eyes?.(m.holder.position.clone().setY(m.holder.position.y + Math.min(1.3, m.s.hi * .6))); o.later(1.6, () => { if (companyT <= 0 && W.__vlRun?.phase !== 'scene') eyes?.(null); }); }
-  const standing = () => o.things.filter(t => !t.gone), byName = (w: string | null) => w ? [...standing()].reverse().find(t => t.word === w) ?? null : o.last() && !o.last()!.gone ? o.last() : null;
+  const standing = () => o.things.filter(t => !t.gone), near = () => standing().filter(t => !!bareGround(t.members[0].holder.position) === onStone.on) /* (task ST4, STONE-2) a name means what stands on the ground he is on: his stone, or the court */, byName = (w: string | null) => w ? near().reverse().find(t => t.word === w) ?? null : o.last() && !o.last()!.gone ? o.last() : null;
   const reading = (t: TThing, m: SaidMods) => ({ ...readFree(o.spec, looks.get(t)?.phrase || t.word, { known }), count: 1, scale: m.scale, colour: m.colour, material: m.material, glow: m.glow } as FreeRead);
   const lookOf = (t: TThing) => { let l = looks.get(t); if (!l) looks.set(t, l = { mods: { scale: 1, colour: null, count: t.members.length, glow: 0, float: false, long: false, tiny: false, material: null }, phrase: t.word, means: t.word, as: null as unknown as SaidThing }); return l; };
 
@@ -121,7 +122,7 @@ export function buildTalk(o: TalkHost) {
   }
   function more(s: Extract<Said, { do: 'more' }>) {
     const t = byName(s.target); if (!t) return; o.setLast(t); const L = lookOf(t), m = { ...L.mods, colour: s.colour ?? L.mods.colour }, n = Math.min(s.n ?? Math.max(0, 12 - t.members.length), MORE.most - t.members.length);
-    if (stands(t)) return;
+    if (stands(t) || !o.things.includes(t) /* (task ST4, RING-4) */) return;
     for (let i = 0; i < n; i++) o.later(i * .13, () => { if (t.gone || !o.all()) return; const seed = t.id * 13 + t.members.length; let mm: TMember;
       if (o.joins().is(t)) { const b = o.joins().another(t); mm = o.another(t, b.body, b.creature, b); const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) { if (b.creature) b.creature.setColour(c); else o.joins().recolour(mm, c); } }   // (task SY1, B2-01)
       else if (t.painted) { const b = o.buildThing({ ...reading(t, m), scale: 1 }); mm = o.another(t, b.body, null, b); } else { const c = body(t.word, t.kind, m.colour, seed, L.as); mm = o.another(t, c.root, c, c.extent); }
@@ -156,7 +157,7 @@ export function buildTalk(o: TalkHost) {
     /** a line, in the player's words. False: not his to answer here (after the loss the play reads it as before) */
     hear(text: string): boolean {
       if (!o.all()) return false; const last = byName(null), c = o.clock();
-      const s = read(text, { last: last ? { word: last.word, means: looks.get(last)?.means, painted: last.painted, count: last.members.length, still: stands(last) } : null, before: before && c - before.at < 20 ? before.text : null, standing: standing().map(t => ({ word: t.word, means: looks.get(t)?.means, painted: t.painted, count: t.members.length, still: stands(t) })), gone: gone ? { word: gone.word, ago: c - gone.at } : null, sky: weather.on, quietAgo: c - quietAt, heard: l => heard.get(l) ?? 0, puzzled });
+      const s = read(text, { last: last ? { word: last.word, means: looks.get(last)?.means, painted: last.painted, count: last.members.length, still: stands(last) } : null, before: before && c - before.at < 20 ? before.text : null, standing: near().map(t => ({ word: t.word, means: looks.get(t)?.means, painted: t.painted, count: t.members.length, still: stands(t) })), gone: gone ? { word: gone.word, ago: c - gone.at } : null, sky: weather.on, quietAgo: c - quietAt, heard: l => heard.get(l) ?? 0, puzzled });
       before = { text, at: c };
       log.push({ said: s.do === 'nothing' || s.do === 'company' ? '' : text, as: s }); if (log.length > 60) log.shift();   // (a line met without a word is not kept)
       // (task ST1) "hello cat" with a cat standing there is said to that cat: it looks at him and hops, and there is no second one

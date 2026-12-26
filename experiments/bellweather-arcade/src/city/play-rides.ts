@@ -36,7 +36,7 @@ export interface PlayRides {
   /** (task RD1) the newest thing he made that is there to be ridden, and s since it was made */
   readonly newestThing: () => { id: number; age: number } | null;
   /** (task RD1) the play lets go of it fully: it is in none of its lists, so nothing here writes its place, turn or size, hides it or blows it about (LW1-D3) */
-  readonly takeThing: (id: number) => { id: number; obj: T.Object3D; props: Record<string, number>; radius: number; height: number; word: string; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void; rest(): void /* (task ST4) */ } | null;
+  readonly takeThing: (id: number) => { id: number; obj: T.Object3D; props: Record<string, number>; readonly radius: number; height: number; word: string; asked: boolean; readonly gone: boolean; readonly scale: number; /* (task ST4) */ stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void; rest(): void /* (task ST4) */ } | null;
 }
 
 export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
@@ -104,6 +104,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding || onStone.on /* (task ST4) no loop round a stone */ || !courtHis() /* (task PL1; task RD1, A-01) */) return;
+    if (lent?.t === t && !$.things.includes(t)) { lent.asked = true; return; }   // (task ST4, RING-1) it waits over the water for him: whoever has it takes him on
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
     // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
     const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
@@ -114,6 +115,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     let out: ((k: number) => T.Vector3) | null = null;   // (task PL1)
     if (away && !air && !path) { let best = 0, way = 0; for (let i = 0; i < 8; i++) { const a = o.zipYaw() + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4; let L = 0; while (L < 5 && o.walkable(from.x - Math.sin(a) * (L + .5), from.z - Math.cos(a) * (L + .5))) L += .5; if (L > best + 1) { best = L; way = a; } }   // (task PL1)
       const fx = -Math.sin(way), fz = -Math.cos(way), w = Math.min(.45, best * .2); out = k => { const u = k * Math.PI * 2, f = best * (1 - Math.cos(u)) / 2, s = Math.sin(u) * w; return new T.Vector3(from.x + fx * f - fz * s, $.g(), from.z + fz * f + fx * s); }; }   // (task PL1)
+    m.body.on = undefined;   // (task ST4, STONE-2) it finds its ground afresh where he lets it go
     m.body.mode = 'owned'; if ($.chaser?.m === m) $.chaser = null;   // (task PL1: it went on chasing the page with him on it)
     riding = { t, m, k: 0, dur: dur ?? PLAY_ACT_LOOK.rideSecs, from, path: path ?? out /* (task PL1) */ ?? (air ? loop : (k: number) => { const p = loop(k); return new T.Vector3(p.x, $.g(), p.z); }), seat, then };
     if (ridesOn && !path && ridePlace().here() /* (RD1-R2) */) { riding.steered = true; ridePlace().begin(t as any, m as any); }   // (task RD1) the player steers it
@@ -180,18 +182,21 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   let standY: number | null = null;
   // ── (task RD1) a thing lent to a ride that is not the play's (the wall of water) ──
   const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t && place?.bridge?.t !== (t as any) /* (RD1-R10) */;
-  const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
+  let lent: { t: Thing; asked: boolean } | null = null;   // (task ST4, RING-1)
+  const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && !t.natures?.includes('still') /* (task ST4, RING-5) what only stands there is no ride */ && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
   function takeThing(id: number) {   // (never his bridge: canGo)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
     if ($.chaser?.m === m) $.chaser = null; if (setDown === m) setDown = null; const V = moves.findIndex(x => x.m === m); if (V >= 0) moves.splice(V, 1);
     if (m.grow) { m.holder.scale.setScalar(m.grow.to); m.grow = null; m.slide = null; } if (!b.squashed) m.inner.scale.setScalar(1); m.inner.visible = m.holder.visible = true; m.holder.rotation.x = m.holder.rotation.z = 0;
     $.world.remove(b); b.lifting = b.liftedBy = null; const mode = modeOf(t); b.mode = 'owned'; b.speed = 0; if (only) $.things.splice($.things.indexOf(t), 1); else t.members.shift(); let back = false, rested = false /* (task ST4) */; const size = m.holder.scale.clone();
-    return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, radius: b.radius, height: b.height, word: t.word,
-      stir(dt: number, speed: number) { if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
+    const loan = lent = { t, asked: false };   // (task ST4, RING-1)
+    return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, get radius() { return b.radius; }, height: b.height, word: t.word,   // (task ST4, RING-4: its radius as it is now)
+      get asked() { return loan.asked; }, set asked(v) { loan.asked = v; }, get gone() { return !!t.gone; }, get scale() { return size.x; },   // (task ST4, RING-1, 2, 4)
+      stir(dt: number, speed: number) { if (m.grow) { size.multiplyScalar(m.grow.to / m.grow.from); m.grow = null; m.slide = null; } /* (task ST4, RING-4) "bigger" said to it out there is at once: whoever holds it eases it to its new size */ if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
       /** (task ST4) it waits at the edge of a stone: what he says there is about what he makes there, and not about it */
       rest() { rested = true; $.lastMade = null; },   // (task ST4)
       giveBack(at?: T.Vector3) {
-        if (back) return; back = true; if (rested || !$.lastMade || $.lastMade.gone) $.lastMade = t;   // (task ST4) "it" is what he has just ridden
+        if (back) return; back = true; if (lent === loan) lent = null; if (t.gone) return; /* (task ST4, RING-1, 2) */ if (rested || !$.lastMade || $.lastMade.gone) $.lastMade = t;   // (task ST4) "it" is what he has just ridden
         const p = m.holder.position; if (at) p.copy(at); m.holder.scale.copy(size); m.holder.rotation.x = m.holder.rotation.z = 0; m.inner.visible = m.holder.visible = true;   // (task ST4: a line of its own)
         if (only) $.things.push(t); else t.members.unshift(m); $.world.bodies.push(b); b.mode = mode; b.vel.set(0, 0, 0); b.landed = false; b.home.copy(p); if (m.place) m.place.copy(p); if (mode === 'hover') b.hoverH = Math.max(1, p.y - $.g()); else if (mode === 'float') b.offset = new T.Vector3(0, p.y - $.g() - 1.6, 0); setDown = m;
       } };

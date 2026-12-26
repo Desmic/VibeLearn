@@ -16,7 +16,7 @@ import { addWalkRegion, dropWalkRegions } from '../facade'; import { BARE_ISLE }
 import { lensRoom, type LensRoom } from '../kit/clear-lens';   // (task ST4)
 
 /** a made thing let go of by the play (city/play-rides.ts): nothing there writes its place, turn or size until it is given back */
-export interface TakenThing extends RideThing { id: number; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void; /** (task ST4) */ rest?(): void }
+export interface TakenThing extends RideThing { id: number; stir(dt: number, speed: number): void; giveBack(at?: T.Vector3): void; /** (task ST4) */ rest?(): void; /** (task ST4) he has said "ride" to it; it has been taken back; its own size now */ asked?: boolean; readonly gone?: boolean; readonly scale?: number }
 interface PlayHere { newestThing?(): { id: number; age: number } | null; takeThing?(id: number): TakenThing | null; endRide?(then: () => void): boolean; readonly riding?: boolean; /** (task ST4) */ readonly rides?: { letGo?(): void; readonly offered?: string | null; readonly foot?: { readonly state: string; readonly standing?: unknown } } }
 type State = 'off' | 'armed' | 'waits' | 'comes' | 'rides' | 'down' | 'over';
 
@@ -40,7 +40,7 @@ export interface RunWall {
 export function buildWall($: RunCtx): RunWall {
   const o = $.o, log: { t: number; what: string }[] = [], note = (what: string) => { log.push({ t: +$.t.toFixed(1), what }); };
   const G = window as unknown as { __vlLakeWall?: LakeWall; __vlDebug?: { zipRig?: { root: T.Object3D; lookAt(w: T.Vector3 | null): void; feel(n: string | null): void } }; __vlZipV3?: { act?(n: string | null, a?: object): void } | null };
-  let state: State = 'off', ride: WallRide | null = null, thing: TakenThing | null = null, since = 0, k = 0, cut = false, idle = 0, restlessAt = -1, again = false, isleGround: unknown = null, courtFloor = 0;   // (task ST4)
+  let state: State = 'off', ride: WallRide | null = null, thing: TakenThing | null = null, since = 0, k = 0, cut = false, idle = 0, restlessAt = -1, again = false, edgeSince = Infinity /* (task ST4, RING-3) when he last came to the edge */, isleGround: unknown = null, courtFloor = 0;   // (task ST4)
   const was = new T.Vector3(), from = new T.Vector3(), spot = new T.Vector3(), at = new T.Vector3(), edge = new T.Vector3(...W.edge), out = new T.Vector3(), v = new T.Vector3(), prev = new T.Vector3(), shotAt = new T.Vector3();
   const shot: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
   const play = () => $.play() as unknown as PlayHere | null, go = (s: State) => { state = s; since = $.t; note(s); };
@@ -83,7 +83,7 @@ export function buildWall($: RunCtx): RunWall {
   function tickMark(dt: number) { const p = play(), z = o.zip(), q = thing, on = (state === 'waits' && k >= 1 && z.z < W.mark.past && afoot(p) || state === 'rides' && !!ride?.moored /* the same sign on his stone */) && !!q && !p?.riding && !p?.rides?.offered && !writing() && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy && Math.hypot(z.x - q.obj.position.x, z.z - q.obj.position.z) < W.mark.far; mark?.tick(dt, on ? { at: q!.obj.position, radius: q!.radius * q!.obj.scale.x / own } : null, z); }   // (task ST4)
   /** its place while it is not his: from where it was made, over in a bow, then up and down on the air */
   function hang(dt: number) {
-    const q = thing!, p = q.obj.position; k = Math.min(1, k + dt / W.waits.secs); const e = k * k * (3 - 2 * k), S = $.t * 1.5;
+    const q = thing!, p = q.obj.position; own = q.scale ?? own; /* (task ST4, RING-4) */ k = Math.min(1, k + dt / W.waits.secs); const e = k * k * (3 - 2 * k), S = $.t * 1.5;
     p.lerpVectors(from, spot, e); p.y += Math.sin(e * Math.PI) * W.waits.arc + Math.sin(S) * W.waits.bob * e;
     // (it is alive: it sways, it tugs toward the wall, it comes round to face him; after a minute of nothing it comes a little way in to him and goes back)
     if (k >= 1) { const L = W.alive, z = o.zip(), u = (($.t - since) % L.every) / L.secs, bump = (x: number) => x > 0 && x < 1 ? Math.sin(x * Math.PI) ** 2 : 0, tug = bump(u) * L.tug, side = Math.sin(S * .43) * L.sway, r = restlessAt < 0 ? 0 : bump(($.t - restlessAt) / W.restless.secs) * W.restless.reach;
@@ -95,6 +95,7 @@ export function buildWall($: RunCtx): RunWall {
   }
 
   function comeFor() {
+    if (thing?.gone) return;   // (task ST4, RING-2)
     const p = play(); if (p?.endRide?.(() => { if (state === 'waits') comeFor(); })) return;   // (LW1-R4) his own ride sets him down first
     if ($.near.on) { $.near.on = false; $.near.drift = false; $.near.pending = false; $.faceUntil = 0; $.clearOf(null); } $.setLens(null);
     const d = $.dream(); if (d?.line.isOpen) d.line.close(false); $.sayCanvas(false); (document.activeElement as HTMLElement | null)?.blur?.();
@@ -119,6 +120,8 @@ export function buildWall($: RunCtx): RunWall {
   function drop() { thing?.giveBack(was); thing = null; $.sayCanvas(true); o.zipLook?.(null); go('over'); }
 
   function wallTick(dt: number) {
+    if (o.zip().z >= W.edge[2] + 7) edgeSince = Infinity; else if (edgeSince === Infinity) edgeSince = $.t;   // (task ST4, RING-3, STONE-1)
+    if (state === 'waits' && thing?.gone) { thing = null; o.zipLook?.(null); go('armed'); }   // (task ST4, RING-2) he has taken it back: his next word goes out as the first did
     tickMark(dt);   // (task ST4)
     if (again && state === 'over' && ride && $.t - since > 1.5) go('armed');
     if (state === 'off' || state === 'over' || state === 'down') return; const p = play(), z = o.zip();
@@ -127,16 +130,17 @@ export function buildWall($: RunCtx): RunWall {
       { const q = ride!.phase, calm = q === 'calm' || q === 'rest'; wallMusic(calm ? .2 : q === 'ride' ? Math.max(.06, ride!.height, ride!.crest.inside * .95 /* (task ST4) under the folding wave it opens all the way */) : 0, calm); }   /* (task MU1) */ thing?.stir(dt, 4); ride!.tick(dt); return; }
     if ($.phase !== 'after') { drop(); return; }
     if (state === 'armed') { room?.step();
-      if ($.voiceAt < 0 || $.t < $.aloudUntil || p?.riding || writing()) return; const n = p?.newestThing?.() ?? null, his = !!n && n.age < $.t - (again ? since : $.voiceAt) && (!again || z.z < W.edge[2] + 7);
+      if ($.voiceAt < 0 || $.t < $.aloudUntil || p?.riding || writing()) return; const n = p?.newestThing?.() ?? null, his = !!n && n.age < $.t - (again ? Math.max(since, edgeSince) /* (task ST4, RING-3) */ : $.voiceAt);
       if (n && his && n.age > W.settled && !$.near.on) { sendOut(n.id); return; }
       if (!again && !his && z.z < $.F.end.onto) { note('he has walked on'); drop(); }   // (he has said nothing and gone on by himself: the Gate comes to him there, as it did)
       return;
     }
     if (state === 'waits') {
-      const n = p?.newestThing?.() ?? null; if (n && n.age > W.settled && n.age < $.t - since && !p?.riding && !writing() && (!again || z.z < W.edge[2] + 7)) { sendOut(n.id); return; }   // (he has said something else: that goes; (task ST4) once the city is his, only what he says out here)
+      const n = p?.newestThing?.() ?? null; if (n && n.age > W.settled && n.age < $.t - (again ? Math.max(since, edgeSince) : since) /* (task ST4, RING-3) */ && !p?.riding && !writing()) { sendOut(n.id); return; }   // (he has said something else: that goes; (task ST4) once the city is his, only what he says out here)
       const P = pushTo(spot); if (P.push > .05 || writing() || stood.distanceToSquared(z) > .01 || Math.hypot(z.x - spot.x, z.z - spot.z) > W.mark.far /* (task ST4) */) { idle = 0; restlessAt = -1; stood.copy(z); } else idle += dt;
       if (idle > W.restless.after && (restlessAt < 0 || $.t - restlessAt > W.restless.every)) { restlessAt = $.t; note('restless'); $.express('wonder', .4); $.later(W.restless.wonder, () => { if (state === 'waits') $.express(null, 1.2); }); }
-      hang(dt); if (k < 1 || p?.riding || writing() || !afoot(p) /* (task ST4) */) return;
+      hang(dt); if (thing?.asked) { if (Math.hypot(z.x - spot.x, z.z - spot.z) > W.mark.far) thing.asked = false; else if (k >= 1 && !p?.riding && !writing() && afoot(p)) { thing.asked = false; comeFor(); return; } }   // (task ST4, RING-1) "ride" is E
+      if (k < 1 || p?.riding || writing() || !afoot(p) /* (task ST4) */) return;
       if (Math.hypot(z.x - spot.x, z.z - spot.z) < W.near && P.push > W.push && P.toward > W.toward) comeFor();
       return;
     }

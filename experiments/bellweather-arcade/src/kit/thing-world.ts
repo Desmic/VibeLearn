@@ -73,7 +73,7 @@ export function thingWorld(o: WorldOpts) {
           p.x += (tx - p.x) * Math.min(1, dt * 1.6); p.z += (tz - p.z) * Math.min(1, dt * 1.6); p.y += (ty - p.y) * Math.min(1, dt * 1.2);
           b.obj.rotation.y = Math.atan2(-(tx - p.x), -(tz - p.z)) + Math.PI / 2;
         } else if (b.mode === 'float') {
-          b.home.addScaledVector(gustDir, wind * dt * .5); clampXZ(b.home, 2, b.on);   // (task ST4)
+          b.home.addScaledVector(gustDir, wind * dt * .5); clampXZ(b.home, b.on && b.lifting ? 0 : 2 /* (STONE-3) what it holds stays over its ground */, b.on);   // (task ST4)
           const off = b.offset ?? zero, ty = Math.max(g + 1.6 + (b.lifting ? 1.4 : 0) + (off.y ?? 0) + Math.sin(clock * 1.3 + b.phase) * .18, b.lifting ? g + 1.2 + b.lifting.height : -1e9);   // (task ST4) high enough for what it holds
           p.x += (b.home.x + off.x - p.x) * Math.min(1, dt * .8); p.z += (b.home.z + off.z - p.z) * Math.min(1, dt * .8); p.y += (ty - p.y) * Math.min(1, dt * .9);
         } else {

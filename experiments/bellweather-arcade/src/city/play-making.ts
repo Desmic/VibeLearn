@@ -283,7 +283,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
       if (toLetters) { const ps = m.creature ? m.creature.pieces() : [{ ch: t.word, at: m.holder.position.clone().setY(m.holder.position.y + 1) }]; for (const p of ps) $.loose.drop(m.creature ? [p.ch] : [...p.ch], p.at, PLAY_BODIES[t.kind]?.colour ?? '#ffffff', { up: .4, life: 10 }); }
       $.world.remove(m.body); m.creature?.dispose(); m.holder.removeFromParent();
     }
-    if (lastMade === t) lastMade = $.things.filter(x => !x.gone && (!onStone.on || x.members[0]?.body.on)).slice(-1)[0] ?? null;   // (task ST4) on his stone, only what he made there
+    if (lastMade === t) lastMade = $.things.filter(x => !x.gone && !!x.members[0]?.body.on === onStone.on).slice(-1)[0] ?? null;   // (task ST4, STONE-2) only what stands on the ground he is on: his stone, or the court
   }
 
   // ── the three acts ──
@@ -291,6 +291,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   function act(a: 'bigger' | 'many' | 'ride' | 'smaller') {
     if (a === 'ride' && askBack()) return;   // (task ST4)
     let t = lastMade!;   // (task QM1, QM1-R2)
+    if (a === 'many' && !$.things.includes(t)) return;   // (task ST4, RING-4) it is out over the water: no more of it there
     for (const m of t.members) m.made?.wake();   // (task MW1) spoken to, its stroke wakes
     const still = !!t.natures?.includes('still');   // (task QM1, WK1-R2) a word that only stands there is left standing: no twelve of it, no ride
     if (still && (a === 'many' || a === 'ride')) { const z = o.zip(), near = $.things.slice().reverse().find(u => !u.gone && !u.natures?.includes('still') && Math.hypot(z.x - u.members[0].holder.position.x, z.z - u.members[0].holder.position.z) < 9 /* (task QM1, QM1-R2) the words are offered within 6 m, and a dragon had flown on by the time one was said */);   // (task QM1, QM1-R2) an older thing beside him, the one the word is offered for, takes it
