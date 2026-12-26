@@ -31,6 +31,8 @@ export interface FirstAskPage { readonly on: boolean; readonly stage: AskStage; 
 /** the old opening: `ask=0` */
 export const askOn = () => new URLSearchParams(location.search).get('ask') !== '0';
 /** the morning is played from its first second: with the film, or with it skipped (`film=0`). Every other address that begins later (a power, the loss, the seal, a scene, the old story's beats) has no such scene, and nothing is held back for it. (Continue says so itself: first-run.ts `from`) */
+/** a start of the tests that stands after the morning (city/play-resume.ts): nobody of the morning comes to him there */
+export const pastMorning = () => { const q = new URLSearchParams(location.search); return ['inward', 'seal', 'dark', 'door', 'gap'].includes(q.get('pf3') ?? ''); };   // (task FW1)
 export const asksHere = () => { const q = new URLSearchParams(location.search); return askOn() && !['run', 'pf2', 'pf3', 'ag1', 'beat', 'bench'].some(k => q.has(k)); };
 const W = window as unknown as { __vlFirstAsk?: FirstAskPage | null; __vlZipNotices?: Notices; __vlLooked?: number; __vlMira?: { floor?: boolean; hush?: boolean; named?: boolean }; __vlCourtScene?: { release(): void }; __vlWheel?: { busy: boolean }; __vlGuide?: { quiet(who: string): void }; __vlSigns?: { done: Set<string>; lookNow(): void }; __vlZipV3?: { wind?(w: [number, number, number] | null): void } | null };
 
@@ -64,7 +66,7 @@ export function buildFirstAsk(o: FirstAskOpts) {
   /** everybody else who is near and in sight */
   const others = () => { const z = o.zip(), k = where(), out: T.Vector3[] = []; o.scene.traverse(x => { if (!x.userData.person || !x.visible) return; for (let q = x.parent; q; q = q.parent) if (!q.visible) return; const p = x.getWorldPosition(new T.Vector3()); if (k && Math.hypot(p.x - k.x, p.z - k.z) < .3 || Math.hypot(p.x - z.x, p.z - z.z) < .3 || Math.hypot(p.x - z.x, p.z - z.z) > 12) return; out.push(p); }); return out; };
   /** where the lens stands, from him, which way it looks, how steeply, and its field */
-  interface Plan { x: number; z: number; up: number; yaw: number; pitch: number; deg: number }
+  interface Plan { x: number; z: number; up: number; yaw: number; pitch: number; deg: number; /** the judging holds him in it too, or not: settled once, or the field went wide while they spoke */ him?: boolean }
   let judges = false; /* (it is chosen when the making's own shot has let go: what was made has risen and flown by then) */ let plan: Plan | null = null, dest: T.Vector3 | null = null;
   /** the asking: the two near, him on one side and them clear of him on the other, nobody else by their head, and room beside him for his line */
   function overHim(k: T.Vector3): Plan | null {
@@ -82,27 +84,29 @@ export function buildFirstAsk(o: FirstAskOpts) {
   function seeBoth(k: T.Vector3, ways: T.Vector3[]): Plan {
     const z = o.zip(), V = A.verdict, them = [z, ...others()], c0 = ways.reduce((a, w) => a.add(w), new T.Vector3()).divideScalar(ways.length), most = V.degs[V.degs.length - 1], open = (x: number, q: number, to: { x: number; z: number }) => [.2, .45, .7].every(f => o.walkable(x + (to.x - x) * f, q + (to.z - q) * f));
     const cam = o.camera.getWorldPosition(new T.Vector3()), ux = Math.sin(Math.atan2(k.x - z.x, k.z - z.z)), uz = Math.cos(Math.atan2(k.x - z.x, k.z - z.z)); let best = 1e9, at: Plan = { x: -ux * 2.5 - uz * .85, z: -uz * 2.5 + ux * .85, up: V.up, yaw: Math.atan2(ux, uz), pitch: .1, deg: most };
+    /* (W1226-FW1-03) where they may be by the time their line is heard: a step nearer to it, or backed away from it */ const go = c0.clone().sub(k).setY(0).normalize(), stands = [k, ...V.steps.map(s => k.clone().addScaledVector(go, s))];
     for (let i = 0; i < 32; i++) for (const far of V.from) { const x = k.x + Math.sin(i * Math.PI / 16) * far, q = k.z + Math.cos(i * Math.PI / 16) * far; if (!o.walkable(x, q) || !open(x, q, k)) continue;   // (nearer than 1.9 m to him the picture thins him out)
-      const h = hold(x, q, k, c0, ways), { a, Q, dk, dt } = h; let c = Math.max(V.degs[0], h.deg) * .05 + Math.max(0, h.deg - most + 4) * .6 + (h.all ? 0 : 3.5) + dt * V.near + Math.max(0, .3 - Math.abs(Q)) * 3 + Math.max(0, Math.hypot(x - cam.x, q - cam.z) - 2) * V.goes;   // (and the lens has no way to go for it: it swept over the whole court to stand on the other side)
+      for (const him of [true, false]) { const h = hold(x, q, k, c0, ways, him); if (him && !h.all) continue; const { a, Q, dk, dt } = h; let c = (dt * V.near + dk * V.nearKid) * Math.tan(Math.min(most, Math.max(V.degs[0], h.deg)) * Math.PI / 360) + Math.max(0, h.deg - most + 4) * .6 + (h.all ? 0 : V.whole) + Math.max(0, V.least - dt) * 2 + Math.max(0, .3 - Math.abs(Q)) * 3 + Math.max(0, Math.hypot(x - cam.x, q - cam.z) - 2) * V.goes;   // (and the lens has no way to go for it: it swept over the whole court to stand on the other side)
       { const lx = x - cam.x, lz = q - cam.z, f = Math.min(1, Math.max(0, ((z.x - cam.x) * lx + (z.z - cam.z) * lz) / (lx * lx + lz * lz || 1))); if (Math.hypot(cam.x + lx * f - z.x, cam.z + lz * f - z.z) < 1.3) c += 4; }
-      for (const m of them) { const d = Math.hypot(m.x - x, m.z - q); if (d < (m === z ? 1.9 : 1.2)) { c += 6; continue; } if (m !== z && d < 2.4) c += (2.4 - d) * 2; const M = wrap(Math.atan2(m.x - x, m.z - q) - a); if (d <= dk) { const g = Math.abs(M) - .34 / d - .24 / dk; if (g < 0) c += 3 + Math.min(2, -g * 8); }
+      c += Math.max(0, Math.abs(wrap(Math.atan2(x - k.x, q - k.z) - Math.atan2(c0.x - k.x, c0.z - k.z))) - V.face) * 2.5;   // (W1226-FW1-02: they look at the thing: from behind them there is no face)
+      for (const m of them) { const d = Math.hypot(m.x - x, m.z - q); if (d < (m === z ? 1.9 : 1.2)) { c += 6; continue; } if (m !== z && d < 2.4) c += (2.4 - d) * 2; const M = wrap(Math.atan2(m.x - x, m.z - q) - a); for (const p of stands) { const dp = Math.hypot(p.x - x, p.z - q), g = Math.abs(wrap(M - wrap(Math.atan2(p.x - x, p.z - q) - a))) - (m === z ? V.his : .34) / d - .24 / dp; if (d <= dp && g < 0) c += (3 + Math.min(2, -g * 8)) * (p === k ? 1 : .8); }
         let hid = 0; for (const w of ways) { const dw = Math.hypot(w.x - x, w.z - q); if (d > dw || (m.y + 1.75 - z.y - V.up) / d < (w.y - .2 - z.y - V.up) / dw) continue; if (Math.abs(wrap(M - wrap(Math.atan2(w.x - x, w.z - q) - a))) < .3 / d + .6 / dw) hid++; } c += hid / ways.length * 6;
         if (m !== z && Math.abs(wrap(a + M - h.yaw)) < halfOf(most)) c += Math.min(1.6, 5 / (d * d)); }
-      if (c < best) { best = c; at = { x: x - z.x, z: q - z.z, up: V.up, yaw: h.yaw, pitch: h.pitch, deg: Math.min(most, Math.max(V.degs[0], h.deg)) }; } }
+      if (c < best) { best = c; at = { x: x - z.x, z: q - z.z, up: V.up, yaw: h.yaw, pitch: h.pitch, deg: Math.min(most, Math.max(V.degs[0], h.deg)), him }; } } }
     return at;
   }
   /** from a place, which way to look and how wide, to hold the one who judges, what is judged and him */
-  function hold(x: number, q: number, k: T.Vector3, t: T.Vector3, ways: T.Vector3[]) {
+  function hold(x: number, q: number, k: T.Vector3, t: T.Vector3, ways: T.Vector3[], him: boolean) {
     const z = o.zip(), V = A.verdict, up = z.y + V.up, a = Math.atan2(k.x - x, k.z - q), dk = Math.hypot(k.x - x, k.z - q), dt = Math.max(1, Math.hypot(t.x - x, t.z - q)), dz = Math.hypot(z.x - x, z.z - q), Q = wrap(Math.atan2(t.x - x, t.z - q) - a), Z = wrap(Math.atan2(z.x - x, z.z - q) - a);
-    let l = -.45 / dk, r = .45 / dk; for (const w of ways) { const dw = Math.max(1, Math.hypot(w.x - x, w.z - q)), Y = wrap(Math.atan2(w.x - x, w.z - q) - a); l = Math.min(l, Y - 1.1 / dw); r = Math.max(r, Y + 1.1 / dw); } const l2 = Math.min(l, Z - .5 / dz), r2 = Math.max(r, Z + .5 / dz), all = r2 - l2 < 2 * halfOf(V.degs[V.degs.length - 1]) * .94; if (all) { l = l2; r = r2; }
-    const hi = Math.max(...ways.map(w => Math.atan2(w.y + V.over - up, Math.max(1, Math.hypot(w.x - x, w.z - q)))), Math.atan2(z.y + 1.5 - up, dk), all ? Math.atan2(z.y + 1.5 - up, dz) : -9), lo = Math.atan2(z.y + .2 - up, dk), wide = Math.tan((r - l) / 2 / .94) / (o.camera as T.PerspectiveCamera).aspect, tall = Math.tan((hi - lo) / 2 / .9);
+    let l = -.85 / dk, r = .85 / dk; for (const w of ways) { const dw = Math.max(1, Math.hypot(w.x - x, w.z - q)), Y = wrap(Math.atan2(w.x - x, w.z - q) - a); l = Math.min(l, Y - 1.1 / dw); r = Math.max(r, Y + 1.1 / dw); } const l2 = Math.min(l, Z - .5 / dz), r2 = Math.max(r, Z + .5 / dz), all = him && r2 - l2 < 2 * halfOf(V.degs[V.degs.length - 1]) * .94; if (all) { l = l2; r = r2; }
+    const hi = Math.max(...ways.map(w => Math.atan2(w.y + V.over - up, Math.max(1, Math.hypot(w.x - x, w.z - q)))), Math.atan2(z.y + 1.5 - up, dk), all ? Math.atan2(z.y + 1.5 - up, dz) : -9), lo = Math.atan2(z.y + .2 - up, dk), wide = Math.tan(Math.min(1.5, (r - l) / 2 / .94) /* (STUCK-1: past a right angle it came out narrow) */) / (o.camera as T.PerspectiveCamera).aspect, tall = Math.tan((hi - lo) / 2 / .9);
     return { yaw: a + (l + r) / 2, pitch: (hi + lo) / 2, deg: Math.atan(Math.max(wide, tall)) * 360 / Math.PI, all, a, Q, dk, dt };
   }
   /** the picture is chosen once, and then holds still */
   function frame(s: 'you' | 'judge') { const k = where(); if (!k) return; plan = s === 'you' ? overHim(k) : seeBoth(dest && judgeAt < 0 && o.town.going(A.who) ? dest : k, [(thing ? mid : k).clone()]); shot = plan ? s : null; }
   function aim(dt: number) {
     if (!plan) return false; const z = o.zip();
-    if (shot === 'judge' && thing) { const k = where(); if (k) { const V = A.verdict, w = hold(plan.x + z.x, plan.z + z.z, dest && judgeAt < 0 && o.town.going(A.who) ? dest : k, mid, [mid]), e = 1 - Math.exp(-dt * 2.2); plan.yaw += wrap(w.yaw - plan.yaw) * e; plan.pitch += (w.pitch - plan.pitch) * e; plan.deg += (Math.min(V.degs[V.degs.length - 1], Math.max(V.degs[0], w.deg)) - plan.deg) * e; } }   // (what flies is kept in it)
+    if (shot === 'judge' && thing) { const k = where(); if (k) { const V = A.verdict, w = hold(plan.x + z.x, plan.z + z.z, dest && judgeAt < 0 && o.town.going(A.who) ? dest : k, mid, [mid], plan.him !== false), e = 1 - Math.exp(-dt * 2.2); plan.yaw += wrap(w.yaw - plan.yaw) * e; plan.pitch += (w.pitch - plan.pitch) * e; plan.deg += (Math.min(V.degs[V.degs.length - 1], Math.max(V.degs[0], w.deg)) - plan.deg) * e; } }   // (what flies is kept in it)
     lens.pos.set(z.x + plan.x, z.y + plan.up, z.z + plan.z); const c = Math.cos(plan.pitch) * 2.4;
     lens.look.copy(lens.pos).add(v.set(Math.sin(plan.yaw) * c, Math.sin(plan.pitch) * 2.4, Math.cos(plan.yaw) * c)); return true;
   }
@@ -114,7 +118,7 @@ export function buildFirstAsk(o: FirstAskOpts) {
     for (const p of paints) { p.m.color.copy(p.c).multiplyScalar(1 + (A.verdict.bright - 1) * lit); if (p.e && p.k > 0) p.m.emissive.copy(p.e).add(tone.copy(p.c).multiplyScalar(A.verdict.glow * lit / p.k)); }
     if (!lit) paints.length = 0;
   }
-  const inPicture = (p: T.Vector3 | null, up: number) => { if (!p) return false; v.copy(p).setY(p.y + up).project(o.camera); return v.z < 1 && Math.abs(v.x) < .82 && Math.abs(v.y) < .8; };
+  const inPicture = (p: T.Vector3 | null, up: number, edge = .82) => { if (!p) return false; v.copy(p).setY(p.y + up).project(o.camera); return v.z < 1 && Math.abs(v.x) < edge && Math.abs(v.y) < .8; };
 
   /** somebody stands between the lens and them (whose line it is has to be seen: once more, from where they do stand) */
   const hidden = (k: T.Vector3 | null) => { if (!k) return false; const c = o.camera.getWorldPosition(new T.Vector3()), dk = Math.hypot(k.x - c.x, k.z - c.z), a = Math.atan2(k.x - c.x, k.z - c.z); return [o.zip(), ...others()].some(m => { const d = Math.hypot(m.x - c.x, m.z - c.z); return d < dk - .2 && Math.abs(wrap(Math.atan2(m.x - c.x, m.z - c.z) - a)) < .3 / d + .05 / dk; }); };
@@ -127,11 +131,11 @@ export function buildFirstAsk(o: FirstAskOpts) {
   }
   /** what he made stands on another side of him than they do: they run to where one picture holds both */
   function goAndSee() {
-    const z = o.zip(), k = where(), p = thing?.(), them = others(); if (!k || !p) return; const to = Math.atan2(p.x - z.x, p.z - z.z), kids = Math.atan2(k.x - z.x, k.z - z.z), off = Math.atan2(Math.sin(kids - to), Math.cos(kids - to)); if (Math.abs(off) < A.see.within && far() > 1.2) return;
-    const s = off < 0 ? -1 : 1, d = Math.max(1.6, Math.min(A.see.from, Math.hypot(p.x - z.x, p.z - z.z) - .9)); for (const [a, m] of [[.5, d], [.75, d], [-.5, d], [-.75, d], [.6, d + .8], [-.6, d + .8], [.9, 1.5], [-.9, 1.5]]) { const x = z.x + Math.sin(to + s * a) * m, q = z.z + Math.cos(to + s * a) * m; if (!o.walkable(x, q) || them.some(b => Math.hypot(b.x - x, b.z - q) < 1.3)) continue;   // (with nobody else at their side)
+    const z = o.zip(), k = where(), p = thing?.(), them = others(); if (!k || !p) return; const to = Math.atan2(p.x - z.x, p.z - z.z), kids = Math.atan2(k.x - z.x, k.z - z.z), off = Math.atan2(Math.sin(kids - to), Math.cos(kids - to)); if (Math.abs(off) < A.see.within && far() > 1.2 && far() < A.see.far /* (STUCK-1: from far off no picture holds them and the thing: they run to him) */) return;
+    const s = off < 0 ? -1 : 1, d = Math.max(1.6, Math.min(A.see.from, Math.hypot(p.x - z.x, p.z - z.z) - .9)); for (const [a, m] of [[.5, d], [.75, d], [-.5, d], [-.75, d], [.6, d + .8], [-.6, d + .8], [.9, 1.5], [-.9, 1.5], /* (STUCK-1: it flies out over the water: then beside him, or behind) */ [1.3, 1.7], [-1.3, 1.7], [1.8, 1.7], [-1.8, 1.7], [2.4, 1.7], [-2.4, 1.7]]) { const x = z.x + Math.sin(to + s * a) * m, q = z.z + Math.cos(to + s * a) * m; if (!o.walkable(x, q) || them.some(b => Math.hypot(b.x - x, b.z - q) < 1.3)) continue;   // (with nobody else at their side)
       const w = findPath((u, v) => o.walkable(u, v), [k.x, k.z], [x, q]); if (!w?.length || Math.hypot(w[w.length - 1][0] - x, w[w.length - 1][1] - q) > .5) continue; o.town.lead(A.who, { ...D.comes, way: w as V2[] }, D.waits); dest = new T.Vector3(x, z.y, q); return; }
   }
-  function finish() { if (stage === 'over') return; const early = stage === 'beside'; shot = null; o.town.free(A.who, early ? [...FIRST_ASK_HOME] : FIRST_ASK_HOME, D.home); to('over'); }
+  function finish() { if (stage === 'over') return; const early = stage === 'beside', k = early ? null : where(), w = k ? findPath((a, b) => o.walkable(a, b), [k.x, k.z], FIRST_ASK_HOME[0]) : null; shot = null; o.town.free(A.who, [...((w ?? []).slice(0, -1) as V2[]) /* (STUCK-3: round what stands between; its last point is the first of the way home) */, ...FIRST_ASK_HOME], D.home); to('over'); }
 
   // ── "Don’t turn round.": wind from behind the lens, then the sign for turning the view ──
   let whisperAt = -1, signed = false, blows = false, idle = 0, wasMade = 0, wasSaid = 0; const gust = new T.Vector3();
@@ -167,8 +171,8 @@ export function buildFirstAsk(o: FirstAskOpts) {
         if (text) { emptyFor = 0; if (!quick) { quick = true; W.__vlGuide?.quiet('Kid'); } } else { emptyFor += dt; if (l?.isOpen && emptyFor > (glances + 1) * A.glance) { glances++; W.__vlZipNotices?.notice('yours', o.camera.getWorldPosition(new T.Vector3())); } }
         if (shows < A.shows.length && emptyFor > A.shows[shows]) { shows++; o.town.lead(A.who, D.shows, D.waits); }
         break; }
-      case 'made': if (thing) { if (p?.makingShot || !shot) mid.copy(thing()); else mid.lerp(thing(), 1 - Math.exp(-dt * 2)); } if (judges && !p?.makingShot && S > .1) { judges = false; if (still > .3 && looked > 1) frame('judge'); } if (shot === 'judge' && judgeAt < 0 && !p?.makingShot && t - madeAt > A.judge.wait) shot = null;
-        if (o.town.answeredAt >= madeAt && judgeAt < 0) { judgeAt = t; if (still > .6 && looked > 1.5 && o.town.answeredBy === A.who && (!inPicture(where(), .7) || hidden(where()) || !inPicture(thing?.() ?? null, .4))) frame('judge'); }
+      case 'made': if (thing) { if (p?.makingShot || !shot) mid.copy(thing()); else mid.lerp(thing(), 1 - Math.exp(-dt * 2)); } if (judges && !p?.makingShot && S > .1) { judges = false; if (still > .3 && looked > 1 && (dest && o.town.going(A.who) || far() < A.see.far + 2) /* (STUCK-1) */) frame('judge'); } if (shot === 'judge' && judgeAt < 0 && !p?.makingShot && t - madeAt > A.judge.wait) shot = null;
+        if (o.town.answeredAt >= madeAt && judgeAt < 0) { judgeAt = t; if (still > .6 && looked > 1.5 && far() < A.see.far + 2 /* (STUCK-1: never round somebody still far on their way) */ && o.town.answeredBy === A.who && (!inPicture(where(), .7) || hidden(where()) || !inPicture(thing?.() ?? null, .4, .96) /* (it flies: near the edge is no reason to go round them again while they speak) */)) frame('judge'); }
         if (judgeAt >= 0 ? t - judgeAt > A.judge.secs : t - madeAt > A.judge.wait + A.silent) { shot = null; to('judged'); } break;
       case 'judged': if (o.town.open !== A.want && !o.town.acting(A.who) || M?.floor || M?.hush) finish(); break;
     }
@@ -184,7 +188,7 @@ export function buildFirstAsk(o: FirstAskOpts) {
 
   const page: FirstAskPage & Record<string, unknown> = {
     get on() { return true; }, get stage() { return stage; }, get beckoned() { return now > beckonAt + A.wave.sign - (A.wave.secs > 2 ? .5 : 0) || stage === 'over' || madeAt >= 0; }, get first() { return madeAt < 0 && !(o.play()?.his?.said); },
-    get walks() { return !o.town.talking && (stage === 'waits' || stage === 'comes' || stage === 'over'); },
+    get walks() { return stage === 'over' /* (REST-2) */ || !o.town.talking && (stage === 'waits' || stage === 'comes'); },
     get waits() { return (stage === 'line') && !o.line()?.text.trim(); }, get shut() { return stage === 'line' && opened && shutFor > .8; },
     get answered() { return stage === 'judged' || stage === 'over' && madeAt >= 0; }, get judging() { return madeAt >= 0 && (judgeAt < 0 ? now - madeAt < A.judge.wait + A.silent : now - judgeAt < A.judge.secs + A.judge.after); },
     get over() { return stage === 'over'; }, /** somebody of the scene is being heard: whose line it is has to be plain (hud-world.ts) */ get tells() { return stage !== 'over' || judgeAt >= 0 && now - judgeAt < 7; }, get lens() { return lensOn; }, get log() { return log; }, get asked() { return askedAt; }, /** where they stand, while they have the floor (the player's own line keeps off them) */ get kid() { return stage === 'over' ? null : where(); }, get far() { return +far().toFixed(2); }, /** (probes) */ get plan() { return plan && { ...plan, shot }; }, data: A,

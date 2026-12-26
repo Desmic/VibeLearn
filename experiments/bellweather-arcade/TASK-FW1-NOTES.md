@@ -45,3 +45,21 @@ Sheets: `quality/fw1/round2-*.jpg`; times: end of `quality/fw1/runs-log.txt`. Fo
 - The verdict is framed from near where the making's shot ends, follows what flies, and is framed again if the child is hidden when they speak.
 - floorB wears tint 3 (AS1226-13). Every other model is already in the court.
 Open: at 1920 from the film's end the dragon is still small in the verdict; after the scene the usual words can lie over the line and its keyboard mark on a phone. Part 7 not started.
+
+## Third round (26 December, 12:00; model claude-opus-5-6)
+
+Coordinator's six rows, then seven of `qa/reviews/review-FW1-first-minute-2.md`. All edits are in the tree.
+
+- W1226-FW1-01: `settleFan` (play-guesses.ts) keeps every word off his line, its marks (24 px for a finger) and his chest (40 px): up, down or aside; the line no longer runs from the words (hud-world.ts `rects`). A tap on the line, its marks or his chest never takes a word (`sayGround.taps`, dream.ts).
+- W1226-FW1-03, -02: `seeBoth` counts how large the child and the thing are drawn (`near`, `nearKid`, times the field), that their face can be seen (`face`), and that Zip hides them neither here nor a step on (`steps`). Zip may stand half out (`whole`).
+- pf3=seal and the other starts after the loss: no Mira (`pastMorning`). W1226-JB1-12: `onlySteps`, with .42 s for a held letter when others stand already. W1226-FW1 red dragon: `sees: 30` was in already.
+- STARTS-1 and -2: one rule at the top of `start()` in first-run.ts. STUCK-1 (`see.far`), STUCK-3 (finish), REST-1 (dream.ts), REST-2 (`walks`), REST-3 (play-guesses.ts).
+- At 1920 the dragon is small because play.ts makes the first thing 9 m off (at 844 about 3 m): `placeFor`, `one`. Trial in the build copy only: `near1`.
+- Tools: `sim.mjs` (the real seeBoth on what a run recorded), `pay.mjs`, `saves.mjs`, `far2.mjs`, `touch2.mjs`, `keys.mjs`.
+
+### Round 3, done (26 December, 14:55; claude-opus-5-6)
+Sheet: `quality/fw1/round3-before-after.jpg`. Runs: end of `quality/fw1/runs-log.txt`. Last build b-aaa0a77a9193 plus two lines patched into the copy; the source has them, no full build made since.
+- Added after the list above: `him` in the plan (he is in the picture or not, settled once), `his: .8` (his scarf lay over the child's face at 1920), spots beside and behind him in `goAndSee` (dragon over the pond: the child had nowhere to go).
+- Needed from play.ts for W1226-FW1-02: `placeFor`, `one`. See the third picture row, left: the trial.
+- Not seen: item 4 at 844; item 5 at 844; a red dragon further than 12 m; the walk from the recording's own place (PICT-2).
+Next, round 4 (not begun): PICT-2 from the recording's place, AP1-01, AP1-02, AP1-07b (`qa/reviews/review-astra-rows-traced-1.md`, second reader's mends first), Zip bent out of the picture after "bigger" (JB1, 196 to 198 s), a passer-by answering the fierce dragon in the child's place.

@@ -33,7 +33,7 @@ export function recogniserClass(): (new () => any) | null {
 }
 
 /** (task SB3) what the line keeps off when it opens, as boxes on the screen (its owner fills it: people, what is being said, what has just been made) */
-export const sayGround: { /** (task SB3) everything he has made that is in the picture (hand-signs.ts) */ made?: () => { x0: number; y0: number; x1: number; y1: number }[]; /** (task SB3) what the words he may say keep off (city/play-guesses.ts) */ crowd?: () => { x0: number; y0: number; x1: number; y1: number }[]; rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null; /** (task FW1) px of room to keep under the line for what hangs from it */ under?: { w: number; h: number; /** where it hangs now */ row?: { x0: number; x1: number; y: number } | null } | null } = { rects: null, box: null, hush: null };
+export const sayGround: { /** (task SB3) everything he has made that is in the picture (hand-signs.ts) */ made?: () => { x0: number; y0: number; x1: number; y1: number }[]; /** (task SB3) what the words he may say keep off (city/play-guesses.ts) */ crowd?: () => { x0: number; y0: number; x1: number; y1: number }[]; rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null; /** (task FW1) a tap (client x, y) is meant for his line: its marks, the line itself, his chest */ taps?: ((x: number, y: number) => boolean) | null; /** (task FW1) where his chest is in the picture, while a tap on it sends or opens (null: not to be tapped) */ chest?: (() => { x: number; y: number } | null) | null; /** (task FW1) px of room to keep under the line for what hangs from it */ under?: { w: number; h: number; /** where it hangs now */ row?: { x0: number; x1: number; y: number } | null } | null } = { rects: null, box: null, hush: null };
 
 export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook) {
   const cv = document.createElement('canvas'); cv.className = 'say-line'; const g = cv.getContext('2d')!;
@@ -57,8 +57,10 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
   // (task SB3, BP1-D1b) `walking`: the keys were given to the game on purpose (an arrow, a held step). Lost in any other way, to a drag that looks round, say, they are still the line's:
   // the next letter takes them back
   let walking = false; input.addEventListener('focus', () => { walking = false; });   // (task SB3)
-  const toStep = (key: string, code: string) => { clearTimeout(step); if (!open || down !== code || input.value.toLowerCase() !== key.toLowerCase()) return; input.value = ''; handlers.change(''); walking = true; input.blur(); window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true })); };   // (task SB3)
-  const maybeStep = (e: KeyboardEvent) => { clearTimeout(step); if (/^Key[WASD]$/.test(e.code) && !input.value && !e.repeat && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) { const { key, code } = e; down = code; step = window.setTimeout(() => toStep(key, code), 260); } };   // (task SB3)
+  /** (task FW1, W1226-JB1-12) nothing but walking letters stand in it: a tapped W left its letter, and from then on no held key walked him. A held one still does, held for a little longer than a slow typist holds the first letters of a word */
+  const onlySteps = () => /^[wasd]+$/i.test(input.value);   // (task FW1)
+  const toStep = (key: string, code: string) => { clearTimeout(step); if (!open || down !== code || input.value.toLowerCase() !== key.toLowerCase() && !onlySteps() /* (task FW1) */) return; input.value = ''; handlers.change(''); walking = true; input.blur(); window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true })); };   // (task SB3)
+  const maybeStep = (e: KeyboardEvent) => { clearTimeout(step); if (/^Key[WASD]$/.test(e.code) && (!input.value || onlySteps() /* (task FW1) */) && !e.repeat && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) { const { key, code } = e; down = code; step = window.setTimeout(() => toStep(key, code), input.value ? 420 : 260 /* (task FW1) */); } };   // (task SB3)
   input.addEventListener('keyup', e => { if (e.code === down) down = ''; });   // (task SB3)
   input.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); handlers.send(input.value); } });   // (task SB3: a phone's keyboard whose send key is not told as Enter)
   input.addEventListener('keydown', e => {
@@ -66,6 +68,7 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     e.stopPropagation();
     // (PH1-R12, MI1-R1) the game opens this line by itself, and a player on her way holds W, A, S or D: a letter alone in the line and HELD is a step, not a word. It is rubbed out and the key goes to the game
     // (SB3-R23) a repeat of that key says the same sooner than the clock does, where the keyboard repeats fast
+    if (e.repeat && down && e.code === down && onlySteps() && input.value.length > 1) { e.preventDefault(); return; }   // (task FW1) held after other walking letters: the clock says when it is a step, and no more letters come of it
     if (e.repeat && down && e.code === down && input.value.toLowerCase() === e.key.toLowerCase()) { e.preventDefault(); toStep(e.key, e.code); return; }   // (task SB3)
     maybeStep(e);   // (task SB3)
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); handlers.send(input.value); }

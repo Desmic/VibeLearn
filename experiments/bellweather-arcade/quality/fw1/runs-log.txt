@@ -648,3 +648,18 @@ b-1254a6f96ab9: Mira's first line. 1920 from the film: nothing 62.6, "dragon" at
   844 from the film: 61.9, 59.8, 65.3. 844 film skipped: at once 62.9, walks away 66.5. (tool log rounding: the still is taken about 1.5 s after she begins)
 b-88ad04b430a8, hands off from the film's real end, then keys: sign for the line at 110.3 (1920) and 110.4 (844), once Mira had left; the Warden's scene at 213.8 and 226.3.
 b-40586e7772f1, 1920: "red dragon" made 12.4 m from the child: nobody answered. Mended after it (the want is seen from 30 m); not met again at that distance since.
+
+ROUND 3, 26 December 2026. RTX, shared card (look runs: no time or frame rate is read from them). Scripts: _scratch_review/fw1 (pay, saves, far2, touch2, keys, rest*.mjs). The probe copy also carried a window on the scene's own numbers and a trial switch, near1.
+b-ad3bad71f411  1920 pf3=seal: nobody of the morning in 130 s (Mira's object null throughout).
+b-28b621058658  844  touch only: line opened at 4 places, keyboard mark tapped, typed, sent; no tap on line or mark took a word (0 bad); one tap on an offered word took it.
+                844 and 1920  STARTS-1: reload at 7.0 s, Continue: runs 1.5, waves 3.3, waits 6.1, asks 16.9, line 19.7 (844) and 20.8 (1920).
+                844 and 1920  STARTS-2: Continue after the judged dragon: no second asking in 26 s; "scary dragon" then: "...Put him back."
+                1920 STUCK-1 from 11.6 m: child 2.4 m from him in 2.6 s, "...He's nice." in the picture. 844 from 8.4 m: the child had no way to him (dragon over the pond). Mended after it.
+b-aaa0a77a9193  844  STUCK-1 from 8.2 m: child 1.6 m from him, "...He's nice." in the picture. 1920 from 11.5 m again: in the picture, seen from behind.
+                844 and 1920  STUCK-3: the way home goes round the beds and the pool.
+                844  REST-2: the walking sign stays allowed while Mira speaks. REST-3: five words, one style, line still open.
+                1920 keys: two taps then W held: letters gone, he walks; "was", "sad", "water", "dawn" stay (also b-28b621058658's build before it).
+                844 dragon, scary dragon: child clear of him, dragon large. 1920 dragon: child clear, dragon 13% of the height. 1920 scary dragon: his scarf over the child's face. Mended after it.
+the same build with the last two lines patched in (his half width .5 to .8 in the judging, the scarf with it):
+                844 and 1920, dragon and scary dragon from the film's real end: the child clear of him and of the scarf while they speak. Dragon at 1920 still small.
+                1920 REST-1: asking let go unsaid, line closed and opened again: the microphone's mark stands (page told it is secure). A line left open from the asking gets it only at the next opening.

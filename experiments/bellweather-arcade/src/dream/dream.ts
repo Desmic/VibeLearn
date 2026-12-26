@@ -4,7 +4,7 @@ import { flowerBridge } from './flower-bridge';
 import { loaderFor } from '../kit/kit';
 import type { Guide } from '../guide';
 import { sfx, audio } from '../sfx';
-import { createSayLine, listen, recogniserClass, type SayMark } from '../kit/say-line';
+import { createSayLine, listen, recogniserClass, sayGround /* (task FW1) */, type SayMark } from '../kit/say-line';
 import { readFree, freeWords, isBlocked, lineFor, type FreeRead, type SiteSpec } from '../kit/utter';
 import { buildParts, MAKERS, lightOnly } from '../kit/made-things';   // (task QM2, AS1-R1) lightOnly
 import { compileObject, type Compiling } from '../kit/compile';
@@ -123,7 +123,7 @@ export function buildDream(o: DreamOpts) {
     play?.leaveShot();   // (task PL1, P09)
     (window as any).__vlRun?.yieldQuiet?.();   // (task RD1, RD1-R9)
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
-    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass() && !((window as unknown as { __vlFirstAsk?: { first: boolean } | null }).__vlFirstAsk?.first) /* (task FW1) not on the first line of all: the browser's own question came down over the scene. Tab held still listens */, noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
+    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass() && !((A => !!A?.first && !A.over /* (REST-1) */)((window as unknown as { __vlFirstAsk?: { first: boolean; over: boolean } | null }).__vlFirstAsk)) /* (task FW1) not on the first line of all: the browser's own question came down over the scene. Tab held still listens */, noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
     // (task LN1, AV4-P01: "say anything" stood there twice) the time he says it aloud, the line under it is only its stroke of light, and the words he could say come up once it is read
     const says = touch ? L['open-touch'] : L.open, saysIt = !!says /* (task RP1) nothing to say: the line's own words stand */ && !o.crossing && opened === 0 && !!play && play.phase === 'all'; lineLook.hint = saysIt ? '' : lineHint; if (saysIt) play?.holdFan(3.6);
@@ -143,6 +143,10 @@ export function buildDream(o: DreamOpts) {
   const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 38; };
   let downChest = false, downMic = false, downKeys = false;   // (task QM2, HN1-D3) downKeys
   const lineKeys = line as typeof line & { onKeys?(x: number, y: number): boolean; takeKeys?(): void };   // (task QM2, HN1-D3) the keyboard's mark on his line, on a phone (kit/say-line.ts draws it; without it nothing changes)
+  // (task FW1, W1226-FW1-01) a tap on the keyboard's mark took the word that lay over it as well: his line, its marks and his chest say what is theirs (city/play-guesses.ts asks)
+  sayGround.taps = (cx, cy) => { const r = o.host.getBoundingClientRect(), x = cx - r.left, y = cy - r.top; if (line.isOpen) { const b = line.box; if (line.onMic(x, y) || line.onKeys(x, y) || x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return true; }   // (task FW1)
+    return (line.isOpen || canOpen()) && onChest(cx, cy); };   // (task FW1)
+  sayGround.chest = () => { if (!line.isOpen) return null; pv.copy(chest()).project(o.camera); return pv.z > 1 ? null : { x: (pv.x * .5 + .5) * o.host.clientWidth, y: (.5 - pv.y * .5) * o.host.clientHeight }; };   // (task FW1)
   const onDown = (e: PointerEvent) => {
     // A world control can project onto Zip. Its tap belongs to that control alone.
     if (e.target instanceof Element && e.target.closest('button,input,textarea,select,[role="button"]')) return;

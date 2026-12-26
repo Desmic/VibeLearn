@@ -24,15 +24,15 @@ export const FIRST_ASK = {
   /** the judging: at most so long after the thing stands (s) their word waits for its picture; s of the picture; and how long after it nothing else begins */
   judge: { wait: 8, secs: 4.2, after: 8 },
   /** what he made stands more than so many rad round him from them: they run to it, and look from at most so many m before him */
-  see: { within: .85, from: 2.4 },
+  see: { within: .85, from: 2.4, /** and from further than this (m) they run to him wherever it stands */ far: 6 },
   /** s after the first word that nobody has an answer to until the morning goes on */
   silent: 6,
   /** "Don’t turn round.": the reply that says it; s after it the wind comes from behind the lens, how strong (m/s), how long, and s from then to the sign for turning the view; without a dragon's third part it comes once to a player who has made so many things, has never turned the view and has done nothing for so many s */
   behind: { reply: 'dragon-whole', wind: 1.2, gust: 5.5, secs: 4.5, sign: 1.5, made: 2, idle: 10 },
   /** the asking, near: his shoulder and them beyond it. The field (degrees), m up, how high it looks beside him, its eased rate; the distances from him it may stand at (m); the finger's look is shorter, for a phone shows no key to press (s) */
   lens: { deg: 42, up: 1.42, look: 1.1, rate: 2.2, from: [1.7, 1.9, 2.2, 2.5, 2.9], touchLooks: 1.1 },
-  /** the judging: the fields it may take, narrowest first; m up (low, so that what he made stands against the sky); `from`: m from the one who judges; `near`: how much every m to what he made counts; `goes`: and every m past the second that the lens would travel; how far up what he made reaches over its own point (m); how much brighter its own colours are in that picture, and s to get there */
-  verdict: { from: [1.9, 2.3, 2.8, 3.4, 4, 5, 6.2], near: .4, goes: .9, degs: [36, 42, 48, 56], up: 1.05, over: .7, bright: 1.9, glow: .16, ease: .5 },
+  /** the judging: the fields it may take, narrowest first; m up (low, so that what he made stands against the sky); `from`: m from the one who judges; `near`, `nearKid`: how much every m to what he made and to them counts (times the field: how small each is drawn); `whole`: and that he is not wholly in it (the thing and their face are what it is for); `least`: m it keeps from what flies; `face`: rad round them from the thing to the lens, at most, for their face to be seen; `steps`: m toward the thing they may go before their line is heard; `his`: half his own width there, his scarf with it (W1226-FW1-03: it lay over their face); `goes`: and every m past the second that the lens would travel; how far up what he made reaches over its own point (m); how much brighter its own colours are in that picture, and s to get there */
+  verdict: { from: [1.9, 2.3, 2.8, 3.4, 4, 5, 6.2], near: 1.2, nearKid: 1, whole: 1, least: 3.4, face: 1.75, steps: [.8, -.9], his: .8, goes: 1.1, degs: [36, 42, 48, 56], up: 1.05, over: .7, bright: 1.9, glow: .16, ease: .5 },
   /** nobody else's walk goes through the pictures of the first minute: m round the middle between the two */
   clear: 3.9,
   /** he comes round so far that his face can be seen (rad between his front and the lens), so fast (rad/s) */

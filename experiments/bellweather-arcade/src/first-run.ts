@@ -11,11 +11,11 @@ import { buildReturn, type RunReturn } from './run/return';   // (task SP1)
 import { buildEarly, type RunEarly } from './run/early';   // (task SP1)
 import { buildMorning, type RunMorning } from './run/morning';   // (task SP1)
 import { buildComingBack, type RunResume } from './run/resume';   // (task SV1)
-import { whatStands, type Standing } from './run/keeping';   // (task ST2)
+import { comingBack, whatStands, type Standing } from './run/keeping';   // (task FW1: comingBack)   // (task ST2)
 import { buildWall, type RunWall } from './run/wall-way';   // (task RD1)
 import { buildTownLife, type TownLife, type TownThing } from './city/town-life';   // (task CT1)
 import { shotFov } from './kit/own-lens';   // (task ST1, W1226-JB1-15)
-import { asksHere, buildFirstAsk, type FirstAsk } from './run/first-ask';   // (task FW1)
+import { asksHere, pastMorning, buildFirstAsk, type FirstAsk } from './run/first-ask';   // (task FW1)
 import type { FirstRunOpts, RunCore, RunCtx, Shot, V3 } from './run/run-ctx';   // (task SP1)
 export type { FirstRunOpts } from './run/run-ctx';   // (task SP1)
 
@@ -315,6 +315,8 @@ export function buildFirstRun(o: FirstRunOpts) {
     come: $.come,
     /** "Back to safe ground" */ safeSpot: () => $.safeSpot(), /** he leaves by a menu: true when his place has been written */ keepNow: () => $.keepNow(),   // (task SV1)
     start(from?: string | null) {
+      // (task FW1, STARTS-1, STARTS-2) one rule for a morning he comes back to: nothing made or done in it yet, and Mira not set out: it begins again, and he is asked. Else he has been asked, and is not asked twice
+      const kept = from === 'back' && asksHere() ? comingBack()?.morning ?? null : null; if (kept && kept.mira === 'rail' && !kept.leaves && !kept.done && !kept.things.length) from = null;   // (task FW1)
       phase = 'play'; t = 0; $.playT = 0; o.clearGoal();
       o.teleport(F.start.zip[0], F.start.zip[1], F.start.yaw);
       if (!from && F.start.lens) (window as unknown as { __vlFirstView?: (zoom: number, pitch: number) => void }).__vlFirstView?.(...F.start.lens);   // (task ST1)
@@ -343,12 +345,13 @@ export function buildFirstRun(o: FirstRunOpts) {
         p.onMade = (_at: T.Vector3, thing: TownThing) => { ask?.made(thing.at, thing.body); /* (task FW1) */ if (phase === 'play') town?.made(thing); };   // (task CT1)
         p.onActed = (thing: TownThing, act: string) => { if (phase === 'play') town?.acted(thing, act); };   // (task CT1)
       }
-      if (p && !from) $.openWelcome();   // (task MI1) run/morning.ts
+      if (p && !from && !pastMorning()) $.openWelcome();   // (task MI1) run/morning.ts   // (task FW1: she came to him at the seal, on the starts that stand after the loss)
       if (from === 'warden') later(2, $.come);
       if (from === 'wall') { phase = 'after'; const q = play() as unknown as { putBack(s: Standing): void; inward: { openBeyond(): void }; onSealOpen: () => void }; q.putBack(whatStands({ at: 'seal' })); /* (task ST2) the way behind him stands as he left it, the shell gone and the dark, the door and the gap open: with the loss alone the dark still stood across the court */ later(.6, () => { o.teleport(.6, -44.6, 0); /* (where the duel leaves him: 2.5, -50.6 hid JB1-D11) */ q.inward.openBeyond(); q.onSealOpen(); }); }   // (task RD1) the shortcut to the seal's opening
       // (task WO1) the shortcut delivers the Gate as the run does: his words back, the place holding its breath for his answer
       if (from === 'gate') { phase = 'after'; $.regainSpeech(); void $.gateFace?.load(); const go = () => { if ((new URLSearchParams(location.search).has('gt2hold') && !(window as any).__gt2go) || $.gateFace?.state === 'loading') later(.2, go); else $.toGate(); }; later(1, go); }   // (task GT2: the start ?run=gate waits for the face; gt2hold is the probe's)
       $.keepFrom(from);   // (task SV1) ('back': Continue)
+      if (from && kept) town?.wants('dragon');   // (task FW1) what they asked for stays asked: open without the words
     },
     tick(dt: number) {
       t += dt; if (phase === 'scene') play()?.settleTick(dt);

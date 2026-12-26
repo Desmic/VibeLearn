@@ -29,8 +29,9 @@ const TOOLS = {
   dump: async g => { const l = await g.ev(() => window.__fw1log); writeFileSync(out + '/said.txt', l.map(x => `${String(x.t).padStart(7)}  ${x.k.padEnd(8)} ${typeof x.v === 'string' ? x.v : JSON.stringify(x.v)}`).join('\n') + '\n'); return l; },
 };
 let g; try {
-  g = await openGame({ root, out, size, query: Object.fromEntries(new URLSearchParams(q)), prep: page => page.addInitScript(REC) }); const done = new Set(), t0 = Date.now(); let last = Date.now(); writeFileSync(dir + '/open', '');
+  g = await openGame({ root, out, size, query: Object.fromEntries(new URLSearchParams(q)), prep: page => page.addInitScript(REC) }); const done = new Set(), t0 = Date.now(); let shots = 0; const jpg = async n => { const t = await g.ev(() => window.__vlRun?.playT ?? 0).catch(() => 0), f = `${out}/s-${String(++shots).padStart(2, '0')}-${n}-t${(+t).toFixed(1)}.jpg`; await g.page.screenshot({ type: 'jpeg', quality: 88, path: f }); g.log('still', path.basename(f)); return f; };   // (task FW1, 26 Dec: drive E is short, stills are JPEG)
+  let last = Date.now(); writeFileSync(dir + '/open', '');
   while (Date.now() - t0 < 660000 && Date.now() - last < 60000 && !existsSync(dir + '/quit')) {
     const next = readdirSync(dir).filter(f => f.endsWith('.mjs') && !done.has(f)).sort()[0]; if (!next) { await g.wait(400); continue; }
-    done.add(next); try { const r = await (await import(pathToFileURL(path.resolve(dir, next)).href)).default(g, n => g.still(n), TOOLS); g.log(next, 'DONE', r ?? ''); } catch (e) { g.log(next, 'FAILED', String(e.stack ?? e).slice(0, 700)); } await TOOLS.dump(g).catch(() => {}); writeFileSync(`${dir}/${next}.done`, ''); last = Date.now(); }
+    done.add(next); try { const r = await (await import(pathToFileURL(path.resolve(dir, next)).href)).default(g, jpg, TOOLS); g.log(next, 'DONE', r ?? ''); } catch (e) { g.log(next, 'FAILED', String(e.stack ?? e).slice(0, 700)); } await TOOLS.dump(g).catch(() => {}); writeFileSync(`${dir}/${next}.done`, ''); last = Date.now(); }
 } catch (e) { console.log('BROKE', String(e.stack ?? e).slice(0, 600)); } finally { await g?.close().catch(() => {}); back(); console.log('FW1 CLOSED'); }

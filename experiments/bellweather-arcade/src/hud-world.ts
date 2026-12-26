@@ -419,8 +419,8 @@ export function buildHudWorld(o: HudWorldOpts) {
     { const q = (window as unknown as { __vlFirstAsk?: { kid?: T.Vector3 | null } | null }).__vlFirstAsk?.kid; if (q) { const hi = proj(sealAt.set(q.x, q.y + 1.35, q.z)), lo = proj(sealAt.set(q.x, q.y + .1, q.z)); if (hi.ok && lo.ok) { const h = lo.y - hi.y, b = { x0: hi.x - h * .24, x1: hi.x + h * .24, y0: hi.y, y1: lo.y }; out.push(b, b, b); const air0 = proj(sealAt.set(q.x, q.y + 2.3, q.z)), a = { x0: b.x0, x1: b.x1, y0: air0.ok ? air0.y : hi.y - h, y1: hi.y }; out.push(a, a, a); /* (WORDS-4: the air over them is where their own line stands) */ } } }   // (task FW1) nor over the one who has asked
     // (MI1-D6) the words he could say, each with its bead; and before they are lit, the row they are about to stand in over him
     { const q = sealWrites(); if (q) out.push(q, q); }   // (task SB3)
-    { const b = herBox(); if (b) out.push(b); } const fan = sayGround.under ? [] /* (task FW1: they hang under the line) */ : fanWords(); for (const { r, label } of fan) out.push(label ? { ...r, y1: r.y1 + (r.y1 - r.y0) * 1.2 } : r);
-    if (!fan.length && !sayGround.under /* (task FW1) */ && (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan) { const z = o.zip(), lo = proj(fanV.set(z.x, z.y + 1.9, z.z)), hi = proj(fanV.set(z.x, z.y + 2.45, z.z)); if (lo.ok && hi.ok) { const h = lo.y - hi.y; out.push({ x0: lo.x - h * 4.5, x1: lo.x + h * 4.5, y0: hi.y, y1: lo.y }); } }
+    { const b = herBox(); if (b) out.push(b); } /* (task FW1, W1226-FW1-01: it does not run from the words to take: they keep off it, city/play-guesses.ts) */
+    if (!sayGround.under /* (task FW1) */ && (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan) { const z = o.zip(), lo = proj(fanV.set(z.x, z.y + 1.9, z.z)), hi = proj(fanV.set(z.x, z.y + 2.45, z.z)); if (lo.ok && hi.ok) { const h = lo.y - hi.y; out.push({ x0: lo.x - h * 4.5, x1: lo.x + h * 4.5, y0: hi.y, y1: lo.y }); } }
     return out; };
   /** (task SB3, SB3-D2, CM2-R20) a word that glows on a thing goes out while a painted line lies over it, or dries over it, and comes back after */
   function dimWords() {
