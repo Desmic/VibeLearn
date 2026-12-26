@@ -68,6 +68,9 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - The gate's 3 to 4 frames a second: the camera's cover test over the gate's morphing leaves; a baked triangle tree answers it now (127.2 to 5.2 ms a frame by probe on the Intel chip); the RTX look and the new uncut walk are JB1's next.
 - Prepared for Astra's window at 18:08 (task AP2): ZP1's bench for Zip's read (one call, no build), a before-and-after mode in the recording cut tool, the start message drafted.
 - Desmic: he no longer uses Citrix and will uninstall it (measured this morning at about 11 % of the processor).
+- Late afternoon (written 17:24): three more landings: ST1's second round (`af38b3d`: down from the rail anywhere, the umbrella and lantern at his side), FW1's round 4 (`875f527`: he, the child and the first thing in one picture), SB3's round four (`f3fc025`: feet on the light bridges, a shadow on the water stones, the Warden's wide shot). A reader found one fault in ST1's landing (Mira's giant umbrella follows him); ST1 is mending it.
+- Desmic: "a pass to generalize the improvements across all lanes", a suggestion to be thought through. Done as a sweep by kind, by reading: 66 places where today's kinds of fault can occur elsewhere, 48 confirmed by a second reader (`qa/reviews/review-generalize-1.md`); the ones a player meets first went to their owners, the larger rewrites were left out as over-engineering, the frame-cost rows wait for a timing on a quiet machine.
+- JB1 recorded the second uncut walk of the whole level (on `0cdd48a`, with Mira's game played); a phone copy went to Desmic.
 
 ## Friday 25 December 2026
 

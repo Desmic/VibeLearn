@@ -209,3 +209,49 @@ Model: claude-opus-5-6. Raw: _scratch_review/jb1/walk229/ (recording, sheets, st
 - Unlanded, mine: src/film/lab-first.ts (lifting), src/main.ts lines 5 and 1596. tsc 0.
 - Probes: feel-frames.mjs (--first, --lose, Mira now before the railing), jb1-continue-dark.mjs (thumb taps Continue), jb1-gate-cost.mjs (new), jb1-reel.mjs (not used: the reel was dropped).
 - game-c holds 2293321; old-c-continue holds the build with CONTINUE-2 and -3 (b-9b2624ebab7a).
+
+## 26 Dec, 14:40 to 16:45: the town gate's frame rate; the uncut walk again on 0cdd48a (b-a7f7d5ef0b89) (task JB1)
+Model: claude-opus-5-6.
+- MEND (src/main.ts, slenderAlong; landed inside 41dac06): a morphing mesh is answered by a triangle tree of itself with its morph baked in (morphStand), baked again when an influence moves by over .15. 183,000 rays at 24 stands answered both ways: none lost or gained, no cover verdict changed; leaves 0 m off, the gap's tip .054 m at most. The half-open leaf was not proven.
+- Camera ms a frame by probe (Intel, 844x390, Low), before to after: lens south 127.2 to 5.2, through the gate 80 to 94 to 2.7, rail east 26.3 to 2.1, rail west 117.1 to 1.5.
+- Frames a second AFTER (RTX, High, 1920x1080, timing hold, 2293321 + the mend; processor 100 % busy, so gate against court only): court 18.1, gate 17.0 to 24.3. BEFORE is the first walk's 3 to 4, from a recording. The railing was not timed.
+- Census of the camera's list: 46 meshes at Low (morning, warden, gate starts), 48 at High (morning only). Only LeafL, LeafR and the two gap-edge tips morph; none skinned.
+- Probe: tools/probes/jb1-gate-lens.mjs (same, rays, time, look, smear). Sheets: quality/jb1/gate-lens/.
+- WALK: RTX, High, 1920x1080, sound, LOOK SLOT (shared card: its slow stretches, some over 300 ms a frame, say nothing about the game). Title to the ride home in one take, rc 0, 26 min 50 s. Mira is called by name and answered (lamp, goose, bird); he gets down from the railing by hand; the ride comes after the railing.
+- Files: _scratch_review/jb1/walk3/walk/walk-0cdd48a-1920-with-sound.webm (602 MB); quality/jb1/walk-0cdd48a/walk-0cdd48a-phone.mp4 (28.6 MB).
+- feel-frames.mjs: longer Space holds for the 1.285 rail, off the railing by hand, Mira before the ride.
+
+Seconds into each walk's file (first walk: 2293321; new walk: 0cdd48a):
+| scene | first | new |
+|---|---|---|
+| title | 34.0 | 38.6 |
+| START | 56.0 | 60.6 |
+| play, W held | 137.1 | 153.4 |
+| "dragon" taken (the child judges it next) | 155.7 | 172.2 |
+| "a fierce dragon" | 174.2 | 192.1 |
+| red kite / bigger / lantern / many | 186.4 / 194.6 / 202.1 / 208.8 | 205.7 / 212.2 / 217.8 / 223.0 |
+| Mira's part, played | not played as a player would | about 233 to 455 |
+| the arch and back | 218.2 | 455.5 |
+| on to the railing | 261.2 | 521.2 |
+| along it: walk E, leap E, walk W, leap W, leap E | 296.9, 306.9, 319.0, 332.6, 337.9 | 548.8, 552.5, 555.8, 563.5, 568.6 |
+| off the railing | 340.7 (stuck to about 384) | 571.2 |
+| the ride: off by E over the court | 395.6 | 602.7 |
+| the ride: off by the menu | 426.7 | 655.9 |
+| the Warden's scene | 514.5 | 667.9 |
+| the shell | 577.0 | 777.5 |
+| the words | 603.5 | 807.6 |
+| the way | 745.4 | 964.7 |
+| the pool | 764.1 | 987.0 |
+| the seal (feather) | 815.2 (826.3) | 1044.3 (1068.9) |
+| the wall ride | 903.8 | 1163.5 |
+| the Gate | 960.2 | 1246.4 |
+| the credits and home | 1006.1 | 1311.0 |
+| the stones | 1074.4 | 1402.8 |
+| RIDE said / on the water / on the stone | 1134.8 / 1152.5 / 1171.6 | 1464.9 / 1482.7 / 1504.4 |
+| leaps on the stone | 1183.1, 1197.7, 1210.9 | 1516.0, 1531.7, 1544.0 |
+
+## 26 Dec, 16:40 to 17:00: LOOK-1, the smear beside him on the railing (task JB1)
+- It is the town gate (src/city/way-door.ts), not the garden arch: with the gate hidden it is gone, with garden-arch hidden nothing changes (same lens as the walk's, he at 4.1, 1.29, -11.86). So src/court-garden.ts:25 has no part in it.
+- Tried on the gate's live materials, he on the 1.285 bar, both sizes: side [.25, .4] and [.5, .65] in place of [.25, .8]. [.25, .4], looking along the bar at 1920: crisp and nearly whole, clearly better. View turned a little: the stone's hollow inside stands open, larger than before. At 844 no clear gain. [.5, .65]: hollow in every east view.
+- No source changed. Proposed: a camera row, the lens steps aside or higher when he stands on the bar with the gate between. Not tried.
+- Stills: quality/jb1/gate-lens/look1-*.jpg. Probe: jb1-gate-lens.mjs smear, RAIL_UP=1.
