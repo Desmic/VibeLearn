@@ -99,6 +99,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
     act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    loop: () => !!riding && !riding.steered && !riding.then && !riding.down, loopDown: () => { endRide(() => {}); }, loopCut: () => { const R = riding; if (!R) return; o.ride(null); R.m.body.mode = modeOf(R.t); R.m.body.home.copy(R.from); if (R.m.place) R.m.place.copy(R.from); R.m.body.landed = false; riding = null; setDown = R.m; tell('rideEnded', { why: 'done' }); },   // (task RD1, 26 Dec) the play's own loop, outside the court: the same way off
   });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {

@@ -224,3 +224,19 @@ The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
 - Sims, 48 rides: `_scratch_review/rd1/near/sim.mjs map2/room.txt`; coming down: `rev/back-2.mjs`. Kite rings in 47 from the court and 47 from the east (old map 8 and 1); inside the stone 11 frames in 8 rides and none (old 395 and 232 frames, every ride).
 - Game, logic lane: again5.log. Look runs with stills: `rd1-round.mjs`, round-1920x1080, round-844x390.
 - Open: slow things (moon, cloud, balloon) hardly ever reach the bell (0 of 96; on the old map moon 11 and 6 of 48). A dragon rings in about two of three. With `rd1-logic.mjs --room` the map is written into the checkout.
+
+## Getting off a ride (task RD1, 26 Dec, after the outside tester got stuck on the dragon; model claude-opus-5-6)
+- E, the pad's button or a tap on the sign brings him down (`askDown`, ride-place.ts; `bringDown`, kit/mount-ride.ts): it turns and drops at once, the stick does not call it back. With the say line open E is a letter. Held back low still lands.
+- The sign: the boarding mark with an arrow under it, to his right on the mount (`placeSign`). Shown for the first 7 s, when the stick rests 2.5 s, after a key or tap that does nothing (Space), and every 22 s to one who steers on. Data: `RIDE_SIGN`, first-words-rides.ts. Not on the way over the gap (that ends by itself).
+- "Back to safe ground": `safeSpot` in src/run/resume.ts lets go of a ride (`rides.leave`). A way over the gap still answers 'stay'.
+- Found on the way: (a) a step outside the landing area (z < -11) E began the play's own loop of about 9 s, which nobody steers and no key ended: the steered ride now begins up to 1.5 m outside, and the loop has the sign, E and the menu too. (b) He could be set down in a pocket behind the planters at about (-7, 7.5) with no way out on foot: only ground joined to the open middle counts now (`link`, read once per ride). (c) A mount could wait behind the rail where he could not call it: `perch` asks for reachable ground, and a small one waits beside him (`beside`).
+- Space on a ride: does nothing itself; the sign answers.
+- Sim: `node down/sim.mjs` in _scratch_review/rd1 (82 rides a kind, the stick still pushed): every one came down on good ground; median 2.9 to 5.0 s in the air, longest 7.2 s.
+- Game: `tools/probes/rd1-down.mjs` (`--loop [--menu]`: the loop by the seal). Logs and stills _scratch_review/rd1/down-*; chosen stills quality/rd1/.
+
+### Getting off a ride: closing notes (26 Dec)
+- Last build seen: b-84facc8d6f71, dragon, kite, boat, RTX look runs. 844x390 63 of 63; 1920x1080 62 of 63.
+- The one miss ("and he walks", dragon, after the menu): Mira's welcome (`mira-welcome.ts` listen) opened his say line .7 s after he was put down, so the walking keys were written as letters. Not the ride's doing; not changed.
+- Where the mount waits: 214 places tried, none out of his call.
+- `play-rides.ts` and its ST4 lines (RING-1, 2, 4, 5, STONE-2) changed after that build. tsc is 0 on both together; the two have not been seen together.
+- At 844x390 the picture, sign included, is still soft half a second after boarding.

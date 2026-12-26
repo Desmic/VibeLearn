@@ -131,6 +131,7 @@ export function mountRide(o: MountOpts) {
   let t = 0, phase: 'gather' | 'ride' | 'down' | 'done' = 'gather', alone = 0, steered = 0, settle = 0, banked = 0, dropping = 0, skimming = false, bumpT = 0, sent: { x: number; z: number } | null = null, shift = 0, carried = false;
   // (task RD1, 25 Dec) the last of a way it goes by itself: one curve from where it is, at the speed it has, to the very place; so it always arrives
   let homing = 0, spot: { x: number; z: number } | null = null, last: { x: number; z: number; vx: number; vy: number; vz: number; secs: number; hump: number; asked: boolean } | null = null;
+  let hurry = false;   // (task RD1, 26 Dec) he has asked to get off: it turns for the ground at once, comes down as it goes, and nothing calls it back
   let pull = 0;   // (task RD1, 25 Dec) seconds the stick has been held back: long enough, and it lands at the nearest place, not wherever it happens to be slow
   const curve = (p0: number, v: number, p3: number, secs: number, u: number) => { const w = 1 - u, p1 = p0 + v * secs / 3; return w * w * w * p0 + 3 * w * w * u * p1 + (3 * w * u * u + u * u * u) * p3; };
   function setOut(to: { x: number; z: number }, d: number, asked = false) {
@@ -204,6 +205,8 @@ export function mountRide(o: MountOpts) {
     get floor() { return r.floor; },
     /** go there by itself now and set the rider down */
     send(x: number, z: number) { sent = { x, z }; },
+    /** (task RD1, 26 Dec) he wants to get off: there, now, by the shortest way it can fly; the stick does not call it back */
+    bringDown(x: number, z: number) { if (phase === 'done' || hurry) return; sent = { x, z }; hurry = true; homing = 0; },
     /** stop where it is and come down (a ground mount: stand) */
     tick(dt: number, stick: { x: number; y: number }) {
       events.length = 0; if (dt <= 0 || phase === 'done') return; dt = Math.min(dt, .1); t += dt; bumpT = Math.max(0, bumpT - dt);
@@ -229,9 +232,9 @@ export function mountRide(o: MountOpts) {
       // nobody steers: it takes the rider home and sets him down
       pull = y < -.45 && Math.abs(x) < .6 ? pull + dt : 0; const asked = !sent && pull > (air ? clamp(.35 + h * .15, .35, 1.6) : .9);   // (task RD1, 25 Dec) (from high up a short pull is a swoop)
       const goal = sent ?? (asked ? spot ??= o.spot?.(pos.x + Math.cos(s.way) * s.speed * .7, pos.z - Math.sin(s.way) * s.speed * .7) ?? o.home : alone > o.alone ? spot ??= o.spot?.(pos.x, pos.z) ?? o.home : null); let landing = false, spare = 1; if (!goal) { homing = 0; spot = null; }   // (task RD1, 25 Dec)
-      if (goal) { const d = Math.hypot(goal.x - pos.x, goal.z - pos.z); homing += dt; if (d < (air ? asked ? 9 : 4.5 : .9) || homing > (asked ? 2.5 : 6)) { setOut(goal, d, asked); return; } }   // (task RD1, 25 Dec) it stopped short of the place it was to land on, or low over ground nobody can stand on, and hung there
+      if (goal) { const d = Math.hypot(goal.x - pos.x, goal.z - pos.z); homing += dt; if (d < (air ? asked || hurry ? 9 : 4.5 : .9) || homing > (asked ? 2.5 : hurry && air ? 2.2 : 6) || hurry && air && homing > .35 && Math.abs(wrap(Math.atan2(pos.z - goal.z, goal.x - pos.x) - s.way)) < .6 /* (task RD1, 26 Dec) it has turned to it */) { setOut(goal, hurry && air ? Math.hypot(d, h) : d, asked); return; } }   // (task RD1, 25 Dec) it stopped short of the place it was to land on, or low over ground nobody can stand on, and hung there
       if (goal) { const dx = goal.x - pos.x, dz = goal.z - pos.z, d = Math.hypot(dx, dz); x = seat.toward(Math.atan2(-dz, dx), .9); spare = clamp((d - .6) / 5, .12, 1); if (d < 2.6 && air && h > 1.6) spare = Math.max(spare, .3);
-        y = !air ? 1 : d < 3.2 + h * .8 ? -1 : 0; if (d < (air ? 1.8 : .9)) landing = true; }
+        y = !air ? 1 : d < 3.2 + h * .8 || hurry && h > 3 /* (task RD1, 26 Dec) */ ? -1 : 0; if (d < (air ? 1.8 : .9)) landing = true; }
       // it is no use holding it against the end of its sky: the nearer that is and the straighter it heads for it, the more it comes round by itself
       if (!goal) { const vx = Math.cos(s.nose), vz = -Math.sin(s.nose), k = Math.max(vx * near(x1 - pos.x), -vx * near(pos.x - x0), vz * near(z1 - pos.z), -vz * near(pos.z - z0)); if (k > .12) x += (seat.toward(Math.atan2(-(o.home.z - pos.z), o.home.x - pos.x), 1) - x) * Math.min(1, k * 1.7); }
       // asked down where nobody can stand: it takes him to where one can, low and unhurried, and goes down there

@@ -56,6 +56,12 @@ export const MOUNT_NEAR = [{ at: [12.8, -1.3] as [number, number], y: [4.6, 8.6]
 export const MOUNT_STONE = { step: .7, head: 1.45 };
 /** where it may set him down (the court) */
 export const MOUNT_LAND: [number, number, number, number] = [-8.4, 8.4, -11, 9.4];
+/** (task RD1, 26 Dec) open ground in the middle of it (x, z): he is set down only where he can walk to this from, never in a pocket behind the planters */
+export const MOUNT_OPEN: [number, number] = [-1.2, 5.6];
+
+/** (task RD1, 26 Dec) the way off a ride is shown by the sign he got on by, beside him on what he rides. s: how long it shows as a ride begins; how long the stick has rested before it shows again; how long after a key or a
+ *  tap that does nothing up there; for one who steers on and on, how often, and for how long. `out`, `low`: how far to his right (m, and of the mount's width) and how far under his seat (m) */
+export const RIDE_SIGN = { first: 7, rests: 2.5, asked: 5, every: 22, again: 5, out: .55, wide: .24, low: .3 };
 
 /** climbing */
 export const CLIMB_LOOK: ClimbLook = { speed: 1.75, step: .46, hug: .34, over: .5, fall: 15 };

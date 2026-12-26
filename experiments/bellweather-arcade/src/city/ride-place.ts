@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mountRide, gridRoom, lensBack, type HeightGrid, type MountRide, type MountSize, type Room } from '../kit/mount-ride';
 import { bender, climber, layDeck, thingBody, thingShape, type Deck, type Shape, type ThingBody } from '../kit/thing-body';
-import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_NEAR, MOUNT_STONE, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, type MountKind } from '../worlds/first-words-rides';
+import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_NEAR, MOUNT_OPEN, MOUNT_STONE, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, RIDE_SIGN /* (task RD1, 26 Dec) */, type MountKind } from '../worlds/first-words-rides';
 import { touchMark, viewAt } from '../kit/inward-ring'; import { inputMode } from '../kit/input-mode';   // (task RD1, 25 Dec, 16:10)
 import { HAND_SIGNS } from '../worlds/first-words-hand-signs';   // (task RD1, C-01)
 import { SKY_ROOM } from '../worlds/first-words-sky-room';
@@ -47,6 +47,8 @@ export interface RideHost {
   dust: (at: T.Vector3, n: number) => void;
   bark: (s: string, secs: number) => void;
   still: () => boolean;
+  /** (task RD1, 26 Dec) he is on the play's own loop (outside the court, nobody steers it): is he, set him down, let go of him at once */
+  loop?: () => boolean; loopDown?: () => void; loopCut?: () => void;
 }
 
 const clamp = T.MathUtils.clamp, sm = (k: number) => k * k * (3 - 2 * k), ease = (k: number) => sm(clamp(k, 0, 1)), wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
@@ -55,7 +57,7 @@ const Y = new T.Vector3(0, 1, 0), NOSE = new T.Quaternion().setFromAxisAngle(Y, 
 /** (task RD1, 25 Dec) where a large mount waits when he is off it (m): how high, how far round it no one should stand, how near to it he can walk */
 /** (task RD1, 25 Dec, 16:10) the offer to get on: from how far (m), the mark's height (of the view's), a finger's reach round it (px); from how near what hangs low goes up, and how high over the ground (m) */
 const OFFER = { reach: 2.8, size: .085, tap: 46, lifts: 1.6, over: 2.3 };
-const PERCH = { high: 4.4, circle: 2.6, reach: 3.2 };
+const PERCH = { small: 2.7, high: 4.4, circle: 2.6, reach: 2.5 /* (task RD1, 26 Dec: under the offer's own reach) */ };
 
 const HANDS_OFF = { x: 0, y: 0 };
 /** what kind of mount a thing is */
@@ -89,7 +91,10 @@ export function nearSpot(x: number, z: number, y: number) { for (const N of MOUN
 /** (task RD1, C-01) the mark by a thing his hand can touch, for the hand that is playing (kit/input-mode.ts, as the hand's signs ask it): a key's letter, the pad's own button for the same thing (HAND_SIGNS.take), or the spreading ring of a finger */
 export function handTouchMark() {
   const root = new T.Group(), key = touchMark('E'), pad = touchMark((HAND_SIGNS.take.pad as { key: string }).key); root.add(key.root, pad.root);
-  return { root, size(h: number) { key.size(h); pad.size(h); }, tick(dt: number, on: boolean) { const P = inputMode.pad; key.tick(dt, on && !P, !inputMode.touch); pad.tick(dt, on && P, true); } };
+  // (task RD1, 26 Dec) the same sign with an arrow under it: this takes him down
+  const downM = new T.MeshBasicMaterial({ color: new T.Color('#ffd36b').multiplyScalar(1.15), transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, side: T.DoubleSide }), arrow = new T.Shape(); ([[-.26, .13], [0, -.13], [.26, .13], [.26, .27], [0, .01], [-.26, .27]] as const).forEach(([x, y], i) => i ? arrow.lineTo(x, y) : arrow.moveTo(x, y)); arrow.closePath();
+  const downer = new T.Mesh(new T.ShapeGeometry(arrow), downM); downer.renderOrder = 34; downer.visible = false; root.add(downer); let dk = 0, dt0 = 0;
+  return { root, size(h: number) { key.size(h); pad.size(h); downer.scale.setScalar(h); downer.position.y = -h * (.76 + .07 * Math.sin(dt0 * 4)); }, tick(dt: number, on: boolean, down = false) { dt0 += dt; dk = clamp(dk + (on && down ? dt * 3 : -dt * 6), 0, 1); downM.opacity = dk; downer.visible = dk > .01; /* (task RD1, 26 Dec) */ const P = inputMode.pad; key.tick(dt, on && !P, !inputMode.touch); pad.tick(dt, on && P, true); } };
 }
 
 export function buildRidePlace(o: RideHost) {
@@ -101,22 +106,33 @@ export function buildRidePlace(o: RideHost) {
   type Ride = { t: RideThing; m: RideMember; kind: MountKind; step: 'come' | 'on' | 'fly' | 'off'; k: number; dur: number; from: T.Vector3; q: T.Quaternion; s0: number; s1: number; to: T.Vector3; yaw: number; lies: boolean; size: MountSize; foot: number; seat: T.Vector3; ride: MountRide | null; beat: number; goal: T.Vector3 | null; offTo: T.Vector3; offFrom: T.Vector3; sent: boolean };
   let R: Ride | null = null, posed = false, goalNext: T.Vector3 | null = null, setDownAt = -99, setDownBy: RideMember | null = null;
   const pose = (on: boolean) => { if (on === posed) return; posed = on; o.act(on ? 'CrouchIdle' : null, on ? { loop: true, blend: .3, speed: .7 } : { blend: .35 }); };
-  const landable = (x: number, z: number) => { const L = MOUNT_LAND; if (x < L[0] || x > L[1] || z < L[2] || z > L[3]) return false; for (const [a, b] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) if (!o.walkable(x + a, z + b)) return false; return true; };
+  /** (task RD1, 26 Dec) the ground that hangs together with the court's open middle, read anew for each ride: the kite set him down in a pocket he could not walk out of */
+  const linked = { cell: .4, x0: MOUNT_LAND[0] - 1.8, z0: MOUNT_LAND[2] - 1.8, nx: 0, nz: 0, ok: null as Uint8Array | null };
+  function link() {
+    const K = linked, L = MOUNT_LAND; K.nx = Math.ceil((L[1] + 1.8 - K.x0) / K.cell) + 1; K.nz = Math.ceil((L[3] + 1.8 - K.z0) / K.cell) + 1; const ok = new Uint8Array(K.nx * K.nz), at = (i: number, j: number) => o.walkable(K.x0 + i * K.cell, K.z0 + j * K.cell);
+    const s = nearestGround(...MOUNT_OPEN, (x, z) => at(Math.round((x - K.x0) / K.cell), Math.round((z - K.z0) / K.cell)), 4); K.ok = null; if (!s) return; const Q = [Math.round((s.z - K.z0) / K.cell) * K.nx + Math.round((s.x - K.x0) / K.cell)]; ok[Q[0]] = 1;
+    for (let n = 0; n < Q.length; n++) { const i = Q[n] % K.nx, j = (Q[n] - i) / K.nx; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, k = J * K.nx + I; if (I < 0 || J < 0 || I >= K.nx || J >= K.nz || ok[k] || !at(I, J)) continue; ok[k] = 1; Q.push(k); } }
+    if (Q.length * K.cell * K.cell > 30) K.ok = ok;   // (less than 30 m²: something stands on the middle, and it says nothing)
+  }
+  const isLinked = (x: number, z: number) => { const K = linked; if (!K.ok) return true; const i = Math.round((x - K.x0) / K.cell), j = Math.round((z - K.z0) / K.cell); return i >= 0 && j >= 0 && i < K.nx && j < K.nz && !!K.ok[j * K.nx + i]; };
+  const landable = (x: number, z: number) => { const L = MOUNT_LAND; if (x < L[0] || x > L[1] || z < L[2] || z > L[3] || !isLinked(x, z) /* (task RD1, 26 Dec) */) return false; for (const [a, b] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) if (!o.walkable(x + a, z + b)) return false; return true; };
 
   /** (task RD1, 25 Dec) the ground nearest to (x, z) he can stand on with room round him; `ok`: only such places */
-  const standing = (x: number, z: number) => o.walkable(x, z) && o.walkable(x + .3, z) && o.walkable(x - .3, z) && o.walkable(x, z + .3) && o.walkable(x, z - .3);
+  const standing = (x: number, z: number) => (R?.goal || isLinked(x, z)) /* (task RD1, 26 Dec) */ && o.walkable(x, z) && o.walkable(x + .3, z) && o.walkable(x - .3, z) && o.walkable(x, z + .3) && o.walkable(x, z - .3);
   function nearestGround(x: number, z: number, ok: (x: number, z: number) => boolean, far = 45) { if (ok(x, z)) return { x, z }; for (let r = .3; r < far; r += r < 4 ? .3 : .6) { const n = Math.ceil(r * 5) + 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (ok(X, Z)) return { x: X, z: Z }; } } return null; }
 
   /** (task RD1, 25 Dec) where a ride sets him down: the nearest ground, or a little farther one with the open sky over it (it does not come down through the tree) */
   const over = { floor: 0, ceil: 0 }, open = (x: number, z: number) => { room.at(x, z, g() + .5, .9, over); return over.ceil > 1e8; };
   function landingNear(x: number, z: number) { const n = nearestGround(x, z, landable); if (!n) return null; return nearestGround(x, z, (X, Z) => landable(X, Z) && open(X, Z), Math.hypot(n.x - x, n.z - z) + 5) ?? n; }
+  /** (task RD1, 26 Dec) can he walk there, all but straight (a planter in the way is walked round) */
+  const straight = (x0: number, z0: number, x1: number, z1: number) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .5); let shut = 0; for (let i = 1; i < n; i++) if (!o.walkable(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) && ++shut > 1) return false; return true; };
   /** (task RD1, 25 Dec) a large one does not hang over the people when he is off it: it goes up and out past the edge, near enough to be called from there */
   function perch(size: MountSize, from: T.Vector3, him: T.Vector3) {
     const wide = Math.max(size.long, size.wide) / 2; if (wide < 1.5) return null; const c = o.camera.position; let best: T.Vector3 | null = null, bad = 1e9;
     const cx = him.x - c.x, cz = him.z - c.z, cl = Math.hypot(cx, cz) || 1;
     for (let r = 4; r <= 17.5; r += 1.5) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = him.x + Math.cos(a) * r, z = him.z + Math.sin(a) * r;
-      let people = 0, shut = 0, reach = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * Math.PI * 2, X = Math.cos(b), Z = Math.sin(b); if (o.walkable(x + X * PERCH.circle, z + Z * PERCH.circle)) people++; if (o.walkable(x + X * PERCH.reach, z + Z * PERCH.reach)) reach = 1; room.at(x + X * 2, z + Z * 2, g() + PERCH.high, wide * .7, over); if (over.floor > g() + PERCH.high - .4 || over.ceil < g() + PERCH.high + size.tall + .6) shut++; }
-      const ahead = ((x - c.x) * cx + (z - c.z) * cz) / cl / (Math.hypot(x - c.x, z - c.z) || 1), b = people * 1.5 + (o.walkable(x, z) ? 6 : 0) + shut * 4 + (reach ? 0 : 5) + r * .3 + (ahead > .97 ? 3 : 0) + Math.hypot(x - from.x, z - from.z) * .1; if (b < bad) { bad = b; best = new T.Vector3(x, g() + PERCH.high, z); } }
+      let people = 0, shut = 0, reach = 0; for (let j = 0; j < 8; j++) { const b = j / 8 * Math.PI * 2, X = Math.cos(b), Z = Math.sin(b); if (o.walkable(x + X * PERCH.circle, z + Z * PERCH.circle)) people++; if (!reach && o.walkable(x + X * PERCH.reach, z + Z * PERCH.reach) && (g() !== floor0 || isLinked(x + X * PERCH.reach, z + Z * PERCH.reach)) && straight(him.x, him.z, x + X * PERCH.reach, z + Z * PERCH.reach) /* (task RD1, 26 Dec: behind the rail nobody could call it) */) reach = 1; room.at(x + X * 2, z + Z * 2, g() + PERCH.high, wide * .7, over); if (over.floor > g() + PERCH.high - .4 || over.ceil < g() + PERCH.high + size.tall + .6) shut++; }
+      const ahead = ((x - c.x) * cx + (z - c.z) * cz) / cl / (Math.hypot(x - c.x, z - c.z) || 1), b = people * 1.5 + (o.walkable(x, z) ? 6 : 0) + shut * 4 + (reach ? 0 : 60) /* (task RD1, 26 Dec) */ + r * .3 + (ahead > .97 ? 3 : 0) + Math.hypot(x - from.x, z - from.z) * .1; if (b < bad) { bad = b; best = new T.Vector3(x, g() + PERCH.high, z); } }
     return best;
   }
 
@@ -144,6 +160,36 @@ export function buildRidePlace(o: RideHost) {
   const putNose = (h: T.Object3D, q: T.Quaternion, lies: boolean, p: T.Vector3, size: MountSize) => { if (lies) { h.quaternion.copy(q).multiply(LIES); tmp.set(0, 0, 1).applyQuaternion(q).multiplyScalar(size.long * .5); h.position.copy(p).add(tmp); } else { h.quaternion.copy(q).multiply(NOSE); h.position.copy(p); } };
   const seatNow = (out: T.Vector3) => { R!.m.holder.updateWorldMatrix(true, false); return R!.m.holder.localToWorld(out.copy(R!.seat)); };
 
+  /** (task RD1, 26 Dec) a small one hangs a step or two beside him, over ground he can walk to and not between him and the lens (the kite drifted off behind the rail, where he could not call it) */
+  function beside(from: T.Vector3, him: T.Vector3) { const c = o.camera.position, cx = him.x - c.x, cz = him.z - c.z, cl = Math.hypot(cx, cz) || 1; let best = new T.Vector3(him.x, 0, him.z), bad = 1e9;
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, X = Math.cos(a), Z = Math.sin(a), x = him.x + X * 2.1, z = him.z + Z * 2.1, b = (o.walkable(x, z) ? 0 : 3) + (isLinked(x, z) ? 0 : 3) + Math.max(0, -(X * cx + Z * cz) / cl) * 3 + Math.hypot(x - from.x, z - from.z) * .3; if (b < bad) { bad = b; best = new T.Vector3(x, 0, z); } }
+    return best; }
+  /** (task RD1, 26 Dec) one who flies waits near him when he is off it, up and out of the way (it rises first, then drifts out: its home follows its place) */
+  function rest(m: RideMember, t: RideThing, size: MountSize, him: T.Vector3) { const h = m.holder, big = perch(size, h.position, him), p = big ?? beside(h.position, him), high = big ? PERCH.high : PERCH.small; p.y = g() + high; m.place = p; resting.set(m, p); m.body.home.x = h.position.x; m.body.home.z = h.position.z; m.body.hoverH = high; if (t.props.floats && !((t.props.flies ?? 0) >= .5)) (m.body as { offset?: T.Vector3 }).offset = new T.Vector3(0, high - 1.6, 0); note(`rests at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`); }
+
+  // ── (task RD1, 26 Dec) getting off: the hand that got him on gets him off. The sign for it hangs beside him on what he rides ──
+  const writing = () => !!(window as unknown as { __vlDream?: { line?: { isOpen: boolean } } }).__vlDream?.line?.isOpen, sign = { left: 0, unseen: 0, on: false };
+  /** may he ask to be set down now: he is up, it is his own ride and he has not asked yet */
+  const mayAsk = () => !!R?.ride && R.step === 'fly' && !R.goal && !R.sent && R.ride.phase !== 'done';
+  function askDown() {
+    if (o.loop?.()) { sign.left = 0; o.sound('swoop'); note('asked down from the loop'); o.loopDown!(); return true; }
+    if (!mayAsk()) return false; const r = R!, M = r.ride!, k = M.state.speed * .7, x = M.pos.x - Math.sin(M.yaw) * k, z = M.pos.z - Math.cos(M.yaw) * k, G = landingNear(x, z) ?? landingNear(M.pos.x, M.pos.z) ?? { x: r.offFrom.x, z: r.offFrom.z };
+    r.sent = true; M.bringDown(G.x, G.z); sign.left = 0; o.sound('swoop'); note(`asked down at ${G.x.toFixed(1)}, ${G.z.toFixed(1)}`); return true;
+  }
+  function tickSign(dt: number) {
+    if (o.loop?.()) { sign.on = !writing(); return; }   // (it is short: the sign stays)
+    if (!mayAsk()) { sign.on = false; sign.unseen = 0; if (!R || R.step !== 'fly') sign.left = RIDE_SIGN.first; return; }
+    sign.left = Math.max(0, sign.left - dt); const on = !writing() && (sign.left > 0 || R!.ride!.alone > RIDE_SIGN.rests); sign.unseen = on ? 0 : sign.unseen + dt; if (sign.unseen > RIDE_SIGN.every) sign.left = RIDE_SIGN.again; sign.on = on;
+  }
+  /** its place: to his right as the lens sees him, a little under his seat. Asked after the lens has moved, so it stands still beside him */
+  function placeSign(cam: T.PerspectiveCamera) {
+    if (R?.step !== 'fly' || !R.ride) return; const r = R; seatNow(markAt); tmp.set(1, 0, 0).applyQuaternion(cam.quaternion); markAt.addScaledVector(tmp, RIDE_SIGN.out + r.size.wide * RIDE_SIGN.wide); tmp.set(0, 1, 0).applyQuaternion(cam.quaternion); markAt.addScaledVector(tmp, -RIDE_SIGN.low);
+    cam.updateMatrixWorld(); const V = viewAt(cam, markAt, markV); markV.x = clamp(markV.x, -V.w * .42, V.w * .42); markV.y = clamp(markV.y, -V.h * .36, V.h * .4); markAt.copy(markV).applyMatrix4(cam.matrixWorld); /* (whole in the picture) */ mark.root.position.copy(markAt); mark.root.quaternion.copy(cam.quaternion); mark.size(Math.max(.2, OFFER.size * V.h));
+  }
+
+  /** (on the loop the lens is the play's: beside him as it stood a frame ago) */
+  function seatless() { tmp.set(1, 0, 0).applyQuaternion(o.camera.quaternion); markAt.copy(o.zip()).addScaledVector(tmp, 1.1); const V = viewAt(o.camera, markAt, markV); mark.root.position.copy(markAt); mark.root.quaternion.copy(o.camera.quaternion); mark.size(Math.max(.2, OFFER.size * V.h)); }
+
   /** one tick of a ride; false: he is on his feet again and it is over */
   function tickRide(dt: number): boolean {
     if (!R) return false; const r = R, h = r.m.holder; r.k = Math.min(1, r.k + dt / r.dur);
@@ -159,7 +205,7 @@ export function buildRidePlace(o: RideHost) {
       o.ride(tmp, r.yaw, 0);
       if (r.k >= 1) { pose(true); const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
         r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, spot: G ? undefined : (x, z) => landingNear(x, z) ?? home, /* (task RD1, 25 Dec) left alone or held back, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
-        if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
+        if (!G) link(); /* (task RD1, 26 Dec) */ if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
     }
     if (r.step === 'fly') {
       const M = r.ride!; M.tick(dt, (window as unknown as { __vlDream?: { line?: { isOpen: boolean } } }).__vlDream?.line?.isOpen ? HANDS_OFF : o.input());   // (task RD1, 25 Dec, 16:10) while he writes, it glides by itself
@@ -175,7 +221,7 @@ export function buildRidePlace(o: RideHost) {
     const e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, r.offTo, u); tmp.y = r.offFrom.y + (r.offTo.y - r.offFrom.y) * u * u + Math.sin(e * Math.PI) * MOUNT_STEPS.offHigh; o.ride(tmp, r.yaw, 0);
     if (r.k < 1) return true;
     if (r.t.gone) lensK.want = 0; pose(false); o.ride(null, r.yaw); const z = o.zip(); z.x = r.offTo.x; z.z = r.offTo.z; o.lift(g()); q0.setFromAxisAngle(Y, r.yaw); if (r.lies) h.position.set(h.position.x, g(), h.position.z); h.quaternion.copy(q0).multiply(NOSE);
-    const air = !!MOUNT_FEELS[r.kind].fly, away = air ? 1.5 : .3; r.m.body.home.set(h.position.x + (h.position.x - z.x) * away, h.position.y, h.position.z + (h.position.z - z.z) * away); r.m.body.vel.set(0, 0, 0); r.m.body.landed = false; if (r.m.place) r.m.place.copy(r.m.body.home); { const p = air && !r.goal ? perch(r.size, h.position, z) : null; if (p) { r.m.place = p; resting.set(r.m, p); /* (task RD1, 25 Dec, 16:10) */ r.m.body.home.x = h.position.x; r.m.body.home.z = h.position.z; r.m.body.hoverH = PERCH.high; if (r.t.props.floats && !((r.t.props.flies ?? 0) >= .5)) (r.m.body as { offset?: T.Vector3 }).offset = new T.Vector3(0, PERCH.high - 1.6, 0); note(`rests at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`); } }   // (task RD1, 25 Dec) (it rises first, then drifts out: its home follows its place)
+    const air = !!MOUNT_FEELS[r.kind].fly, away = air ? 1.5 : .3; r.m.body.home.set(h.position.x + (h.position.x - z.x) * away, h.position.y, h.position.z + (h.position.z - z.z) * away); r.m.body.vel.set(0, 0, 0); r.m.body.landed = false; if (r.m.place) r.m.place.copy(r.m.body.home); if (air && !r.goal) rest(r.m, r.t, r.size, z);   // (task RD1, 25 and 26 Dec)
     setDownAt = clock; setDownBy = r.m;
     note('off'); lastYaw = r.yaw; R = null; return false;
   }
@@ -190,7 +236,7 @@ export function buildRidePlace(o: RideHost) {
     if (M) { const L = M.lens; aimCam.position.copy(L.pos); aimCam.up.set(0, 1, 0); aimCam.lookAt(L.look); aimCam.rotateZ(-L.roll); L0.pos.copy(L.pos); L0.q.copy(aimCam.quaternion); L0.fov = L.fov; L0.fresh = false; }
     else if (L0.fresh && R) { // he is getting on: back and round to where the ride will hold it
       const r = R, D = lensBack(MOUNT_LENS, r.size, cam.aspect); tmp.set(r.to.x, r.to.y + r.size.tall * .8 + r.size.rider * .35, r.to.z); const a = Math.atan(MOUNT_LENS.high); aimCam.position.set(tmp.x + Math.sin(r.yaw) * Math.cos(a) * D, tmp.y + Math.sin(a) * D, tmp.z + Math.cos(r.yaw) * Math.cos(a) * D); aimCam.up.set(0, 1, 0); aimCam.lookAt(tmp); L0.pos.copy(aimCam.position); L0.q.copy(aimCam.quaternion); L0.fov = MOUNT_LENS.fov; }
-    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov = L0.base + (L0.fov - L0.base) * e; L0.set = cam.fov; cam.updateProjectionMatrix(); return true;
+    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov = L0.base + (L0.fov - L0.base) * e; L0.set = cam.fov; cam.updateProjectionMatrix(); placeSign(cam); /* (task RD1, 26 Dec) */ return true;
   }
 
   // ── what stands: solid, climbed, stood on ──
@@ -226,15 +272,22 @@ export function buildRidePlace(o: RideHost) {
       if (m.slide || (m.body.mode === 'follow' ? m.body.speed > .6 : m.body.mode !== 'ground' && Math.hypot(p.x - m.body.home.x, p.z - m.body.home.z) > 3)) continue;   // (on its way somewhere: no ring until it is at rest)
       const k = d - (t === was ? .5 : 0); if (d < OFFER.reach + m.body.radius * .5 && k < bd) { bd = k; offered = t; } }
     if (offered) { const p = offered.members[0].holder.position; markAt.set(p.x + (z.x - p.x) * .35, clamp(p.y - .2, g() + 1.2, g() + 2.4), p.z + (z.z - p.z) * .35); }
+    tickSign(dt); if (R?.step === 'fly') { mark.tick(dt, sign.on, true); return; }
+    if (o.loop?.()) { offered = null; seatless(); mark.tick(dt, sign.on, true); return; }   // (task RD1, 26 Dec) (placeSign puts it there)
     const V = viewAt(o.camera, markAt, markV); if (offered && markV.z > -.8) offered = null;
     mark.root.position.copy(markAt); mark.root.quaternion.copy(o.camera.quaternion); mark.size(Math.max(.2, OFFER.size * V.h)); mark.tick(dt, !!offered);
   }
   const getOn = () => { const t = offered; if (!t || R || !o.open()) return false; offered = null; note('asked on: ' + t.word); o.mount(t); return true; };
-  window.addEventListener('keydown', e => { if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || (document.activeElement as HTMLElement | null)?.matches?.('input,textarea') || document.querySelector('.context-act:not([hidden])')) return; if (getOn()) e.preventDefault(); });
-  window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap) return;
-    if (!stick) { if (getOn()) { e.stopPropagation(); e.preventDefault(); } return; }
+  /** (task RD1, 26 Dec) his touch on the mark: on, or off */
+  const carried = () => !!R || !!o.loop?.(), touch = () => carried() ? askDown() : getOn(), STEERS = /^(Key[WASDE]|Arrow|Shift|Control|Alt|Meta|Escape|Enter|Tab|F\d)/;
+  /** a key or a tap that does nothing up there: the sign answers it */
+  const nothing = () => { if (mayAsk() && !writing()) sign.left = Math.max(sign.left, RIDE_SIGN.asked); };
+  window.addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !STEERS.test(e.code)) nothing(); }, true);
+  window.addEventListener('keydown', e => { if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || (document.activeElement as HTMLElement | null)?.matches?.('input,textarea') || (carried() ? writing() : document.querySelector('.context-act:not([hidden])')) /* (task RD1, 26 Dec) */) return; if (touch()) e.preventDefault(); });
+  window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered && !mayAsk() && !o.loop?.() /* (task RD1, 26 Dec) */ || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap || carried() && !sign.on) { if (R && !stick) nothing(); /* (task RD1, 26 Dec) */ return; }
+    if (!stick) { if (touch()) { e.stopPropagation(); e.preventDefault(); } return; }
     // (task RD1, C-03) over the thumb stick's corner a quick press is a tap on the ring, and a push is still the stick's (as the words round him have it, play-guesses.ts)
-    const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) getOn(); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }, true);
+    const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) touch(); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }, true);
 
   // ── his own bridge ──
   type Bridge = { t: RideThing; m: RideMember; k: number; state: 'lies' | 'open' | 'gave' | 'limp'; from: T.Vector3; q: T.Quaternion; s: T.Vector3; to: T.Vector3; tq: T.Quaternion; ts: T.Vector3; deck: Deck | null; bend: ReturnType<typeof bender> | null; crossed: () => void; mid: (() => void) | null; done: boolean; back: T.Vector3; gaveU: number; weak: boolean; limp: number };
@@ -297,7 +350,7 @@ export function buildRidePlace(o: RideHost) {
     /** this thing's parts are moved here now */
     drives: (m: unknown) => R?.m === m,
     /** may a steered ride begin where he stands: only the court has a sky and a landing (RD1-R2). Elsewhere the play's own ride, a loop round him, does it */
-    here() { const z = o.zip(), L = MOUNT_LAND; return !!goalNext || z.x > L[0] && z.x < L[1] && z.z > L[2] && z.z < L[3]; },
+    here() { const z = o.zip(), L = MOUNT_LAND; return !!goalNext || z.x > L[0] - 1.5 && z.x < L[1] + 1.5 && z.z > L[2] - 1.5 && z.z < L[3] + 1.5; /* (task RD1, 26 Dec: a step outside the place it may land in he was taken round by a loop nobody steers) */ },
     /** it lies over the gap (or is on its way there): it is not cleared away and is lent to nobody (RD1-R4, R10) */
     spans: (t: unknown) => !!bridge && bridge.t === t && !bridge.t.gone && (bridge.state === 'lies' || bridge.state === 'open'),
     begin, tickRide, layBridge, walk, lens,
@@ -305,6 +358,10 @@ export function buildRidePlace(o: RideHost) {
     across(to: T.Vector3) { goalNext = to.clone(); },
     /** the story wants him: down where he got on, by the shortest way */
     end() { if (!R) return false; R.sent = true; if (R.ride) R.ride.send(R.goal?.x ?? R.offFrom.x, R.goal?.z ?? R.offFrom.z); return true; },
+    /** (task RD1, 26 Dec) E, the pad's button or a tap on the sign: it brings him down */ askDown,
+    /** (task RD1, 26 Dec) the menu's way back: off it at once, he is put at (x, z) by whoever asks, and it goes to wait near there. False: he is on none, or on his way over the gap, which ends by itself */
+    leave(x: number, z: number) { if (o.loop?.()) { o.loopCut!(); return true; } if (!R || R.goal) return false; const r = R; this.abort(); setDownAt = clock; setDownBy = r.m; const h = r.m.holder; q0.setFromAxisAngle(Y, r.ride?.yaw ?? r.yaw); h.quaternion.copy(q0).multiply(NOSE); r.m.body.vel.set(0, 0, 0); r.m.body.landed = false; r.m.body.home.set(h.position.x, g(), h.position.z); if (r.m.place) r.m.place.copy(r.m.body.home); if (MOUNT_FEELS[r.kind].fly) rest(r.m, r.t, r.size, tmp2.set(x, g(), z).clone()); note('left by the menu'); return true; },
+    /** (for its probe) */ link, isLinked, perchFor: (long: number, wide: number, tall: number, x: number, z: number) => { const p = perch({ long, wide, tall, rider: 1.25 }, new T.Vector3(x, g(), z), new T.Vector3(x, g(), z)); return p && [p.x, p.z]; }, /** (for its probe) is the sign for getting off up, and where */ get sign() { return { on: sign.on, at: markAt.toArray() }; }, signOnScreen() { const b = document.getElementById('world')!.getBoundingClientRect(); markV.copy(markAt).project(o.camera); return [b.left + (markV.x * .5 + .5) * b.width, b.top + (.5 - markV.y * .5) * b.height]; },
     /** cut short (the loss, a scene): he is let go where he is, on the ground */
     abort() { if (!R) return; const r = R; R = null; lensK.want = 0; pose(false); if (r.m.body.mode === 'owned') r.m.body.mode = MOUNT_FEELS[r.kind].fly ? 'hover' : 'ground'; o.ride(null); o.lift(g()); const z = o.zip(); if (!o.walkable(z.x, z.z)) { z.x = r.offFrom.x || r.to.x; z.z = r.offFrom.z || r.to.z; } note('cut short'); },
     /** (for its probe) another height map */
