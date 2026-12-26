@@ -60,6 +60,11 @@ export function buildGapEdge(n: GapEdgeNeeds) {
 
   const mat = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), white = col(C.mist);
   let clock = 0, stood = 0, k = 0, kick = 0, on = false, breath = 2, airs = 0; const was = new T.Vector3(1e6, 0, 0), eye = new T.Vector3(), look = new T.Vector3(), aim = new T.PerspectiveCamera();
+  // (task SB3, G-LENS-1) a drag to look round takes the edge's picture off: it lay over the view and hid the drag, and his first step swung to where the drag had gone. It comes again once he has walked
+  let freed = false, held: { id: number; x: number; y: number } | null = null;
+  const press = (e: PointerEvent) => { held ??= { id: e.pointerId, x: e.clientX, y: e.clientY }; }, lift = (e: PointerEvent) => { if (held?.id === e.pointerId) held = null; };   // (task SB3, G-LENS-1)
+  const pull = (e: PointerEvent) => { if (k > 0 && held?.id === e.pointerId && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 8) freed = true; };   // (task SB3, G-LENS-1)
+  const hear: [string, (e: PointerEvent) => void][] = [['pointerdown', press], ['pointermove', pull], ['pointerup', lift], ['pointercancel', lift]]; for (const [n2, f] of hear) window.addEventListener(n2, f as EventListener, true);   // (task SB3, G-LENS-1)
   const atEdge = (z: T.Vector3) => z.x > E.x[0] - .1 && z.x < E.x[1] + .1 && z.z - E.edge < E.lens.at && z.z > E.edge - .2;
   return {
     root,
@@ -77,7 +82,7 @@ export function buildGapEdge(n: GapEdgeNeeds) {
       mist.attributes.position.needsUpdate = true; mist.attributes.color.needsUpdate = true;
       const open = n.open(); if (open && d < E.wind.near && (breath -= dt) < 0) { breath = E.wind.every[0] + Math.random() * (E.wind.every[1] - E.wind.every[0]); sfx.air(); sfx.swell(.8); airs++; }
       // he has stopped at the edge: the lens is asked for; his first step gives it back
-      stood = sp < .12 ? stood + dt : sp > E.lens.walk ? 0 : stood; on = open && !n.busy() && atEdge(z) && stood > E.lens.still;
+      stood = sp < .12 ? stood + dt : sp > E.lens.walk ? 0 : stood; if (sp > E.lens.walk) freed = false; else if (k > 0 && performance.now() - ((window as { __vlLooked?: number }).__vlLooked ?? -1e9) < 100) freed = true; /* (task SB3, G-LENS-1) the turn keys and a pad's stick, as a drag */ on = open && !freed && !n.busy() && atEdge(z) && stood > E.lens.still;
       if (n.busy()) k = 0; else k = Math.max(0, Math.min(1, k + (on ? dt / E.lens.in : -dt / E.lens.out)));
     },
     /** once a frame, after the game's own camera: true while the edge's own picture lies over it. The far side stands high in it, his back low on one side, the drop between */
@@ -87,7 +92,7 @@ export function buildGapEdge(n: GapEdgeNeeds) {
       const sd = z.x > E.mid ? -1 : 1; eye.set(T.MathUtils.clamp(z.x + sd * L.side, E.x[0] + .55, E.x[1] - .55), z.y + L.up, z.z + L.back); look.set(L.look[0], g + L.look[1], L.look[2]);
       aim.position.copy(eye); aim.lookAt(look); cam.position.lerp(eye, u); cam.quaternion.slerp(aim.quaternion, u); cam.updateMatrixWorld(); return true;
     },
-    dispose() { root.removeFromParent(); },
+    dispose() { for (const [n2, f] of hear) window.removeEventListener(n2, f as EventListener, true); /* (task SB3, G-LENS-1) */ root.removeFromParent(); },
   };
 }
 export type GapEdge = ReturnType<typeof buildGapEdge>;

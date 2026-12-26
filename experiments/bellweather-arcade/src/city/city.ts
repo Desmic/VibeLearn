@@ -497,6 +497,7 @@ export function buildCity(scene: T.Scene, o: CityOpts) {
       const walked = (p: typeof all[number]) => INWARD_WAY.isles.some(i => i.isle === p.isle && i.at.every((v, j) => v === p.at[j]));
       for (const [d, own] of [...new Set(all.filter(p => !walked(p)).map(dOf))].map(d => [d, null] as const).concat(all.filter(walked).map(p => [dOf(p), p] as never))  as [string, typeof all[number] | null][]) {
         const ps = own ? [own] : all.filter(p => !walked(p) && dOf(p) === d), im = new T.InstancedMesh(own ? levelled(geo, own, g.top) : geo, mat, ps.length);
+        im.receiveShadow = !!own;   // (task SB3, G-CONTACT-1) an isle he walks on takes his shadow, and what he makes there
         im.name = `city:${d}:gen-${k}`; im.userData.city = true; im.userData.noCameraBlock = true; im.onBeforeRender = seeRenderer;
         const m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc = new T.Vector3();
         ps.forEach((p, i) => {

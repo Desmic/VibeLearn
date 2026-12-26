@@ -228,3 +228,21 @@ Model: claude-opus-5-6. Seen on the RTX, High, look lock, muted, at 1920x1080 an
 - **AP1-13.** `src/kit/inward-ring.ts`: said words at .8 at the pool. The oldest is readable at 844x390.
 - Seen, not touched: on the second bridge, looked at from the side, the sunlit ribbon's bloom lays a warm veil over his legs (the first bridge is in shade). On the stone the E mark is cut by the lower edge or lies on his hips from some angles.
 - Final build `b-14d4034609d9` (the mark beyond him); the other rows were seen last in `b-286aa7d61bba`, the same but for that line. The exact picture with no room at the left end did not come up again in the last run; the mark was clear of his face in all ten pictures that show it. Sheets in `quality/sb3/`: `r4-*`.
+
+## 26 December, round five (model claude-opus-5-6): shade under what he makes; the "where else" rows
+
+Before-build `b-14d4034609d9`. Probes: `tools/probes/sb3-shade.mjs` (the court: dragon, house, umbrella), `tools/probes/sb3-where.mjs` (`--only find,gap,pool,near,lost`).
+
+- **R4-1, no shade under what is made.** Seen at the court on High. My reading in round four was half the cause: the kept map is not redrawn, but nothing made was set to cast either (0 of 66 meshes of the dragon, 0 of 8 of the house, 0 of 2 of an umbrella), so a redraw by hand changed nothing. `window.__vlShadowRedraw` (SV1) was there and nobody called it.
+  Mend: new `src/kit/made-shade.ts`, driven by one line in `src/city/play.ts`. Standing still and whole: in the kept map, one redraw. Moved, grown, gone: out, one redraw (at most one per .5 s, many at once are one). In the air or walking: a soft spot on the ground, one draw for all of them.
+- **G-LENS-1** seen: dragged at the gap's edge, the picture did not move, the yaw went to -132 degrees underneath, and one step swung the view to there. Mend in `src/city/gap-edge.ts`: a drag (or the turn keys, a pad's stick) takes the picture off until he has walked.
+- **G-LENS-6** seen: from z 2.75 Mira stands across half of the Warden. Mend: the staging box's near edge 2.6 -> 4.4.
+- **G-LENS-5** not seen at three places (planter, rail, open paving): he and the letters were in the picture.
+- **State at 18:52** (last build `b-b8afcc9a9280`; SUN-1 is in the source only, in no build yet; tsc clean).
+  - R4-1: 7 of the house's 8 meshes in the kept map, one redraw = 129 draws, 668,430 triangles on High (no time taken). No picture yet that shows the house's own shadow apart from the tree's: the pair drifted. `sb3-shade.mjs --sun` now holds the lens still; high, medium and low at 844x390 wait in the logic line (`r5e-*.log`). What follows him gets a spot only.
+  - SUN-1 seen (logic lane, 844x390): back from a stone the map was drawn with the sun 30.8 m under its target; the next drawing had it 24.4 m over. Mend in `src/kit/sky-mood.ts` centre(). Not seen after.
+  - G-LENS-1 seen mended at 1920x1080 (`b-88306de31632`).
+  - G-CONTACT-1 seen mended at 1920x1080 by switching it in one page: the landing isle only; the pool's and seal's paving took his shadow already.
+  - G-ANSWER-7 seen ("only", dim, after "kite"): nothing on screen. Mend in, not seen after (`r5p.log` waits).
+  - G-LENS-6 seen at z 2.75; mend in, not seen after (`r5p.log`).
+  - G-LENS-5 not seen at five places, among them beside the stairs, the one solid thing 2.5 m up that the camera's classes show round the court (8 of the sampled stands). Not mended.
