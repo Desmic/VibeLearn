@@ -25,4 +25,5 @@ if [ ! -e $D/$G/node_modules ]; then
   cmd //c "mklink /J $W\\_scratch_review\\sup\\idx\\experiments\\bellweather-arcade\\node_modules $W\\experiments\\bellweather-arcade\\node_modules" > /dev/null
 fi
 # tsc's own output goes to a file too, then is shown
-cd $D/$G && npx tsc --noEmit > "$ROOT/$D/tsc.txt" 2>&1; E=$?; cat "$ROOT/$D/tsc.txt"; echo "staged tree: tsc exit $E"
+# (supervisor, 26 Dec: the compiler is started directly, as tools/build.sh does; npx added a median 31 s to each landing)
+cd $D/$G && node node_modules/typescript/bin/tsc --noEmit > "$ROOT/$D/tsc.txt" 2>&1; E=$?; cat "$ROOT/$D/tsc.txt"; echo "staged tree: tsc exit $E"

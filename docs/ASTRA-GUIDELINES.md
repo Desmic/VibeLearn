@@ -73,6 +73,13 @@ a better use of Astra, say so and do the better thing.
     Desmic's word; if the sandbox refuses something the job needs, tell him exactly what.
 11. **His designs stay.** When Astra proposes panels, labels, name tags, buttons or outlines, take the need behind
     the proposal and meet it in the world's own language (paint and light in the air); do not take the furniture.
+12. **A long job in short sessions (from the evening of 26 December; to be tried on the next run).** A picture never
+    leaves a session's context, so every picture looked at makes every later step dearer: the evening's one session
+    began at 22,000 tokens a step and ended at 190,000. Size a job to what a window really holds (about 45 pictures
+    in one session, see the costs below), and give a larger job as parts of about fifteen pictures, each a fresh
+    `codex exec` with its own short message that reads only the end of the notes file, run one after another by one
+    script. That is still one start for the supervisor and nothing to watch. Put first what must not be lost, and
+    do not keep the report for the end: the notes are the report.
 
 ## What things cost (measured 26 December 2026)
 
@@ -84,6 +91,11 @@ a better use of Astra, say so and do the better thing.
 - A full 5-hour window is about 15 % of the week.
 - The Codex sandbox on Windows prepares folder permissions the first time a command runs in a new folder. Started at
   a drive root, that walked the drive for minutes. Keep its working directory inside its worktree.
+- **One whole window, measured on the evening of 26 December (task AP2, one lean start, nobody touched it):** the
+  5-hour window went from 0 to 98 % in 31 minutes, and the week from 23 % to 39 %. In that time: 47 pictures looked
+  at, four runs of the Zip bench, one rebuild, one play of the opening, nine lines of shader and look values changed.
+  7.8 million tokens were sent, 7.6 million of them cached. On the Plus plan a window is therefore about half an
+  hour of Astra's seeing, and a week is about six windows.
 
 ## How to start it (as of 26 December)
 
@@ -127,3 +139,7 @@ a session with a new message (its context comes back with it, so a fresh lean se
 - 26 Dec 2026: first written, from the day above.
 - 26 Dec 2026, 14:05: a stopped shell leaves Codex running (guideline 2, and item 6 of what went wrong); the day's
   result written down (item 7).
+- 26 Dec 2026, 19:00: the first hands-off run (task AP2) measured and written into the costs; guideline 12 added
+  (a long job in short sessions). What worked: one start, no stops, and nothing lost when the limit came, because
+  every picture's judgement went into the notes as it was made. What to do better: the build is prepared last, so no
+  landing has to be waited for; the bench runs on its own build; the report is not a last step.

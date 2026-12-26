@@ -99,7 +99,7 @@ replace the table that follows until a new first level exists.
     their puzzles, the black spired Warden, the old game's trail of lanterns, the cards and bottom panels of the old interface, the old
     flow test's assertions.
   A worker reuses before it builds: look for the kit piece first, and say in the report what was reused.
-- **What checks a task:** it compiles (`npx tsc --noEmit`), it builds, the game starts, and the scene the task made
+- **What checks a task:** it compiles (`node node_modules/typescript/bin/tsc --noEmit`), it builds, the game starts, and the scene the task made
   has been watched on the RTX with sound and looks and sounds as the brief's scene sheet says
   (`docs/DIRECTING.md`). Pictures or a short recording go in the task's notes. That is all.
 - **Not run:** the flow test in any form, the static check suite and kit tests (unless the task changed kit code,

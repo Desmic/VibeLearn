@@ -154,7 +154,7 @@ not run. See `docs/WORKFLOWS.md` section 4 and `docs/DIRECTING.md`.
 
 ```text
 npm ci                                  # once; never `npm install` inside a shared worktree
-npx tsc --noEmit                        # types
+node node_modules/typescript/bin/tsc --noEmit   # types (started directly; npx adds half a minute)
 bash tools/build.sh                     # -> out/ (what every check uses; also packs voice into clips.json)
 npm run -s check                        # every static check, one line each, a final count; must be 18 run, 18 passed
                                         #   (4 ✗ lines inside it are expected: the self-test and fixture trap puzzles,
