@@ -107,7 +107,7 @@ export function buildTalk(o: TalkHost) {
 
   // ── the thing just made, changed where it stands ──
   function change(s: Extract<Said, { do: 'change' }>) {
-    const t = byName(s.target); if (!t) return; const L = lookOf(t), m = L.mods; if (stands(t)) return; o.setLast(t);
+    const t = byName(s.target); if (!t) return; const L = lookOf(t), m = L.mods; if (stands(t)) { if (s.act === 'ride') o.act('ride'); /* (task ST4, W1226-ST4-14) it cannot carry him; what can, by him or over the water, may */ return; } o.setLast(t);
     if (s.colour || s.material || s.glow) {
       if (s.colour) m.colour = s.colour; if (s.material) { m.material = s.material; if (!s.colour) m.colour = null; } if (s.glow) { m.glow = Math.max(1, s.glow); t.props.lights = Math.max(t.props.lights ?? 0, .7); }
       const paint = m.colour ?? '#ffe9b0';

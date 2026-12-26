@@ -19,6 +19,7 @@ export interface PlayRides {
   readonly tickHop: (dt: number) => void;
   riding: { t: Thing; m: Member; k: number; dur: number; from: T.Vector3; path: (k: number) => T.Vector3; seat: number; then?: () => void; s0?: number; yaw?: number; down?: boolean; steered?: boolean /* (task RD1) */ } | null;
   setDown: Member | null;
+  /** (task ST4, W1226-ST4-14) "ride" said on the shore before the wall of water: true when it is taken for the ride down the wall */ readonly shoreRide: (t: Thing) => boolean;
   readonly startRide: (t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) => void;
   readonly endRide: (then: () => void) => boolean;
   readonly tickRide: (dt: number) => void;
@@ -105,10 +106,19 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
   let setDownT = -99;   // (task RD1, 26 Dec, HANDS-2) when: a second E as he lands did not mean to go up again
+  /** (task ST4, W1226-ST4-14) "ride" out there takes him on what can carry him, wherever on that shore he says it: the thing it was said to; else the one that waits over the water; else the newest that can. It goes out over the edge and comes for him: no short loop.
+   *  Said farther off to something that only stands there, it is for the one that waits, if nothing by him can carry him */
+  function shoreRide(t: Thing) {   // (task ST4)
+    if (!ridesOn || onStone.on || riding || $.phase !== 'all') return false; const z = o.zip(), waits = lent && !lent.t.gone ? lent : null, can = (q: Thing) => canGo(q) && !q.natures?.includes('still') && !(waits && q.kind === 'still' /* bare lettering gives way to the one that waits */);
+    if (z.z >= WALL_WAY.mark.past) { if (!waits || t === waits.t || can(t) || $.things.some(q => can(q) && z.distanceTo(q.members[0].holder.position) < 9)) return false; waits.asked = true; return true; }
+    const n = newestThing(), q = waits && t === waits.t ? null : can(t) ? t : waits ? null : $.things.find(x => x.id === n?.id) ?? null;
+    if (!q) { if (waits) waits.asked = true; return !!waits; } if (!early.goes(q.id)) return false;
+    early.id = q.id; early.age = q.t; for (const m of q.members) m.creature?.pulse(); return true;
+  }
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding || onStone.on /* (task ST4) no loop round a stone */ || !courtHis() /* (task PL1; task RD1, A-01) */) return;
     if (lent?.t === t && (!$.things.includes(t) || o.zip().z < WALL_WAY.mark.past /* (task ST4, W1226-ST4-06) one of many waits there */)) { lent.asked = true; return; }   // (task ST4, RING-1) it waits over the water for him: whoever has it takes him on
-    if (!path && early.goes(t.id)) { early.id = t.id; for (const m of t.members) m.creature?.pulse(); return; }   // (task ST4, W1226-ST4-06) it has not gone out yet: it goes now, and comes for him; no short loop
+    if (!path && shoreRide(t)) return;   // (task ST4, W1226-ST4-06, 14)
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
     // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
     const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
@@ -199,6 +209,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, get radius() { return b.radius; }, height: b.height, word: t.word,   // (task ST4, RING-4: its radius as it is now)
       get asked() { return loan.asked; }, set asked(v) { loan.asked = v; }, get gone() { return !!t.gone; }, get scale() { return size.x; },   // (task ST4, RING-1, 2, 4)
       stir(dt: number, speed: number) { if (m.grow) { size.multiplyScalar(m.grow.to / m.holder.scale.x); m.grow = null; m.slide = null; } /* (task ST4, RING-4) "bigger" said to it out there is at once: whoever holds it eases it to its new size */ if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
+      /** (task ST4, W1226-ST4-12) it is his again, and takes him up where he is */ mount() { startRide(t); },
       /** (task ST4) it waits at the edge of a stone: what he says there is about what he makes there, and not about it */
       rest() { rested = true; $.lastMade = null; },   // (task ST4)
       giveBack(at?: T.Vector3) {
@@ -209,7 +220,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   }
   return {   // (task SP1)
     get ridePlace() { return ridePlace(); }, ridesOn,   // (task RD1)
-    newestThing, takeThing,   // (task RD1)
+    newestThing, takeThing, shoreRide /* (task ST4) */,   // (task RD1)
     get hop() { return hop; }, stones, get crossing() { return crossing; }, frameCrossing, tickHop,
     get riding() { return riding; }, set riding(v) { riding = v; }, get setDown() { return setDown; }, set setDown(v) { setDown = v; }, startRide,
     endRide, tickRide, modeOf, reached, moves, tickMoves, sag, ensureLanding, crossGap, get standY() { return standY; }, set standY(v) { standY = v; }, gapWay, /* (task PB1) */

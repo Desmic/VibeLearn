@@ -44,5 +44,5 @@ export const LEVEL_GROUND: Record<LevelPlace, Ground[]> = {   // (task SV1)
   pool: [{ at: [2.5, -35.4], yaw: 0 }, { at: [2.5, -38.4], yaw: 0 }],   // (task SV1) (past the water; where the seal itself sets him back)
   seal: [{ at: [2.5, -41.4], yaw: 0 }],   // (task SV1)
   /** the city is his: Continue takes him to the first, the court, where the credits leave him (gate.last.home); "Back to safe ground" to the nearest */
-  end: [{ at: [.4, .9], yaw: 0 }, { at: [2.5, -9.6], yaw: 0 }, { at: [2.5, -21.6], yaw: 0 }, { at: [2.5, -41.4], yaw: 0 }],   // (task ST4, W1226-ST4-03)
+  end: [{ at: [-1.1, .9], yaw: Math.PI /* (task ST4, W1226-ST4-13) */ }, { at: [2.5, -9.6], yaw: 0 }, { at: [2.5, -21.6], yaw: 0 }, { at: [2.5, -41.4], yaw: 0 }],   // (task ST4, W1226-ST4-03)
 };   // (task SV1)

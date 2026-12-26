@@ -5,10 +5,10 @@ import type { PlayCtx, Thing } from './play-ctx';
 // (task ST4, W1226-JB1-17, the whole file) The gap once the city is his: the ground over it goes behind him after his first crossing (gap-way.ts), so from the court
 // there was no way back to the water. From the credits on, what spans and is said near either end lies down over it, is ground for the walk and the leap,
 // and stays. Gone under his feet ("undo"), he springs to the nearer bank.
-const NEAR = { reach: 3.8, /** s after it was made */ after: .35 }, BANKS = [[2.5, -10.6], [2.5, -18.6]] as const, OVER = [-11.7, -17.6] as const, MIDDLE = .36 /* m to either side: what a bridge's flat floor leaves his feet between its rails (its box, rails and all, let him walk on air beside them) */, SPRING = { secs: .5, per: .05, high: .8 };
+const NEAR = { reach: 3.8, /** s after it was made */ after: .35 }, BANKS = [[2.5, -10.6], [2.5, -18.6]] as const, OVER = [-11.7, -17.6] as const, SPRING = { secs: .5, per: .05, high: .8 };
 
 export function buildGapAgain($: PlayCtx, ride: (p: T.Vector3 | null, yaw?: number) => void, zip: () => T.Vector3) {
-  let his = false, mine = false, spring: { from: T.Vector3; to: T.Vector3; k: number; secs: number } | null = null; const asked = new WeakSet<Thing>(), kept = new WeakSet<object>();
+  let his = false, mine = false, spring: { from: T.Vector3; to: T.Vector3; k: number; secs: number } | null = null; const asked = new WeakSet<Thing>();
   const act = (n: string) => (window as unknown as { __vlZipV3?: { act?(n: string | null, a?: object): void } | null }).__vlZipV3?.act?.(n, { blend: .1 });
   const lies = () => { const B = $.ridePlace.bridge; return !!B && !B.t.gone && !B.weak; };
   return {
@@ -17,10 +17,7 @@ export function buildGapAgain($: PlayCtx, ride: (p: T.Vector3 | null, yaw?: numb
       if (!his || !$.ridesOn) return; const z = zip();
       if (spring) { const S = spring; S.k = Math.min(1, S.k + dt / S.secs); const p = S.from.clone().lerp(S.to, S.k); p.y += Math.sin(S.k * Math.PI) * SPRING.high; ride(p, Math.atan2(-(S.to.x - S.from.x), -(S.to.z - S.from.z)));
         if (S.k >= 1) { spring = null; ride(null); act('JumpLand'); } return; }
-      if (lies()) {
-        if (!mine) { mine = true; $.gapWay.lie([], true); }
-        const D = $.ridePlace.bridge!.deck; if (D && !kept.has(D)) { kept.add(D); const floor = D.floor; D.floor = (x, q) => floor(x, q) && Math.abs(D.where(x, q)[1]) < MIDDLE; }
-      }
+      if (lies()) { if (!mine) { mine = true; $.gapWay.lie([], true); } }   // (how wide it is for his feet: city/ride-place.ts, tickBridge)
       else if (mine) {
         mine = false; $.gapWay.lift();
         const up = !!(window as { __vlLeap?: { up?: boolean } }).__vlLeap?.up;   // (in the air by his own leap: the leap brings him back)

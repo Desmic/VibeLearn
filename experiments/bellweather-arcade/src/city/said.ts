@@ -210,7 +210,7 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
       }
       if (!rest.length && !about && !target && acts.length && !ms.length) return quiet('a change, and nothing to change');
       if (!rest.length && about && (ms.length || acts.length || (number && it)) && (!target || saysThe)) {
-        if (stands(about)) return leave(about);
+        if (stands(about) && !(acts.at(-1) === 'ride' && !ms.length) /* (task ST4, W1226-ST4-14) "ride": what stands there cannot carry him, but another may */) return leave(about);
         if (number > 1 && !ms.length && !acts.length) return { do: 'more', target: target?.word ?? null, n: Math.max(1, number - (about.count ?? 1)), colour: null, why: 'so many of it', line: NONE };
         const m = modsFrom(ms); return { do: 'change', target: target?.word ?? null, colour: m.colour ?? (m.material && !about.painted ? STUFF_COLOUR[m.material] ?? null : null), material: m.material, act: (acts.at(-1) as 'bigger' | undefined) ?? null, float: m.float || (it && /\b(fly|float)\b/.test(asked)), glow: m.glow, why: 'a change to it', line: NONE } as Said;
       } }

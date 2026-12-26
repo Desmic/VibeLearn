@@ -42,6 +42,8 @@ export interface SeatFeel {
   gravity: number; length: number;
   /** how high over the surface it rides (m); a slow bob: height (m), a second */
   over: number; bob: [number, number];
+  /** (task ST4, W1226-ST4-11) half its breadth (m): where the surface stands up steep beside it, it is lifted till neither side is more than a hand's breadth in it; none: not looked at */
+  beam?: number;
   /** open air: m/s up or down at a full stick, and the lowest and highest it goes over the surface */
   fly?: { climb: number; low: number; high: number };
 }
@@ -83,7 +85,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
   const pos = new T.Vector3(), quat = new T.Quaternion(), up = new T.Vector3(0, 1, 0), fwd = new T.Vector3(1, 0, 0), right = new T.Vector3(), way = new T.Vector3();
   const ea = new T.Vector3(), eb = new T.Vector3(), eu = new T.Vector3(), tmp = new T.Vector3(), m = new T.Matrix4(), side = new T.Vector3(), flat = new T.Vector3(), ahead = new T.Vector3(), over = new T.Vector3();   // (`ahead`, `over`: the lens's own way and up; task LW1, round 2)
   const events: SeatEvent[] = [];
-  let dip = 0, dipV = 0, armed = true, alt = 0, lastWave = 0;
+  let dip = 0, dipV = 0, armed = true, alt = 0, lastWave = 0, under = 0 /* (task ST4) how far a side of it was in the surface (m) */;
   // the lens: its own heading comes round behind; its place and aim are eased
   const L = { pos: new T.Vector3(), look: new T.Vector3(), up: new T.Vector3(0, 1, 0), fov: lens.fov, head: 0, high: 0, fresh: true };
   const wave = (a: number, b: number) => surface.wave ? surface.wave(a, b, s.t) : 0;
@@ -106,7 +108,7 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     const e = Math.max(.6, F.length * .4), on = s.off || F.fly ? 0 : 1, ga = on * (wave(s.a + e, s.b) - wave(s.a - e, s.b)) / (2 * e), gb = on * (wave(s.a, s.b + e) - wave(s.a, s.b - e)) / (2 * e);
     tmp.copy(eu).addScaledVector(ea, -ga).addScaledVector(eb, -gb).normalize();
     // off the water it comes round to level slowly, its nose dropping as it falls
-    up.lerp(tmp, dt ? 1 - Math.exp(-dt * (s.off ? 2.5 : 11)) : 1).normalize();
+    up.lerp(tmp, dt ? 1 - Math.exp(-dt * Math.max(s.off ? 2.5 : 11, 26 * clamp(under / .7, 0, 1) /* (task ST4) a face that comes up under it turns it at once */)) : 1).normalize();
     fwd.copy(ea).multiplyScalar(Math.cos(s.nose)).addScaledVector(eb, Math.sin(s.nose));
     way.copy(ea).multiplyScalar(Math.cos(s.way)).addScaledVector(eb, Math.sin(s.way));
     if (s.off || F.fly) fwd.addScaledVector(eu, clamp(s.rise / Math.max(8, s.speed), -.5, .5) * .8);
@@ -116,7 +118,10 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     right.crossVectors(fwd, flat).normalize(); flat.crossVectors(right, fwd);
     m.makeBasis(right, flat, tmp.copy(fwd).negate()); quat.setFromRotationMatrix(m);
     const bob = still() ? 0 : Math.sin(s.t * F.bob[1] * Math.PI * 2) * F.bob[0] * (s.off ? 0 : 1);
-    surface.at(s.a, s.b, s.height + F.over + dip + bob, pos);
+    let h = s.height + F.over + dip + bob;
+    // (task ST4, W1226-ST4-11) as a wave lets go of its fold its foot widens under him faster than the eased height and tilt follow: he and what he rode were half in the water
+    under = 0; if (F.beam && surface.wave && !F.fly) { for (const x of [0, F.beam, -F.beam]) under = Math.max(under, wave(s.a + right.dot(ea) * x, s.b + right.dot(eb) * x) - (h + right.dot(eu) * x)); h += Math.max(0, under - .15 + Math.min(0, F.over)); }
+    surface.at(s.a, s.b, h, pos);
   }
 
   function aim(dt: number) {

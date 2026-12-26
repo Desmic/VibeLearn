@@ -36,7 +36,7 @@ export const RUN_GATE = {
     last: { up: .9, from: [0, 46.4] as [number, number], to: [0, 43.7] as [number, number], speed: .75, pos: [.1, 2.25, 51.7] as V3, end: [.1, 1.75, 55.6] as V3, look: [0, 3.3, 46] as V3, /* (task ST4, OR1's wish: from [.85, 1.85], [.3, 1.75], look 2.9: sky over the roof, the great tree off the middle) */ lookEnd: [0, 2.0, 46] as V3, lens: 40, secs: 14,   // (task GT1)
       name: ['Bellweather', 'The First Words'] as [string, string], nameAt: 5.4, nameIn: 1.8,
       /** (task ST4) the name stands alone `stands` s, then the credits, one at a time in its place, `each` s; any key or touch ends them; then white, and the court is his in the evening he rode home in */
-      stands: 6.2, each: 4.6, fade: .7, home: { at: [.4, .9] as [number, number], yaw: 0, white: 1.1, down: 2.4 },
+      stands: 6.2, each: 4.6, fade: .7, home: { at: [-1.1, .9] as [number, number], yaw: Math.PI /* (task ST4, W1226-ST4-13) his face to the court and its people, the lens behind him by the gate: the other way round they stood between it and him; and to this side, clear of the bells that hang there */, white: 1.1, down: 2.4 },
       credits: ['Made by Desmic and one very patient AI. No robots were harmed. A few were rebooted.', 'Desmic, creator', 'Claude and GPT, the agents who made this possible'],
       thanks: 'Movement: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu<br>Water after boona13, threejs-grass-water-shaders (MIT)<br>Nature and movement: Quaternius' },   // (task GT1)
   },   // (task GT1)

@@ -12,7 +12,7 @@ export const onStone = { on: false, waits: '', asked: false, /** where it waits 
 /** "ride" said there means the thing that waits. True: it is asked */
 export const askBack = () => onStone.on && (onStone.asked = true);
 /** (task ST4, W1226-ST4-06) "ride" said to a thing before it has gone out over the water: is it one that goes (run/wall-way.ts says), and the one so asked (its id; 0: none) */
-export const early = { goes: (_id: number): boolean => false, id: 0 };
+export const early = { goes: (_id: number): boolean => false, id: 0, /** how old it was then (s) */ age: 0 };
 /** places for `n` things in rows near `at`, all on the stone, clear of him (the first of `clear`) and of what stands there; null: he is on none */
 export function layOn(at: T.Vector3, n: number, step: number, clear: { x: number; z: number; r: number }[]) {
   const G = onStone.on ? bareGround(at) : null; if (!G) return null; const [x0, x1, z0, z1] = G.bounds, w = x1 - x0;
