@@ -12,7 +12,7 @@ import { sfx } from '../sfx';
 import { wallMusic } from '../worlds/first-words-score';
 import { WALL_WAY as W } from '../worlds/first-words-wall-way';
 import type { RunCtx, Shot } from './run-ctx';
-import { addWalkRegion, dropWalkRegions } from '../facade'; import { BARE_ISLE } from '../worlds/first-words-bare-isle'; import { askBack, onStone } from '../city/bare-isle'; import { waitingMark } from './waiting-mark';   // (task ST4)
+import { addWalkRegion, dropWalkRegions } from '../facade'; import { BARE_ISLE } from '../worlds/first-words-bare-isle'; import { askBack, early, onStone } from '../city/bare-isle'; import { waitingMark } from './waiting-mark';   // (task ST4)
 import { lensRoom, type LensRoom } from '../kit/clear-lens';   // (task ST4)
 
 /** a made thing let go of by the play (city/play-rides.ts): nothing there writes its place, turn or size until it is given back */
@@ -94,10 +94,23 @@ export function buildWall($: RunCtx): RunWall {
     q.stir(dt, prev.distanceTo(p) / Math.max(dt, 1e-4)); prev.copy(p);
   }
 
+  /** (task ST4, W1226-ST4-06) the newest thing, if it is one that goes out from here: made since his voice came back; once the city is his, or one waits already, only what he says out here */
+  function goer() {
+    if (state !== 'armed' && state !== 'waits' || $.phase !== 'after' || $.voiceAt < 0) return null; const n = play()?.newestThing?.() ?? null;
+    return n && n.age < $.t - (again ? Math.max(since, edgeSince) : state === 'waits' ? since : $.voiceAt) ? n : null;
+  }
+  early.goes = id => o.zip().z < W.mark.past && goer()?.id === id;   // (task ST4)
+  /** he has said "ride" to it already: the lens at the new thing gives way, it goes out now, and takes him when it is there */
+  function sendAsked() {   // (task ST4)
+    if (!early.id) return false; const n = goer(); if (n?.id !== early.id) { early.id = 0; return false; } if (n.age < W.asked) return false;
+    clearNear(); early.id = 0; note('asked early'); if (!sendOut(n.id)) return false; thing!.asked = true; return true;
+  }
+  const clearNear = () => { if ($.near.on) { $.near.on = false; $.near.drift = false; $.near.pending = false; $.faceUntil = 0; $.clearOf(null); } $.setLens(null); };   // (task ST4)
+
   function comeFor() {
     if (thing?.gone) return;   // (task ST4, RING-2)
     const p = play(); if (p?.endRide?.(() => { if (state === 'waits') comeFor(); })) return;   // (LW1-R4) his own ride sets him down first
-    if ($.near.on) { $.near.on = false; $.near.drift = false; $.near.pending = false; $.faceUntil = 0; $.clearOf(null); } $.setLens(null);
+    clearNear();   // (task ST4)
     const d = $.dream(); if (d?.line.isOpen) d.line.close(false); $.sayCanvas(false); (document.activeElement as HTMLElement | null)?.blur?.();
     from.copy(thing!.obj.position); at.copy(o.zip()); go('comes');
   }
@@ -130,12 +143,13 @@ export function buildWall($: RunCtx): RunWall {
       { const q = ride!.phase, calm = q === 'calm' || q === 'rest'; wallMusic(calm ? .2 : q === 'ride' ? Math.max(.06, ride!.height, ride!.crest.inside * .95 /* (task ST4) under the folding wave it opens all the way */) : 0, calm); }   /* (task MU1) */ thing?.stir(dt, 4); ride!.tick(dt); return; }
     if ($.phase !== 'after') { drop(); return; }
     if (state === 'armed') { room?.step();
-      if ($.voiceAt < 0 || $.t < $.aloudUntil || p?.riding || writing()) return; const n = p?.newestThing?.() ?? null, his = !!n && n.age < $.t - (again ? Math.max(since, edgeSince) /* (task ST4, RING-3) */ : $.voiceAt);
+      if ($.voiceAt < 0 || $.t < $.aloudUntil || p?.riding || writing()) return; if (sendAsked()) return; /* (task ST4, W1226-ST4-06) */ const n = p?.newestThing?.() ?? null, his = !!n && n.age < $.t - (again ? Math.max(since, edgeSince) /* (task ST4, RING-3) */ : $.voiceAt);
       if (n && his && n.age > W.settled && !$.near.on) { sendOut(n.id); return; }
       if (!again && !his && z.z < $.F.end.onto) { note('he has walked on'); drop(); }   // (he has said nothing and gone on by himself: the Gate comes to him there, as it did)
       return;
     }
     if (state === 'waits') {
+      if (early.id && !p?.riding && !writing() && sendAsked()) return;   // (task ST4, W1226-ST4-06)
       const n = p?.newestThing?.() ?? null; if (n && n.age > W.settled && n.age < $.t - (again ? Math.max(since, edgeSince) : since) /* (task ST4, RING-3) */ && !p?.riding && !writing()) { sendOut(n.id); return; }   // (he has said something else: that goes; (task ST4) once the city is his, only what he says out here)
       const P = pushTo(spot); if (P.push > .05 || writing() || stood.distanceToSquared(z) > .01 || Math.hypot(z.x - spot.x, z.z - spot.z) > W.mark.far /* (task ST4) */) { idle = 0; restlessAt = -1; stood.copy(z); } else idle += dt;
       if (idle > W.restless.after && (restlessAt < 0 || $.t - restlessAt > W.restless.every)) { restlessAt = $.t; note('restless'); $.express('wonder', .4); $.later(W.restless.wonder, () => { if (state === 'waits') $.express(null, 1.2); }); }

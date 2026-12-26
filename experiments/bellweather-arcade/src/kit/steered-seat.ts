@@ -127,7 +127,8 @@ export function steeredSeat(surface: RideSurface, feel: SeatFeel, lens: SeatLens
     const la = s.a - ch * back - sh * sw, lb = s.b - sh * back + ch * sw - (lens.side ?? 0) * Math.abs(ch), water = Math.max(wave(la, lb), wave(la + ch * 2, lb + sh * 2), wave(la - sh * 2.2, lb + ch * 2.2), wave(la + sh * 2.2, lb - ch * 2.2));   // (task ST4: to both sides too: beside a steep face the lens stood a hand's breadth off it, and the picture was all water)
     // (task ST4) a crest that stands between the lens and him: the lens goes over it (it drowned in the one he had just shot out of)
     let over1 = -99; for (const f of [.25, .5, .72]) over1 = Math.max(over1, (wave(la + (s.a - la) * f, lb + (s.b - lb) * f) + .7 - (s.height + 1) * f) / (1 - f)); over1 = Math.min(over1, water + 12);
-    const wantH = Math.max(Math.max(water * .85, s.height * .62) + lens.high, over1); L.high += (wantH - L.high) * (L.fresh ? 1 : k(wantH > L.high + 1 ? 9 : 5));
+    const air = s.off ? sm(clamp((s.height - hull() - 1.5) / 3.5, 0, 1)) : 0;   // (task ST4, W1226-ST4-09) thrown high off the water he was seen from far below, past the underside of what he rides, before empty sky: there the lens goes up with him
+    const wantH = Math.max(Math.max(water * .85, s.height * (.62 + .36 * air)) + lens.high, over1); L.high += (wantH - L.high) * (L.fresh ? 1 : k(wantH > L.high + 1 ? 9 : 5));
     const tall = Math.max(0, s.feet - .7) * .75; surface.at(la, lb, Math.max(L.high, water + .7) + tall * .8, L.pos);   // (task LW1, round 3: high on a tall thing, the lens stands higher with him)
     surface.at(s.a + ch * lens.ahead, s.b + sh * lens.ahead, 0, tmp);
     surface.frame(s.a, s.b, ea, eb, eu);

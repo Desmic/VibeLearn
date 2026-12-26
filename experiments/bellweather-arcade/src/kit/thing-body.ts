@@ -15,7 +15,7 @@ const clamp = T.MathUtils.clamp, sm = (k: number) => k * k * (3 - 2 * k), ease =
 export interface Shape { /** half its length along its own x, half its width along its own z, its height */ hx: number; hz: number; h: number; cx: number; cz: number; n: number; m: number; top: Float32Array; at: T.Vector3; yaw: number }
 
 /** the thing's top as it stands now. `holder` turns only about y; -1e3 where there is nothing of it */
-export function thingShape(holder: T.Object3D, cell = .22): Shape | null {
+export function thingShape(holder: T.Object3D, cell = .22, across = cell /* (task RD1, 26 Dec, W1226-ST4) finer over its width */): Shape | null {
   holder.updateWorldMatrix(true, true);
   const yaw = new T.Euler().setFromQuaternion(holder.getWorldQuaternion(new T.Quaternion()), 'YXZ').y, at = holder.getWorldPosition(new T.Vector3()), back = new T.Matrix4().makeRotationY(-yaw).multiply(new T.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
   const box = new T.Box3(), one = new T.Box3(), M = new T.Matrix4(), I = new T.Matrix4(), solid: T.Mesh[] = [];
@@ -26,12 +26,25 @@ export function thingShape(holder: T.Object3D, cell = .22): Shape | null {
     solid.push(m); });
   if (!solid.length || box.isEmpty()) return null;
   const hx = (box.max.x - box.min.x) / 2, hz = (box.max.z - box.min.z) / 2, cx = (box.max.x + box.min.x) / 2, cz = (box.max.z + box.min.z) / 2;
-  const n = clamp(Math.ceil(hx * 2 / cell), 3, 26), m = clamp(Math.ceil(hz * 2 / cell), 3, 26), top = new Float32Array(n * m).fill(-1e3), ray = new T.Raycaster(), o = new T.Vector3(), down = new T.Vector3(0, -1, 0), c = Math.cos(yaw), s = Math.sin(yaw), high = at.y + box.max.y + 1;
+  const n = clamp(Math.ceil(hx * 2 / cell), 3, 26), m = clamp(Math.ceil(hz * 2 / across), 3, 26), top = new Float32Array(n * m).fill(-1e3), ray = new T.Raycaster(), o = new T.Vector3(), down = new T.Vector3(0, -1, 0), c = Math.cos(yaw), s = Math.sin(yaw), high = at.y + box.max.y + 1;
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
     const x = cx - hx + (i + .5) / n * hx * 2, z = cz - hz + (j + .5) / m * hz * 2; o.set(at.x + x * c + z * s, high, at.z - x * s + z * c); ray.set(o, down); let near = 1e3; for (const q of solid) { const d = meshFirstHit(q, ray.ray, 0, 1e3, 0); if (typeof d === 'number') near = Math.min(near, d); else if (d === undefined) { const hit = ray.intersectObject(q, false)[0]; if (hit) near = Math.min(near, hit.distance); } }
     if (near < 1e3) top[j * n + i] = high - near - at.y;
   }
   return { hx, hz, h: box.max.y, cx, cz, n, m, top, at, yaw };
+}
+
+/** (task RD1, 26 Dec, W1226-ST4) what of a thing can be walked along its length: `half`, how far to either side of its middle line it is flat (m; up to where a rail rises or its side falls away, at most
+ *  of its length; a crease or a slit one cell wide is stepped over), and `line`, the height of that flat along it (null: nothing there) */
+export function walkFlat(S: Shape, step = .09): { half: number | null; line: (number | null)[] } {
+  const wide: number[] = [], line: (number | null)[] = [], cell = S.hz * 2 / S.m, at = (i: number, j: number) => S.top[j * S.n + i];
+  for (let i = 0; i < S.n; i++) {
+    const mid: number[] = []; for (let j = Math.floor(S.m * .25); j < Math.ceil(S.m * .75); j++) if (at(i, j) > -900) mid.push(at(i, j)); const y = mid.length ? mid.sort((a, b) => a - b)[mid.length >> 1] : null; line.push(y);
+    if (y === null || i < S.n * .1 || i > S.n * .9 - 1) continue; let least = S.hz;
+    for (const d of [1, -1]) { let good = 0, miss = 0; for (let j = d > 0 ? S.m >> 1 : (S.m - 1) >> 1; j >= 0 && j < S.m; j += d) { const v = at(i, j); if (Math.abs(v - y) < step) { good = Math.abs(j - (S.m - 1) / 2) * cell + cell / 2; miss = 0; } else if (v > y + step || ++miss > 1) break; } least = Math.min(least, good); }
+    wide.push(least);
+  }
+  return { half: wide.length ? wide.sort((a, b) => a - b)[wide.length >> 1] : null, line };
 }
 
 export interface Trust { /** its top can be got up on to by holding on to its side */ climb: boolean; /** he can walk straight up it: no side of it stops him */ steps: boolean; /** it stops him */ solid: boolean; /** seconds he pushes at it before he takes hold */ hold: number }
@@ -115,7 +128,7 @@ export function climber(L: ClimbLook) {
 // ── a span ──
 export interface DeckFeel { /** how far it dips under him in its middle (m), how quickly it answers (1/s), how it swings back (0 … 1) */ dip: number; spring: number; loose: number; /** it gives way once he is this far along (0 … 1); 2: it holds */ gives: number; /** and how far it is down by then (m) */ last: number }
 
-export function layDeck(o: { from: T.Vector3; to: T.Vector3; /** half the width he may walk */ half: number; /** the deck's height over the line, along it (0 … 1) */ rise?: (u: number) => number; feel: DeckFeel }) {
+export function layDeck(o: { from: T.Vector3; to: T.Vector3; /** half the width he may walk */ half: number; /** the deck's height over the line, along it (0 … 1) */ rise?: (u: number) => number; feel: DeckFeel; /** (task RD1, 26 Dec, BACK-3) he comes on to it from its far end: how far along he is counts from there */ fromEnd?: boolean }) {
   const d = o.to.clone().sub(o.from).setY(0), L = d.length(); d.normalize(); let u = 0, dip = 0, v = 0, state: 'holds' | 'gave' = 'holds', on = false, lastU = 0; const F = o.feel;
   /** the curve of the dip along the span, when the weight is at `w` */
   const curve = (x: number, w: number) => { const a = x < w ? x / Math.max(.04, w) : (1 - x) / Math.max(.04, 1 - w); return clamp(a, 0, 1) ** .85 * (.35 + .65 * Math.min(1, Math.min(x, 1 - x) * 5 + .4)); };
@@ -130,8 +143,8 @@ export function layDeck(o: { from: T.Vector3; to: T.Vector3; /** half the width 
     tick(dt: number, feet: T.Vector3 | null): 'gave' | 'step' | null {
       let load = 0, step = false; on = false;
       if (feet && state === 'holds') { const [a, w] = api.where(feet.x, feet.z); if (a > 0 && a < 1 && Math.abs(w) < o.half + .2) { on = true; u = a; load = Math.sin(clamp(a, 0, 1) * Math.PI) ** .7; if (Math.abs(a - lastU) * L > .55) { lastU = a; step = true; v += .5 * F.dip * F.spring * .35; } } }
-      const weak = F.gives < 1 ? ease(u / F.gives) : 0, want = on ? load * F.dip + weak * F.last : 0, k = F.spring * F.spring; v += ((want - dip) * k - v * 2 * F.spring * (1 - F.loose)) * dt; dip += v * dt;
-      if (on && F.gives < 1 && u >= F.gives) { state = 'gave'; on = false; return 'gave'; } return step ? 'step' : null;
+      const gone = o.fromEnd ? 1 - u : u, weak = F.gives < 1 ? ease(gone / F.gives) : 0, want = on ? load * F.dip + weak * F.last : 0, k = F.spring * F.spring; v += ((want - dip) * k - v * 2 * F.spring * (1 - F.loose)) * dt; dip += v * dt;
+      if (on && F.gives < 1 && gone >= F.gives) { state = 'gave'; on = false; return 'gave'; } return step ? 'step' : null;
     },
   };
   return api;

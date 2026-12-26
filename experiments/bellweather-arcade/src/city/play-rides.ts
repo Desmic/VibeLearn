@@ -7,7 +7,7 @@ import { addWalkRegion } from '../facade';
 import { PLAY_ACT_LOOK, PLAY_TOWN, PLAY_LINES, PLAY_GAP_FAR, PLAY_MISS_MARK, PLAY_STONES } from '../worlds/first-words-play';
 import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } from '../worlds/first-words-made';   // (task RD1)
 import type { Member, PlayCtx, Problem, Thing } from './play-ctx';   // (task SP1)
-import { bareGround, onStone } from './bare-isle';   // (task ST4)
+import { bareGround, early, onStone } from './bare-isle';   // (task ST4)
 import { dropWalkRegions } from '../facade'; import { buildGapWay } from './gap-way';   // (task PB1)
 import { WALL_WAY } from '../worlds/first-words-wall-way';   // (task RD1, 26 Dec, W1226-ST4-05)
 
@@ -96,7 +96,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   /** (built when first asked for: it needs the play's root, which is made after this part) */
   const ridePlace = () => place ??= buildRidePlace({
     camera: o.camera, root: $.root, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, input: () => heldStill() && !riding ? { x: 0, y: 0 } : o.input?.() ?? { x: 0, y: 0 }, ride: o.ride, lift: o.lift, solid: o.solid, floor: setExtraFloor, also: gapWay.frame, /* (task PB1, PL1-D2) the door's frame is in the way of what flies */
-    things: () => $.things as any, free: t => !(window as unknown as { __vlFirstAsk?: { judging: boolean } | null }).__vlFirstAsk?.judging /* (task RD1, for FW1: the verdict first) */ && !(t.members[0] === (setDown as any) && $.clock - setDownT < 1.5) /* (task RD1, 26 Dec, HANDS-2) */ && riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), level: () => onStone.on ? bareGround(o.zip())?.y ?? null : null, /* (task ST4) */ open: () => ridesOn && !onStone.on /* (task ST4) there only the thing that waits is ridden */ && !(lent && !lent.t.gone && o.zip().z < WALL_WAY.mark.past) /* (task RD1, 26 Dec, W1226-ST4-05) at the water's edge, while one waits over it: E is that one's */ && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
+    things: () => $.things as any, free: t => !(window as unknown as { __vlFirstAsk?: { judging: boolean } | null }).__vlFirstAsk?.judging /* (task RD1, for FW1: the verdict first) */ && !(t.members[0] === (setDown as any) && $.clock - setDownT < 1.5) /* (task RD1, 26 Dec, HANDS-2) */ && riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), level: () => onStone.on ? bareGround(o.zip())?.y ?? null : null, /* (task ST4) */ open: () => ridesOn && !onStone.on /* (task ST4) there only the thing that waits is ridden */ && !(o.zip().z < WALL_WAY.mark.past && (lent && !lent.t.gone || goesOut())) /* (task RD1, 26 Dec, W1226-ST4-05) at the water's edge, while one waits over it, or what he has just made is about to go out: E is that one's */ && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
     seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
     act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -106,7 +106,8 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   let setDownT = -99;   // (task RD1, 26 Dec, HANDS-2) when: a second E as he lands did not mean to go up again
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding || onStone.on /* (task ST4) no loop round a stone */ || !courtHis() /* (task PL1; task RD1, A-01) */) return;
-    if (lent?.t === t && !$.things.includes(t)) { lent.asked = true; return; }   // (task ST4, RING-1) it waits over the water for him: whoever has it takes him on
+    if (lent?.t === t && (!$.things.includes(t) || o.zip().z < WALL_WAY.mark.past /* (task ST4, W1226-ST4-06) one of many waits there */)) { lent.asked = true; return; }   // (task ST4, RING-1) it waits over the water for him: whoever has it takes him on
+    if (!path && early.goes(t.id)) { early.id = t.id; for (const m of t.members) m.creature?.pulse(); return; }   // (task ST4, W1226-ST4-06) it has not gone out yet: it goes now, and comes for him; no short loop
     const m = t.members[0], from = o.zip().clone(), seat = Math.max(.25, m.body.height * .92), air = (t.props.flies ?? 0) >= .5 || (t.props.floats ?? 0) >= .5 || (t.props.carries ?? 0) >= .5;
     // (task PL1, CR3a-03: a ride by the seal swept him 50 m back to the court) round the court's middle in the court; anywhere else, round the place he stands
     const court = new T.Vector3(1, 0, 1.5), away = Math.hypot(from.x - court.x, from.z - court.z) > 12, c = away ? from.clone() : court, R = PLAY_ACT_LOOK.rideRadius, H = air ? PLAY_ACT_LOOK.rideHigh : 0;
@@ -186,6 +187,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   // ── (task RD1) a thing lent to a ride that is not the play's (the wall of water) ──
   const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t && place?.bridge?.t !== (t as any) /* (RD1-R10) */;
   let lent: { t: Thing; asked: boolean } | null = null;   // (task ST4, RING-1)
+  const goesOut = () => (window as unknown as { __vlRun?: { wall?: { log: { what: string }[] } } }).__vlRun?.wall?.log.at(-1)?.what === 'armed' && (newestThing()?.age ?? 99) < WALL_WAY.settled + 4;   // (task RD1, 26 Dec, W1226-ST4-05) nothing waits yet: run/wall-way.ts sends the new one out once it has settled
   const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && !t.natures?.includes('still') /* (task ST4, RING-5) what only stands there is no ride */ && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
   function takeThing(id: number) {   // (never his bridge: canGo)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;

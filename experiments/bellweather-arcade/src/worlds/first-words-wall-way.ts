@@ -8,6 +8,8 @@ export const WALL_WAY = {
   edge: WALL_RIDE_TRY.from, yaw: WALL_RIDE_TRY.yaw, ashore: WALL_RIDE_TRY.ashore,
   /** s after the word was made before it goes (the lens stands at a new thing for 5.8 s) */
   settled: 6.2,
+  /** (task ST4, W1226-ST4-06) he has said "ride" before that: s after it was made at the least (it has grown and stands), and then it goes at once and comes for him */
+  asked: 1.6,
   /** where it waits (from the edge: out toward the wall, up), how much it rises and falls, s it takes to go there, how large its radius may be (m) */
   /** (task ST4) it waits level with him, a step further on, within these z: from there to the east is open water. (It hung before the brown hall at the end of the stone) */
   beside: { on: 1.2, z: [-52.6, -49.6] as [number, number] },

@@ -16,25 +16,25 @@ export function buildCrest(S: WallSurface, parent: T.Object3D, drops: { throw(p:
   const mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...S.uniforms, uHim: { value: new T.Vector3(0, -999, 0) }, uSun: waterLight.uSunDir, uSunCol: waterLight.uSunCol, uSky: waterLight.uSky, cDeep: c(W.deep), cBody: c(W.body), cLight: c(W.light), cThin: c(W.thin), cFoam: c(W.foam), cCoral: c(W.coral), cGold: c(W.gold) },
     vertexShader: /* glsl */`
       ${S.glsl}
-      varying vec2 vP; varying vec3 vW, vO; varying float vK, vB;
+      varying vec2 vP; varying vec3 vW, vO; varying float vK, vB, vC;
       // the lip's section: from the crest's top, forward and round and down; k: how far it has curled (0 … 1)
       vec2 lip(float p, float k, float H, float b){ p *= .72 + .3 * sin(b * .047 + uT * .13) + .2 * sin(b * .13 + 1.7 - uT * .3); k *= .8 + .2 * sin(b * .06 - uT * .4); float r = H * (.38 + .06 * sin(b * .09 + 2.)), an = 1.5708 - p * (.5 + 2.9 * k); float far = smoothstep(.15, .75, p); return vec2(r * (1.25 + .75 * k * far) * cos(an) + H * .22 * k * far, H - r + r * sin(an) - H * .1 * far * far); }   // (task LW1, round 2: the lip reaches out ahead and falls, not a rolled tube)
       vec3 at(float p, float y){
         float b = uCrest.y + y * ${f(D.long * .62)}, e = crEnv(b), H = uCrest.z * e, k = smoothstep(.35, .95, e) * smoothstep(-1., .35, y * uCrest.w + .55 + .25 * sin(uT * .5)); k = max(k, uTube * smoothstep(.2, .7, e));   // (task ST4: folded over him, all along)
         
-        vec2 q = lip(p, k, H, b); q.x *= 1. + .12 * uTube; float base = srWaveLow(vec2(uCrest.x, b)); vK = k; vB = b; float r0 = H * (.38 + .06 * sin(b * .09 + 2.));
+        vec2 q = lip(p, k, H, b); q.x *= 1. + .12 * uTube; float base = srWaveLow(vec2(uCrest.x, b)); vK = k; vB = b; { float cw = q.x < 0. ? ${f(D.wide)} : ${f(D.wide)} * mix(.3, ${f(D.tube.front)}, uTube); vC = q.y - H * exp(-(q.x / cw) * (q.x / cw)); } /* (task ST4, W1226-ST4-07) how far over the wave's own face it hangs */ float r0 = H * (.38 + .06 * sin(b * .09 + 2.));
         vec3 on = srPoint(vec2(uCrest.x + uCrest.w * q.x, b), base + q.y + .3); vO = on - srPoint(vec2(uCrest.x, b), base + H - r0 + .3); return on;   // (task ST4) vO: outward, from the middle of the curl
       }
       void main(){ vP = position.xy; vec3 p = at(position.x, position.y); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: /* glsl */`
-      uniform float uT, uTube; uniform vec3 uHim, uSun, uSunCol, uSky, cDeep, cBody, cLight, cThin, cFoam, cCoral, cGold; varying vec2 vP; varying vec3 vW, vO; varying float vK, vB;
+      uniform float uT, uTube; uniform vec3 uHim, uSun, uSunCol, uSky, cDeep, cBody, cLight, cThin, cFoam, cCoral, cGold; varying vec2 vP; varying vec3 vW, vO; varying float vK, vB, vC;
       float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float nv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       void main(){
         // strokes that run round with the water as it turns over, drawn long, slanted along the crest
         vec2 q = vec2(vP.x * 2.4 - uT * .7 + vB * .03, vB * .055 + vP.x * 1.7); float a = nv(q * vec2(1.1, 4.)), b = nv(q * vec2(2.6, 13.) + 5.), n = nv(vec2(vB * .9, vP.x * 6. - uT * 1.6)), knife = mix(floor((a * .6 + b * .4) * 6.) / 5., a, .4);
         float fd = smoothstep(50., 170., distance(cameraPosition, vW)); a = mix(a, .5, fd * .75); b = mix(b, .5, fd); knife = mix(knife, .5, fd * .75);
-        float torn = vP.x + (n - .5) * .34 + (nv(vec2(vB * 3.1, vP.x * 13. - uT * 2.)) - .5) * .16; float strand = nv(vec2(vB * 1.5, vP.x * 2. - uT * 1.2)) * .6 + nv(vec2(vB * 5.2, vP.x * 4. - uT * 2.6)) * .4; if (vK < .03 || vP.x > .78 + .46 * strand + (n - .5) * .1) discard;   // (task LW1, round 2: its edge hangs in strands)
+        float torn = vP.x + (n - .5) * .34 + (nv(vec2(vB * 3.1, vP.x * 13. - uT * 2.)) - .5) * .16; float strand = nv(vec2(vB * 1.5, vP.x * 2. - uT * 1.2)) * .6 + nv(vec2(vB * 5.2, vP.x * 4. - uT * 2.6)) * .4; if (vP.x > .45 && vC < .5 + 4.5 * (1. - strand) * (1. - strand) + 2.5 * n) discard; /* (task ST4, W1226-ST4-07) its tips curl back toward the face: they run out before they reach it; they went into the water in one straight cut edge */ if (vK < .03 + .3 * nv(vec2(vP.x * 11., vB * .3) + 30.) /* (task ST4, W1226-ST4-07) its end along the wave runs out in strands; it was a ruled line */ || vP.x < .02 + .3 * smoothstep(.22, .8, nv(vec2(vB * 1.3 + 9., vP.x * 1.6)) * .6 + nv(vec2(vB * 4.6, vP.x * 3.)) * .4) /* (task ST4, W1226-ST4-07) and so does its root on the wave's ridge: over the ridge the lens saw where the sheet begins, one straight cut edge */ || vP.x > .78 + .46 * strand + (n - .5) * .1) discard;   // (task LW1, round 2: its edge hangs in strands)
         float eye = distance(cameraPosition, vW); if (eye < mix(4. + 8. * strand + 3. * (n - .5), .9 + 1.1 * strand, uTube)) discard;   // (task ST4: inside it the wave stays whole over the lens)
         { vec3 toHim = uHim - cameraPosition, d = vW - cameraPosition; float L = max(length(toHim), .01), al = dot(d, toHim) / L, off = length(d - toHim / L * al); if (al > 0. && al < L - .8 && off < (.9 + 1.5 * strand + .8 * (n - .5)) * (.45 + .55 * al / L)) discard;
           if (dot(vO, cameraPosition - vW) > 0. && eye < (L + 1.) * (.75 + .6 * strand + .3 * (n - .5))) discard; }   // (task ST4) seen from its back it parts altogether, as far as he is: as he came out the lens stood over the roof, and a cream sheet filled the picture

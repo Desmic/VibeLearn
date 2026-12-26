@@ -81,7 +81,7 @@ export const DECKS: Record<string, DeckFeel> = {
 };
 export const DECK_OF: Record<string, keyof typeof DECKS> = { stone: 'firm', metal: 'firm', gold: 'firm', glass: 'firm', ice: 'firm', crystal: 'firm', rope: 'rope', jelly: 'rope', wooden: 'wood', wood: 'wood', paper: 'weak', candy: 'weak', noodle: 'weak', rainbow: 'firm' };
 /** the gap: where a deck begins and ends (m), s it takes to lie down, and the half width he may walk at least and most */
-export const DECK_LAY = { near: [2.5, -11.45] as [number, number], far: [2.5, -17.5] as [number, number], secs: 1.15, half: [.42, .85] as [number, number], back: [2.5, -10.2] as [number, number], drop: .42, fling: .85 };
+export const DECK_LAY = { near: [2.5, -11.45] as [number, number], far: [2.5, -17.5] as [number, number], secs: 1.15, half: [.3, .85] as [number, number] /* (task RD1, 26 Dec, W1226-ST4) .42 */, back: [2.5, -10.2] as [number, number], drop: .42, fling: .85 };
 
 export const RIDE_LINES = { gave: 'It was a very good bridge until I was on it.', top: 'Nobody told me about up here.', bark: 2.8 };
 export const VOICE_LINES: { speaker: string; text: string; direction: string }[] = [

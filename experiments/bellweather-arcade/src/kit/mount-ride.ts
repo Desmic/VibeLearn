@@ -178,7 +178,10 @@ export function mountRide(o: MountOpts) {
     if (L.fresh) L.pos.copy(tmp); else { const e = k(G.place); L.pos.lerp(tmp, e); L.pos.y += (tmp.y - L.pos.y) * k(3); }
     // out of what stands there: it comes in along its own line, and up
     let clearTo = 1; for (let i = 1; i <= 9; i++) { const u = i / 9, x = mid.x + (L.pos.x - mid.x) * u, z = mid.z + (L.pos.z - mid.z) * u, y = mid.y + (L.pos.y - mid.y) * u; o.room.at(x, z, y - .3, .35, q); if (y < q.floor + .22 || y > q.ceil - .22) { clearTo = Math.max(.42, (i - 1) / 9); break; } }
-    const pull = clearTo < 1 ? Math.min(L.pull, Math.max(.42, L.pull * clearTo + .04)) : 1; L.pull += (pull - L.pull) * k(pull < L.pull ? 9 : 1.4); L.lift += ((clearTo < 1 ? .9 : 0) - L.lift) * k(clearTo < 1 ? 4 : 1);
+    // (task RD1, 26 Dec, AP1-21) a low roof over him or his bow, and the lens higher than it: it sinks under the roof's edge, or the roof fills the picture. A wall: it rises, as before
+    let roof = 1e9; for (const d of [0, .3, .55]) { o.room.at(mid.x + ca * S.long * d, mid.z + cz * S.long * d, pos.y + .2, .2, q); if (q.floor < mid.y) roof = Math.min(roof, q.ceil); }
+    const y0 = L.pos.y - L.lift, high = roof < y0 + .25 ? Math.max(roof - .25, mid.y - .1) - y0 : clearTo < 1 ? .9 : 0;
+    const pull = clearTo < 1 ? Math.min(L.pull, Math.max(.42, L.pull * clearTo + .04)) : 1; L.pull += (pull - L.pull) * k(pull < L.pull ? 9 : 1.4); L.lift += (high - L.lift) * k(high ? 4 : 1);
     const lead = G.ahead * clamp(s.speed / F.cruise, .15, 1.5); tmp.set(mid.x + ca * lead, mid.y + Math.sin(L.pitch) * lead * .8 - .1, mid.z + cz * lead); tmp.lerp(mid, .35);
     if (L.fresh) L.look.copy(tmp); else L.look.lerp(tmp, k(G.aim));
     L.roll += ((calm ? 0 : s.lean * G.roll) - L.roll) * k(4);
