@@ -4,7 +4,37 @@
 you can free up space using backup on google drive, consider network speed and do it in batches, also mention this in
 repo, docs etc."
 
-This page is the procedure, the list of batches and the log. Nothing has been uploaded or removed yet (see "State").
+This page is the procedure, the list of batches and the log. **Since 13:25 on 26 December the five batches below live
+on drive D, not on drive E** (next section). Nothing has been uploaded to Google Drive yet, and nothing was deleted.
+
+## Moved to drive D (26 Dec, 13:00 to 13:25)
+
+Asked "Want me to move the five cold evidence batches (47 GB) from drive E to a new folder on drive D now?", Desmic
+answered (about 13:00): "yes move them to drive D".
+
+- **Where they are now:** `D:\VibeLearn-evidence\<the same path from the repo root>`. For example
+  `experiments/bellweather-arcade/quality/av4/...` is `D:\VibeLearn-evidence\experiments\bellweather-arcade\quality\av4\...`.
+  A path under one of these folders that the ledger, a review or a notes file cites is found by putting
+  `D:\VibeLearn-evidence\` in front of it.
+- **What is left on drive E:** each old folder, empty but for one small file `MOVED-TO-DRIVE-D.txt` that says where
+  its contents went, how many files and how large.
+- **How it was checked:** folder by folder, the number of files and their total size on D equal the count taken on E
+  before the move, and nothing was left behind on E. All thirteen folders: OK. The record is
+  `D:\VibeLearn-evidence\move-20261226.log`; `D:\VibeLearn-evidence\README.txt` says what the folder is. The script
+  is `_scratch_review/sup/move-to-d.ps1` (robocopy, one folder at a time, at low priority; it skips a folder that
+  holds a link and can be run again safely).
+- **What it bought:** drive E went from 19.5 GB free to 65.6 GB free; drive D from about 290 GB to 242.7 GB.
+- **What it is not:** a backup. There is still one copy of each file. Drive D is a separate disk in the laptop (a
+  1 TB hard disk; E is a 1 TB solid-state disk and C a 256 GB one), so it is slower to read, and a second copy on
+  Google Drive is still worth having for what must never be lost.
+- **Drive D is the place for cold evidence from now on.** When drive E runs short again, the next cold folders go
+  there the same way (checked for tracked files and links first, named to Desmic by what and how much).
+
+**The copy to Google Drive is still open.** The Google Drive connector is connected, but its tool for making a file
+takes the file's contents inside the call itself, which carries a small document, not gigabytes. No Google Drive
+desktop program or other upload tool is installed on the PC. So the upload needs one of: Google Drive for desktop
+(a download, and Desmic's sign-in), or Desmic dragging the parts into Drive in his browser. Until he picks, the
+procedure below stands as written, with the folders read from drive D.
 
 ## Why
 
@@ -50,7 +80,7 @@ about 47 GB: eleven to twelve hours of uploading, spread over the batches.
 
 ## The batches
 
-Sizes measured 26 Dec 12:52. Oldest and largest first.
+Sizes measured 26 Dec 12:52. Oldest and largest first. Since 13:25 each folder is under `D:\VibeLearn-evidence\`.
 
 | Batch | Folders | Size | Files | What it is |
 |---|---|---|---|---|
@@ -71,6 +101,10 @@ Not backed up, because it can be rebuilt from a commit; proposed to Desmic for p
 
 ## State
 
+26 Dec 13:27: the five batches (47 GB, 242,429 files in thirteen folders) are on drive D, every folder checked; drive
+E has 65.6 GB free. Nothing is on Google Drive yet: the connector cannot carry files of this size, and the upload
+waits for Desmic's choice of tool (section "Moved to drive D"). From 12:55 the builders save new stills as JPEG
+instead of PNG, which slows the fall of free space.
+
 26 Dec 12:56: prepared. The Google Drive connector showed as still connecting in the supervisor's session, so no tool
-for the upload was at hand yet; the first batch starts when it is, and this page then names the tool. From 12:55 the
-builders save new stills as JPEG instead of PNG, which slows the fall of free space.
+for the upload was at hand yet.

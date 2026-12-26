@@ -1,0 +1,4 @@
+Moved on 26 December 2026 to D:\VibeLearn-evidence\experiments\bellweather-arcade\quality\av4 (drive D), on Desmic's word, to free space on drive E.
+The same files under the same names: 63997 files, 18.29 GB.
+A path the ledger or a review cites under this folder is found by putting D:\VibeLearn-evidence\ in front of its path from the repo root.
+See docs/EVIDENCE-BACKUP.md.
