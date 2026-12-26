@@ -11,7 +11,7 @@ import { buildSeal } from './seal-place';
 import { buildSealContest } from './seal-contest';   // (task DU1) (task ST3)
 import { lettersOfLight } from '../kit/piece-wheel';
 import { PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
-import { PLAY_ACTS, PLAY_LIMITS, PLAY_ALL_TEXT, PLAY_STAPLES } from '../worlds/first-words-play'; import { PLAY_FIRST, PLAY_FIRST_HOLD } from '../worlds/first-words-play-guesses';   // (task FW1)
+import { PLAY_ACTS, PLAY_ACT_LOOK /* (task FW1) */, PLAY_LIMITS, PLAY_ALL_TEXT, PLAY_STAPLES } from '../worlds/first-words-play'; import { PLAY_FIRST, PLAY_FIRST_HOLD } from '../worlds/first-words-play-guesses';   // (task FW1)
 import { sayGround } from '../kit/say-line'; import { inked } from './quiet-signs';   // (task SB3)
 import type { PlayCtx } from './play-ctx';   // (task SP1)
 
@@ -81,7 +81,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     // words for met things nearby (what he stands beside primes what he says)
     const z = o.zip();
     for (const S of $.sources) if (Math.hypot(z.x - S.at.x, z.z - S.at.z) < 5) for (const w of S.s.words) if (allowed(w) && !ghosts.some(g => g.w === w)) ghosts.push({ w, c: .5 });
-    if ($.phase === 'all') for (const t of $.things.slice().reverse()) if (!t.gone && !t.natures?.includes('still') /* (task QM1, WK1-R2) */ && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!ghosts.some(g => g.w === a)) ghosts.push({ w: a, c: .5 });
+    if ($.phase === 'all') for (const t of $.things.slice().reverse()) if (!t.gone && !t.natures?.includes('still') /* (task QM1, WK1-R2) */ && Math.hypot(z.x - t.members[0].holder.position.x, z.z - t.members[0].holder.position.z) < 6 && ghosts.length < 3) for (const a of ['bigger', 'many', 'ride']) if (!(a === 'many' && t.members.length >= PLAY_ACT_LOOK.manyCount) /* (task FW1, G-ANSWER-2) there are as many as it makes */ && !ghosts.some(g => g.w === a)) ghosts.push({ w: a, c: .5 });
     let g4 = ghosts.slice(0, 4); const total = g4.reduce((x, g) => x + g.c, 0) || 1;
     if (!ghostsOn) g4 = g4.slice().sort((x, y) => x.w < y.w ? -1 : 1);
     const held = $.phase === 'all' ? [...new Set([...ribbon.map(r => r.word).reverse(), ...PLAY_STAPLES])] : [...[...$.borrowed.keys()], ...[...$.met].reverse()];

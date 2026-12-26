@@ -665,3 +665,5 @@ the same build with the last two lines patched in (his half width .5 to .8 in th
                 1920 REST-1: asking let go unsaid, line closed and opened again: the microphone's mark stands (page told it is secure). A line left open from the asking gets it only at the next opening.
 
 ROUND 4, 26 Dec 15:20 to 16:50 (task FW1): b-ad4e275ae537, b-14e789b475a0 (iterating, 1920), b-d28493ba3a21 (1920), b-716078017625 (1920 and 844). What was seen: TASK-FW1-NOTES.md, Round 4.
+26 Dec round 5: R5a 1920 film=1 b-716078017625 (point 1); R5b 1920 b-be7df5eac5a4 (rows); R5c lost (half-copied build); R5d 844 b-e70729486b18 (rows); logic lane G1x before, G1z b-be7df5eac5a4, G1v b-e70729486b18
+logic lane G1u b-65c3485f1732 (gust, follower, last form)

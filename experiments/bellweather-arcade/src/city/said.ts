@@ -208,7 +208,7 @@ export function saidReader(spec: UtterSpec, kinds: WordKind) {
         if (!about) { if (!reads.some(r => modOf(r) || (!fillers.has(r.means) && !PLAY_ACTS[r.means] && r.means !== 'another'))) return { do: 'answer', why: 'more of nothing', line: hushed || c.heard?.(NOTHING_THERE.more[0]) ? NONE : say(...NOTHING_THERE.more) }; }
         else if (stands(about)) return leave(about); else return { do: 'more', target: target?.word ?? null, n: one ? 1 : more === null ? null : number || (more ?? 1), colour: modsFrom(ms).colour, why: 'more of it', line: NONE };
       }
-      if (!rest.length && !about && !target && acts.length && !ms.length) return quiet('a change, and nothing to change');
+      if (!rest.length && !about && !target && acts.length && !ms.length) return { do: 'answer', why: 'a change, and nothing to change', line: NONE };   // (task FW1, G-ANSWER-3) he looks round for the thing (talk.ts); the quiet is for sorrow
       if (!rest.length && about && (ms.length || acts.length || (number && it)) && (!target || saysThe)) {
         if (stands(about) && !(acts.at(-1) === 'ride' && !ms.length) /* (task ST4, W1226-ST4-14) "ride": what stands there cannot carry him, but another may */) return leave(about);
         if (number > 1 && !ms.length && !acts.length) return { do: 'more', target: target?.word ?? null, n: Math.max(1, number - (about.count ?? 1)), colour: null, why: 'so many of it', line: NONE };

@@ -62,6 +62,12 @@ export function buildTalk(o: TalkHost) {
   const stands = (t: TThing) => !!t.natures?.includes('still') || !!graveOf(looks.get(t)?.means ?? t.word), solemn = (t: TThing) => !!graveOf(looks.get(t)?.means ?? t.word) || !!looks.get(t)?.as?.low;
   /** he turns his head to it, and says nothing */
   function look(t: TThing) { const m = t.members[0], eyes = W.__vlZipLook as ((p: T.Vector3 | null) => void) | undefined; if (!m || companyT > 0 || W.__vlRun?.phase === 'scene') return; eyes?.(m.holder.position.clone().setY(m.holder.position.y + Math.min(1.3, m.s.hi * .6))); o.later(1.6, () => { if (companyT <= 0 && W.__vlRun?.phase !== 'scene') eyes?.(null); }); }
+  /** (task FW1, G-ANSWER-3, -9) nothing there to do it to: he looks for it to one side and the other (or up, for a sky), then at whoever asked. No line, no hush */
+  let round: { at: number; up: boolean } | null = null; const lookRound = (up = false) => { if (companyT > 0) return; round = { at: o.clock(), up }; if (o.clock() - quietAt >= HUSHED) sfx.hmm(); };
+  function tickRound() { if (!round) return; const eyes = W.__vlZipLook as ((p: T.Vector3 | null) => void) | undefined, t = o.clock() - round.at, z = o.zip(); if (companyT > 0 || W.__vlRun?.phase === 'scene') { round = null; return; } if (t > 2.6) { round = null; eyes?.(null); return; }
+    if (t > 1.7) eyes?.(o.camera.getWorldPosition(v).clone()); else if (round.up) eyes?.(new T.Vector3(z.x, z.y + 6, z.z).add(q.set(0, 0, -3).applyQuaternion(o.camera.getWorldQuaternion(new T.Quaternion())).setY(0))); else eyes?.(q.set(t < .85 ? -3 : 3, 0, 0).applyQuaternion(o.camera.getWorldQuaternion(new T.Quaternion())).setY(.5).add(z).clone()); }   // (task FW1, G-ANSWER-3)
+  /** (task FW1, G-ANSWER-2) as many as there can be, or out over the water: they hop, and he looks at them */
+  const stir = (t: TThing) => { if ((t.props.spans ?? 0) < .5) doing.set(t, { what: 'jump', until: o.clock() + 1.2 }); for (const m of t.members) m.creature?.pulse(); look(t); sfx.bellAt(784, .12); };
   /** (task ST4) what hangs over the water for him to ride is lent out (play-rides.ts takeThing) and not among the things: by its name it is meant too, while he is by it. (On his stone play-making.ts hears that itself) */
   const waits = () => onStone.on ? [] : [...new Set([...looks.keys(), o.last()])].filter((t): t is TThing => { const p = t && !t.gone && !o.things.includes(t) ? t.members[0]?.holder.position : null, z = o.zip(); return !!p && Math.hypot(p.x - z.x, p.z - z.z) < WALL_WAY.mark.far; });   // (task ST4)
   const standing = () => o.things.filter(t => !t.gone), near = () => standing().filter(t => !!bareGround(t.members[0].holder.position) === onStone.on) /* (task ST4, STONE-2) a name means what stands on the ground he is on: his stone, or the court */, byName = (w: string | null) => w ? waits().concat(near().reverse()).find(t => t.word === w) ?? null : o.last() && !o.last()!.gone ? o.last() : null;
@@ -124,7 +130,7 @@ export function buildTalk(o: TalkHost) {
   }
   function more(s: Extract<Said, { do: 'more' }>) {
     const t = byName(s.target); if (!t) return; o.setLast(t); const L = lookOf(t), m = { ...L.mods, colour: s.colour ?? L.mods.colour }, n = Math.min(s.n ?? Math.max(0, 12 - t.members.length), MORE.most - t.members.length);
-    if (stands(t) || !o.things.includes(t) /* (task ST4, RING-4) */) return;
+    if (stands(t)) return; if (!o.things.includes(t) /* (task ST4, RING-4) */ || n <= 0) return stir(t);   // (task FW1, G-ANSWER-2)
     for (let i = 0; i < n; i++) o.later(i * .13, () => { if (t.gone || !o.all()) return; const seed = t.id * 13 + t.members.length; let mm: TMember;
       if (o.joins().is(t)) { const b = o.joins().another(t); mm = o.another(t, b.body, b.creature, b); const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) { if (b.creature) b.creature.setColour(c); else o.joins().recolour(mm, c); } }   // (task SY1, B2-01)
       else if (t.painted) { const b = o.buildThing({ ...reading(t, m), scale: 1 }); mm = o.another(t, b.body, null, b); } else { const c = body(t.word, t.kind, m.colour, seed, L.as); mm = o.another(t, c.root, c, c.extent); }
@@ -140,7 +146,7 @@ export function buildTalk(o: TalkHost) {
     home.go(all.slice(0, 40), colour, () => hisHand().clone(), () => { if (calm) return; sfx.pop(); if (tell) speak(tell); });
   }
   function undo(s: Extract<Said, { do: 'undo' }>) {
-    if (s.target === null) { speak(s.line); return; }
+    if (s.target === null) { speak(s.line); lookRound(); /* (task FW1, G-ANSWER-9) */ return; }
     const list = s.target === 'all' ? standing().reverse() : [byName(s.target === 'last' ? null : s.target)].filter((t): t is TThing => !!t);
     list.forEach((t, i) => o.later(i * .22, () => { if (t.gone) return; const tell = !tookBack && i === 0 && !stands(t) && o.clock() - quietAt >= HUSHED; if (tell) tookBack = true; takeBack(t, tell ? { text: TAKEN_BACK[0], direction: TAKEN_BACK[1] } : null); }));
   }
@@ -168,10 +174,10 @@ export function buildTalk(o: TalkHost) {
         for (const m of t.members) { const z = o.zip(), p = m.holder.position; if (!m.body.frozen && m.body.mode !== 'owned') m.holder.rotation.y = Math.atan2(-(z.z - p.z), z.x - p.x); m.creature?.pulse(); o.burst(v.copy(p).setY(p.y + m.s.hi * .8).clone(), 5, .5, '#ffe2a0'); }
         doing.set(t, { what: 'jump', until: c + 1.6 }); look(t); sfx.bellAt(784, .12); return true; } }
       switch (s.do) {
-        case 'nothing': if (s.why.startsWith('the guard')) api.quiet(); return true;
+        case 'nothing': if (s.why.startsWith('the guard')) api.quiet(); else if (s.why === 'no such sky') lookRound(true); /* (task FW1, G-ANSWER-9) */ return true;
         case 'left': { const t = byName(s.target); if (s.quiet) hush(); if (t) look(t); return true; }
         case 'company': keepCompany(); speak(s.line, .9); return true;
-        case 'answer': if (s.line.text) speak(s.line, .25); else companyT = 1.6; return true;
+        case 'answer': if (s.line.text) speak(s.line, .25); if (s.why === 'more of nothing' || s.why === 'a change, and nothing to change') lookRound(); /* (task FW1, G-ANSWER-3) */ else if (!s.line.text) companyT = 1.6; return true;
         case 'make': make(s); if (s.things.some(t => graveOf(t.means))) hush(); else if (s.things.some(t => t.low)) keepCompany(); return true;
         case 'change': change(s); return true;
         case 'more': more(s); return true;
@@ -188,6 +194,7 @@ export function buildTalk(o: TalkHost) {
       weather.tick(dt); home.tick(dt, o.camera); tickRiders(dt); tickDoing();
       for (const t of o.things) { const L = looks.get(t); if (L?.as?.doing && !L.as.doing.startsWith('·')) { doing.set(t, { what: L.as.doing, until: o.clock() + 12 }); L.as.doing = '·' + L.as.doing; } if (t.gone) looks.delete(t); }
       const b = easeUp(1 - (o.clock() - beatAt) / .4); if (beatAt > 0 && o.clock() - beatAt < .5) for (const t of o.things) if (!t.gone && !doing.has(t)) for (const m of t.members) if (!m.creature && !m.body.frozen && (t.props.spans ?? 0) < .5) m.inner.position.y = Math.max(0, b) * .07;
+      tickRound();   // (task FW1, G-ANSWER-3)
       if (companyT > 0) { companyT -= dt; const eyes = W.__vlZipLook as ((p: T.Vector3 | null) => void) | undefined; if (W.__vlRun?.phase !== 'scene') eyes?.(companyT > 0 ? o.camera.getWorldPosition(new T.Vector3()) : null); }
     },
     dispose() { weather.dispose(); home.dispose(); },

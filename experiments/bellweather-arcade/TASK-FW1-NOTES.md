@@ -83,3 +83,23 @@ Not seen: Zip's step back at "bigger" with the lens near him (my probe's lens st
 Known: the lens travels far (about 8 m) from the recording's place and one person was large before it on the way (M20 s-10, N84 s-10); the small golden animal walks into the foreground; with a dragon low over the child the line can touch its belly (M20 s-04).
 Probe: _scratch_review/fw1/r4.mjs (r4c.mjs), sim4.mjs (the lens's choice, offline).
 Next: the four not seen, then part 7 stays parked.
+
+## Round 5 (26 Dec, from 16:54; model claude-opus-5-6)
+
+**From the film's real end (1920x1080, RTX High, film=1, b-716078017625 = round 4's source; `_scratch_review/fw1/out-R5a`):** "dragon" said at the child's asking: the making whole (s-01), the child turned to Zip with "…He's nice." at 31 s, Zip, the child and the dragon in one picture (s-03). 33 s later "a fierce dragon", the want long past its 40 s: the child answers it ("…Put him back.", s-05 and said.txt 64.6): the passer-by mend runs. "bigger" with the lens drawn in to 3.0 m: he steps back (clip BackAway), whole head to foot in every still (s-07 to s-12).
+
+The rows of the sweep by kind (`qa/reviews/review-generalize-1.md`, FW1): probe `_scratch_review/fw1/g1.mjs`, numbers before in `G1x.log`.
+Before (b-716078017625, logic lane): "bigger" with nothing standing = a look at the lens and the 90 s hush; "undo" twice = nothing at all (its own line lost to that hush); "many" with twelve standing = no kite moves, no look; "bigger" to a dog = 10 m, again = 17 m, 1.2 m from him (a goose 10.9 m and 20 m, he stood 10 m inside its reach); a flower in a gust went through the bed and into the wall; "twelve cakes" = a row 3.85 m long from his hand.
+Mended, each line marked (task FW1, G-<row>):
+- G-LENS-2 first-run.ts `faceV` keeps.
+- G-ANSWER-3, -9, -2 talk.ts `lookRound` (one side, the other, the player; up for a sky; a small hum; no line, no hush), `stir` (they hop, he looks at them), said.ts ("bigger" with nothing there is an answer, not company), play-guesses.ts ("many" is not offered at twelve).
+- G-GIVEWAY-1 `PLAY_ACT_LOOK.followerTo` 2.8 m in play-making.ts, said again it draws itself up; kit/thing-world.ts backs it off him.
+- G-GIVEWAY-2 kit/thing-world.ts `open`, `step`, `trail` (what follows goes the way he went when the straight way is shut; it goes straight over only when 9 m behind or after standing caught 1.5 s), the gust stops at the edge.
+- G-GIVEWAY-9 (I was in the file) three cakes go with him, the rest are eaten where they stand.
+Not taken: G-ANSWER-5, -6, G-GIVEWAY-3 (not looked at running).
+Slip: a build killed with its shell came back late and ran beside the next one: a look run (R5c) met a half-copied file and was stopped (nothing seen). One build at a time, started with nohup.
+After, seen and measured (`_scratch_review/fw1`: R5b 1920 High b-be7df5eac5a4, R5d 844 High b-e70729486b18, logic lane G1z, G1v; sheets `quality/fw1/round5-film-end-1920.jpg`, `quality/fw1/round5-rows.jpg`): "bigger", "undo", "stop the rain", "ride" with nothing there = he looks one way, the other, then at the player, 2.6 s, no hush (and the "undo" line is heard again, once); "many" again = all twelve hop .7 m, he looks; dog told "bigger" twice 2.5 m tall and stays so (goose 2.3 m), beside him; drag of 1.2 rad in the held picture: before, it let go turned by 1.0 rad (57 degrees); now his view as it was; a dog held back behind the bed: before 15 of 204 frames through it, now 0, there in 1.5 s.
+The gust's first mend failed in the running game: the edge of the shut ground shifts by a centimetre now and then, a flower lying against it was then "inside" and free to go on. What has once stood on open ground now never steps onto shut (`stoodOpen`). Offline cases of the follower (big, held, somebody at the corner, he leapt the bed, starts in a bed): `game-a/tw3.mjs`.
+Where else the same kinds can still occur: LENS-2 run/wall-way.ts's own shot literal (ST4's). ANSWER: a bare "stop" with nothing to stop still gives the look at the lens and the 90 s hush (said.ts); after the loss a line of only little words (G-ANSWER-5). GIVEWAY: a thing that is slid to a new place (`slide` in play.ts, makeWay) goes in a straight line over beds; a follower made huge by its own line ("a giant dog") has no cap; what floats or flies is asked nothing.
+Seen on the way, not mended: food keeps its full size in his hand, a cake is a metre wide and hides him from the lens (`out-R5d/s-01`).
+Last build b-65c3485f1732 (logic lane G1u): the flower lies at the bed's edge (x -2.0) through five gusts, before it went 8 m on into the wall; the dog goes round the bed, 0 frames in it. Round 5 done 18:33; the gust and the follower's last form not looked at on the RTX (Astra's window).

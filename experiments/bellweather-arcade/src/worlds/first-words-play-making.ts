@@ -24,7 +24,7 @@ export const PLAY_NUMBERS: Record<string, number> = { six: 6, seven: 7, eight: 8
 export const PLAY_FACES = ['kite', 'star', 'moon', 'plane', 'umbrella', 'flag', 'butterfly'];
 export const PLAY_FLAPS: Record<string, number[]> = {};   // (task QM1, AS1-R3) the bird's wings are in MADE_MOVES (worlds/first-words-made.ts) with the rest of it
 /** the three acts' sizes */
-export const PLAY_ACT_LOOK = { biggerTo: 11, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,
+export const PLAY_ACT_LOOK = { biggerTo: 11, followerTo: 2.8 /* (task FW1, G-GIVEWAY-1) m: what walks beside him */, biggerSecs: 1.6, manyCount: 12, rideSecs: 9, rideHigh: 3.4, rideRadius: 4.2, smallerTo: .35,
   /** a flying thing's height and the circle it keeps round where it was made (near him, low enough to see) */
   hover: [1.7, 2.4] as [number, number], circle: [.45, .8] as [number, number],
   /** (task LN1) how high the lowest part of what flies hangs over the ground (m) */ overHeads: 2 };

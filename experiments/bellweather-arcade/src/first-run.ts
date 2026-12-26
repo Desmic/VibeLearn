@@ -90,7 +90,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   // (round 2, ZC4) Zip's named faces, and a near lens on his face for the two moments that need it read (the first making;
   // the loss after the Warden takes the words): ~1.3 m off, face-on, about two seconds, then the lens goes back
   const express = (n: string | null, s?: number) => (window as unknown as { __vlZipV3?: { express?: (n: string | null, s?: number) => void } | null }).__vlZipV3?.express?.(n, s);
-  const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }; let faceUntil = 0; const faceTo = new T.Vector3();
+  const faceV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0, keeps: true /* (task FW1, G-LENS-2) a drag while the picture is held turned the view as it let go, unseen till then */ } as Shot & { keeps: true }; let faceUntil = 0; const faceTo = new T.Vector3();
   const faceShot = (toward: T.Vector3, secs = 2.2) => { if (near.on) { near.on = false; near.drift = false; setLens(null); clearOf(null); } faceV.rate = 3; faceTo.copy(toward); faceUntil = performance.now() / 1000 + secs; faceV.cut = ++cut; };
   const faceNow = () => {
     // The first creation moves. Play holds its two-shot on the game clock until Zip walks away.
