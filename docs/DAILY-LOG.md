@@ -64,6 +64,10 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - Astra's rows traced by four tracers and four second readers (`qa/reviews/review-astra-rows-traced-1.md`): the rail's height in the data is .31 m too low, the pool's light bridges rise over his soles, the sun's shadow box misses the stones; five rows are not defects. The rows went to their builders; Zip's read is Astra's own tuning job at 18:08.
 - A measured look at our own bottlenecks, on Desmic's ask (`docs/research/bottlenecks-20261226.md`): the look line (351 runs for two windows, median wait 4.5 min), readers on every landing, a recording alone on the card, the start check on the wrong lane, and a 75 s wait because the lock counted the shut third slot. Mended the same hour: the lock's count, the start check's lane, run habits to every builder, readers only for the way through the level, records twice a day.
 - Desmic asked whether subagents run on the newest Opus and Sonnet: all 895 subagent records of the session are `claude-opus-5-6`; no Sonnet agent ran.
+- Afternoon (written 15:34): four more landings after ST4's list 7: JB1's Continue mends with the lock fix and, unreported, its gate mend (`41dac06`); the first minute round 3 (`b96ac64`); the rail, the stones and Mira's line (`f20c43a`); the rides (`482b677`). The lighter reading works: one reader on each landing that touches the way through the level, no findings on two, nothing sent back.
+- The gate's 3 to 4 frames a second: the camera's cover test over the gate's morphing leaves; a baked triangle tree answers it now (127.2 to 5.2 ms a frame by probe on the Intel chip); the RTX look and the new uncut walk are JB1's next.
+- Prepared for Astra's window at 18:08 (task AP2): ZP1's bench for Zip's read (one call, no build), a before-and-after mode in the recording cut tool, the start message drafted.
+- Desmic: he no longer uses Citrix and will uninstall it (measured this morning at about 11 % of the processor).
 
 ## Friday 25 December 2026
 
