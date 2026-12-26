@@ -1,9 +1,9 @@
 // (task ST4: this whole file) his bare isle in one session, by keys: past a stone at speed, a stop on the first (things said near its rim), a stop on the second, off by "ride", home.
 //   VL_LOOK=1 node tools/probes/st4-stone.mjs --root <build>/out --out <folder> --size 1920x1080 [--word "red bird"] [--say "three trees,umbrella"] [--climb "a house"] [--menu]
-import { openGame, takeLock } from './lib/player.mjs'; import { writeFileSync } from 'node:fs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs'; import { writeFileSync } from 'node:fs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, has = k => process.argv.includes('--' + k), back = await takeLock('st4'); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } }); const P = g.page, log = w => g.ev(w => window.__vlRun.wall.log.some(x => x.what === w), w);
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } })); const P = g.page, log = w => g.ev(w => window.__vlRun.wall.log.some(x => x.what === w), w);
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 60000); await g.wait(2500); await g.ev(() => { window.__vlTp(2.5, -50.6, 0); window.__vlWall.openIsles(); }); await g.wait(1200);
   await g.say(arg('word', 'red bird')); await g.until('waits', () => window.__vlRun.wall.log.some(x => x.what === 'waits'), 32000); await g.wait(4500);
   const newest = () => g.ev(() => window.__vlPlay.world.bodies.reduce((a, c) => !a || c.id > a.id ? c : a, null)?.obj.position.toArray());

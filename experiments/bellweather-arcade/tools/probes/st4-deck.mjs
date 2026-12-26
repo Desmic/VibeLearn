@@ -1,9 +1,9 @@
 // (task ST4) his bridge after the credits, measured: where the floor is, where its rails stand, where he can get to when he pushes against them.
 //   VL_GPU=1 VL_LOOK=1 node tools/probes/st4-deck.mjs --root <build>/out --out <folder> --size 1920x1080     (starts at run=wall; REMOTE: the credits' flag, and set down in the court)
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } }); const Z = () => g.ev(() => window.__arcade.snapshot().position.map(v => +v.toFixed(2)));
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } })); const Z = () => g.ev(() => window.__arcade.snapshot().position.map(v => +v.toFixed(2)));
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 60000); await g.ev(() => { window.__vlPlay.gapAgain.open(); window.__vlTp(2.5, -9.4, 0); }); await g.wait(2500);
   const measure = async name => g.log(name, JSON.stringify(await g.ev(() => { const B = window.__vlPlay.rides.bridge, W = window.__arcade.walkable, out = { state: B?.state }; if (!B) return out; const h = B.m.holder; h.updateWorldMatrix(true, true);
     const V = h.position.clone(), side = {}, box = [9, -9, 9, -9]; h.traverseVisible(o => { const p = o.isMesh && o.geometry?.attributes.position; if (!p || o.material.blending === 2) return; for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); box[0] = Math.min(box[0], V.x); box[1] = Math.max(box[1], V.x); box[2] = Math.min(box[2], V.z); box[3] = Math.max(box[3], V.z); const k = Math.round(V.y * 5) / 5; (side[k] ??= []).push(+(V.x - 2.5).toFixed(2)); } });

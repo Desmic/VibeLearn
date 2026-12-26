@@ -1,9 +1,9 @@
 // (task ST4: this whole file) RING-2, RING-4: the thing that waits is taken back: the ring goes, E does nothing, his next word waits; "bigger" said to that one; and "ride" by its name.
 //   VL_LOOK=1 node tools/probes/st4-undo.mjs --root <build>/out --out <folder> --size 1920x1080 [--then "blue boat"] [--ride "ride the boat"]
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } }); const P = g.page;
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } })); const P = g.page;
   const S = () => g.ev(() => { let m = null; window.__vlDebug.scene.traverse(o => { if (o.name === 'waiting-mark') m = o; }); return { log: window.__vlRun.wall.log.map(x => x.what).filter(x => !x.startsWith('lens')), ring: !!m?.children.some(c => c.visible), him: window.__arcade.snapshot().position.map(v => +v.toFixed(2)), things: window.__vlPlay.things.map(t => t.word) }; });
   const n = async w => (await S()).log.filter(x => x === w).length, wide = () => g.ev(() => { const d = window.__vlDebug; let m = null; d.scene.traverse(o => { if (o.name === 'waiting-mark') m = o; }); let best = null; const root = window.__vlPlay.things; d.scene.traverse(o => { if (o.name?.startsWith?.('made') || o.userData?.word) { const s = Math.hypot(o.position.x - m.position.x, o.position.y - m.position.y, o.position.z - m.position.z); if (s < 3 && (!best || s < best[0])) best = [s, o.scale.x, o.name || o.userData.word]; } }); return { ring: m.position.toArray().map(v => +v.toFixed(2)), best, n: root.length }; });
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 60000); await g.wait(2500);

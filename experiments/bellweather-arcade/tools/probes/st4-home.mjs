@@ -1,8 +1,8 @@
 // (task ST4) how much room has the glide home? From the still water to the court: rays to both sides of the line, at several heights, and what they meet. VL_CHIP=intel
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall' } });
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall' } }));
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 90000); await g.wait(4000);
   for (const nose of [-1.2, -1.9, -2.2]) g.log('NOSE ' + nose + '\n' + await g.ev(async nose => { const T = await import('three'), d = window.__vlDebug, S = window.__vlWall.surface, V = (x, y, z) => new T.Vector3(x, y, z); d.scene.updateMatrixWorld();
     const P = (a, b) => { const v = V(); S.surface.at(a, b, .4, v); return v; }, from = P(149.5, -37), way = P(149.5 + Math.cos(nose), -37 + Math.sin(nose)).sub(from).normalize(), tw = V().copy(S.tw), hit = V(2.5, .13, -53.2), c1 = from.clone().addScaledVector(tw, -6).addScaledVector(way, 10).add(V(0, 5, 0)), c2 = hit.clone().addScaledVector(tw, 26).add(V(0, 12, 0));

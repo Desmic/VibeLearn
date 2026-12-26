@@ -139,6 +139,7 @@ export function buildPlay(o: PlayOpts) {
   let courtY = 0; const groundAt = (p: T.Vector3) => bareGround(p);   // (task ST4) his bare isle
   const world = thingWorld({
     ground: () => groundAt(o.zip()) ? courtY : courtY = g() /* (task ST4) away from the court, the court's things stay where they stand */, bounds, others: BARE_GROUNDS, reach: 12 /* (task ST4: the court is over 30 m away) */, hover: PLAY_ACT_LOOK.hover, circle: PLAY_ACT_LOOK.circle,
+    people: () => (folkAll ?? []).filter(shown).map(f => ({ x: f.matrixWorld.elements[12], z: f.matrixWorld.elements[14] })),   // (task ST4, GW1225-08) what follows him goes round them
     onLand: (b, v) => { if (v > 3 && (b.props.weight ?? 0) > .6) { sfx.thud(); fx.burst(b.obj.position.clone(), 10, 1.2, '#e8dcc0'); } },
     onSquash: (a, b) => { sfx.boing(); const ta = thingOf(a), tb = thingOf(b); if (ta && tb && ta !== tb) bark(fill(PLAY_LINES.squash, { a: ta.label, b: tb.label }), 2.6); },
     onLift: (a, b) => { const ta = thingOf(a), tb = thingOf(b); if (ta && tb) later(1.2, () => bark(fill(PLAY_LINES.lifted, { a: ta.label, b: tb.label }), 2.6)); },

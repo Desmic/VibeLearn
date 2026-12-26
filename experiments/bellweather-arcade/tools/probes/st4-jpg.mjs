@@ -1,0 +1,3 @@
+// (task ST4) drive E is nearly full (26 Dec): my probes keep their stills as JPEG. `jpg(g)` right after openGame; the log still says when no new frame was drawn.
+export const jpg = g => { let n = 0; const frames = () => g.ev(() => { const s = window.__arcade.snapshot(); return [s.frames, s.elapsed]; });
+  g.still = async name => { const a = await frames(), f = `${g.out}/s-${String(++n).padStart(2, '0')}-${name}-t${a[1].toFixed(1)}.jpg`; await g.page.screenshot({ type: 'jpeg', quality: 88, path: f }); if ((await frames())[0] === a[0]) { await g.wait(150); if ((await frames())[0] === a[0]) g.log('FROZEN: no frame was drawn round', name); } g.log('still', f.split('/').pop()); return { file: f }; }; return g; };

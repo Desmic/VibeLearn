@@ -294,6 +294,10 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     let t = lastMade!;   // (task QM1, QM1-R2)
     if (a === 'many' && !$.things.includes(t)) return;   // (task ST4, RING-4) it is out over the water: no more of it there
     for (const m of t.members) m.made?.wake();   // (task MW1) spoken to, its stroke wakes
+    if (a !== 'many' && $.ridesOn && $.ridePlace.spans(t)) {   // (task ST4, BACK-1) what lies over the gap keeps its place and its size, whoever is on it: it stirs, and that is its answer; "ride" goes to an older thing by him that carries
+      const z = o.zip(), u = a === 'ride' ? $.things.slice().reverse().find(q => q !== t && !q.gone && (q.props.carries ?? 0) >= .5 && Math.hypot(z.x - q.members[0].holder.position.x, z.z - q.members[0].holder.position.z) < 9) : undefined;   // (task ST4)
+      if (!u) { for (const m of t.members) m.creature?.pulse(); sfx.hmm(); return; }   // (task ST4)
+      t = u; }   // (task ST4)
     const still = !!t.natures?.includes('still');   // (task QM1, WK1-R2) a word that only stands there is left standing: no twelve of it, no ride
     if (still && (a === 'many' || a === 'ride')) { const z = o.zip(), near = $.things.slice().reverse().find(u => !u.gone && !u.natures?.includes('still') && Math.hypot(z.x - u.members[0].holder.position.x, z.z - u.members[0].holder.position.z) < 9 /* (task QM1, QM1-R2) the words are offered within 6 m, and a dragon had flown on by the time one was said */);   // (task QM1, QM1-R2) an older thing beside him, the one the word is offered for, takes it
       if (!near) { const at = t.members[0].holder.position, eyes = (window as unknown as { __vlZipLook?: (w: T.Vector3 | null) => void }).__vlZipLook; eyes?.(at.clone().setY(at.y + Math.min(1.2, $.sizeAt(t.members[0]).hi * .6))); $.later(1.6, () => { if (!$.pageLook && (window as any).__vlRun?.phase !== 'scene') eyes?.(null); }); return; }   // (task QM1, QM1-R10) nothing it can act on: he turns his head to the thing, and says nothing

@@ -1,10 +1,10 @@
 // (task ST4: this whole file) how each thing he can say is ridden, by HEAD's fit and by the checkout's: a build with window.__vlFit = { now, head } only.
 //   VL_LOOK=1 node tools/probes/st4-fit.mjs --root <build>/out --out <folder> [--words "red kite,skiff"]
-import { openGame, takeLock } from './lib/player.mjs'; import { writeFileSync } from 'node:fs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs'; import { writeFileSync } from 'node:fs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 const WORDS = arg('words', "log,rainbow,lamp,candle,torch,star,moon,firefly,steps,ladder,tower,pillar,crate,mushroom,hill,tree,stool,cloud,balloon,boat,cart,carpet,kite,leaf,skiff,bubble,bell,drum,horn,whistle,chime,harp,gong,flower,house,cake,loaf,apple,cat,bird,fish,hat,umbrella,fountain,snowman,statue,crown,book,bench,chair,table,tent,butterfly,arch,loom,ball,flag,duck,dragon,dog,goose,sheep,bridge,plank,rope,lantern,noodle,bean,plane,wall,stone,small boat,long boat,small kite,big kite,small chair,tiny umbrella,whale,sofa").split(',');
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: '1280x720', query: { film: 0 } }); await g.wait(9000); g.log('PHASE', await g.ev(() => window.__vlPlay.phase)); const rows = [];
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: '1280x720', query: { film: 0 } })); await g.wait(9000); g.log('PHASE', await g.ev(() => window.__vlPlay.phase)); const rows = [];
   for (const w of WORDS) {
     await g.ev(w => { window.__vlPlay.clearAll(); window.__vlDream.send(w); }, w); let r = null;
     for (let i = 0; i < 14 && !r; i++) { await g.wait(300); r = await g.ev(w => { const p = window.__vlPlay, n = p.newestThing(); if (!n) return null; const q = p.takeThing(n.id); if (!q) return null; const F = window.__vlFit, s0 = q.obj.scale.x, out = { w, word: q.word, stand: !!q.obj.getObjectByName('Stand'), props: Object.fromEntries(['flies', 'floats', 'carries', 'alive', 'weight'].map(k => [k, +(q.props[k] ?? 0).toFixed(2)])), sizes: {} };

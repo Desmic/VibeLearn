@@ -1,10 +1,10 @@
 // (task ST4: this whole file) his hand and the thing that waits: a drag begun on its ring turns the view, a short tap gets on; on the stone a tap on his chest with the
 // thing behind him opens his line and he stays; a tree under an umbrella never goes under the ground; off one stone straight at the other.
 //   VL_GPU=1 VL_LOOK=1 node tools/probes/st4-touch.mjs --root <build>/out --out <folder> --size 844x390 [--word "blue boat"]
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g, window_sign;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } }); const P = g.page, says = w => g.ev(w => window.__vlRun.wall.log.filter(x => x.what === w).length, w), phase = () => g.ev(() => window.__vlWall.phase);
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } })); const P = g.page, says = w => g.ev(w => window.__vlRun.wall.log.filter(x => x.what === w).length, w), phase = () => g.ev(() => window.__vlWall.phase);
   const M = () => g.ev(() => { let m = null; const cam = window.__vlDebug.camera; window.__vlDebug.scene.traverse(o => { if (o.name === 'waiting-mark') m = o; }); const px = p => { const v = p.clone().project(cam); return v.z > 1 ? null : [(v.x * .5 + .5) * innerWidth, (.5 - v.y * .5) * innerHeight].map(Math.round); }, z = cam.position.clone().fromArray(window.__arcade.snapshot().position), c = z.clone(); c.y += .85;
     return { shown: !!m?.children.some(c => c.visible), ring: m && px(m.position), chest: px(c), yaw: +Math.atan2(cam.position.x - z.x, cam.position.z - z.z).toFixed(2), line: window.__vlDream.line.isOpen, phase: window.__vlWall.phase, him: z.toArray().map(v => +v.toFixed(2)) }; });
   const drag = async (x, y, dx) => { await P.mouse.move(x, y); await P.mouse.down(); await g.wait(60); await P.mouse.move(x + dx, y, { steps: 14 }); await g.wait(60); await P.mouse.up(); await g.wait(500); };

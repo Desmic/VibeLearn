@@ -1,8 +1,8 @@
 // (task ST4) is one word always ridden the same way? The said thing's box, as city/wall-ride.ts fitThing takes it, sampled while it waits. Logic lane: VL_CHIP=intel
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4', undefined, { logic: true }); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall' } });
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall' } }));
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 90000); await g.wait(1500);
   for (let n = 0; n < 30 && !(await g.ev(() => !!window.__vlDream.line.isOpen)); n++) { await g.page.keyboard.press('Enter'); await g.wait(300); }
   await g.say(arg('word', 'red kite')); await g.until('waits', () => window.__vlRun.wall.log.some(x => x.what === 'waits'), 60000);

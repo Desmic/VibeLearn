@@ -151,7 +151,7 @@ export function buildGateFace(o: GateFaceOpts) {
     /** what is happening, by the data's names. From the first of these on it is in view: files that come later wait for `rest` */
     act(n: string) { if (state === 'waiting') put(); seen = true; root.rotation.y = 0; /* (task ST4) */ if (state === 'in') begin(n); },
     /** (task ST4, W1225-JB1-01) its scene is over: it sleeps where it stands, for as long as he plays on, turned to the place he has gone back to (from there one saw only its back) */
-    rest() { seen = false; if (state !== 'in') return; root.rotation.y = Math.PI; begin('asleep'); settle(); },
+    rest() { seen = false; root.rotation.y = Math.PI; /* (task ST4, W1226-ST4-03) before its files are here too: a finished game comes back to it asleep */ if (state !== 'in') return; begin('asleep'); settle(); },
     /** each frame it could be seen */
     tick(dt: number) { if (state === 'in') step(dt); },
     get debug() { const at = sheet?.morphTargetDictionary, inf = sheet?.morphTargetInfluences, r = (x: number) => +x.toFixed(2); return { state, face: shown, leaf: !!leaf, act, t: r(actT), eye: [r(eye.yaw), r(eye.pitch)], head: head.rotation.toArray().slice(0, 3).map(x => r(+x! / D2R)), keys: at && inf ? Object.fromEntries(Object.entries(at).map(([k, i]) => [k, r(inf[i])]).filter(e => e[1])) : null, light: r(light.x), others: o.group()?.children.filter(c => c !== root && c.visible).length ?? null }; },

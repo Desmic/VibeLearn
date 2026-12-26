@@ -1,12 +1,12 @@
 // (task ST4) the ride, by a hand: keys (wide window) or a thumb on the stick (touch window), steered toward goals as a person steers: he looks, pushes, looks again.
 //   VL_LOOK=1 node tools/probes/st4-ride.mjs --root <build>/out --out <folder> --size 1920x1080 [--word "red kite"] [--plan climb,drop,carve,off,home|none] [--every 700] [--to rest|down|gate|lab] [--query "a=1"]
 //   leaves ride.json: every tenth of a second a, b (m along and up), speed, turn, off the water, and what was pushed
-import { openGame, takeLock } from './lib/player.mjs'; import { writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { chromium } from 'playwright';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs'; import { writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { chromium } from 'playwright';
 const snd = process.argv.includes('--sound'); if (snd) { const launch = chromium.launch.bind(chromium); chromium.launch = o => launch({ ...o, args: [...(o.args ?? []), '--disable-audio-output'] }); }   // (--sound: recorded in the page by sn2-tap.js; nothing is heard on the PC)
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 const PLAN = { none: [], full: ['ease:3', 'to:200:9', 'ease:1.2', 'drop:60:7', 'cut:.9:-1', 'cut:.9:1', 'cut:.9:-1', 'to:235:10', 'along:5', 'drop:40:8', 'let:7', 'to:150:7', 'letgo'], once: ['to:120:3', 'letgo'], short: ['ease:2', 'to:190:7', 'drop:70:6', 'letgo'] }[arg('plan', 'full')] ?? arg('plan').split(',');
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), ...(snd ? { prep: page => page.addInitScript({ path: 'tools/probes/sn2-tap.js' }) } : {}), query: { film: 0, run: 'wall', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } });
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), ...(snd ? { prep: page => page.addInitScript({ path: 'tools/probes/sn2-tap.js' }) } : {}), query: { film: 0, run: 'wall', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } }));
   const P = g.page, touch = g.touch, cdp = touch ? await P.context().newCDPSession(P) : null, [vw, vh] = arg('size', '1920x1080').split('x').map(Number), log = w => g.ev(w => window.__vlRun.wall.log.some(x => x.what === w), w);
   let down = new Set(), thumb = false; const CX = vw * .16, CY = vh * .66, R = 54;
   const push = async (x, y) => { if (touch) { if (!x && !y) { if (thumb) { thumb = false; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } return; }

@@ -1,8 +1,8 @@
 // (task ST4) the glide home, held hard to one side or down: does he, or the lens, pass through rock? VL_CHIP=intel ... --keys a,s   (set down by hand on the still water, so the wait is short)
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
 try {
-  g = await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall', ...(process.argv.includes('--pick') ? { quality: 'high' } : {}) } }); const P = g.page;
+  g = jpg(await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, run: 'wall', ...(process.argv.includes('--pick') ? { quality: 'high' } : {}) } })); const P = g.page;
   await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 90000); await g.wait(1500);
   for (let n = 0; n < 30 && !(await g.ev(() => !!window.__vlDream.line.isOpen)); n++) { await P.keyboard.press('Enter'); await g.wait(300); }
   await g.say(arg('word', 'red kite')); await g.until('waits', () => window.__vlRun.wall.log.some(x => x.what === 'waits'), 60000); await g.wait(3500);

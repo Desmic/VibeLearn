@@ -26,7 +26,7 @@ export const FIRST_LEVEL_PROGRESS: ProgressSpec = {   // (task SV1)
   // proposed names for the Continue row: where he already stood, never what comes next   (task SV1)
   names: { morning: 'The morning', shell: 'The quiet court', page: 'The quiet court', out: 'The quiet court', dark: 'Past the bells', door: 'The edge', gap: 'By the water', pool: 'Past the water', seal: 'The way on', end: 'The way on' },   // (task SV1)
 };   // (task SV1)
-/** Continue on a finished game goes here, until it is decided what follows the game's name (free play: GT2). The save still says `end`.   (task SV1) */
+/** What a finished game stands as when he comes back to it: the seal has given. Where he stands is LEVEL_GROUND.end. The save still says `end`.   (task SV1) */
 export const AFTER_END: LevelPlace = 'seal';   // (task SV1)
 
 /** Clear ground: x, z and the way he faces (0 looks north, up the way). (task SV1) */
@@ -43,5 +43,6 @@ export const LEVEL_GROUND: Record<LevelPlace, Ground[]> = {   // (task SV1)
   gap: [{ at: [2.5, -21.6], yaw: 0 }, { at: [1.2, -28.2], yaw: -.375 }],   // (task SV1) (across; by the water, facing it)
   pool: [{ at: [2.5, -35.4], yaw: 0 }, { at: [2.5, -38.4], yaw: 0 }],   // (task SV1) (past the water; where the seal itself sets him back)
   seal: [{ at: [2.5, -41.4], yaw: 0 }],   // (task SV1)
-  end: [{ at: [2.5, -41.4], yaw: 0 }],   // (task SV1)
+  /** the city is his: Continue takes him to the first, the court, where the credits leave him (gate.last.home); "Back to safe ground" to the nearest */
+  end: [{ at: [.4, .9], yaw: 0 }, { at: [2.5, -9.6], yaw: 0 }, { at: [2.5, -21.6], yaw: 0 }, { at: [2.5, -41.4], yaw: 0 }],   // (task ST4, W1226-ST4-03)
 };   // (task SV1)

@@ -21,6 +21,10 @@ export interface Body {
   on?: { bounds: [number, number, number, number]; y: number };   // (task ST4)
   /** (task ST4) where it stood when something took it up, and whether it is on its way back there */
   stood?: T.Vector3; back?: boolean;   // (task ST4)
+  /** (task ST4) how far round somebody a following thing is turned off its straight way (radians) */
+  way?: number;   // (task ST4)
+  /** (task ST4) several stand side by side before it: s it has been held up, s it still walks along them, and to which side (its sign; it grows with each try, and so does how far it goes) */
+  held?: number; along?: number; side?: number;   // (task ST4)
 }
 export interface WorldOpts {
   ground: (x: number, z: number) => number;
@@ -36,6 +40,8 @@ export interface WorldOpts {
   onGust?: (dir: T.Vector3) => void;
   /** a flying thing's height over the ground and the radius it circles its home at (m: least, most) */
   hover?: [number, number]; circle?: [number, number];
+  /** (task ST4, GW1225-08) where people stand: a thing that follows walks round them */
+  people?: () => { x: number; z: number }[];   // (task ST4)
 }
 
 export function thingWorld(o: WorldOpts) {
@@ -61,6 +67,7 @@ export function thingWorld(o: WorldOpts) {
     tick(dt: number, walker: T.Vector3) {
       clock += dt; gustT -= dt; if (gustT <= 0) { gustT = 8 + Math.random() * 5; api.blow(); } gust = Math.max(0, gust - dt);
       const wind = gust > 0 ? Math.min(1, gust) * 3.2 : 0;
+      let who: { x: number; z: number }[] | null = null;   // (task ST4) asked once a tick, and only if something follows
       for (const b of bodies) {
         const p = b.obj.position, g = (b.on ??= b.frozen || b.mode === 'owned' ? undefined : nearest(p) /* (task ST4) */)?.y ?? o.ground(p.x, p.z); prev.copy(p);
         if (b.frozen || b.mode === 'owned') { b.speed = 0; continue; }
@@ -78,8 +85,19 @@ export function thingWorld(o: WorldOpts) {
           p.x += (b.home.x + off.x - p.x) * Math.min(1, dt * .8); p.z += (b.home.z + off.z - p.z) * Math.min(1, dt * .8); p.y += (ty - p.y) * Math.min(1, dt * .9);
         } else {
           if (b.mode === 'follow') {
-            const off = b.offset ?? zero, dx = walker.x + off.x - p.x, dz = walker.z + off.z - p.z, d = Math.hypot(dx, dz), want = 1.3 + (b.offset ? 0 : 0);
-            if (d > want) { const sp = Math.min(3.4, (d - want) * 2.2); p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; b.obj.rotation.y = Math.atan2(dx, dz) - Math.PI / 2; }
+            const off = b.offset ?? zero, dx = walker.x + off.x - p.x, dz = walker.z + off.z - p.z, d = Math.hypot(dx, dz), want = Math.max(1.3, b.radius + .6);   // (task ST4, GW1225-08) a big one stops further off
+            const near = who ??= o.people?.() ?? [], room = Math.min(1.6, b.radius) + .35;   // (task ST4)
+            if (d > want) { let sp = Math.min(3.4, (d - want) * 2.2), ux = dx / d, uz = dz / d;   // (task ST4)
+              // (task ST4, GW1225-08) somebody stands in its way: it goes round, on the side that is nearer
+              let turn = 0, first = 1e9; for (const q of near) { const ex = q.x - p.x, ez = q.z - p.z, on = ex * ux + ez * uz, side = ex * uz - ez * ux; if (on > -.1 && on < Math.min(d, room + 1.6) && Math.abs(side) < room && on < first) { first = on; turn = (side > 0 ? -1 : 1) * Math.min(1.5, (room - Math.abs(side)) / room * 1.2 + .5) * Math.min(1, (room + 1.6 - on) / 1.2); } }
+              // (a row of them: it waits a beat, then walks along them till there is an end; if that was the wrong one, the other)
+              b.held = b.speed < .5 && d > want + .4 && near.some(q => Math.hypot(p.x - q.x, p.z - q.z) < room + .3) ? (b.held ?? 0) + dt : Math.max(0, (b.held ?? 0) - dt);
+              if (b.held > .5 && !((b.along ?? 0) > 0)) { b.held = 0; b.side = b.side ? -b.side - Math.sign(b.side) * .5 : Math.sign(turn) || 1; b.along = 1.5 * Math.abs(b.side); }
+              if ((b.along ?? 0) > 0) { b.along! -= dt; turn = Math.sign(b.side!) * 1.7; sp = Math.max(sp, 1.8); } else if (d < want + 1) b.side = 0;   // (task ST4)
+              b.way = (b.way ?? 0) + (turn - (b.way ?? 0)) * Math.min(1, dt * 5); { const c = Math.cos(b.way), s = Math.sin(b.way), x = ux * c + uz * s; uz = uz * c - ux * s; ux = x; }
+              p.x += ux * sp * dt; p.z += uz * sp * dt; b.obj.rotation.y = Math.atan2(ux, uz) - Math.PI / 2; }
+            // and it never stands in anybody: eased out of them
+            for (const q of near) { const ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez); if (e < room && e > .01) { const k = Math.min(1, dt * 12) * (room - e) / e; p.x += ex * k; p.z += ez * k; } }   // (task ST4)
           }
           // wind slides what is light along the ground (and lifts it a little)
           if (wind && light > 0) { b.vel.x += gustDir.x * wind * light * dt * 3; b.vel.z += gustDir.z * wind * light * dt * 3; if (b.landed) b.vel.y += wind * light * dt * 2.5; }

@@ -1,9 +1,9 @@
 // (task ST4) the level's own gap: "bridge" said there, then over it by keys or thumb: straight, weaving to both sides as far as he goes, and stopping, turning, going on.
 //   VL_GPU=1 VL_LOOK=1 node tools/probes/st4-cross.mjs --root <build>/out --out <folder> --size 1920x1080|844x390     (starts at pf3=gap: before the gap, nothing solved there)
-import { openGame, takeLock } from './lib/player.mjs';
+import { openGame, takeLock } from './lib/player.mjs'; import { jpg } from './st4-jpg.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'), size = arg('size', '1920x1080'); let g;
 try { for (const way of (arg('ways', 'straight,weave,turn')).split(',')) {
-  g = await openGame({ root: arg('root'), out: arg('out') + '/' + way, size, query: { film: 0, pf3: 'gap', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } });
+  g = jpg(await openGame({ root: arg('root'), out: arg('out') + '/' + way, size, query: { film: 0, pf3: 'gap', ...Object.fromEntries(new URLSearchParams(arg('query', ''))) } }));
   const P = g.page, touch = g.touch, cdp = touch ? await P.context().newCDPSession(P) : null, [vw, vh] = size.split('x').map(Number), CX = vw * .16, CY = vh * .66, R = 54; let down = new Set(), thumb = false;
   const push = async (x, y) => { if (touch) { if (!x && !y) { if (thumb) { thumb = false; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } return; } const l = Math.max(1, Math.hypot(x, y)); if (!thumb) { thumb = true; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: CX, y: CY }] }); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: CX + x / l * R, y: CY - y / l * R }] }); return; }
     const want = new Set([x > .38 && 'd', x < -.38 && 'a', y > .38 && 'w', y < -.38 && 's'].filter(Boolean)); for (const k of down) if (!want.has(k)) await P.keyboard.up(k); for (const k of want) if (!down.has(k)) await P.keyboard.down(k); down = want; };

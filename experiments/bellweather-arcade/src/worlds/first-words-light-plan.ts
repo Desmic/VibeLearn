@@ -38,7 +38,7 @@ export function lightNow(at: { x: number; z: number }): LightNow {
   if (film?.playing) return is(film.t >= FILM.shots[FILM.shots.length - 1].from ? 'morning' : null);   // the film's own light until its last cut
   if (!R || R.phase === 'off') return is(null);
   if (R.phase === 'gate' || R.phase === 'end') return is('gate');   // (LT1-D1: by the story, not by the ground: the ride over the wall of water goes past z 25 again and again)
-  if (R.wall?.riding || R.wall?.log?.some(x => x.what === 'down' || x.what === 'isle' /* (task ST4) on his stone he keeps the evening he rode in */)) return is('ride');   // (and, set down again, he keeps the evening until the Gate)
+  if (R.wall?.riding || R.wall?.log?.some(x => x.what === 'down' || x.what === 'isle' /* (task ST4) on his stone he keeps the evening he rode in */ || x.what === 'again' /* (task ST4) and a finished game comes back to it */)) return is('ride');   // (and, set down again, he keeps the evening until the Gate)
   if (R.phase === 'scene') { const s = stepAt(R.step); return is(s >= DRAIN ? 'taken' : s >= COME ? 'warden' : 'morning'); }
   if (P?.regained) return is('voice');
   return is(R.phase === 'after' || P?.phase === 'lost' || P?.phase === 'words' ? (P?.problems?.some(p => p.id === 'dark' && !p.solved) ? 'unlit' : 'after') : 'morning');   // (the play's own test starts take his words with the run still in the morning)

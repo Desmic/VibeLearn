@@ -115,7 +115,7 @@ export function buildTalk(o: TalkHost) {
         if (mm.creature) { if (m.colour) mm.creature.setColour(m.colour); mm.creature.pulse(); }
         else if (o.joins().is(t)) { const c = m.colour ?? (m.material && STUFF_COLOUR[m.material]); if (c) o.joins().recolour(mm, c); }   // (task SY1, B2-01)
         else { const b = o.buildThing({ ...reading(t, m), scale: 1 }).body, was = mm.inner.children.slice(); for (const c of was) mm.inner.remove(c); mm.inner.add(b); (mm as { wings?: unknown }).wings = undefined; o.wear(mm, t); /* (task SY1, B1-07, B2-04) */ }
-        const now = mm.grow?.to ?? mm.holder.scale.x; mm.grow = { from: now * .8, to: now, t: 0, dur: .45 };
+        const now = mm.grow?.to ?? mm.holder.scale.x, hs = mm.holder.scale; if (Math.abs(hs.x - hs.y) + Math.abs(hs.x - hs.z) < 1e-3) /* (task ST4, BACK-2) what lies over the gap is drawn out one way: it takes the colour and keeps its shape */ mm.grow = { from: now * .8, to: now, t: 0, dur: .45 };
         for (const h of [.25, .75]) o.burst(q.copy(p).setY(p.y + (mm.s.lo + (mm.s.hi - mm.s.lo) * h) * now).clone(), 9, .9, paint); }));
       sfx.pop();
     }
