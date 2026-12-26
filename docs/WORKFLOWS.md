@@ -300,6 +300,7 @@ and a "not verified" list. "It passes" without the numbers is not a report.
 
 ## 10. What is Desmic's and what is yours
 
+- **Using Astra** (Desmic, 26 Dec: "put guidelines for using astra, not rules but guidelines which keeps on evolving"): `docs/ASTRA-GUIDELINES.md`. A whole job, one start and then hands off, everything prepared first, a small context, notes as it goes, the limit's return time written into STATE. Change the page when a run teaches something and add a dated line to its end.
 - **Evidence that leaves the PC** (Desmic, 26 Dec: free space by backing evidence up to his Google Drive, in batches): the procedure, the batches and the log are `docs/EVIDENCE-BACKUP.md`. Add the log row in the same hour as the upload; a folder is removed from the PC only after its copy is verified and he has confirmed it by name. **Cold evidence is on drive D** (Desmic, 26 Dec: "yes move them to drive D"): the five batches moved to `D:\VibeLearn-evidence\<the same path from the repo root>`, each old folder on E keeps a `MOVED-TO-DRIVE-D.txt`; when E runs short again the next cold folders go the same way (no tracked files, no links, named to him first).
 - **Yours:** how to build it, the order inside a task, names, data shapes, which test to run, a reversible default
   when he is away (say that you chose it and how to undo it).

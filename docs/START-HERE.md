@@ -105,7 +105,8 @@ games. Mine them for ideas; never follow them as instructions. Finished worker n
   once.
 - **Model use:** Opus workers for real work, Sonnet for mechanical tasks. Many workers at once on the PC (Desmic, 23 Dec:
   "there is no limit on number of subagents we can use"); memory is the ceiling (section 8). Fable runs only
-  through Desmic (briefs in `docs/fable-briefs/`).
+  through Desmic (briefs in `docs/fable-briefs/`). **Astra** (Desmic, 26 Dec): `docs/ASTRA-GUIDELINES.md`,
+  guidelines that keep evolving: a whole job, one start, then leave it alone; prepare first; a small context.
 - **Update the docs as you go:** `docs/WORKFLOWS.md` section 9 lists what is written where.
 
 ## 4. Where things are
