@@ -2547,3 +2547,11 @@ No live mic, physical phone or blind player in this run.
 - **Trend:** run 59 (Gemini, in stills on the Intel chip) 7.5; this run 6. Both stopped inside the first minutes of the morning, both named the first word becoming a thing as the best moment.
 - **Records:** `quality/playtests/skydive-first-level/`: `notes.md`, `stop.md`, `interview.md` (no recording).
 
+## Not play-tests: a first-time viewer on stills, before and after the first minute was rebuilt (26 Dec 2026; Astra through the Codex command line; not published)
+
+Written 09:25. Astra cannot play, hear or see motion there; it reads stills. Told nothing about the game, in a folder outside the repo, with file names that give nothing away, it was asked what it understands, what it would press, and how the picture stands against a top game. The same reviewer twice, so the two can be compared.
+
+- **Morning's build (the first two minutes as recorded; `quality/astra-av8-first-minutes-20261226/`):** could not say what to do first, nor who it was; sixteen rows, AS1226-01 to -16.
+- **The rebuilt first minute, FW1's build, not landed (`quality/astra-av9-first-minute-20261226/`):** "I think my first task is to answer a dragon request through magic words"; "able to turn words into things"; the strongest reason to go on is the dragon with "It asked me if I'm real." Still unclear: who says each line, how to answer on a desktop (it would click the word), what the bare "Enter" does; four rows, AS1226-17 to -20.
+- **Cost:** about 13 % of Astra's 5-hour window and 2 % of its week for one run of 25 stills.
+- **What it is not:** a play-test. Nobody pressed anything; the stills came from the builder's own scripted run, and the phone-size ones were made with keys, not a finger. Its proposed fixes (name labels, buttons, captions) were not taken; the needs behind them were.
