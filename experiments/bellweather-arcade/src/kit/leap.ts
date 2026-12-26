@@ -46,6 +46,8 @@ export interface LeapWorld {
   floor?: number;
   /** the nearest ground with room for him, for one who left from high up and missed */
   shore?(x: number, z: number): { x: number; y: number; z: number } | null;
+  /** (task ST1) the highest top of the low things just ahead the way he goes, which a short hop is given the height for; null: none */
+  ahead?(x: number, z: number, feet: number, vx: number, vz: number): number | null;
 }
 
 export type LeapState = 'foot' | 'rise' | 'top' | 'fall' | 'glide' | 'back' | 'bring';
@@ -71,13 +73,13 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
   const F = o.feel, W = o.world;
   let state: LeapState = 'foot', x = 0, y = o.stand ?? 0, z = 0, vx = 0, vy = 0, vz = 0, stand = y;
   let sinceFoot = 0, sinceAsk = 9, sinceTop = 0, jumped = false, cut = false, keep = true, open = 0, bank = 0, top0 = 0, walkT = 9, walkFor = 1, walkLess = 0, fresh = true;
-  let lensY = y, lensOut = 0, rest = 0;
+  let lensY = y, lensOut = 0, rest = 0, sinceRise = 0;
   const from = { x: 0, y, z: 0 }, off = { x: 0, y: 0, z: 0, k: 0, secs: 1 }, to = { x: 0, y, z: 0 }; let lean = 0, hop = 0, wasGlide = false;
   const pose: LeapPose = { up: false, state, x, y, z, vx, vy, vz, stand, walkK: 1, open: 0, bank: 0, landed: false, hard: 0, lensY, lensOut };
   const say = (w: LeapMoment, hard = 0) => o.onMoment?.(w, hard);
 
   function rise(low: boolean) {
-    state = 'rise'; vy = leapSpeed(F, F.height); cut = low; jumped = true; keep = true; sinceAsk = 9; sinceTop = 0; top0 = Math.max(vx * vx + vz * vz, 0) ** .5; say('rise');
+    state = 'rise'; vy = leapSpeed(F, F.height); cut = low; sinceRise = 0; jumped = true; keep = true; sinceAsk = 9; sinceTop = 0; top0 = Math.max(vx * vx + vz * vz, 0) ** .5; say('rise');
   }
   function land(at: number) {
     const hard = clamp((-vy - F.land.soft) / (F.land.full - F.land.soft), 0, 1);
@@ -113,12 +115,14 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
     if (W.free(x, nz, y)) { z = nz; vx *= .2; return; }
     vx *= .2; vz *= .2;
     // he is in it already (it came up beside him as he fell): out by the nearest side
-    if (!W.free(x, z, y)) for (let r = .06; r < .9; r += .06) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, pz = z + Math.sin(a * Math.PI / 8) * r; if (W.free(px, pz, y)) { const k = Math.min(1, 4 * h / r); x += (px - x) * k; z += (pz - z) * k; return; } }
+    if (!W.free(x, z, y)) for (const dry of [true, false] /* (task ST1) a side with ground under it first: off a railing toward the court he was put out on the sky's side */) for (let r = .06; r < .9; r += .06) for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, pz = z + Math.sin(a * Math.PI / 8) * r; if (W.free(px, pz, y) && (!dry || W.under(px, pz, y) !== null)) { const k = Math.min(1, 4 * h / r); x += (px - x) * k; z += (pz - z) * k; return; } }
   }
   function steer(h: number, px: number, pz: number, most: number, turn: number, slow: number, wx = 0, wz = 0) {
     const P = Math.hypot(px, pz), tx = px * most + wx, tz = pz * most + wz, dx = tx - vx, dz = tz - vz, d = Math.hypot(dx, dz), a = (P > .05 || wx || wz ? turn : slow) * h;
     if (d <= a) { vx = tx; vz = tz; } else { vx += dx / d * a; vz += dz / d * a; }
   }
+  /** (task ST1) cut now, would his hop be too low, or over too soon, for the low thing he hops at? */
+  function short(who: LeapWho) { const p = who.push, by = Math.hypot(p.x, p.z) > .1; /* (stopped by its side already, he has no speed: then the way he is pushed) */ const t = W.ahead?.(x, z, from.y, by ? p.x : vx, by ? p.z : vz) ?? null; return t !== null && y + vy * vy * Math.max(.2, F.low) / (2 * F.gravity) < t + .2; }
   /** one small step in the air */
   function step(h: number, who: LeapWho, ask: LeapAsk) {
     if (state === 'back') {
@@ -139,7 +143,7 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
     } else {
       steer(h, px, pz, Math.max(F.air.speed, top0), F.air.turn, F.air.rest); bank += -bank * Math.min(1, h * 6);
       const near = Math.abs(vy) < F.hang.speed; let k = near ? F.hang.k : vy < 0 ? F.down : 1;
-      if (cut && vy > 0) k = Math.max(k, 1 / Math.max(.2, F.low));   // (let go early: he comes to the top sooner)
+      sinceRise += h; if (cut && vy > 0 && sinceRise > .07 /* (task ST1) the way he goes is not known on the very first frames of a quick tap */ && !short(who)) k = Math.max(k, 1 / Math.max(.2, F.low));   // (let go early: he comes to the top sooner)
       vy = Math.max(-F.most, vy - g * k * h);
       if (state === 'rise' && near) state = 'top'; if ((state === 'rise' || state === 'top') && vy < -F.hang.speed) { state = 'fall'; say('fall'); }
       if (vy < 0) sinceTop += h;
@@ -273,6 +277,10 @@ export function buildGround(G: GroundSpec): LeapWorld & { outside(x: number, z: 
       return wx || wz || up ? { x: wx, z: wz, up } : null;
     },
     roof: G.roof,
+    ahead(x: number, z: number, feet: number, vx: number, vz: number) {   // (task ST1)
+      const l = Math.hypot(vx, vz); if (l < .1) return null; let most: number | null = null;
+      for (const d of [.2, .4, .6, .8, 1]) { const qx = x + vx / l * d, qz = z + vz / l * d, t = world.under(qx, qz, feet + 1.25); if (t !== null && t > feet + .3 && t > (most ?? 0) && world.free(qx, qz, t)) most = t; } return most;   // (the railing behind a bed, not the bed)
+    },
     /** (for a thumb that asks by walking) an edge, or a low thing he could leap on to, just ahead the way he goes */
     near(x: number, z: number, feet: number, px: number, pz: number) {
       const l = Math.hypot(px, pz); if (l < .1) return false; const ux = px / l, uz = pz / l;

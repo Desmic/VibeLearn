@@ -234,13 +234,14 @@ export function buildPlay(o: PlayOpts) {
       const A = placeAsk(u); for (const o2 of u.members) if (o2 !== q) takeUp(A, o2, o2.slide?.to ?? o2.place ?? o2.holder.position);
       const to = placeInView(A, sizeAt(q), { keep: [face, face, face, /* (task WL1) well clear of it */ ...gateBox()] }); q.place = new T.Vector3(to.x, to.y, to.z); q.slide = { from: q.holder.position.clone(), to: q.place }; q.grow = { from: q.holder.scale.x, to: q.grow?.to ?? q.holder.scale.x, t: 0, dur: .6 }; q.body.home.copy(q.place); } }
   }
-  // (task ST1) lanterns come along at his sides, an umbrella leans over whoever stands by it (kit/company.ts; which words: worlds/first-words-said-looks.ts)
+  // (task ST1) lanterns come along at his sides, an umbrella goes with him and leans over him (kit/company.ts; which words: worlds/first-words-said-looks.ts)
   const keep = company(root, { ground: g, onOpen: () => sfx.pop() });
+  const leapUp = () => { const L = (window as unknown as { __vlLeap?: { up: boolean; onTop: boolean; pose: { y: number } } | null }).__vlLeap; return L && (L.up || L.onTop) ? Math.max(0, L.pose.y - g()) : 0; };   // (task ST1) how far his own leap has his feet over the ground
   function tickCompany(dt: number) {
     const list: Kept[] = []; for (const t of things) { const way = t.gone ? undefined : SAID_WAYS[t.word]; if (!way) continue;
       for (const m of t.members) { if (m.body.frozen || m.body.liftedBy || $.riding?.m === m || m === $.catcher?.m || (phase !== 'all' && way.way === 'tag') || (way.way === 'shelter' && m.body.height < 1.2) /* (task ST1) a tiny one shelters nobody: a dozen of them hid Mira's hands */ /* (after the loss a light stands where it was put: the dark is met with it) */) continue;
-        const k: Kept = { obj: m.holder, way, t: t.t, ground: way.way === 'shelter' ? m.body.on?.y ?? courtY : undefined /* (task ST4) it stays over the ground it was made on */ }; list.push(k); if (keep.keeps(k) && m.body.mode !== 'owned') { m.body.mode = 'owned'; m.slide = null; } } }
-    const z = o.zip(); keep.tick(dt, list, z, o.camera.position, list.some(k => k.way.way === 'shelter') ? [z, ...(folkAll ?? []).filter(shown).map(f => new T.Vector3().setFromMatrixPosition(f.matrixWorld))] : []);
+        const k: Kept = { obj: m.holder, way, t: t.t, ground: way.way === 'shelter' ? m.body.on?.y ?? courtY : undefined /* (task ST4) it stays over the ground it was made on */, follows: way.way === 'shelter' && phase === 'all' /* (task ST1) it goes with him, as the lanterns do; after the loss it hangs where it is */ }; list.push(k); if (keep.keeps(k) && m.body.mode !== 'owned') { m.body.mode = 'owned'; m.slide = null; } } }
+    const z = o.zip(); keep.tick(dt, list, z, o.camera.position, list.some(k => k.way.way === 'shelter') ? [z, ...(folkAll ?? []).filter(shown).map(f => new T.Vector3().setFromMatrixPosition(f.matrixWorld))] : [], undefined, leapUp());
   }
   const gateOff = new URLSearchParams(location.search).get('gatebox') === '0';   // (task WL1) (A/B: the gate counts for nothing)
   /** (task WL1, LN1-D6) the gate, as it stands in the player's picture: nothing made is stood before it */

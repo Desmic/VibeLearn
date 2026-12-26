@@ -27,7 +27,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   // (task ST1, W1226-ST4-02) the ground he leaps from: the court, or the bare isle's stone while he stands on it, with the stone's own top and the round he may walk
   let isle: { spot: NonNullable<ReturnType<typeof bareGround>> /* (task ST1) */; floor: number; ground: ReturnType<typeof buildGround> } | null = null; const floor = () => isle?.floor ?? LEAP_FLOOR;
   // tops that are somebody else's: the letters he walks over (main lifts his ground where he is), the high place (HP1), a bridge or another floor laid for now (RD1: its height, or null)
-  const own: NonNullable<LeapWorld['under']> = (x, z, feet) => { const h = o.standY() + o.feetOff; return !leap.up && h > floor() + .02 && h <= feet + .01 && Math.hypot(x - o.zip.position.x, z - o.zip.position.z) < .35 ? h : null; };
+  const own: NonNullable<LeapWorld['under']> = (x, z, feet) => { const h = o.standY() + o.feetOff; return !leap.up && Math.abs(h - floor()) > .02 /* (task ST1, BACK-3) a floor laid under him counts below the court's height too: a sagging span */ && h <= feet + .01 && Math.hypot(x - o.zip.position.x, z - o.zip.position.z) < .35 ? h : null; };
   // the letters lying about: on foot the play lifts him on to one (`own`), in the air he comes down on them himself (read once a frame)
   let letters: [string, number, number, number][] = []; const onLetter = (x: number, z: number, feet: number) => { let t: number | null = null; if (leap.up || onTop) for (const [, bx, by, bz] of letters) { const h = Math.max(.08, Math.min(LETTER, by - floor())); /* (task ST3) half of this letter: a long word's are smaller, and he stood .11 m over them */ if (by + h <= feet + .01 && Math.abs(x - bx) < h * 1.24 && Math.abs(z - bz) < h * 1.24) t = Math.max(t ?? -1e9, by + h); } return t; };
   const tops = (x: number, z: number, feet: number) => { let t = own(x, z, feet); for (const h of [onLetter(x, z, feet), w.__vlHigh?.ground.top(x, z, feet), w.__vlExtraFloor?.(x, z)]) if (h !== null && h !== undefined && h <= feet + .01) t = Math.max(t ?? -1e9, h); return t; };
@@ -43,10 +43,25 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     roof: (x, z, feet) => { const s = w.__vlShell; if (!s?.shut) return w.__vlHigh?.ground.roof(x, z, feet) ?? null; const d = Math.hypot(x - s.centre.x, z - s.centre.z), R = s.radius; return d < R ? LEAP_FLOOR + Math.max(0, Math.sqrt(R * R - d * d) - 1.1) : LEAP_FLOOR; },
   });
   // (task ST1, W1226-ST4-02) whoever asks about the ground is told of the one he is on
-  const on = () => isle?.ground ?? court, world: typeof court = { get floor() { return on().floor; }, outside: (x, z) => on().outside(x, z), near: (x, z, f, px, pz) => on().near(x, z, f, px, pz), under: (x, z, f) => on().under(x, z, f), free: (x, z, f) => on().free(x, z, f), roof: (x, z, f) => on().roof?.(x, z, f) ?? null, wind: (x, z, f) => on().wind?.(x, z, f) ?? null, shore: (x, z) => on().shore?.(x, z) ?? null };
+  const on = () => isle?.ground ?? court, world: typeof court = { get floor() { return on().floor; }, outside: (x, z) => on().outside(x, z), near: (x, z, f, px, pz) => on().near(x, z, f, px, pz), under: (x, z, f) => on().under(x, z, f), free: (x, z, f) => on().free(x, z, f), roof: (x, z, f) => on().roof?.(x, z, f) ?? null, wind: (x, z, f) => on().wind?.(x, z, f) ?? null, shore: (x, z) => on().shore?.(x, z) ?? null, ahead: (x, z, f, vx, vz) => on().ahead?.(x, z, f, vx, vz) ?? null /* (task ST1) */ };
   function ground() {
     const spot = onStone.on ? bareGround(o.zip.position) ?? isle?.spot ?? null /* (task ST1, LEAP-1) out over the water he is still that stone's, or he stood on air */ : null; if ((isle?.spot ?? null) === spot) return; const b = spot?.bounds, x = b ? (b[0] + b[1]) / 2 : 0, z = b ? (b[2] + b[3]) / 2 : 0, disc = b ? (regions = null, discs().find(d => Math.hypot(d.x - x, d.z - z) < .5)) : undefined; if (spot && !disc) return;
     isle = spot ? { spot, floor: spot.y, ground: buildGround({ floor: spot.y, rects: [], discs: () => [disc!], solids: (px, pz, R) => o.near(px, pz, R), ...LEAP_BODY, home: LEAP_HOME, low: [], more: { top: tops, free: () => true } }) } : null; leap.down(floor(), o.zip.position); onTop = false;
+  }
+  // (task ST1) up on a rail's top and pushed at something that stops him (the arch's stone side, a bed's own wall, a post): he goes along the top to the nearest spot from which
+  // that push takes him down; where there is none he hops down over it, to the nearest ground that way. Nobody is held up there
+  const RAIL = LEAP_RAILS.map(r => ({ ...r, x: [r.x[0] - .12, r.x[1] + .12], z: [r.z[0] - .12, r.z[1] + .12] })); let heldT = 0;
+  function offRail(step: number, dt: number, s: number, ok: (x: number, z: number) => boolean) {
+    const z = o.zip.position, on = (x: number, y: number) => RAIL.some(r => Math.abs(r.top - s) < .02 && x > r.x[0] && x < r.x[1] && y > r.z[0] && y < r.z[1]); if (!on(z.x, z.z)) return;
+    const l = Math.hypot(st.push.x, st.push.z) || 1, ux = st.push.x / l, uz = st.push.z / l, spot = (r: number, d: number): [number, number] => [z.x + ux * r - uz * d, z.z + uz * r + ux * d];
+    for (let r = .08; r < 1.3; r += .08) for (const d of [r, -r]) if ([0, .15, .3, .5].every(a => { const [x, y] = spot(a, d); return world.under(x, y, s + feel.step) !== null && world.outside(x, y).d <= 0 && ok(x, y); })) { const [x, y] = spot(0, Math.sign(d) * Math.min(step, r)); z.x = x; z.z = y; return; }
+    if (on(...spot(.5, 0)) || (heldT += dt) < .2) return;   // (what stops him along the rail only stops him)
+    let best = 1e9, to: [number, number] | null = null;
+    for (const clear of [true, false]) {   // (with nothing tall on the way, else over it: shut in between planters)
+      for (let r = .5; r < (clear ? 4 : 6); r += .25) for (let d = clear ? -1.5 : -3; d <= (clear ? 1.5 : 3); d += .3) { const c = r + Math.abs(d); if (c >= best) continue; const [x, y] = spot(r, d), u = world.under(x, y, Math.max(s - .2, floor() + .55)); if (u === null || !world.free(x, y, u) || world.outside(x, y).d > 0) continue; if (!clear || [.25, .5, .75].every(k => world.free(z.x + (x - z.x) * k, z.z + (y - z.z) * k, s + .7))) { best = c; to = [x, y]; } }
+      if (to) break;
+    }
+    if (to) { heldT = 0; leap.bring(to[0], to[1], .45 + best * .12); }
   }
   const V = () => w.__vlZipV3, log: { t: number; what: string; at: number[] }[] = []; let clock = 0, gust = 0, letGo: (() => void) | null = null, lean = '';
   const act = (n: string, opts: object) => V()?.act(n, opts);
@@ -118,11 +133,11 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
       clock += dt; letters = w.__vlPlay?.blocks ?? []; const l = Math.hypot(dx, dz), z = o.zip.position; st.push = l > .05 ? { x: dx / l * share, z: dz / l * share } : { x: 0, z: 0 }; st.going = l > .05; asked = (said ?? ask.read)(dt); took = false; moved = 0;
       if ((leap.up || onTop) && Math.hypot(z.x - lastX, z.z - lastZ) > .5) release();   // (somebody has put him elsewhere)
       ground(); /* (task ST1) */ if (away()) { release(); wasUp = false; return false; }   // (task ST4)
-      if (!leap.up && !onTop && !wasUp) { const h = o.standY() + o.feetOff; leap.ground(h > floor() + .02 ? h : floor()); } wasUp = leap.up;   // (a letter or a made thing has lifted or lowered him: he leaps from there. Not on the frame after a landing: the lift is still the old spot's)
+      if (!leap.up && !onTop && !wasUp) { const h = o.standY() + o.feetOff; leap.ground(Math.abs(h - floor()) > .02 /* (task ST1, BACK-3) */ ? h : floor()); } wasUp = leap.up;   // (a letter or a made thing has lifted or lowered him: he leaps from there. Not on the frame after a landing: the lift is still the old spot's)
       if (!leap.up && !onTop) return false;
       took = true; const x0 = z.x, z0 = z.z;
       if (!leap.up) { const k = o.walk * leap.pose.walkK, s = leap.pose.stand, nx = z.x + st.push.x * k * dt, nz = z.z + st.push.z * k * dt, ok = (x: number, y: number) => { const u = world.under(x, y, s + feel.step); return u === null || world.free(x, y, Math.max(u, s - .01)); };
-        if (ok(nx, nz)) { z.x = nx; z.z = nz; } else if (ok(nx, z.z)) z.x = nx; else if (ok(z.x, nz)) z.z = nz; if (st.going) face(dx, dz, dt, 10); vx = (z.x - x0) / dt; vz = (z.z - z0) / dt; }
+        if (ok(nx, nz)) { z.x = nx; z.z = nz; } else if (ok(nx, z.z)) z.x = nx; else if (ok(z.x, nz)) z.z = nz; if (st.going && s > floor() + .25 && Math.hypot(z.x - x0, z.z - z0) < k * dt * share * .2) offRail(k * dt * share, dt, s, ok); else heldT = 0; /* (task ST1) */ if (st.going) face(dx, dz, dt, 10); vx = (z.x - x0) / dt; vz = (z.z - z0) / dt; }
       tick(dt); moved = Math.hypot(z.x - x0, z.z - z0); if (leap.up) moved = Math.max(moved, .7 * dt);   // (his feet are planted on the ground under .5 m/s: src/zip/zip-motion.ts)
       return true;
     },

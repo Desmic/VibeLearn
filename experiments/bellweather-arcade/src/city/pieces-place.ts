@@ -283,7 +283,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
       if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); e.stopPropagation(); if (wheel.row.length) makeRow(); else if (wheel.front) { wheel.add(wheel.front); sfx.tap(); } return; }
       if (e.code === 'KeyQ' || e.code === 'KeyR') { e.preventDefault(); wheel.turn(e.code === 'KeyQ' ? .55 : -.55); return; }
     }
-    if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false, at: performance.now() /* (task PL1) */ }; }
+    if (e.code === 'Space' && !e.repeat && allowed() && !o.line.isOpen && !(e.isTrusted && (window as unknown as { __vlLeap?: { asks: { keys: string } } | null }).__vlLeap?.asks.keys === 'space') /* (task ST1) the hand's own Space is the leap's, also while he may not leap: his hold is on F, which comes here as a Space of the page's own */) { e.preventDefault(); hold = { by: 'key', t: 0, x: 0, y: 0, fired: false, at: performance.now() /* (task PL1) */ }; }
   };
   const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space' && hold?.by === 'key') { if (hold.fired && !wheel.isOpen) gate.busy = false; hold = null; } };
   window.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove, true); window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onLost, true); window.addEventListener('blur', onLost);   // (task PL1)

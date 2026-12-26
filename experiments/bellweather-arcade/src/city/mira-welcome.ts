@@ -23,7 +23,7 @@ import { MIRA_LOOK, MIRA_PAGE, MIRA_SAYS as SAY, MIRA_TIMES as TM, MIRA_WRITES a
 
 type Shot = { pos: T.Vector3; look: T.Vector3; cut: number; rate: number; raw: true; shake: number; asDrawn?: true /* (task ST1, C2) main.ts: let go half way in, the view stays as the picture stood */ };
 interface Body { id: number; hoverH: number; obj: T.Object3D; mode: string; radius: number; height: number; home: T.Vector3; vel: T.Vector3; frozen: boolean }
-interface PlayApi { phase: string; page: { state: string; catching: { held: boolean } | null /* (task ST1) */ }; world: { bodies: Body[] }; makingShot: boolean; riding?: boolean; closeLine(): void; hers?(f: () => void): void; rowWords?: number; openLine(): void; loosePage(from?: T.Vector3): void; act(a: string): void; say(t: string): void;
+interface PlayApi { phase: string; page: { state: string; catching: { held: boolean } | null /* (task ST1) */ }; world: { bodies: Body[] }; makingShot: boolean; riding?: boolean; pieces?: { close(): void } /* (task ST1) */; closeLine(): void; hers?(f: () => void): void; rowWords?: number; openLine(): void; loosePage(from?: T.Vector3): void; act(a: string): void; say(t: string): void;
   onSaid: ((t: string) => void) | null; onPageCaught: ((how: string, word: string) => void) | null; root: T.Object3D }
 export interface MiraWelcomeOpts {   // (task MI1)
   scene: T.Scene; camera: T.Camera; mira: T.Object3D; zip: () => T.Vector3; walkable: (x: number, z: number) => boolean;
@@ -179,7 +179,8 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   const onInput = (e: Event) => { if ((e.target as HTMLElement | null)?.classList?.contains('say-input') && !repeats && /^insert(Text|CompositionText)$/.test((e as InputEvent).inputType)) struck++; };   // (task MI1)
   const onPress = (e: PointerEvent) => { downs.set(e.pointerId, { x: e.clientX, y: e.clientY, drag: false }); }, onLift = (e: PointerEvent) => { downs.delete(e.pointerId); };   // (task MI1)
   const onDrag = (e: PointerEvent) => { const d = downs.get(e.pointerId); if (d && !d.drag && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 && !wheelBusy()) d.drag = true; };   // (task MI1)
-  const LISTENS: [string, (e: never) => void][] = [['keydown', onKey], ['input', onInput], ['pointerdown', onPress], ['pointermove', onDrag], ['pointerup', onLift], ['pointercancel', onLift]];   // (task MI1)
+  let wheelT = 0; const onHand = () => { wheelT = 0; };   // (task ST1) how long an open wheel has been left alone
+  const LISTENS: [string, (e: never) => void][] = [...['pointerdown', 'pointermove', 'keydown', 'wheel'].map(n => [n, onHand] as [string, () => void]), /* (task ST1) */ ['keydown', onKey], ['input', onInput], ['pointerdown', onPress], ['pointermove', onDrag], ['pointerup', onLift], ['pointercancel', onLift]];   // (task MI1)
   for (const [n, f] of LISTENS) window.addEventListener(n, f as EventListener, true);
 
   // ── the lens: leans in while he stands still, lets go as he walks ──
@@ -261,7 +262,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   function* listen(kind: 'gap' | 'start', secs: number): Generator<void, string | null, number> {   // (task MI1)
     asks = kind; said = null; named = 0; let left = secs, follows = 0, opened = false, t = 0, fidget = 5;
     while (said === null) {
-      const dt: number = yield; t += dt; const busy = typing() || wheelBusy(); if (!busy) left -= dt; if (left <= 0 || refused) break;
+      const dt: number = yield; t += dt; wheelT = wheelBusy() ? wheelT + dt : 0; if (wheelT > TM.stale) { wheelT = 0; play.pieces?.close(); } /* (task ST1) an open wheel holds her line back only while his hand is on it: left alone as long as letters may stand, it shuts and her line comes */ const busy = typing() || wheelBusy(); if (!busy) left -= dt; if (left <= 0 || refused) break;
       if (!opened && t > (kind === 'gap' ? 1.6 : .5) && still > .6 && stood > .6 /* (task ST1) */ && !play.makingShot && !wheelBusy()) { opened = true; left = Math.max(left, 6); /* (task ST1, WELCOME-2) time to write on it, however late it opened */ play.openLine(); }
       if (named) { named = 0; if (kind === 'gap') { feel = 'curious'; speak(SAY.plenty, 2.2); body('HeadShake'); } }
       if (near() > TM.follow && follows < TM.follows && still > .5) { follows++; shot = null; yield* comeBy(2.3, 1.3, 12); shot = 'hang'; }
