@@ -130,7 +130,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       // the ring is his: it stands round his chest, moved only as far as keeps its top and the words over it in the frame
       cx = view.x / hv; cy = view.y / hv; const top = .47 - R - L.past * 1.7; const y = Math.min(cy, Math.max(top, cy - .09));
       board.position.copy(mid).addScaledVector(q.setFromMatrixColumn(camera.matrixWorld, 1), (y - cy) * hv); cy = y; board.quaternion.copy(camera.quaternion); board.scale.setScalar(hv);
-      const P = L.pearl, rects: Rect[] = [], n = ribbon.length, a0 = .1, lead = api.lead, can = lead && gs.some(x => x.usable), airy = lead ? .02 : .006, told = new Set<string>(); let wordsUp0 = 0;   // (task SB3, AS1226-03)
+      const P = L.pearl, rects: Rect[] = [], n = ribbon.length, lead = api.lead, a0 = lead ? .5 : .1 /* (task SB3: at the seal his newest word stands higher on the ring, so that what he can say does not lie over the woman on the seat) */, can = lead && gs.some(x => x.usable), airy = lead ? .02 : .006, told = new Set<string>(); let wordsUp0 = 0;   // (task SB3, AS1226-03)
       // the ribbon: newest first, each word outside its pearl, moved on round until it is clear of the ones before it
       let a = a0, last = a0, lettered = true;
       const read: Rect | null = written && { x0: written.x0 * wv - cx, x1: written.x1 * wv - cx, y0: written.y0 - cy, y1: written.y1 - cy }, him: Rect = { x0: -.055, x1: .055, y0: -1, y1: (centreTop() - cy) }, heads = faces.map(b => ({ x0: b.x0 * wv - cx, x1: b.x1 * wv - cx, y0: b.y0 - cy, y1: b.y1 - cy })), onHead = (b: Rect) => heads.some(x => hits(b, x)) /* (task ST3) */;   // (task SB3: what is read behind it, and his own head and body, on the ring's board)
@@ -177,12 +177,13 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       const first0 = lead ? LEAD.first : L.first, step0 = lead ? LEAD.step : L.step;   // (task SB3, AS1226-03)
       // (no room beside the newest word: they hang below it)
       const tight = gs.some((gh, i) => !i && edge - litWidth(gh.word) * first0 - P * 1.1 < sx);
-      gs.forEach((gh, i) => {
+      const topmost = lead ? gs.findIndex(x => x.rank === 0) : 0;   // (task SB3) while the seal argues, the word he can say stands first, clear of the woman's head; its key keeps its number
+      gs.forEach((gh, i) => { const row = i === topmost ? 0 : i < topmost ? i + 1 : i;   // (task SB3)
         const kind = !gh.usable ? 'dark' : gh.own === false ? 'heard' : 'own'; let e = ghosts.get(gh.word);
         if (!e) { const line = new T.Mesh(lineGeo, new T.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); line.renderOrder = 31; line.frustumCulled = false;
           e = { w: litWord(gh.word, kind), p: pearl(kind), own: kind, line, x: sx, y: sy, f: .7 * (gh.rank === 0 ? L.first : L.other) /* (task SB3: it began as a speck, and was too small to read while it came) */, o: 0, seen: 0, rect: { x0: 0, x1: 0, y0: 0, y1: 0 } }; board.add(line, e.p, e.w.mesh); ghosts.set(gh.word, e); }
         if (e.own !== kind) { e.own = kind; e.w.dress(kind); (e.p.material as T.MeshBasicMaterial).map = pearlTexture(kind); }
-        const f = gh.rank === 0 ? first0 : L.other, w = e.w.widthAt(f), y1 = sy - (i ? .018 : 0) - (i + (tight ? 1 : 0)) * step0; let x0 = sx + .075 + P * .9 + (i ? .012 : 0);
+        const f = gh.rank === 0 ? first0 : L.other, w = e.w.widthAt(f), y1 = sy - (row ? .018 : 0) - (row + (tight ? 1 : 0)) * step0; let x0 = sx + .075 + P * .9 + (row ? .012 : 0);
         x0 = Math.min(x0, edge - w);   // (never past the frame's edge)
         const m = Math.min(1, dt * 7), tx = x0 + w / 2; e.x += (tx - e.x) * m; e.y += (y1 - e.y) * m; e.f += (f - e.f) * m; e.o += (1 - e.o) * m; e.seen = frame;
         const op = ease * e.o * (gh.usable ? 1 : .85); e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = op;

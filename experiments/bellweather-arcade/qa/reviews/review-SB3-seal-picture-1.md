@@ -195,3 +195,17 @@ I read the whole of the diff's parts for the ring, the seal and the pool, and th
 - Coming forward again: `aside`, `lean` and `lead` are worked out afresh every frame. After a pick, a loss, a win or a set-back they return to normal. A saved game that is already past the seal sets `forceOpen` false. I found nothing that stays dim for good. The tide's round runs before the duel, so the tide striking him never meets this state.
 - The opening light at .36: that glow is used only while the seal opens. The shut seal, its pale air and the Gate do not use it, and a saved open seal is hidden.
 - 844x390: with the lens behind him the leading word, the newest and the three kept words stand inside the picture, to his right and over him, clear of the stick. The fourth word on offer (only after "the") now falls just under the foot of the picture; it already hung half off it before, and it is never a word that wins. The first word over the woman on the seat is the builder's own open row, so I have not listed it.
+
+## 26 December, 09:20: all six mended and played (supervisor's note)
+
+SB3 mended the six rows and played whole rounds on the RTX at High, muted, at 1920x1080 and 844x390, every word typed (build `b-e747a32a9c63`): low tide then the pull (boat, then lily), and low tide then high (kite, frog lost, boat), then the argument with two tries lost, the door touched, "open" said and the seal opened. The supervisor looked at `quality/sb3/round-choosing-1920.jpg` and `round-high-tide-runs-in-844.jpg`.
+
+- TIDE-1: only `lead` is ramped; at 844 the sheet runs out from under the seal in about half a second and draws home with the water.
+- WORDS-1: after two lost tries, with the door touched, "open" is the big word and "shut" is small; the leading word also takes the first place in the fan (it sat over the woman's head).
+- WORDS-2: each hanging line steps back on its own; the door keeps its line and its E mark until he touches it.
+- PAINT-1: the stroke fades with its words (`air-letters.ts`, every painted line in the game).
+- WORDS-3: one value, `api.offers`, drives both the lines stepping back and the seal's `lean`.
+- WORDS-4: the ring keeps its sizes until it has closed.
+
+Not seen, or open: a two-row line leaving in the town (the four town lines caught each took one row; the two-row pair is from the seal, same painter); once, on an earlier build, the boat lost to the high tide after a lost frog and held in three later rounds with the same words (cause not found, that run's contest log not kept); at 844 his small second word still touches the face of the woman on the seat. The pull was looked at for the first time: no fault seen.
+

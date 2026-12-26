@@ -201,7 +201,7 @@ export function buildInward(o: InwardOpts) {
     tooSoon: (): boolean => api.active && !solved && !api.forceOpen && !api.sealed, seal: new T.Vector3(S.at[0], g(), S.at[1]), say: (who, line) => { o.guide.quiet('inward-' + who); o.guide.bark('inward-' + who, line, Math.max(3, line.length * .075), { anon: true }); } }) : null;   // (task IN1)
   let listened = false, lifeDt = 0, awake = true;   // has he heard anybody at the water; the time the place has not lived through yet, while he is far from it (IN1-R7)   // (task IN1)
   if (life) quiet.takeOver(life.setting);   // (task QI1)
-  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; /** (task GI1) s since he came within reach: it stirs, as it does when touched */ stir: number; near: boolean; look?: (at: T.Vector3 | null) => void; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
+  type Src = { s: InwardSource; obj: T.Group; at: T.Vector3; top: number; anim: (t: number, poke: number) => void; turn: number; poke: number; /** (task GI1) s since he came within reach: it stirs, as it does when touched */ stir: number; near: boolean; look?: (at: T.Vector3 | null) => void; name: string; pre: T.Group; preWords: LitWord[]; preRows: number[]; preK: number; /** (task SB3) how far its line has stepped back */ back?: number; preUp: number; stem: T.Mesh; /** where its line hangs in the frame, while it does */ box: { x0: number; x1: number; y0: number; y1: number } | null };
   const srcs: Src[] = [], eyes = new T.Vector3();
   const poolSources = new URLSearchParams(location.search).get('guesses') === '1' ? INWARD.sources.map(s => POOL_ONE_GUESS[s.id] ? { ...s, lines: POOL_ONE_GUESS[s.id] } : s) : INWARD.sources, help = inwardHelp(poolSources, POOL_HELP);   // (task IN1)
   for (const s of [...poolSources, ...SEAL.sources]) {   // (task IN1)
@@ -298,6 +298,7 @@ export function buildInward(o: InwardOpts) {
     // (task SM1, SB1-D6) a line that hung just over the ribbon's own words read as one more row of them: by the pool it hangs clear of the whole arc, with air
     // between (higher if need be), and only where the frame has no such room does it come as near as before
     const arc = open && !api.forceOpen ? ring.arc : null, arcs: Box[] = [...(arc ? [{ ...arc, y1: arc.y1 + PRE.air }] : []), ...(api.forceOpen || solved ? [] : [...sealBox(), ...frogBox()]) /* (task ST3) a line at the pool hangs beside the seal and the frog's letters, not on them, where the frame has the room */];
+    const given = api.offers && SEAL.sources.some(s => s.lines.some(l => { const ws = wordsOf(l) as string[]; return stands(ws) && ghosts.some(x => x.usable && ws.includes(x.word)); }));   // (task SB3, WORDS-2)
     const order = srcs.map(S => ({ S, d: Math.hypot(z.x - S.at.x, z.z - S.at.z) })).sort((a, b) => a.d - b.d);
     for (const { S, d } of order) {
       const line = S.s.lines[S.turn % S.s.lines.length], ws = wordsOf(line) as string[], key = line;
@@ -318,16 +319,18 @@ export function buildInward(o: InwardOpts) {
         for (const [l, tight] of [...[S.preUp, ...PRE.lift, ...(arc ? PRE.over : [])].map(l => [l, false] as const), ...(arcs.length ? [S.preUp, ...PRE.lift].map(l => [l, true] as const) : [])]) { const b = free(l, tight); if (b) {   /* (task SM1) */ if (l !== S.preUp && S.preK > .05) break; S.preUp = l; placed.push(b); S.box = b; shown++; ok = true; break; } }
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
       }
+      S.back = (S.back ?? 0) + ((api.offers && (given || stands(ws)) ? 1 : 0) - (S.back ?? 0)) * Math.min(1, dt * 5);   // (task SB3, WORDS-2)
       S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * (hush ? 10 : 4)))); S.pre.visible = S.preK > .01;
-      for (const p of S.preWords) p.mat.opacity = S.preK * .95 * (1 - .62 * aside) /* (task SB3) */;
+      for (const p of S.preWords) p.mat.opacity = S.preK * .95 * (1 - .62 * (S.back ?? 0)) /* (task SB3) */;
       const y0 = g() + S.top - .1, y1 = S.pre.position.y - .16; S.stem.visible = S.pre.visible && y1 > y0 + .1; if (S.stem.visible) { S.stem.position.set(S.at.x, (y0 + y1) / 2, S.at.z); S.stem.scale.y = y1 - y0; (S.stem.material as T.MeshBasicMaterial).opacity = S.preK * .55; }
     }
   }
-  let aside = 0;   // (task SB3, AS1226-03) 1: at the seal he has a word to say, and what the speakers would add steps back until he has none
+  // (task SB3, AS1226-03, WORDS-2) at the seal, while he has a word to say, a speaker's line steps back if he has it on his ribbon already, and every line does when a line he has there
+  // is what gives him the word; a line he has still to touch keeps its strength and its mark
   // (task ST3) the one thing for the hand: a small mark at the head of the line he is near enough to touch (a key's letter with a keyboard, a ring spreading for a finger)
   const mark = handTouchMark() /* (task ST3, C-01) */; root.add(mark.root);   // (task ST3)
   function tickMark(dt: number) {   // (task ST3)
-    const S = api.active && !flying.length && !speech.length ? near() : null, on = !!S && !!S.box && S.preK > .5 && aside < .5 /* (task SB3) */; if (on) { const V = viewAt(o.camera, S!.pre.position, preV), f = Math.max(PRE.least, PRE.height * V.h); mark.root.position.copy(S!.pre.position).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), (S!.box!.x0 - S!.box!.x1) / 2 * V.w - f * .95); mark.root.quaternion.copy(o.camera.quaternion); mark.size(f * 1.25); }   // (task ST3)
+    const S = api.active && !flying.length && !speech.length ? near() : null, on = !!S && !!S.box && S.preK > .5 && (S.back ?? 0) < .5 /* (task SB3) */; if (on) { const V = viewAt(o.camera, S!.pre.position, preV), f = Math.max(PRE.least, PRE.height * V.h); mark.root.position.copy(S!.pre.position).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), (S!.box!.x0 - S!.box!.x1) / 2 * V.w - f * .95); mark.root.quaternion.copy(o.camera.quaternion); mark.size(f * 1.25); }   // (task ST3)
     mark.tick(dt, on); /* (task ST3, C-01) the hand that is playing decides what it shows */   // (task ST3)
   }   // (task ST3)
   // (task ST3) Zip minds: he turns to whoever speaks and listens, his face opens when the word the circle wants comes up on his ring, he lights up when it goes home and winces when it does not
@@ -438,7 +441,7 @@ export function buildInward(o: InwardOpts) {
      *  is offered after them until something new is said or heard */
     settle() { since = ids; },
     /** the seal is broken: its speakers' lines are put away */
-    sealed: false,
+    sealed: false, /** (task SB3, WORDS-3) at the seal, he has a word on offer now */ offers: false,
     /** a word put on his ribbon from outside (the seal said it) */
     pushWord(w: string, kind: Heard['kind'] = 'heard') { push(w, kind); },
     flyGlyph, later, get busy() { return flying.length > 0 || timers.length > 0; },
@@ -458,8 +461,8 @@ export function buildInward(o: InwardOpts) {
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
-      ring.lead = api.forceOpen; aside += ((api.forceOpen && ghosts.some(x => x.usable) && !rb[rb.length - 1]?.old ? 1 : 0) - aside) * Math.min(1, dt * 5);   // (task SB3, AS1226-03)
-      ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ { const F = srcs.find(q => q.s.look === 'frog'), b = F && open && !api.forceOpen && Math.hypot(z.x - F.at.x, z.z - F.at.z) > tapReach(F) ? frogBox()[0] : undefined; if (F) F.obj.userData.duck = !!b && ring.words.some(w => w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0); } /* (task ST3) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
+      ring.lead = api.forceOpen || (ring.lead && ring.openness > 0) /* (WORDS-4: until it has closed) */; api.offers = api.forceOpen && ghosts.some(x => x.usable) && !rb[rb.length - 1]?.old; const firstOwn = api.offers ? ghosts.findIndex(x => x.usable) : -1 /* (WORDS-1) */;   // (task SB3, AS1226-03)
+      ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ { const F = srcs.find(q => q.s.look === 'frog'), b = F && open && !api.forceOpen && Math.hypot(z.x - F.at.x, z.z - F.at.z) > tapReach(F) ? frogBox()[0] : undefined; if (F) F.obj.userData.duck = !!b && ring.words.some(w => w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0); } /* (task ST3) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map((x, i) => ({ ...x, rank: firstOwn >= 0 ? (i === firstOwn ? 0 : Math.max(1, x.rank)) /* (task SB3, WORDS-1: the first he can say leads) */ : !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       locks.forEach((L, i) => { L.root.visible = api.active && (L.opened || (i === opened && dPool < PRE.near + 1.5)); L.tick(dt, o.camera, i === opened, L.opened ? 1 : lockSeen[i]); });   // (task ST3) one circle: the next comes when this one is answered
       tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind(); trace.tick(dt, { active: api.active, solved, opening: api.opening, near: dPool });   // (task ST3)
       // (task GI1) no ring of light at its feet: within his reach it stirs (the frog hops, the reeds rustle, the boat rocks), and a person looks round at him

@@ -476,7 +476,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
       mg.globalCompositeOperation = 'destination-in'; mg.fillStyle = gr; mg.fillRect(0, 0, mw, mh); mg.globalCompositeOperation = 'source-over';
       // (what can be touched breathes a gold light round its paint: the act, and each choice)
       const glow = L.touch || r >= L.rows; if (glow) { g.shadowColor = `rgba(255,211,107,${(.5 + .3 * Math.sin(clock * 3.2 + r)).toFixed(3)})`; g.shadowBlur = 9; }
-      g.globalAlpha = L.dim /* (task SB3) */; g.drawImage(mask, 0, 0, mw, mh, sx + R.x0, sy + R.y0, rw, rh); g.shadowBlur = 0;
+      g.globalAlpha = L.dim * (L.leaving ? 1 - smooth(gone / .55) : 1) /* (task SB3, PAINT-1: the paint thins with its words, so no empty bar is left) */; g.drawImage(mask, 0, 0, mw, mh, sx + R.x0, sy + R.y0, rw, rh); g.shadowBlur = 0;
     });
     // the choices' words (their boxes on screen: arrange)
     L.choices.forEach((q, k) => { const R = C.rows[L.rows + k]; if (!R) return; const a = smooth((L.t - .25 - (L.rows + k) * .55 * .42) / .2) * (L.leaving ? 1 - smooth(gone * 2) : 1);

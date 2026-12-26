@@ -73,7 +73,7 @@ export function buildSeal(o: SealOpts) {
   function drawGhosts(gs: { word: string; share: number }[], k: number, dt: number) {
     face.copy(disc.position).z += .5; const V = viewAt(o.camera, face, va); upV.setFromMatrixColumn(o.camera.matrixWorld, 1);
     for (const e of ghostM.values()) e.seen = false;
-    const his = o.inward.ghosts.some(x => x.usable); lean += ((his ? 1 : 0) - lean) * Math.min(1, dt * 5);   // (task SB3, AS1226-03) while he has a word to say, that word leads: its own stands back, smaller and thinner
+    const his = o.inward.offers /* (WORDS-3) */; lean += ((his ? 1 : 0) - lean) * Math.min(1, dt * 5);   // (task SB3, AS1226-03) while he has a word to say, that word leads: its own stands back, smaller and thinner
     let y = INK.y; inkUp = Math.max(0, inkUp - dt * 3);
     gs.forEach((gh, i) => {
       let e = ghostM.get(gh.word); if (!e) { e = { w: litWord(gh.word, 'ink'), o: 0, f: .01, y, seen: true }; e.w.mesh.renderOrder = 33 /* (task SM1: was 27, under the ribbon's pearls) */; root.add(e.w.mesh); ghostM.set(gh.word, e); }

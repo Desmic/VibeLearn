@@ -186,3 +186,20 @@ Model: claude-opus-5-6.
 - Final build `b-91ccbaa51755` (the sheet's edge now runs out in fingers) against the old `b-5a10695867ce`, timing lock, High, 1920x1080, none/low/high turn about for ten rounds in one page (`--time 2`), order before, after, after, before. GPU median ms none/low/high: before 8.14/8.62/8.34 and 8.68/8.70/8.72; after 8.76/8.59/8.77 and 8.44/8.83/8.76. Mean frame ms: before 18.39/17.17/19.65 and 17.90/18.59/18.22; after 19.14/18.99/19.86 and 18.10/19.97/16.95. No difference outside the scatter. The earlier `--time 1` runs drift with the machine (the empty scene slows too) and settle nothing; one run at 28 ms with no water up was a slowed card and is not counted.
 - Sheets in `quality/sb3/`: `as01-line-…`, `as02-tide-…-1920/-844`, `as03-choosing-…`, `opening-light-…`. The tide's come from the final build, by hand at the same moments; the live round was seen at 1920x1080 and 844x390 one edge change earlier (`b-382e0aa4a0f9`).
 - Open: his first choice is drawn over the woman on the seat when the lens stands behind him (neither may be moved here). The pull was not looked at. Escape now opens the pause menu at the seal's start; the script goes on from it.
+
+## 26 December, morning: the readers' six rows on the seal's picture (qa/reviews/review-SB3-seal-picture-1.md)
+Model: claude-opus-5-6. Build `b-e747a32a9c63`. RTX, High, look lock, muted, 1920x1080 and 844x390, rounds played with typed words: `tools/probes/sb3-round.mjs` (`--only boat,kite,town,mira`).
+
+- **TIDE-1.** `src/city/seal-contest.ts`, `lead` only: it runs out over the gather (`k * 8`) and home with the water. Seen at 844, stills about .2 s apart: from nothing to the full strip in about half a second, then the wave rises out of it.
+- **WORDS-1.** `src/city/inward-place.ts` `firstOwn`: the first word he can say has rank 0, the others at least 1. `src/kit/inward-ring.ts` `topmost`: at the seal it also takes the fan's first place; the key numbers stay with their words. After two lost tries and the door touched: "open" large and first, "shut" small below it.
+- **WORDS-2.** `src/city/inward-place.ts` `Src.back`: each line steps back by itself (`stands(ws)`); the door keeps its line and its E mark until it is touched. While he already has a line that supplies a word he can say now, all of them step back.
+- **PAINT-1.** `src/kit/air-letters.ts`: the stroke fades with its words. Two rows seen leaving together at the seal (844).
+- **WORDS-3.** `api.offers` in `src/city/inward-place.ts`, read by `src/city/seal-place.ts` (`lean`).
+- **WORDS-4.** `ring.lead` holds until the ring has closed: no word grows after the win.
+- **The woman on the seat.** His newest word stands higher on the ring at the seal (`a0` .5, was .1): the first choice is clear of her at both sizes. A second and third choice still pass near her head at the lens's usual place.
+- **The pull, looked at for the first time:** the streaks run in under the seal, the lily holds, the band goes out. No fault seen.
+- **Not a fault of the game:** in these runs the view turned to the court at his first made word. It is the child's morning request (`run/first-ask.ts`, stage `made`), still waiting because the test start (`pf3=seal`) skips the morning; Mira's greeting comes at the seal for the same reason. The script turns the view back by drags.
+- One run was lost to a build taken while `main.ts` and `kit/own-lens.ts` were being saved by ST1 (`ownLens.mark is not a function`); the script now stops at the first page error.
+- Once, at 1920 (`b-f73cd01abe34`), the boat lost to the high tide after a lost frog; in the three later rounds with the same words it held. Not looked into; the contest's log was not kept for that run.
+- Sheets in `quality/sb3/`: `round-high-tide-runs-in-844`, `round-high-tide-…`, `round-pull-…`, `round-choosing-…`, `line-two-rows-leaves-seal-844`.
+- Not seen: a two-row line leaving in the town. Four different lines there, among them Mira's greeting at 844, each took one row; the two-row pair is from the seal, by the same painter. One row leaving in the town: `line-one-row-leaves-town-1920`.
