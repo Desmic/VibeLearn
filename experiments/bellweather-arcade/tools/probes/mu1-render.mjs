@@ -6,13 +6,14 @@
 //   film-saying: the same with the town's saying (task FM1), which nothing in the game calls yet (26 Dec)
 //   film-wait: the lab when the city is not there yet: their typing, the key, the voice in the light
 //   --set=lift:9,strike:3  other numbers of FILM.sound for this run; --dry: before the last stage (for mu1-strike.mjs)
+//   --stall=54:3.9,120:9  the page stands still then (at s : for s), while the sound's clock goes on (26 Dec, AS1226-08)
 //   --stems: each role alone, its loudness only (nothing written)
 // NOTE for sn2-lab.mjs: there the soundscape disconnects a written theme's nodes once it has ended, before the offline render has begun, so a theme
 // that finished inside a scene is missing from that wav whatever the game does. Here `disconnect` does nothing until the render is over.
 import { chromium } from 'playwright'; import { stripTypeScriptTypes } from 'node:module'; import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import path from 'node:path';
 import { offlineChromeArgs } from '../lib/offline-chrome.mjs';
 const argv = process.argv.slice(2), stems = argv.includes('--stems'), [src, out, ...want] = argv.filter(a => !a.startsWith('--')), S = path.resolve(src), names = want.length ? want : ['tune', 'morning', 'page', 'pool', 'seal', 'word', 'wall', 'walk'];
-const sets = (argv.find(a => a.startsWith('--set=')) ?? '--set=').slice(6).split(',').filter(Boolean).map(s => s.split(':')), dry = argv.includes('--dry');
+const sets = (argv.find(a => a.startsWith('--set=')) ?? '--set=').slice(6).split(',').filter(Boolean).map(s => s.split(':')), dry = argv.includes('--dry'), stall = (argv.find(a => a.startsWith('--stall=')) ?? '--stall=').slice(8).split(',').filter(Boolean).map(s => s.split(':').map(Number));
 const js = f => stripTypeScriptTypes(readFileSync(f, 'utf8'), { mode: 'transform' }).replace(/(from\s+|import\s+)(['"])(\.[^'"]+)\2/g, (_, a, q, p) => `${a}${q}${p}.js${q}`);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-gpu', ...offlineChromeArgs] });
@@ -22,7 +23,7 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
   const parts = []; await page.exposeFunction('__part', s => { parts.push(Buffer.from(s, 'base64')); });
   await page.route('**/*', r => { const p = new URL(r.request().url()).pathname; if (dry && p === '/src/kit/loudness.js') return r.fulfill({ contentType: 'text/javascript', body: 'export function createLoudness(c, to) { const g = c.createGain(); g.connect(to); return { input: g, out: g, off() { g.disconnect(); } }; }' }); if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<div id=app></div>' }); const f = path.join(S, p.replace(/^\/src\//, '').replace(/\.js$/, '.ts')); if (p.startsWith('/voice/')) return r.fulfill({ contentType: 'audio/mpeg', body: readFileSync(path.join('public', p)) }); return existsSync(f) ? r.fulfill({ contentType: 'text/javascript', body: js(f) }) : r.fulfill({ status: 404, body: '' }); });
   await page.goto('http://lab.test/'); const clips = name === 'tune' ? readdirSync('public/voice').filter(f => f.endsWith('.mp3')).filter((_, i) => i % 12 === 0) : [];
-  const E = await page.evaluate(async ({ name: asked, only, stems, clips, sets }) => {
+  const E = await page.evaluate(async ({ name: asked, only, stems, clips, sets, stall }) => {
     const film0 = asked.startsWith('film'), name = film0 || asked.startsWith('walk') ? 'walk' : asked;
     const R = 48000, SECS = { tune: 1, morning: 196, page: 20, pool: 130, seal: 86, word: 58, wall: 92, chase: 44, bare: 62, gate: 32, pages: 76, walk: 500, long: 420 }[name], O = new OfflineAudioContext(2, SECS * R, R); let clock = 0;
     let seed = 12345; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -104,7 +105,7 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
       for (let i = 0; i < 1500 && !(scape.folkReady && window.__vlScore?.ready); i++) { clock += 0; await new Promise(r => setTimeout(r, 10)); }
     }
     timers.sort((a, b) => a.t - b.t); let k = 0, n = 0; const end = Math.min(SECS - .1, window.__end ?? 1e9);
-    const step = () => { clock += dt; while (k < timers.length && timers[k].t <= clock) timers[k++].f(); each?.();
+    const step = () => { clock += dt; if (stall.some(([a, d]) => clock >= a && clock < a + d)) return; while (k < timers.length && timers[k].t <= clock) timers[k++].f(); each?.();
       if (scape) { const s = run.state; s.quiet += Math.max(-dt * quietRate, Math.min(dt * quietRate, quietTo - s.quiet)); scape.setMood(mood); scape.setPlace('town'); scape.quiet(s.quiet); scape.tick(dt); if (!score && W.scoreForProbe) { score = W.scoreForProbe(); score?.keep(true); } const th = scape.playingTheme ? 'a written theme plays' : ''; if (th !== (window.__th ?? '')) { window.__th = th; mark(th || 'the written theme is over'); } } else score.tick(); };
     // the walk is long: it is rendered as it is played, a tenth of a second at a time, so a sound that is over is gone. The rest is laid out first
     if (name === 'walk') { AudioNode.prototype.disconnect = cutOff; const next = () => { if (clock + 2 * dt < end) O.suspend(clock + dt).then(() => { step(); next(); goOn(); }); }; step(); next(); }
@@ -139,7 +140,7 @@ try { for (const name of names) for (const only of stems ? ['', 'tune', 'moves',
     const mono = name === 'walk' && !film0, pcm = new Int16Array(mono ? len : len * 2); if (mono) for (let i = 0; i < len; i++) pcm[i] = Math.max(-1, Math.min(1, (l[i] + r[i]) / 2)) * 32767; else for (let i = 0; i < len; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, l[i])) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }
     const u = new Uint8Array(pcm.buffer); for (let a = 0; a < u.length; a += 3 << 20) { const z = u.subarray(a, Math.min(u.length, a + (3 << 20))); let s = ''; for (let i = 0; i < z.length; i += 0x8000) s += String.fromCharCode.apply(null, z.subarray(i, i + 0x8000)); await window.__part(btoa(s)); }
     return { ch: mono ? 1 : 2, jpg, notes: notes.map(q => [+q.t.toFixed(4), +q.dur.toFixed(3), q.m, q.inst, q.role, +q.vel.toFixed(4), q.piece]), marks: line, row: [name, end.toFixed(0), (20 * Math.log10(pk)).toFixed(1), clip, LUFS.toFixed(1), `${sorted[0][0].toFixed(0)} @${sorted[0][1]}`, `${sorted.at(-1)[0].toFixed(1)} @${sorted.at(-1)[1]}`, score?.most ?? 0, mo, jumps.length + (jumps.length ? ' @' + jumps.slice(0, 6).map(x => x.toFixed(2)).join(' ') : ''), score?.dropped ?? '-', ((score?.bytes ?? 0) / 1e6).toFixed(1)], log: 'sections, LUFS: ' + bySec + '\n\nbetween the marks:\n' + parts.map(([t, s]) => `${t.toFixed(1).padStart(6)}  ${s}`).join('\n') + '\n\nwhat it did:\n' + log.map(([t, s]) => `${t.toFixed(1).padStart(6)}  ${s}`).join('\n') };
-  }, { name, only, stems, clips, sets });
+  }, { name, only, stems, clips, sets, stall });
   await page.close(); console.log(`(${name} ${only}: ${((Date.now() - T00) / 1000).toFixed(0)} s so far)`); if (E.text) { console.log(E.text); continue; }
   const pcm = Buffer.concat(parts), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(E.ch, 22); h.writeUInt32LE(48000, 24); h.writeUInt32LE(96000 * E.ch, 28); h.writeUInt16LE(2 * E.ch, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
   writeFileSync(`${out}/${name}.wav`, Buffer.concat([h, pcm])); writeFileSync(`${out}/${name}-notes.json`, JSON.stringify({ marks: E.marks, notes: E.notes })); writeFileSync(`${out}/${name}.jpg`, Buffer.from(E.jpg, 'base64')); writeFileSync(`${out}/${name}.txt`, COLS.map((c, i) => `${c}: ${E.row[i]}`).join('\n') + '\n\n' + E.log + '\n'); table.push(E.row); console.log(COLS.map((c, i) => `${c} ${E.row[i]}`).join(' | '));

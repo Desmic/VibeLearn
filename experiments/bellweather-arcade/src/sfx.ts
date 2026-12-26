@@ -361,6 +361,15 @@ export const sfx = {
     shaped(1.9, { from: 380, to: 2300, q: 1.3, vol: .035, attack: 1.1 }); osc(1174.7, 1.7, { vol: .012, attack: .02, delay: 1.35 });
   },
   /** a lift into flight: air rising under it, slow to start */
+  /** (task MU1, AS1226-09) a great door of stone lets go and opens from its middle: it gives (low, once), the air goes through it, and an open chord it was keeping
+   *  in rings out over it and dies away by itself; high small tones run outward with its rim */
+  opens() {   // (task MU1)
+    letGo(); shaped(.09, { from: 700, to: 260, q: .7, vol: .3, attack: .002 }); osc(74, 1.5, { vol: .3, attack: .006, slide: -30 }); osc(148, .7, { vol: .1, attack: .004, slide: -40 });   // (task MU1)
+    shaped(1.5, { from: 240, to: 2300, q: .7, vol: .13, attack: .5 }); shaped(3.4, { type: 'lowpass', from: 1500, to: 240, q: .4, vol: .07, attack: .9, delay: .9 });   // (task MU1)
+    for (const [m, v, s] of [[38, .11, 5.5], [50, .08, 5.5], [57, .06, 5], [62, .05, 4.6], [66, .042, 4.2], [69, .03, 3.8]]) osc(midiHz(m), s, { vol: v, attack: .02, delay: .03, type: m < 52 ? 'triangle' : 'sine', lp: 1400 });   // (task MU1) D, open; its F sharp is where the Gate's tune goes
+    [74, 78, 81, 86, 90, 93].forEach((m, i) => osc(midiHz(m), 2.4 - i * .15, { vol: .02 * (1 - i * .1), attack: .012, delay: .3 + i * .24 }));   // (task MU1)
+    buzz([30, 40, 60]);   // (task MU1)
+  },   // (task MU1)
   lift() { shaped(1.15, { vol: .1, from: 320, to: 2100, q: .9, attack: .45 }); osc(196, 1.1, { vol: .045, attack: .4, slide: 196 }); },
   /** a solved problem: one small cadence of felt notes (three figures in turn, never the same twice running; a second one
    *  within `gap` s of the last is left out, so the first lands alone) */

@@ -49,9 +49,10 @@ const MORNING: Piece = {
     ] },
     // air: the birds and the talk have it; a chord, and three notes left lying
     air: { bars: 5, lines: [
-      { inst: 'halo', role: 'bed', vel: .24, send: .7, notes: read('E5+G5 7, - 1, D5+G5 8, - 4') },
+      { inst: 'halo', role: 'bed', vel: .24, send: .7, notes: read('E5+G5 7, - 1, D5+G5 12') },   // (task MU1, AS1226-08: its last bar was a rest, and with a page that stood still beside it seven seconds of nothing. Now it leads on)
       { inst: 'strings', role: 'bed', vel: .22, send: .4, from: .55, notes: read('F3+C4+E4 7, - 1, E3+C4+D4 8, - 4') },
-      { inst: 'felt', role: 'moves', vel: .42, ring: 6, notes: read('F2+C3 4, - 1, E4 1 .8, G4 2 .9, - 3, D4 1 .7, C4 8 .75') },
+      { inst: 'felt', role: 'moves', vel: .42, ring: 6, notes: read('F2+C3 4, - 1, E4 1 .8, G4 2 .9, - 3, D4 1 .7, C4 5 .75, G3 1.5 .6, B3 1.5 .7') },   // (task MU1)
+      { inst: 'strings', role: 'bed', vel: .24, send: .5, attack: 1.4, release: 1, notes: read('- 15, G3+B3+D4 5') },   // (task MU1)
       { inst: 'harp', role: 'moves', vel: .38, ring: 4, send: .5, pan: .35, chance: .6, notes: read('- 6, A4 .25, E5 .25 .8, G5 1.5 .7, - 12') },
     ] },
     // the people: a lower voice, bowed, that has lived here a while

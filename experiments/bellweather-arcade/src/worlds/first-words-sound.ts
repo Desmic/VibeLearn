@@ -80,7 +80,7 @@ export const FIRST_WORDS_SOUND: SoundscapeSpec = {
   },
   // (task SN1) the quiet's voices (kit/soundscape.ts QuietSpec), set by measurement (tools/probes/sn1listen.mjs, the RTX, 20 Dec):
   // AV2: a falling note, a brief upper partial and a quieter return of warmth.
-  quiet: { note: { hz: 329.63, level: .0026, sink: 0, secs: 15 } /* (task MU1, G1225-03: it was a D under the voice, sinking three semitones; now one level note, and it stays) */, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 } },
+  quiet: { note: { hz: 329.63, level: .0026, sink: 0, secs: 15 } /* (task MU1, G1225-03: it was a D under the voice, sinking three semitones; now one level note, and it stays) */, thin: { hz: 987.75, level: .00085 }, warm: { hz: 220, level: .005 }, room: { level: .02 }, air: { level: .02 } /* (task MU1, AS1226-07) */ },
   direct: (s, dt) => runSound(s, dt),
   places: {
     // (task SN1) the court has people in it: small splashes at the pool and people about (SN2: and their talk, far off, no words in it)
@@ -158,6 +158,7 @@ type PlayDbg = { // (task AV5) S02
   seal?: { state: string; losses: number }; inward?: { open: boolean };
   things: { word: string; kind: string; members: number; props: Record<string, number> }[]; riding: boolean; blocks: [string, number, number, number][]; problems: { id: string; solved: boolean; how: string | null }[] };
 const win = () => (typeof window === 'undefined' ? null : window as unknown as { __vlFilm?: { playing: boolean; t: number }; __vlRun?: RunDbg; __vlPlay?: PlayDbg });
+let sealWas = '';   // (task MU1)
 let floor = 0, emptyK = 0, warmOn = false, warmCutAt = -1, backAt = -1, bedT = -1, wasPhase = '', wasStep: string | null = null, clock = 0;
 landing.on = speed => sfx.block(Math.min(1, speed / 4));   // (task FS1, CR3c-06) letter blocks meeting the stone: each is heard as it lands, told by the block itself
 let folkK = 1, takeAt = -1, takenN = 0, sealK = 0, lastUp = false; // (task SN2)
@@ -213,6 +214,7 @@ function runSound(s: Soundscape, dt: number) {
   else { folkK = 1; takeAt = -1; s.folk(null); }
   wasPhase = phase; wasStep = step;
   const P = win()?.__vlPlay;
+  { const st = P?.seal?.state ?? ''; if (st === 'won' && (sealWas === 'exchange' || sealWas === 'between')) sealGives = true; else if (st !== 'won') sealGives = false; sealWas = st; }   // (task MU1, AS1226-09)
   if (P?.seal?.state !== 'exchange') { sealBeat = 0; sealLosses = P?.seal?.losses ?? 0; } // (task AV5) S02
 }
 
@@ -221,6 +223,7 @@ function runSound(s: Soundscape, dt: number) {
 // knock as they land; a word read is kept with one low note
 let wasRiding = false;
 let sealBeat = 0, sealLosses = 0; // (task AV5) S02
+let sealGives = false;   // (task MU1, AS1226-09) it has just been won, and has not opened yet
 sfx.route((name, args) => {
   const w = win(), R = w?.__vlRun, P = w?.__vlPlay;
   if (w?.__vlFilm?.playing || (R?.phase === 'end' && !R.labDone)) return null;
@@ -241,6 +244,7 @@ sfx.route((name, args) => {
       return ['setback', [sealLosses]];
     }
   }
+  if (name === 'lift' && sealGives) { sealGives = false; return ['opens', []]; }   // (task MU1, AS1226-09) the circle opens: it had the sound a small thing lifts with
   // Incidental proximity and collection bells can stack on the same frame.
   if (name === 'bell') return ['bell', [args[0], .17 * Number(args[1] ?? 1), args[2]]];
   if (name === 'catch' && R?.phase === 'play') return ['kept', []];

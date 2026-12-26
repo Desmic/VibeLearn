@@ -263,3 +263,22 @@ The walk's oscillators and its few jumps are the game's own effects (its made-th
   cannot be done is a new context made (`renew`), and then, by the code, the soundscape keeps its old one and the score with it: silent. `tools/probes/mu1-lost.mjs` tried both on 24 Dec (above).
 - For SD1: `mu1-build.sh` puts SD1's three lines into the build copy only; the check is `tools/probes/mu1-living.mjs`, read by `mu1-living.py` (both also to land).
 - The runs up to `logic8` used a build older than the pool's mend: that changes levels, not which piece is chosen. Nothing calls `wallMusic` yet, so the game cannot choose the wall.
+
+## 26 December, morning: three measured rows (AS1226-07, -08, -09), claude-opus-5-6
+
+Everything here is measured. Nobody has heard it. "Offline" is `mu1-render.mjs` (the real modules, no game); "take" is a look run on the RTX, so its times mean nothing.
+
+- **AS1226-08, two causes.** (1) The hole was partly written: the last bar of the morning's `air` was a rest in every line, 3.6 s of no music each time round, with or without a stall. Its chord now
+  lies on to the next section and a third line leads there. (2) The score wrote 1.1 s ahead. It now writes 6.5 s ahead, one far bar a tick; what lies past 1.1 s is taken back when the piece is
+  asked for something else (`go`, another piece, `leave`, a fuller or thinner play), so it answers as fast as before. Seal, wall and chase rendered before and after change section at the same tenths.
+  A longer stall: the held chord comes in again part-way and the level swells in over about a second. A chord whose sound was not made yet comes in when it is.
+  Test: `mu1-render.mjs <src> <out> morning --stall=60:3.9,110:3.9,146:9` (new switch).
+- **What stands the page still**: no call of the game's found. `mu1-stall.mjs` (new; a processor profile): the 1.0 s stop was ONE sample inside a Map look-up in three.js, with other single long samples in
+  unrelated calls for three seconds round it, no shader built, 261 ms of garbage collection in the whole run. In take 5 the drawing calls were slow as well. That reads as the thread being held from
+  outside (memory being paged in, or the full processor); it is an inference. Seen on a PC with several jobs running; not tried on a quiet one.
+- **AS1226-07 is the game's own**, also for a player from the morning. The held note is taken away by design and nothing lay under it. `quiet.air` (`soundscape.ts`, data in `first-words-sound.ts`) is a low
+  slow air of the place that comes as the quiet passes .2 and goes with it.
+- **AS1226-09**: the opening had `sfx.lift()`, the sound a small thing lifts with. `sfx.opens()` (routed in `first-words-sound.ts` for the first lift after the seal is won; `seal-place.ts` untouched).
+- `film=0` skips the time in which the sounds are made, so the first 10 to 17 s of a take from there lack notes. After the film they have been made.
+- Takes: `warden-before`, `warden-after` (morning to the shell), `scene-after` (the Warden to the lab), `film/take6` (film and 156 s of morning, the last code), all under `_scratch_review/mu1/`. In take 6 the morning's `air`
+  stays at -22 to -30 dBFS and goes into the next section at -22 to -19 (take 5: -45, then -20). Its longest stop in the morning was 1.2 s and no "held up", so the carrying of 3.9 s is proven offline only.

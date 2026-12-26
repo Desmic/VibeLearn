@@ -103,7 +103,7 @@ export interface Ambience { wind?: number; birds?: number; water?: number; chime
 /** (task SN1) the quiet's own voices: the one note left when the rest has gone (`hz`, its level at the master's input,
  *  how far it sinks in pitch, semitones, and over how long), the thin high line left when even that goes, a warm tone a
  *  scene can give and cut, and a low room tone for an indoor place */
-export interface QuietSpec { note: { hz: number; level: number; sink: number; secs: number }; thin: { hz: number; level: number }; warm: { hz: number; level: number }; room: { level: number } }
+export interface QuietSpec { note: { hz: number; level: number; sink: number; secs: number }; thin: { hz: number; level: number }; warm: { hz: number; level: number }; room: { level: number }; /** (task MU1, AS1226-07) the open air of the place itself, under everything the quiet takes away: never a dead output */ air?: { level: number } }
 /** a music layer that can join the playing music and stay (no restart): a synth voice in the current mood's key.
  *  Sustained kinds (hum, pad, choir) hold a chord; the others play now and then (`every` seconds) */
 export interface MusicLayer { kind: 'hum' | 'pulse' | 'handbells' | 'counter' | 'pad' | 'choir' | 'shimmer'; level: number; every?: [number, number] }
@@ -381,19 +381,22 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   // ── (task SN1) the quiet's own voices: sustained, each with its own gain (a level and how fast it gets there) ──
   const Q = spec.quiet ?? QUIET_DEFAULT;
   const sus: Record<string, Sus> = {};
-  const sustained = (id: 'note' | 'thin' | 'warm' | 'room'): Sus => {
+  const sustained = (id: 'note' | 'thin' | 'warm' | 'room' | 'air' /* (task MU1) */): Sus => {
     if (sus[id]) return sus[id];
     if (id === 'room') { ev('sustain-room'); roomTaken = true; const s = early ?? roomTone(ctx!, out); early = null; return (sus.room = s); }   // (task FS1)
     const g = ctx!.createGain(); g.gain.value = 0; g.connect(out); const o: OscillatorNode[] = [];
     const add = (f: number, type: OscillatorType, v: number, into: AudioNode) => { const n = ctx!.createOscillator(), a = ctx!.createGain(); n.type = type; n.frequency.value = f; a.gain.value = v; n.connect(a); a.connect(into); n.start(); o.push(n); };
-    if (id === 'note') { add(Q.note.hz, 'sine', 1, g); add(Q.note.hz * 2.003, 'sine', .1, g); g.connect(verb); }
+    if (id === 'air') {   // (task MU1, AS1226-07) a large still place: a low breath of it, a little of what a phone can carry, each side its own, swelling and sinking slowly; nothing in it to listen to
+      let a = 0, b = 0; for (const side of [-.8, .8]) { const buf = ring(ctx!, 17 + side, () => { const w = Math.random() * 2 - 1; a = .985 * a + .015 * w; b = .9 * b + .1 * w; return a * 5 + b * .5; }), s = ctx!.createBufferSource(), hp = ctx!.createBiquadFilter(), lp = ctx!.createBiquadFilter(), v = ctx!.createGain(), p = ctx!.createStereoPanner(), lfo = ctx!.createOscillator(), d = ctx!.createGain();   // (task MU1)
+        s.buffer = buf; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 110; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .3; p.pan.value = side; lfo.frequency.value = side < 0 ? .047 : .061; d.gain.value = .3; v.gain.value = .7; lfo.connect(d); d.connect(v.gain); s.connect(hp); hp.connect(lp); lp.connect(v); v.connect(p); p.connect(g); s.start(); lfo.start(); o.push(lfo); }   // (task MU1)
+    } else if (id === 'note') { add(Q.note.hz, 'sine', 1, g); add(Q.note.hz * 2.003, 'sine', .1, g); g.connect(verb); }   // (task MU1: was the first of these)
     else if (id === 'thin') { add(Q.thin.hz, 'sine', 1, g); add(Q.thin.hz * 1.0017, 'sine', .5, g); }   // two a hair apart: it breathes, slowly
     else { const lp = ctx!.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.connect(g); add(Q.warm.hz, 'triangle', 1, lp); add(Q.warm.hz * 1.5, 'sine', .22, lp); add(Q.warm.hz / 2, 'sine', .35, lp); g.connect(verb); }
     ev('sustain-' + id); return (sus[id] = { g, o });
   };
   /** each sustained voice's wanted level (0 … 1 of its own) and time constant */
   const susWant: Record<string, { k: number; tc: number }> = {};
-  const setSus = (id: 'note' | 'thin' | 'warm' | 'room', k: number, tc: number) => { if (susWant[id]?.k === k) return; const was = susWant[id]?.k ?? 0; susWant[id] = { k, tc }; if (k > 0 || sus[id] || (id === 'room' && early /* (task FS1) */)) { const s = sustained(id), lvl = id === 'note' ? Q.note.level : id === 'thin' ? Q.thin.level : id === 'warm' ? Q.warm.level : Q.room.level; s.g.gain.cancelScheduledValues(now()); s.g.gain.setTargetAtTime(lvl * k, now(), tc); if ((k > 0) !== (was > 0)) ev(id + (k > 0 ? '-in' : '-out')); } };
+  const setSus = (id: 'note' | 'thin' | 'warm' | 'room' | 'air' /* (task MU1) */, k: number, tc: number) => { if (susWant[id]?.k === k) return; const was = susWant[id]?.k ?? 0; susWant[id] = { k, tc }; if (k > 0 || sus[id] || (id === 'room' && early /* (task FS1) */)) { const s = sustained(id), lvl = id === 'note' ? Q.note.level : id === 'thin' ? Q.thin.level : id === 'warm' ? Q.warm.level : id === 'air' ? Q.air?.level ?? 0 /* (task MU1) */ : Q.room.level; s.g.gain.cancelScheduledValues(now()); s.g.gain.setTargetAtTime(lvl * k, now(), tc); if ((k > 0) !== (was > 0)) ev(id + (k > 0 ? '-in' : '-out')); } };
   let noteAt = -1, thinAt = -1, emptyK = 0, floorK = 0, bedK = 1, bedSecs = 1, slotUntil = 0, splashT = 2, lifeT = 1.5, surfT = 0, leavesT = 3;
   /** the single note left when everything else has gone quiet: it comes in under what it replaces, and sinks (level and
    *  pitch) the longer it is held; `emptyK` takes it away under the thin line */
@@ -724,6 +727,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       // (task FS1, Astra: "a faint high ping at the thought has no visible cause") the person near is heard once the place is itself again: after the
       // Warden the first sound of the returning bed was the glass the man sets down, while the picture held Zip's thought
       if (near.level > .05 && bedK > .7 && t >= slotUntil && (nearT -= dt) <= 0) { personSound(); nearT = near.every * rand(.8, 1.25); } else if (near.level <= .05) nearT = .3;
+      if (Q.air) setSus('air', bedK > .05 ? Math.round(T01((qk - .2) / .3) * 8) / 8 : 0, 1.4);   // (task MU1, AS1226-07) it is there before the last of the wind has gone
       holdNote(bedK > .05 ? T01((qk - .6) / .25) : 0);
       // music: phrases separated by rests; ducked under speech
       duckT = Math.max(0, duckT - dt);
