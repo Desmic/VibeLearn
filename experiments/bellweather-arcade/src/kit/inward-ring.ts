@@ -74,6 +74,9 @@ const LOOK: RingLook = { newest: .076, past: .062, least: .057, first: .082, oth
   /** the ring's radius (m) that clears his body, and the most of the view's height it may take */
   clear: 1.08, widest: .34, dim: .26, dimSecs: 2.4 };
 
+/** (task SB3, AS1226-03) the same sizes while one thing leads (`lead`); `keep`: how many words before the newest keep their letters */
+const LEAD = { newest: .062, past: .05, first: .094, step: .122, dim: .55, keep: 3 };
+
 export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen: number; middle: number; look?: Partial<RingLook> }) {
   const L = { ...LOOK, ...o.look }, root = new T.Group(); root.name = 'inward-ring'; parent.add(root);
   // the dim: a dark shell round the camera, drawn over the world and under the ring; it comes slowly and stays light
@@ -107,6 +110,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
   const headV = new T.Vector3(); let feet: T.Vector3 | null = null; const centreTop = () => feet ? headV.copy(feet).setY(feet.y + 1.9).applyMatrix4(camera.matrixWorldInverse).y / hv : 0;   // (task SB3: his crown, in view heights)
   const api = {
     root,
+    /** (task SB3, AS1226-03) one thing leads: what he can say now. The newest word is what it goes on from; of the ones before it the last `past` keep their letters, smaller and dimmer, none twice, with air between; the ring and his known words are a whisper */ lead: false,
     /** (task ST3) a keyboard is in use: each word on offer carries the number that says it */ keys: false,
     /** (task SB3) where something else is being read behind the ribbon (a box of the frame, -.5 .. +.5): a spent pearl goes out over it */
     set written(b: Rect | null) { written = b; },
@@ -126,7 +130,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       // the ring is his: it stands round his chest, moved only as far as keeps its top and the words over it in the frame
       cx = view.x / hv; cy = view.y / hv; const top = .47 - R - L.past * 1.7; const y = Math.min(cy, Math.max(top, cy - .09));
       board.position.copy(mid).addScaledVector(q.setFromMatrixColumn(camera.matrixWorld, 1), (y - cy) * hv); cy = y; board.quaternion.copy(camera.quaternion); board.scale.setScalar(hv);
-      const P = L.pearl, rects: Rect[] = [], n = ribbon.length, a0 = .1;
+      const P = L.pearl, rects: Rect[] = [], n = ribbon.length, a0 = .1, lead = api.lead, can = lead && gs.some(x => x.usable), airy = lead ? .02 : .006, told = new Set<string>(); let wordsUp0 = 0;   // (task SB3, AS1226-03)
       // the ribbon: newest first, each word outside its pearl, moved on round until it is clear of the ones before it
       let a = a0, last = a0, lettered = true;
       const read: Rect | null = written && { x0: written.x0 * wv - cx, x1: written.x1 * wv - cx, y0: written.y0 - cy, y1: written.y1 - cy }, him: Rect = { x0: -.055, x1: .055, y0: -1, y1: (centreTop() - cy) }, heads = faces.map(b => ({ x0: b.x0 * wv - cx, x1: b.x1 * wv - cx, y0: b.y0 - cy, y1: b.y1 - cy })), onHead = (b: Rect) => heads.some(x => hits(b, x)) /* (task ST3) */;   // (task SB3: what is read behind it, and his own head and body, on the ring's board)
@@ -134,7 +138,8 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         const r = ribbon[i], age = n - 1 - i, key = String(r.id); let e = beads.get(key);
         if (!e) { const own = r.mine, p = pearl(own ? 'own' : 'heard'); e = { p, own, w: litWord(r.word, own ? 'own' : 'heard'), a: a0 - .22, x: R, y: -.1, f: .001, o: 0, seen: 0 }; board.add(p, e.w.mesh); beads.set(key, e); }
         else if (e.own !== r.mine) { e.own = r.mine; (e.p.material as T.MeshBasicMaterial).map = pearlTexture(r.mine ? 'own' : 'heard'); e.w.dress(r.mine ? 'own' : 'heard'); }
-        const f = age === 0 ? L.newest : Math.max(L.least, L.past - age * .001), w = e.w.widthAt(f), words = lettered && !r.old; let rect: Rect | null = null, lx = 0, ly = 0;
+        const f = age === 0 ? (can ? LEAD.newest : L.newest) : lead ? LEAD.past : Math.max(L.least, L.past - age * .001), w = e.w.widthAt(f), words = lettered && !r.old && !(lead && (told.has(r.word) || wordsUp0 > LEAD.keep)); if (words) { told.add(r.word); wordsUp0++; }   // (task SB3, AS1226-03)
+        let rect: Rect | null = null, lx = 0, ly = 0;
         if (age) a += P * 1.15 / R;
         // (task SB3, SB3-R11) where something else is being read behind the ring, a word stands inside the ring instead of outside it, or further along; if there is
         // no such place on the arc it stands where it would have stood: no word is lost for it
@@ -144,7 +149,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
             // (task SB3, IN1-D1) where his crown stands up through the ring, a word goes over it, not across it, if the frame has the room
             const over = him.y1 + f * .55 + .008; if (!inn && over > ly && hits(rect, him, 0) && over + f * .5 < .485 - cy) { ly = over; rect = { ...rect, y0: ly - f * .5, y1: ly + f * .5 }; } };   // (task SB3)
           put(false); inside = false;
-          if (!words) break; const clear = !rects.some(x => hits(rect!, x)) && !(a < Math.PI * .8 && onHead(rect!)) /* (task ST3) */;
+          if (!words) break; const clear = !rects.some(x => hits(rect!, x, airy)) && !(a < Math.PI * .8 && onHead(rect!)) /* (task ST3) */;
           if (!read) { if (clear) break; continue; }
           const over = hits(rect!, read, e.inside ? .02 : .006); if (clear) { plain ??= { a, rect: rect!, lx, ly }; if (!over) break; } if (!over) continue;   // (it only goes inside where the other writing is in its way: the row reads on round the outside)
           put(true); if (!hits(rect!, read) && !hits(rect!, him) && !rects.some(x => hits(rect!, x))) { inside = true; break; }
@@ -157,26 +162,27 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
         const m = Math.min(1, dt * 6), fade = 1 - .6 * age / o.ribbonLen; e.a += (a - e.a) * m; e.x += (lx - e.x) * m; e.y += (ly - e.y) * m; e.f += (f - e.f) * m; e.o += ((show ? 1 : 0) - e.o) * m;
         e.p.position.set(Math.cos(e.a) * R, Math.sin(e.a) * R, 0); const beat = r.mine ? 1 + .06 * Math.sin(clock * 2.4 + r.id) : 1; e.p.scale.setScalar(P * (e.own ? 2 : 1.7) * (age ? 1 : 1.25) * beat * ease);   // (task UI1, D1222-03: a word that no longer matters goes quieter, not smaller: at 390 px high an old pearl was 12 px)
         const px = (e.p.position.x + cx) / wv, py = e.p.position.y + cy, over = !!written && r.old && px > written.x0 && px < written.x1 && py > written.y0 && py < written.y1;   // (task SB3, AV5 C: the old pearls ran through the seal's last row)
-        (e.p.material as T.MeshBasicMaterial).opacity = ease * (over ? 0 /* (task SB3) */ : age && faces.some(b => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1) ? .16 /* (task ST3) */ : r.old ? .58 /* (task UI1) */ : r.mine ? .55 + .45 * r.inner : fade);
-        e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade) * Math.max(0, 1 - Math.hypot(lx - e.x, ly - e.y) * 9) /* (task ST3, V5-32) a word is read where it stands, not on its way through the others */; e.w.mesh.visible = e.o > .02;
+        (e.p.material as T.MeshBasicMaterial).opacity = ease * (over ? 0 /* (task SB3) */ : age && faces.some(b => px > b.x0 && px < b.x1 && py > b.y0 && py < b.y1) ? .16 /* (task ST3) */ : r.old ? .58 /* (task UI1) */ : (r.mine ? .55 + .45 * r.inner : fade) * (lead && age ? LEAD.dim : 1) /* (task SB3) */);
+        e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = ease * e.o * (.55 + .45 * fade) * (lead && age ? LEAD.dim : 1) /* (task SB3) */ * Math.max(0, 1 - Math.hypot(lx - e.x, ly - e.y) * 9) /* (task ST3, V5-32) a word is read where it stands, not on its way through the others */; e.w.mesh.visible = e.o > .02;
       }
       for (const [key, e] of beads) if (e.seen !== frame) { e.o -= dt * 2.5; (e.p.material as T.MeshBasicMaterial).opacity = Math.max(0, Math.min((e.p.material as T.MeshBasicMaterial).opacity, e.o)); e.w.mat.opacity = Math.max(0, Math.min(e.w.mat.opacity, e.o)); if (e.o <= 0) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); e.w.dispose(); beads.delete(key); } }
       const U = (ribbonM.material as T.ShaderMaterial).uniforms, H = (hair.material as T.ShaderMaterial).uniforms;
-      U.r.value = H.r.value = R; U.a0.value = a0 - .02; U.a1.value += (Math.max(a0 + .05, last + .12) - U.a1.value) * Math.min(1, dt * 5); U.w.value = P * .42; U.k.value = n ? .8 * ease : 0; U.t.value = clock; H.w.value = .0035; H.k.value = .5 * ease;
+      U.r.value = H.r.value = R; U.a0.value = a0 - .02; U.a1.value += (Math.max(a0 + .05, last + .12) - U.a1.value) * Math.min(1, dt * 5); U.w.value = P * .42; U.k.value = n ? .8 * ease * (lead ? .5 : 1) : 0; U.t.value = clock; H.w.value = .0035; H.k.value = .5 * ease * (lead ? .45 : 1);   // (task SB3: lead)
       // what he knows: small lights round the ring's foot
       knows.forEach((w, i) => { let e = known.get(w.word); if (!e) { e = { p: pearl('own'), seen: 0, o: 0 }; board.add(e.p); known.set(w.word, e); }
-        e.seen = frame; e.o += (1 - e.o) * Math.min(1, dt * 3); const b = -Math.PI / 2 + (i - (knows.length - 1) / 2) * .17; e.p.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); e.p.scale.setScalar(P * 1.15 /* (task UI1: was .8, a light of 7 px on a phone) */ * ease); (e.p.material as T.MeshBasicMaterial).opacity = ease * e.o * (.35 + .5 * w.inner); });
+        e.seen = frame; e.o += (1 - e.o) * Math.min(1, dt * 3); const b = -Math.PI / 2 + (i - (knows.length - 1) / 2) * .17; e.p.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); e.p.scale.setScalar(P * 1.15 /* (task UI1: was .8, a light of 7 px on a phone) */ * ease); (e.p.material as T.MeshBasicMaterial).opacity = ease * e.o * (.35 + .5 * w.inner) * (lead ? .4 : 1) /* (task SB3) */; });
       for (const [key, e] of known) if (e.seen !== frame) { e.p.removeFromParent(); (e.p.material as T.Material).dispose(); known.delete(key); }
       // the ghosts: on from the newest word
       const nr = rects[0], sx = nr ? nr.x1 : R + P, sy = nr ? (nr.y0 + nr.y1) / 2 : Math.sin(a0) * R, edge = wv * .5 - cx - .015, seenG: Rect[] = [];
+      const first0 = lead ? LEAD.first : L.first, step0 = lead ? LEAD.step : L.step;   // (task SB3, AS1226-03)
       // (no room beside the newest word: they hang below it)
-      const tight = gs.some((gh, i) => !i && edge - litWidth(gh.word) * L.first - P * 1.1 < sx);
+      const tight = gs.some((gh, i) => !i && edge - litWidth(gh.word) * first0 - P * 1.1 < sx);
       gs.forEach((gh, i) => {
         const kind = !gh.usable ? 'dark' : gh.own === false ? 'heard' : 'own'; let e = ghosts.get(gh.word);
         if (!e) { const line = new T.Mesh(lineGeo, new T.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); line.renderOrder = 31; line.frustumCulled = false;
           e = { w: litWord(gh.word, kind), p: pearl(kind), own: kind, line, x: sx, y: sy, f: .7 * (gh.rank === 0 ? L.first : L.other) /* (task SB3: it began as a speck, and was too small to read while it came) */, o: 0, seen: 0, rect: { x0: 0, x1: 0, y0: 0, y1: 0 } }; board.add(line, e.p, e.w.mesh); ghosts.set(gh.word, e); }
         if (e.own !== kind) { e.own = kind; e.w.dress(kind); (e.p.material as T.MeshBasicMaterial).map = pearlTexture(kind); }
-        const f = gh.rank === 0 ? L.first : L.other, w = e.w.widthAt(f), y1 = sy - (i ? .018 : 0) - (i + (tight ? 1 : 0)) * L.step; let x0 = sx + .075 + P * .9 + (i ? .012 : 0);
+        const f = gh.rank === 0 ? first0 : L.other, w = e.w.widthAt(f), y1 = sy - (i ? .018 : 0) - (i + (tight ? 1 : 0)) * step0; let x0 = sx + .075 + P * .9 + (i ? .012 : 0);
         x0 = Math.min(x0, edge - w);   // (never past the frame's edge)
         const m = Math.min(1, dt * 7), tx = x0 + w / 2; e.x += (tx - e.x) * m; e.y += (y1 - e.y) * m; e.f += (f - e.f) * m; e.o += (1 - e.o) * m; e.seen = frame;
         const op = ease * e.o * (gh.usable ? 1 : .85); e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = op;

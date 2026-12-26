@@ -69,16 +69,19 @@ export function buildSeal(o: SealOpts) {
   // smaller and a little thinner, never as a ghost of itself. They stand in the upper half, clear of the ribbon that crosses its foot
   const INK = { first: .092, grow: .84, other: .06, held: .11, y: .72, least: .76, lesser: .7 };
   const ghostM = new Map<string, { w: LitWord; o: number; f: number; y: number; seen: boolean }>(), va = new T.Vector3(), upV = new T.Vector3(), face = new T.Vector3();
+  let lean = 0;   // (task SB3)
   function drawGhosts(gs: { word: string; share: number }[], k: number, dt: number) {
     face.copy(disc.position).z += .5; const V = viewAt(o.camera, face, va); upV.setFromMatrixColumn(o.camera.matrixWorld, 1);
     for (const e of ghostM.values()) e.seen = false;
+    const his = o.inward.ghosts.some(x => x.usable); lean += ((his ? 1 : 0) - lean) * Math.min(1, dt * 5);   // (task SB3, AS1226-03) while he has a word to say, that word leads: its own stands back, smaller and thinner
     let y = INK.y; inkUp = Math.max(0, inkUp - dt * 3);
     gs.forEach((gh, i) => {
       let e = ghostM.get(gh.word); if (!e) { e = { w: litWord(gh.word, 'ink'), o: 0, f: .01, y, seen: true }; e.w.mesh.renderOrder = 33 /* (task SM1: was 27, under the ribbon's pearls) */; root.add(e.w.mesh); ghostM.set(gh.word, e); }
-      e.seen = true; let f = Math.max(i ? .26 : .4, (i ? INK.other : INK.first) * V.h); const w = e.w.widthAt(f); if (w > 3.6) f *= 3.6 / w; if (!i) f *= INK.grow + (1 - INK.grow) * gh.share;
+      e.seen = true; let f = Math.max(i ? .26 : .4, (i ? INK.other : INK.first) * V.h); const w = e.w.widthAt(f); if (w > 3.6) f *= 3.6 / w; if (!i) f *= INK.grow + (1 - INK.grow) * gh.share; f *= 1 - .2 * lean;   // (task SB3)
+     
       const m = Math.min(1, dt * 6); e.f += (f - e.f) * m; e.y += (y - e.y) * m; y -= f * (i ? 1.15 : 1.35); e.o += (k * (i === 0 ? INK.least + (1 - INK.least) * gh.share : INK.lesser) - e.o) * m; inkUp = Math.max(inkUp, e.o); });
     for (const [w, e] of ghostM) { if (!e.seen) { e.o -= dt * 3; if (e.o <= 0) { e.w.dispose(); ghostM.delete(w); continue; } }
-      e.w.size(e.f); e.w.mesh.position.copy(face).addScaledVector(upV, e.y); e.w.mesh.quaternion.copy(o.camera.quaternion); e.w.mat.opacity = Math.max(0, held ? Math.min(e.o, .0) : e.o * (1 - writeK)); }
+      e.w.size(e.f); e.w.mesh.position.copy(face).addScaledVector(upV, e.y); e.w.mesh.quaternion.copy(o.camera.quaternion); e.w.mat.opacity = Math.max(0, held ? Math.min(e.o, .0) : e.o * (1 - writeK) * (1 - .32 * lean) /* (task SB3) */); }
   }
 
   // (task SM1, SB1-D1, D2) what the seal itself says is written on its own face, a word at a time, in the ink its words come up in: on a small
@@ -206,7 +209,7 @@ export function buildSeal(o: SealOpts) {
       // (task ST3) it gives way: one held breath (the face darkens, the air's pale draws in), then the circle opens from its middle and what is behind it stands bright in it; its rim swells, thins and is gone. Nothing slides, nothing is left to step over
       if (root.userData.opening) { open += dt; const H = OPEN, b = Math.min(1, open / H.breath), k = T.MathUtils.clamp((open - H.breath) / H.secs, 0, 1), e = 1 - (1 - k) ** 2.4, out = T.MathUtils.clamp((open - H.breath - H.secs * .55) / H.rim, 0, 1);
         surface.opening(e * 2.1, Math.sin(Math.min(1, b) * Math.PI / 2) * (1 - k)); pale.material.opacity = .34 * (1 - b); eye.visible = false; if (dotM) dotM.visible = false; base.material.opacity = .25 * (1 - k);
-        for (const m of rimMs) { m.scale.setScalar(1 + .2 * k + .5 * out * out); } bandM.transparent = true; bandM.opacity = 1 - out; bandM.emissiveIntensity = .1 + 1.5 * Math.sin(Math.min(1, k * 1.2) * Math.PI) + out; backM.visible = k <= 0; glowM.opacity = .85 * Math.sin(Math.min(1, k) * Math.PI) ** .7; glowS.scale.setScalar(2 + 7 * e); glowS.visible = k > 0 && k < 1;
+        for (const m of rimMs) { m.scale.setScalar(1 + .2 * k + .5 * out * out); } bandM.transparent = true; bandM.opacity = 1 - out; bandM.emissiveIntensity = .1 + 1.5 * Math.sin(Math.min(1, k * 1.2) * Math.PI) + out; backM.visible = k <= 0; glowM.opacity = .36 /* (task SB3: was .85, a beige veil over the world it opens on; its burning edge is the light) */ * Math.sin(Math.min(1, k) * Math.PI) ** .7; glowS.scale.setScalar(2 + 7 * e); glowS.visible = k > 0 && k < 1;
         for (const l of lights) (l.material as T.MeshBasicMaterial).opacity = Math.min((l.material as T.MeshBasicMaterial).opacity, .08 * (1 - k)); if (k > 0 && !burst) { burst = true; sfx.lift(); o.burst(at.clone().setY(g() + 2.4), 90, 3.2, '#ffe9b8'); } root.visible = out < 1; }
       if (state === 'waiting' && d < SEAL.near && o.inward.active && !root.userData.opening && (api.ready?.() ?? true)) {
         duel = createSealDuel({ reads: SEAL.reads, zip: o.engine, ribbonLen: 8, air: [] });

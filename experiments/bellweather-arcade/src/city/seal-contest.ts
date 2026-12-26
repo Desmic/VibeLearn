@@ -31,41 +31,50 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
   const root = new T.Group(); root.name = 'seal-tide'; root.position.copy(seal); root.position.z += PLACE.foot; root.visible = false; parent.add(root);
   // the water: a grid from the seal's foot (v 0) to its front (v 1), as wide as the paving is there; the wave is raised in the last of it
   const water = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, toneMapped: false,
-    uniforms: { t: { value: 0 }, F: { value: 0 }, H: { value: 0 }, D: { value: TIDE.low }, a: { value: 0 } },
-    vertexShader: `uniform float t, F, H, D; varying float d, up, along, crest, side; ${NOISE} ${WIDE}
+    uniforms: { t: { value: 0 }, F: { value: 0 }, H: { value: 0 }, D: { value: TIDE.low }, a: { value: 0 }, him: { value: new T.Vector3(0, 0, 0) }, surf: { value: -9 }, broad: { value: 1 } /* (task SB3) */ },
+    vertexShader: `uniform float t, F, H, D; varying float d, up, along, crest, side, out0; ${NOISE} ${WIDE}
       void main(){ float s = uv.y, x = (uv.x - .5) * 2.;
-        float scal = (n1(uv.x * 9. + t * .5) - .5) * .5 * min(1., F) * (1. - step(.3, H)), f = max(.02, F + scal); d = s * f;
-        float w = wide(d); side = x;
+        float scal = (n1(uv.x * 9. + t * .5) - .5) * .5 * min(1., F) * (1. - step(.3, H)) + (n1(uv.x * 4.3 + t * .22 + 9.) - .85) * .7 * smoothstep(.4, 1.6, F) /* (task SB3: in tongues) */, f = max(.02, F + scal); d = s * f;
+        float w = wide(d) * 1.1 /* (task SB3) in under the folds at both sides */; side = x; out0 = d;
         float W = mix(.5, 1.25, clamp(H / 2.5, 0., 1.)), u = clamp((d - (f - W)) / W, 0., 1.), lift = smoothstep(0., .72, u) * (1. - smoothstep(.9, 1., u));
         float ragged = (1. - .8 * smoothstep(.35, 1., abs(x))) * (1. + .07 * sin(x * 6. + t * 1.4) + .1 * (n1(x * 5. + t * .8) - .5));   // (it falls away to both sides: a wave, not a wall)
         crest = lift; along = x * w; up = lift * H * ragged;
-        float y = D * pow(1. - smoothstep(f - 1.3, f, d), .7) + up + .025 * sin(d * 5. - t * 3. + x * 3.);
+        float y = .085 /* (task SB3: over the wave's shadow, which greyed its foam) */ + D * pow(1. - smoothstep(f - 1.3, f, d), .7) + up + .025 * sin(d * 5. - t * 3. + x * 3.);
         float z = d + H * .24 * smoothstep(.5, .88, u) * (1. - smoothstep(.95, 1., u));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(along, y, z, 1.); up = y; d = f - d; }`,
-    fragmentShader: `uniform float t, H, a; varying float d, up, along, crest, side; ${NOISE} ${SEEN}
+    fragmentShader: `uniform float t, H, a, surf, broad; uniform vec3 him; varying float d, up, along, crest, side, out0; ${NOISE} ${SEEN}
       void main(){ float sd = abs(side) + .2 * (n1(d * 1.9 + t * .35 + step(0., side) * 17.) - .5) + .07 * (n1(d * 6.3 - t * .6) - .5);   // (task ST3, J4) its sides are a shore, not a cut
         float wave = step(.3, H), h = clamp(up / max(.4, H), 0., 1.);
         vec3 deep = vec3(.02, .30, .36), mid = vec3(.05, .55, .60), pale = vec3(.46, .90, .82), foam = vec3(.96, .99, .98);   // (task ST3) the wall of water's own colours
         // (task ST3) the sheet: clear and turquoise over the stone, slow nets of light in it, and lace where it ends: a bright edge, holes behind it
         float net = abs(n1(along * 1.7 + 2.2 * n1(d * 1.3 - t * .5)) - n1(d * 2.3 - t * .7 + 2. * n1(along * 1.4))), light = smoothstep(.09, .0, net);
         vec3 c = mix(mid, deep, smoothstep(.3, 3., d) * .7); c = mix(c, pale, light * .65);
-        float e = d + .22 * (n1(along * 4.3 + t * .4) - .5) + .1 * (n1(along * 11. - t) - .5), hole = smoothstep(.35, .6, n1(along * 6. + 3. * n1(d * 5. + t * .3)) * .55 + .45 * n1(d * 8. - along * 3.));
-        float lace = clamp(smoothstep(.13, .05, e) + smoothstep(.5, .16, e) * (1. - hole) * .85 + smoothstep(1.4, .5, e) * smoothstep(.45, .1, hole) * .4, 0., 1.); c = mix(c, foam, lace); float clear = mix(.6, .97, lace);
+        float cut = .46 * n1(along * 2.3 + t * .35) * n1(along * 5.1 - t * .5 + 4.) + .16 * n1(along * 12. + t * .7); // (task SB3: its edge runs out in fingers and scallops, not along one line)
+        float e = (d - cut) / broad /* (task SB3) */ + .3 * (n1(along * 4.3 + t * .4) - .4) + .1 * (n1(along * 11. - t) - .5), hole = smoothstep(.35, .6, n1(along * 6. + 3. * n1(d * 5. + t * .3)) * .55 + .45 * n1(d * 8. - along * 3.));
+        float lace = clamp(smoothstep(.13, .05, e) + smoothstep(.5, .16, e) * (1. - hole) * .85 + smoothstep(1.4, .5, e) * smoothstep(.45, .1, hole) * .4, 0., 1.); 
+        // (task SB3, AS1226-02) white where it meets stone: at the seal's foot, along both sides, and round his legs with a wake behind them
+        { float tear = .5 * n1(along * 7. + t) + .5 * n1(out0 * 6. - t * 1.3 + along * 2.); vec2 q0 = vec2(along - him.x, out0 - him.y); q0.y *= q0.y > 0. ? .42 : 1.; float ring = length(q0), sides = smoothstep(.62, .84, sd);
+          lace = max(lace, smoothstep(.35, .62, max(max(max(smoothstep(.75, .1, out0), smoothstep(.6, .05, abs(out0 - surf - .3 * sin(along * 2.1 + t * .6))) * .8 /* (and where the wave comes down on it) */), sides), him.z * smoothstep(.62, .22, ring)) * (.45 + .75 * tear))); }
+        c = mix(c, foam, lace); float clear = mix(.6, .97, lace);
         // the wave: dark at its foot, light through its top, combed upward, a white crest
         float comb = n1(along * 6.5 + n1(up * 2. - t * 1.5) * 1.3); vec3 q = mix(deep, mid, smoothstep(.05, .62, h + comb * .18)); q = mix(q, pale, smoothstep(.6, .9, h + comb * .12) * .75); q = mix(q, foam, smoothstep(.84, .93, h + .08 * comb));
         c = mix(c, q, wave * smoothstep(.02, .2, crest)); float rim = 1. - smoothstep(.72, .84, sd); c = mix(foam, c, mix(rim, 1., wave * .6)); clear = max(clear, 1. - rim);
-        gl_FragColor = vec4(seen(c), a * mix(clear, .86, wave) * (1. - smoothstep(.84, .87, sd))); }` });
+        gl_FragColor = vec4(seen(c), a * mix(smoothstep(-.02, .05, d - cut), 1., wave) /* (task SB3) */ * mix(clear, .86, wave) * (1. - smoothstep(.84, .87, sd))); }` });
   const sheet = new T.Mesh(new T.PlaneGeometry(1, 1, 56, 110), water); sheet.frustumCulled = false; sheet.renderOrder = 3; root.add(sheet);
-  const wave = breaker(PLACE.side + .25); root.add(wave.mesh); wave.set(0, 0, 0);   // (task ST3) the high one is a wave that stands up and curls (kit/breaker.ts); the grid above is the low sheet's only
+  const wave = breaker(PLACE.side + .45 /* (task SB3) */); root.add(wave.mesh); wave.set(0, 0, 0);   // (task ST3) the high one is a wave that stands up and curls (kit/breaker.ts); the grid above is the low sheet's only
   // the stone: the wave's shadow, the film the pull draws back, and what it leaves
   const stone = new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { t: { value: 0 }, shade: { value: 0 }, shadeK: { value: 0 }, film: { value: 0 }, wet: { value: 0 } },
+    uniforms: { t: { value: 0 }, shade: { value: 0 }, shadeK: { value: 0 }, film: { value: 0 }, wet: { value: 0 }, damp: { value: 0 }, soak: { value: 0 } },   // (task SB3: the last two)
     vertexShader: `varying vec2 p; void main(){ p = vec2(position.x, -position.y + ${PLACE.ahead}); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform float t, shade, shadeK, film, wet; varying vec2 p; ${NOISE} ${WIDE} ${SEEN}
+    fragmentShader: `uniform float t, shade, shadeK, film, wet, damp, soak; varying vec2 p; ${NOISE} ${WIDE} ${SEEN}
       void main(){ float d = p.y, r = length(p), ang = atan(p.x, p.y + .35), w = wide(d), rim = (1. - smoothstep(w - .25, w, abs(p.x))) * step(0., d) * (1. - smoothstep(6.1, 6.4, d));
         // lines that run in to the seal, close together at its foot
         float lane = floor(ang * 26.), one = h1(lane + 7.), run = fract(r * .33 + t * (.7 + one * .7) + one), line = smoothstep(.5, .1, abs(fract(ang * 26.) - .5) * 1.6) * smoothstep(0., .5, run) * (1. - smoothstep(.62, .72, run));
         vec4 c = vec4(vec3(.09, .11, .24), wet * .62); c = mix(c, vec4(.93, .97, 1., .95), line * wet * step(.25, one));
+        // (task SB3, AS1226-02) the stone it has left: dark and wet as far as it came, the sky lying in it in long patches, and a line of foam that goes out where it turned
+        if (damp > .01) { float lap = soak + .3 * (n1(p.x * 1.9 + 3.) - .5) + .12 * (n1(p.x * 6.) - .5), on0 = 1. - smoothstep(lap - .12, lap, d), a0 = n1(p.x * 1.3 + 1.7 * n1(d * 1.1 + 5.)) * .6 + n1(d * 2.7 + 2.2 * n1(p.x * 2.1)) * .4, sky0 = smoothstep(.5, .74, a0) * (.55 + .45 * n1(p.x * 6. + 4. * n1(d * 9.))) * smoothstep(.25, .8, damp + .3 * a0);
+          vec4 w0 = mix(vec4(.10, .15, .30, .5), vec4(.50, .74, .88, .52), sky0 * .8); float old = smoothstep(.16, .0, abs(d - lap + .1)) * smoothstep(.4, .62, n1(p.x * 9. + 2. * n1(d * 7.))) * smoothstep(.45, .9, damp), bits = smoothstep(.8, .88, n1(p.x * 7. + 3. * n1(d * 5.)) * .5 + .5 * n1(d * 9. - p.x * 3.)) * smoothstep(.6, 1., damp);
+          w0 = mix(w0, vec4(.95, .99, .98, .9), max(old, bits)); w0.a *= on0 * smoothstep(0., .5, damp); c = mix(c, w0, step(.001, w0.a) * (1. - wet)); }   // (task SB3)
         float edge = film + (n1(p.x * 2.5 + t) - .5) * .4, on = 1. - smoothstep(edge - .05, edge, d); vec4 f = mix(vec4(.13, .30, .50, .5), vec4(1.), smoothstep(edge - .2, edge - .08, d));   // (dark and thin, one white line at its edge: pale, it was the low tide's picture)
         c = mix(c, f, on * step(.05, film));
         float s = (1. - smoothstep(shade - .7, shade, d)) * shadeK; c = mix(c, vec4(.07, .08, .22, .72), s);
@@ -75,22 +84,26 @@ export function buildTide(parent: T.Object3D, seal: T.Vector3) {
   const N = 26, crumbs = new T.InstancedMesh(new T.PlaneGeometry(.17, .1), new T.MeshBasicMaterial({ color: '#ff9ec4', side: T.DoubleSide }), N), bits = Array.from({ length: N }, (_, i) => ({ a: ((i * .618) % 1 - .5) * 1.9, r: 1 + ((i * .377) % 1) * 5, v: .8 + ((i * .731) % 1) * .6 })), M = new T.Matrix4(), E = new T.Euler(), Q = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3();
   crumbs.frustumCulled = false; root.add(crumbs);
 
-  let at: TideAt | null = null, clock = 0;
+  let at: TideAt | null = null, clock = 0, damp = 0, soak = 0; const DRY = 14;   // (task SB3) s until the stone is dry again
   const api = {
     root,
     /** null: no tide */
-    set(a: TideAt | null) { at = a; root.visible = !!a; if (!a) wave.set(0, 0, 0); },   // (task ST3: the wave)
+    set(a: TideAt | null) { at = a; root.visible = !!a || damp > .01; if (!a) { wave.set(0, 0, 0); sheet.visible = crumbs.visible = false; api.front = 0; stone.uniforms.shadeK.value = stone.uniforms.film.value = stone.uniforms.wet.value = 0; } },   // (task SB3: the stone stays wet a while)   // (task ST3: the wave)
     get at() { return at; },
     /** how far its front has come from the seal's foot (m), and the front's place on z */
     front: 0, /** (task ST3) where he is, to be seen through it */ him: null as T.Vector3 | null, get frontZ() { return root.position.z + api.front; },
     tick(dt: number) {
-      clock += dt; if (!at) return; const { id, part } = at, k = Math.max(0, Math.min(1, at.k)), e = ease(k), W = water.uniforms, S = stone.uniforms; W.t.value = S.t.value = clock;
+      clock += dt; if (damp > 0) { damp = Math.max(0, damp - dt / DRY); if (!damp) soak = 0; } stone.uniforms.damp.value = damp; stone.uniforms.soak.value = soak; if (!at) { root.visible = damp > .01; stone.uniforms.t.value = clock; return; } /* (task SB3) */ const { id, part } = at, k = Math.max(0, Math.min(1, at.k)), e = ease(k), W = water.uniforms, S = stone.uniforms; W.t.value = S.t.value = clock;
       let F = 0, H = 0, a = 1, shade = 0, film = 0, wet = 0, drag = 0;
       if (id === 'low') F = part === 'gather' ? 1.5 * e + .3 * Math.sin(clock * 2.4) * k : part === 'run' ? mix(1.5, PLACE.out, k) : mix(PLACE.out, 0, e);
       if (id === 'high') { F = part === 'gather' ? 1.45 : part === 'run' ? mix(1.45, PLACE.out, k * k * .5 + k * .5) : mix(PLACE.out, 0, e); H = at.height * (part === 'gather' ? e : part === 'run' ? 1 : Math.max(0, 1 - k * 3));
         shade = part === 'gather' ? mix(1.5, PLACE.out + .6, e) : part === 'run' ? PLACE.out + .6 : 0; }
       if (id === 'pull') { film = part === 'gather' ? mix(PLACE.out + .6, 0, e) : 0; wet = part === 'gather' ? 1 : part === 'run' ? 1 : 1 - k; drag = part === 'gather' ? .25 + .75 * k : part === 'run' ? 1.8 : 0; a = 0; }
-      api.front = id === 'pull' ? film : F; W.F.value = F; W.H.value = H; W.a.value = a; sheet.visible = id === 'low' && F > .03;
+      api.front = id === 'pull' ? film : F;
+      // (task SB3, AS1226-02) the wave does not stand on dry stone: a thin sheet runs ahead of it with a white edge, lies behind it back to the seal, and draws home after it has fallen
+      const lead = id === 'high' ? Math.min(PLACE.out + .2, F + (part === 'gather' ? .15 + .55 * e : .75)) * (part === 'home' ? 1 - .25 * k : 1) : F; W.F.value = lead; W.H.value = 0; W.surf.value = id === 'high' && H > .2 ? F + .22 * H : -9; W.broad.value = id === 'high' ? 1.7 : 1.15; W.D.value = id === 'high' ? .13 : TIDE.low; W.a.value = a; sheet.visible = id !== 'pull' && lead > .03;
+      if (id !== 'pull' && lead > .3) { soak = Math.max(soak, lead); damp = 1; }
+      { const h = api.him, d = h ? h.z - root.position.z : 0; if (h) W.him.value.set(h.x - root.position.x, d, d > -.2 && d < lead + .3 && h.y - root.position.y < .5 ? 1 : 0); wave.before(h && h.y - root.position.y < 1.2 && d > lead - 1.6 ? h : null, Math.min(1, H / 1.2)); }   // (task SB3)
       if (id === 'high' && H > .05) {   // (task ST3) it swells up at the seal's foot, its lip goes over as it comes, and at the end of its run it falls into itself
         const curl = part === 'gather' ? .15 + .4 * ease(k) : part === 'run' ? .55 + .45 * ease(Math.min(1, k * 1.7)) : 1; wave.mesh.scale.x = 1; wave.mesh.position.z = F - .3 * H; const h = api.him, dz = h ? h.z - root.position.z - wave.mesh.position.z : 9;   // (task ST3)
         wave.set(clock, H, curl, part === 'home' ? Math.max(0, 1 - k * 2.6) : Math.min(1, k * 6 + (part === 'run' ? 1 : 0)), h ? { x: h.x - root.position.x, y: h.y - root.position.y + .9, r: .75, k: Math.max(0, Math.min(1, (.55 * H - dz) / .5)) } : undefined); }   // (task ST3)
@@ -290,7 +303,7 @@ export function buildSealContest($: PlayCtx, seal: ReturnType<typeof buildSeal>)
       clock += dt; tide.him = o.zip(); /* (task ST3) */ if (this.byHand) { tide.tick(dt); return; } tickInk(dt); if (bands && !seal.duel) keepBands();   // (task DU1)
       ($.inwardPlace as { away?: boolean }).away = !done && part !== 'away';   // (task ST3) while the water is up, the seal's two speakers keep their lines to themselves
       if (!done && seal.state === 'won') this.skip();   // (task ST3) the way already stands open (a run taken up again past it): the water has nothing to ask
-      park(dt); if (done) return;   // (task ST3: park)   // (task DU1)
+      park(dt); if (done) { tide.tick(dt); /* (task SB3: the stone dries) */ return; }   // (task ST3: park)   // (task DU1)
       const z = o.zip(), near = Math.hypot(z.x - seal.at.x, z.z - seal.at.z) < SEAL.near, scene = $.hushed || !!win().__vlFilm?.playing || win().__vlRun?.phase === 'scene';   // (task DU1)
       if (deed) tickDeed(dt);   // (task DU1)
       const may = $.phase === 'words' && near && $.inwardPlace.active && (was?.() ?? true) && !scene && !quiet();   // (task DU1)

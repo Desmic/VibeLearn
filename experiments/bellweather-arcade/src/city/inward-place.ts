@@ -319,14 +319,15 @@ export function buildInward(o: InwardOpts) {
         preAt.y += S.preUp * V.h; S.pre.position.copy(preAt); S.pre.quaternion.copy(o.camera.quaternion);
       }
       S.preK = Math.max(0, Math.min(1, S.preK + (ok ? dt * 2.2 : -dt * (hush ? 10 : 4)))); S.pre.visible = S.preK > .01;
-      for (const p of S.preWords) p.mat.opacity = S.preK * .95;
+      for (const p of S.preWords) p.mat.opacity = S.preK * .95 * (1 - .62 * aside) /* (task SB3) */;
       const y0 = g() + S.top - .1, y1 = S.pre.position.y - .16; S.stem.visible = S.pre.visible && y1 > y0 + .1; if (S.stem.visible) { S.stem.position.set(S.at.x, (y0 + y1) / 2, S.at.z); S.stem.scale.y = y1 - y0; (S.stem.material as T.MeshBasicMaterial).opacity = S.preK * .55; }
     }
   }
+  let aside = 0;   // (task SB3, AS1226-03) 1: at the seal he has a word to say, and what the speakers would add steps back until he has none
   // (task ST3) the one thing for the hand: a small mark at the head of the line he is near enough to touch (a key's letter with a keyboard, a ring spreading for a finger)
   const mark = handTouchMark() /* (task ST3, C-01) */; root.add(mark.root);   // (task ST3)
   function tickMark(dt: number) {   // (task ST3)
-    const S = api.active && !flying.length && !speech.length ? near() : null, on = !!S && !!S.box && S.preK > .5; if (on) { const V = viewAt(o.camera, S!.pre.position, preV), f = Math.max(PRE.least, PRE.height * V.h); mark.root.position.copy(S!.pre.position).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), (S!.box!.x0 - S!.box!.x1) / 2 * V.w - f * .95); mark.root.quaternion.copy(o.camera.quaternion); mark.size(f * 1.25); }   // (task ST3)
+    const S = api.active && !flying.length && !speech.length ? near() : null, on = !!S && !!S.box && S.preK > .5 && aside < .5 /* (task SB3) */; if (on) { const V = viewAt(o.camera, S!.pre.position, preV), f = Math.max(PRE.least, PRE.height * V.h); mark.root.position.copy(S!.pre.position).addScaledVector(lockR.setFromMatrixColumn(o.camera.matrixWorld, 0), (S!.box!.x0 - S!.box!.x1) / 2 * V.w - f * .95); mark.root.quaternion.copy(o.camera.quaternion); mark.size(f * 1.25); }   // (task ST3)
     mark.tick(dt, on); /* (task ST3, C-01) the hand that is playing decides what it shows */   // (task ST3)
   }   // (task ST3)
   // (task ST3) Zip minds: he turns to whoever speaks and listens, his face opens when the word the circle wants comes up on his ring, he lights up when it goes home and winces when it does not
@@ -457,6 +458,7 @@ export function buildInward(o: InwardOpts) {
       if (open && dark && !flying.length && !timers.length && fadedSaid !== words().join(' ')) { fadedSaid = words().join(' '); o.bark(INWARD_LINES.faded.replace('{w}', dark.word), 3); }
       const rb = ribbon.map(r => ({ id: r.id, word: r.word, old: r.id < since, mine: o.met.has(r.word), inner: Math.min(1, .35 + (o.metCount.get(r.word) ?? 1) * .18) }));
       const onR = new Set(words()), knows = [...o.met].filter(w => !onR.has(w)).slice(-9).map(w => ({ word: w, inner: Math.min(1, .3 + (o.metCount.get(w) ?? 1) * .18) }));
+      ring.lead = api.forceOpen; aside += ((api.forceOpen && ghosts.some(x => x.usable) && !rb[rb.length - 1]?.old ? 1 : 0) - aside) * Math.min(1, dt * 5);   // (task SB3, AS1226-03)
       ring.keys = !inputMode.touch; ring.faces = faceBoxes(); /* (task ST3, V6-13) */ { const F = srcs.find(q => q.s.look === 'frog'), b = F && open && !api.forceOpen && Math.hypot(z.x - F.at.x, z.z - F.at.z) > tapReach(F) ? frogBox()[0] : undefined; if (F) F.obj.userData.duck = !!b && ring.words.some(w => w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0); } /* (task ST3) */ ring.update(dt, z, open && (strides < .35 || api.forceOpen || flying.length > 0) /* (task ST3) */, rb, knows, open && !rb[rb.length - 1]?.old && !(solved && !api.forceOpen) && (api.forceOpen || !flying.length) /* (task ST3, V5-32) first the line, then what could follow it */ ? ghosts.map(x => ({ ...x, rank: !api.forceOpen && first(x) ? 0 : x.rank, own: o.met.has(x.word) })) : []);   // (task IN1)
       locks.forEach((L, i) => { L.root.visible = api.active && (L.opened || (i === opened && dPool < PRE.near + 1.5)); L.tick(dt, o.camera, i === opened, L.opened ? 1 : lockSeen[i]); });   // (task ST3) one circle: the next comes when this one is answered
       tickLocks(dt); tickPres(z, dt); tickMark(dt); tickWant(); tickMind(); trace.tick(dt, { active: api.active, solved, opening: api.opening, near: dPool });   // (task ST3)

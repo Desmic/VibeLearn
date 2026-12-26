@@ -170,3 +170,19 @@ Seen on the RTX at 844x390 and 1920x1080, part `mend` of the probe: b-a5f6ac3c0e
 - R4: his chest light is also in his skin (`CELL_HEART`, kit/cell-skin.ts): the cells of his trunk warm to gold, most at the outline. The first try lay under the shader's ceiling of light and could not be told from the sun on his cream back; it now lies over it. quality/sb3/chest-from-behind-lit-unlit-1920.jpg.
 - R5 (judged real, small): a sign's stroke starts again only when its side, distance or lift has changed. R6: a showing longer than .3 s counts and rests. R8 (judged real, rare): the speaker is looked for again when the bubble is over .9 m from the remembered head. R5, R6 and R8 are read in the code, not seen in play.
 - SB3-D10, open, small: with the line open in her close shot a guessed word ("bird") touches the word over it ("dragon"), both sizes, b-7e1e76342b48. There is no room under the row; higher, the row would lie on Zip's head. `settleFan`.
+
+
+## 26 December, the seal's four picture rows (AS1226-01 to -04)
+
+Model: claude-opus-5-6.
+
+- **AS1226-02, the tide.** `src/kit/breaker.ts` (the high wave: ragged crest highest off its middle, uneven curl, lobed front, lace instead of strands, quieter water behind him) and `src/city/seal-contest.ts` (a thin sheet runs ahead of the wave and draws home; foam at the seal's foot, the sides, his legs and where the wave comes down; the stone stays wet and dries over 14 s). The sheet's thin edge lay under the wave's shadow plane (y .05), which greyed its foam: it now lies at .085. `api.front`, which the rules read, is unchanged.
+- **AS1226-03, the words.** `src/kit/inward-ring.ts` (`lead`, sizes in `LEAD`), `src/city/inward-place.ts` (`aside`: the speakers' hanging lines and the E mark step back while he has a word to say), `src/city/seal-place.ts` (`lean`: the seal's own next word stands back). Only while the seal's duel is on.
+- **AS1226-01, the cut line.** Not the rim: the line was drying, and the painter took its letters from the far end first (34.6 to 35.8 s in the take). `src/kit/air-letters.ts`: its words now go together, then the paint dries back. This holds for every painted line in the game.
+- **AS1226-04, the woman on the shell seat.** Not in SB3's files: `src/city/pool-life.ts` `makeSleeper` (task IN1), data `src/worlds/first-words-pool.ts` `POOL.sleeper` (person 5213, clip `Doze`). Left alone.
+- **The opening light.** `src/city/seal-place.ts`: the glow inside the rim .85 to .36.
+- Before, timing lock, High, 1920x1080, `b-5a10695867ce`: frame median/p90 and GPU median/p90 ms: none 14/20.9, 7.62/9; low 14/20.9, 8.17/9.7; high 14/20.9, 8.07/9.35; none again 13.9/20.9, 8.01/8.61; high again 20.7/20.9, 8.58/10.42.
+- Script: `tools/probes/sb3-seal.mjs` (look, and `--time 1`).
+- Final build `b-91ccbaa51755` (the sheet's edge now runs out in fingers) against the old `b-5a10695867ce`, timing lock, High, 1920x1080, none/low/high turn about for ten rounds in one page (`--time 2`), order before, after, after, before. GPU median ms none/low/high: before 8.14/8.62/8.34 and 8.68/8.70/8.72; after 8.76/8.59/8.77 and 8.44/8.83/8.76. Mean frame ms: before 18.39/17.17/19.65 and 17.90/18.59/18.22; after 19.14/18.99/19.86 and 18.10/19.97/16.95. No difference outside the scatter. The earlier `--time 1` runs drift with the machine (the empty scene slows too) and settle nothing; one run at 28 ms with no water up was a slowed card and is not counted.
+- Sheets in `quality/sb3/`: `as01-line-…`, `as02-tide-…-1920/-844`, `as03-choosing-…`, `opening-light-…`. The tide's come from the final build, by hand at the same moments; the live round was seen at 1920x1080 and 844x390 one edge change earlier (`b-382e0aa4a0f9`).
+- Open: his first choice is drawn over the woman on the seat when the lens stands behind him (neither may be moved here). The pull was not looked at. Escape now opens the pause menu at the seal's start; the script goes on from it.

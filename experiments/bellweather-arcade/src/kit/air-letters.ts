@@ -465,7 +465,7 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     C.rows.forEach((R, r) => {
       const rw = R.x1 - R.x0, rh = R.y1 - R.y0;
       // (u along the stroke from the landing: the brush's front at `head`, a soft front of 18%; drying back from the far end)
-      const head = sweep - r * .55, back = L.leaving ? 1 - gone * 1.4 : 2;
+      const head = sweep - r * .55, back = L.leaving ? 1 - Math.max(0, gone - .25) / .75 * 1.4 /* (task SB3, AS1226-01) once its words have gone */ : 2;
       if (head <= 0 || back <= -.2) return;
       if (head >= 1.2 && back >= 1.2 && !(L.touch || r >= L.rows)) { g.globalAlpha = L.dim /* (task SB3) */; g.drawImage(C.cv, R.x0 * C.d, R.y0 * C.d, rw * C.d, rh * C.d, sx + R.x0, sy + R.y0, rw, rh); return; }
       const mw = Math.ceil(rw * C.d), mh = Math.ceil(rh * C.d); if (mask.width < mw) mask.width = mw; if (mask.height < mh) mask.height = mh;
@@ -487,9 +487,8 @@ export function createAirLetters(host: HTMLElement, camera: T.Camera, spec0: Air
     g.font = fontOf(L.px); g.textBaseline = 'alphabetic'; g.fillStyle = spec.ink;
     for (const q of L.words) {
       const ws = L.words.filter(z => z.row === q.row), rw = ws[ws.length - 1].x + ws[ws.length - 1].w, dx = fromRight ? L.bw - rw : 0;
-      // (leaving, a word goes with the paint under it: the stroke dries back from its far end and takes the words as it passes)
-      const R = C.rows[q.row], uq = R ? clamp01((fromRight ? R.x1 - (ox - sx + q.x + dx + q.w / 2) : (ox - sx + q.x + dx + q.w / 2) - R.x0) / (R.x1 - R.x0)) : 0;
-      const a = smooth((arrival - .2 - wordStart(L, q)) / .2) * (L.leaving ? smooth(clamp01((1 - gone * 1.4 - uq) / .25 + .4)) : 1); if (a <= .01) continue;
+      // (leaving, its words go first, together, and the stroke dries back from its far end after them; task SB3)
+      const a = smooth((arrival - .2 - wordStart(L, q)) / .2) * (L.leaving ? 1 - smooth(gone / .38) /* (task SB3, AS1226-01) all its words go at once, and then the paint dries back: taken word by word from the far end, a line that had been read looked cut off */ : 1); if (a <= .01) continue;
       const x = ox + q.x + dx, y = oy + q.y + L.px * .95; g.globalAlpha = a * L.dim /* (task SB3) */; letterWord(g, q.s, x, y, L.px, spec.ink, dpr) /* (task SB3) */; L.pos[q.i] = { x, y };
     }
     g.globalAlpha = 1;
