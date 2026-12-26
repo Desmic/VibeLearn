@@ -37,7 +37,7 @@ const MU = 1 / .6, K = ZIP_SCALE / .6;
 /** where his parts are, metres above his feet (for whatever frames him, speaks from him or lights his chest) */
 /** ?zip=old: the figure before the v15 home form (src/zip/zip-rig-old.ts), 1.75 m to his head's top */
 export const ZIP_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('zip') === 'old';
-export const ZIP_FORM: { height: number; headTop: number; head: number; chest: number } = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 }
+export const ZIP_FORM: { height: number; headTop: number; head: number; chest: number; /** (task ZP1, G-WORDS-1) the ring he wears, where the body in use says it (zip/zip-v3.ts) */ ring?: number } = ZIP_OLD ? { height: 1.99, headTop: 1.75, head: 1.53, chest: 1.05 }
   : { height: 1.05, headTop: +(.903 * K).toFixed(3), head: +(.77 * K).toFixed(3), chest: +(.46 * K).toFixed(3) };
 /** his body from the sculpted parts file (src/zip/zip-sculpt.ts; task P1-Z4), if it loads: the default since 12 Dec (the
  *  owner chose it once its head was cleaned). `?zip=code` gives the code-built Zip, which the low tier also keeps (main.ts)

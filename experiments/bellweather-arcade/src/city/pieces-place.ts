@@ -4,7 +4,7 @@ import { gatherPieces, type Piece, type MomentSource } from '../kit/gather-piece
 import { pieceWheel, lettersOfLight, type WheelLight } from '../kit/piece-wheel';
 import { holoMaterial } from '../kit/holo';
 import { CANOPY_FOCUS, CANOPY_HEAD } from '../canopy';   // (task TS2)
-import { ZIP_FORM } from '../zip-rig'; import { CELL_HEART } from '../kit/cell-skin';   // (task SB3)
+import { onZipChest, zipChest } from '../zip-chest'; /* (task ZP1, G-OLDNUMBERS-5) */ import { ZIP_FORM } from '../zip-rig'; import { CELL_HEART } from '../kit/cell-skin';   // (task SB3)
 import { listen, recogniserClass } from '../kit/say-line';
 import { handMark } from '../kit/hand-marks'; import { CHEST_SIGN } from '../worlds/first-words-hand-signs';   // (task HN1)
 import { inputMode } from '../kit/input-mode';   // (task JB1)
@@ -44,7 +44,7 @@ const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce(
 export function buildPiecesPlace(o: PiecesOpts) {
   const root = new T.Group(); root.name = 'pieces-place'; root.visible = false; o.root.add(root);   // (AG2: nothing of it before its first tick)
   const dbg = () => (window as unknown as { __vlDebug?: { scene?: T.Scene; renderer?: T.WebGLRenderer } }).__vlDebug;
-  const chest = () => o.zip().clone().setY(o.zip().y + .85);
+  const chest = () => o.zip().clone().setY(o.zip().y + zipChest());   // (task ZP1, G-OLDNUMBERS-5)
   // the court's people, found by name once the court is there
   const actors = new Map<string, T.Object3D | null>();
   const actor = (id: string) => { if (!actors.get(id)) { let f: T.Object3D | null = null; dbg()?.scene?.traverse(x => { if (!f && x.name === 'actor-' + id) f = x; }); actors.set(id, f); } return actors.get(id) ?? null; };
@@ -84,7 +84,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     return light;
   };
   const head = () => o.zip().clone().setY(o.zip().y + ZIP_FORM.headTop - .14);
-  const heartV = new T.Vector3(), heart = () => heartV.set(-Math.sin(o.zipYaw()), 0, -Math.cos(o.zipYaw())).multiplyScalar(.17).add(o.zip()).setY(o.zip().y + (ZIP_FORM.chest > .5 ? ZIP_FORM.chest : ZIP_FORM.headTop * .72));   // (task SB3) just before his chest
+  const heartV = new T.Vector3(), heart = () => heartV.set(-Math.sin(o.zipYaw()), 0, -Math.cos(o.zipYaw())).multiplyScalar(.17).add(o.zip()).setY(o.zip().y + zipChest() /* (task ZP1) */);   // (task SB3) just before his chest
   const wheel = pieceWheel({ parent: root, camera: o.camera, host: o.host, kinds: PIECE_KINDS, chest, heart /* (task SB3) */, head, faces: () => heads(false) /* (task TS4) */, light: sceneLight, look: PIECE_WHEEL_LOOK });
   // (WH1) a line of words in light (the row's reading, over its ghost): its letters, the air's dark round them, no plate
   const wordsOfLight = (text: string, height: number) => { const w = lettersOfLight(text, { colour: '#bfe8ff', letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo, stroke: false });
@@ -144,7 +144,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
     clearGhost(); if (!row.length) return;
     const g = o.row.ghost(row), text = row.map(p => p.word).join(' ');
     const label = wordsOfLight(text, .42); root.add(label);
-    if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(chest().y + 1.3), t: 0, lift: 0 }; return; }
+    if (!g) { ghost = { obj: new T.Group(), label, at: chest().clone().setY(o.zip().y + 2.15) /* (task ZP1: where it was) */, t: 0, lift: 0 }; return; }
     const mat = holoMaterial({ color: '#bfe8ff', opacity: .3, intensity: 1.3, edge: 1.6, scan: .8 });
     g.obj.traverse(x => { const m = x as T.Mesh; if (m.isMesh) { if (!m.userData.ownGhost) m.material = mat; /* (task JN1: a shape cut out of the dark stays dark) */ m.castShadow = false; m.renderOrder = 12; } else if ((x as T.Sprite).isSprite) { const sm = (x as T.Sprite).material as T.SpriteMaterial; sm.opacity = .25; } });
     g.obj.position.copy(g.at); root.add(g.obj);
@@ -212,7 +212,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
   let hold: { by: 'pointer' | 'key'; t: number; x: number; y: number; fired: boolean; /** (task PL1) when it began, then when it was last counted (ms, real time) */ at?: number } | null = null, flash = 0, none = 0 /* (task TS4) */;
   let down: { x: number; y: number; moved: number } | null = null;
   const pv = new T.Vector3(), regionBox = new T.Box3();
-  const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 40; };
+  const onChest = (x: number, y: number) => onZipChest(x, y, o.zip(), o.camera, o.host, 40);   // (task ZP1, G-OLDNUMBERS-5)
   const allowed = () => !o.busy();
   function fireHold() {
     if (!hold || hold.fired) return; hold.fired = true; gate.busy = true;
@@ -292,7 +292,7 @@ export function buildPiecesPlace(o: PiecesOpts) {
   // (task JB1, JB1-D8) shut in the shell, his chest is the way to his words, and since the leap took Space nothing said so. Standing still, the ring on it
   // breathes; for a player on keys the key's own letter stands in it, painted in light. It goes at the first press. Once the wheel has been opened it waits longer.
   let signK = 0, signT = 0, signIdle = 0, opened = false;   // (task JB1)
-  const signMark = handMark(), signKey = signMark.root; signKey.name = 'sign-F'; root.add(signKey); signMark.place = () => ({ at: chest(), px: Math.max(38, Math.min(84, o.host.clientHeight * .078)) });   // (task JB1; task HN1: one of the family of marks, src/kit/hand-marks.ts, and it says that the key is held)
+  const signMark = handMark(), signKey = signMark.root; signKey.name = 'sign-F'; root.add(signKey); signMark.place = () => ({ at: chest() /* (task ST2) on the ring he wears (task ZP1, G-OLDNUMBERS-5: as everything here) */, px: Math.max(38, Math.min(84, o.host.clientHeight * .078)) });   // (task JB1; task HN1: one of the family of marks, src/kit/hand-marks.ts, and it says that the key is held)
   function tickSign(dt: number) {   // (task JB1)
     if (wheel.isOpen) opened = true; const shut = !!o.hushLines?.(), free = shut && !hold && !wheel.isOpen && !o.line.isOpen && !o.busy(), can = list().length > 0 || gather.holdK > .3 /* (a moment to be held, before he has any word) */; if (!shut) opened = false;
     signIdle = !free || still <= .1 ? 0 : can ? signIdle + dt : signIdle; signT += dt; signK += ((can && signIdle > (opened ? 9 : 1.6) ? 1 : 0) - signK) * Math.min(1, dt * (hold || wheel.isOpen ? 12 : 3));

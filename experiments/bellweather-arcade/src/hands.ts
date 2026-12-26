@@ -1,3 +1,4 @@
+import { zipChest } from './zip-chest';   // (task ZP1, G-WORDS-1)
 import * as T from 'three';
 import { createPad, stepper, roundStick } from './kit/gamepad';
 import { holdToTalk } from './kit/hold-to-talk';
@@ -236,7 +237,7 @@ export function buildHands() {
     /** the pad's own stick, for a ride tried by itself */
     stick: () => pick(none),
     game(o: HandsGame) {
-      g = o; const any = (...c: string[]) => c.some(k => walkKeys.has(k)); signs = buildHandSigns({ scene: o.scene, camera: o.camera, body: o.body, canvas: o.canvas, zip: () => { const c = o.chest(); return c.setY(c.y - .85); }, where, walks: () => [any('KeyW', 'ArrowUp'), any('KeyA', 'ArrowLeft'), any('KeyS', 'ArrowDown'), any('KeyD', 'ArrowRight')], talked: () => heardHeld });   // (task HN1)
+      g = o; const any = (...c: string[]) => c.some(k => walkKeys.has(k)); signs = buildHandSigns({ scene: o.scene, camera: o.camera, body: o.body, canvas: o.canvas, zip: () => { const c = o.chest(); return c.setY(c.y - zipChest()); } /* (task ZP1, G-WORDS-1) */, where, walks: () => [any('KeyW', 'ArrowUp'), any('KeyA', 'ArrowLeft'), any('KeyS', 'ArrowDown'), any('KeyD', 'ArrowRight')], talked: () => heardHeld });   // (task HN1)
       createPinch(o.canvas, { by: r => o.closer(Math.pow(r, F.pinch)), start: () => { o.endDrag(); thumb = null; }, free: () => { const w = where(); return w === 'walk' || w === 'line' || w === 'ring'; } });
     },
     /** (probes) what the hands are doing */

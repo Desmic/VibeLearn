@@ -212,7 +212,7 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
   const FEELING_FACE = opts.feelingFace ?? ZIP_V3_FEELING_FACE;
   const MOUTH = opts.mouth ?? ZIP_MOUTH, KEY = opts.key ?? 'vl-zip-v3-';
   const root = new T.Group(); root.name = 'Zip';
-  Object.assign(ZIP_FORM, { height: info.height, headTop: info.headTop, head: info.head, chest: info.chest });
+  Object.assign(ZIP_FORM, { height: info.height, headTop: info.headTop, head: info.head, chest: info.chest, ring: info.ring?.[1] /* (task ZP1, G-WORDS-1) */ });
   scene.updateMatrixWorld(true);
   const src: T.SkinnedMesh[] = [];
   scene.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) src.push(o as T.SkinnedMesh); });

@@ -107,3 +107,14 @@ Round three of the listener (24 Dec) is in the checkout and committed. Still ope
 - Mended: with `joy` alone he looked round at the follow lens behind him and turned his body away from the pictures; the lens now stands before him ahead of each part. With `grey` alone the scene had gone one step on (`refuse`); it is now walked in tenths of a second up to the drain.
 - Seconds holding the card at 1920x1080, shared card: joy 61 (before its mend) and 97 (with the extra file), grey 66 (before its mend) and 100, day+lanterns 74, all parts 98. `lanterns` alone was not run. A broken shader ends after 34 s. The wait in the look queue came on top: 7 to 24 minutes this afternoon.
 - Final script, all parts: `_scratch_review/zp1/sw/full` (16:40). Compare after-sheets with these: they come from the mended script.
+
+### His chest is one value (26 Dec evening; G-WORDS-1, G-OLDNUMBERS-3, 4, 5, G-WORDS-2, G-WORDS-4)
+
+- `src/zip-chest.ts` (new): `zipChest()` (the ring he wears, 1.18 m on the v5 body, from `zip-v5.json` through `ZIP_FORM.ring`) and `onZipChest()` (the tap: 38 px, or .2 m on him when the lens is close). Used by hand-signs, dream, hands, main, pieces-place and leap-place's press guard.
+- `src/kit/keep-whole.ts` (new, was hand-signs' `whole()`): the jump and glide signs use it too.
+- A sign beside him looks every half second at what has come to lie on it (speech, his line, things made) and moves only to a clearly better place.
+- Probe: `tools/probes/zip-chest.mjs <size> <out>`, sources laid over the base build with `ZIP_CHEST_OVER`; no build. Runs and stills: `_scratch_review/zp1/chest/`.
+- Runs (committed sources + these edits over base 9a3a338): RTX 844x390 (`a2-844`) and 1920x1080 (`a2-1920`), 8 stands each: every tap on the light opened and sent. Before: 844x390 failed at near-front and far-front, 1920x1080 failed at all 5 stands. G-WORDS-2 and the jump sign seen in `after-844`, `after-1920`.
+- NOT seen: him on a rail, and the glide sign. The probe never got him up: at (7.6, 2.2) he slid along the bed; at the south rail (3, 9.4) he leaps, falls and lands on the court side, four times of four (logic lane, `l2-844`). Whether that rail should take him there is ST1's.
+- Where the same kind is left: when he crouches the mark stands over his head (`a2-844/...close-back-sign.jpg`): the height is his standing one, not the live bone; the waiting hoop (WAITING.ring.up 1.1); words flown to him at 1.1 (inward-place, seal-place, morning); looks at his head at 1.35 (idle-morning, mira-welcome, pool-life, throw).
+- Next: the rail and the glide sign on a run that gets him up; G-WORDS-8 not touched.

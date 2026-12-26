@@ -1,3 +1,4 @@
+import { onZipChest, zipChest } from '../zip-chest';   // (task ZP1, G-WORDS-1)
 import type { Crossing } from './crossing';
 import * as T from 'three';
 import { flowerBridge } from './flower-bridge';
@@ -79,7 +80,7 @@ export function buildDream(o: DreamOpts) {
   const face = HUD_FACES.brush;
   void (async () => { try { const ff = new FontFace(face.family, `url(${face.url})`, { weight: String(face.weight) }); await ff.load(); document.fonts.add(ff); } catch { /* falls back to Georgia */ } })();
   const lineLook = sayLook(), lineHint = lineLook.hint, line = createSayLine(o.host, o.camera, (lineLook.shade = askOn() /* (task FW1) */, lineLook));   // (task HT1: its look moved to hud-world.ts, which warms it)
-  const chest = () => o.zip().clone().setY(o.zip().y + .85);
+  const chest = () => o.zip().clone().setY(o.zip().y + zipChest());   // (task ZP1, G-WORDS-1: .85 was an older body's chest, his hips now)
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
   // prop models: loaded once, on first need (the kit's loader, because half of them are Draco-packed)
@@ -140,7 +141,7 @@ export function buildDream(o: DreamOpts) {
   window.addEventListener('keydown', onKey);
   // touch: a tap on Zip's chest ring opens the line (and, open, sends it); a tap on the microphone mark listens
   const pv = new T.Vector3();
-  const onChest = (x: number, y: number) => { pv.copy(chest()).project(o.camera); if (pv.z > 1) return false; const r = o.host.getBoundingClientRect(); return Math.hypot(x - r.left - (pv.x * .5 + .5) * r.width, y - r.top - (-pv.y * .5 + .5) * r.height) < 38; };
+  const onChest = (x: number, y: number) => onZipChest(x, y, o.zip(), o.camera, o.host, 38);   // (task ZP1, G-WORDS-1)
   let downChest = false, downMic = false, downKeys = false;   // (task QM2, HN1-D3) downKeys
   const lineKeys = line as typeof line & { onKeys?(x: number, y: number): boolean; takeKeys?(): void };   // (task QM2, HN1-D3) the keyboard's mark on his line, on a phone (kit/say-line.ts draws it; without it nothing changes)
   // (task FW1, W1226-FW1-01) a tap on the keyboard's mark took the word that lay over it as well: his line, its marks and his chest say what is theirs (city/play-guesses.ts asks)

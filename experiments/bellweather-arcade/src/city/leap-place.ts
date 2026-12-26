@@ -1,6 +1,7 @@
 // (task JG1, the whole file) The leap in the first level: src/kit/leap.ts and src/kit/leap-ask.ts joined to the walk, the ground, his body and the lens.
 // Nothing imports it until its lines are in src/main.ts (tools/probes/jg1-wire.py has them).
 // Address: leap=0 off; leapthumb=both|flick|edge|second; leapkeys=space|walk|own; leapwing=both|flakes|scarf; leapfeel=height:1.4,glide.sink:.9 (any of LEAP_FEEL)
+import { onZipChest } from '../zip-chest';   // (task ZP1, G-WORDS-1)
 import * as T from 'three';
 import { buildLeap, buildGround, type LeapFeel, type LeapMoment } from '../kit/leap';
 import { createLeapAsk, type KeyWay, type ThumbWay } from '../kit/leap-ask';
@@ -77,7 +78,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   // a press that begins on a letter, a made thing or himself is theirs, not a leap's (52 px round where it stands on the screen)
   const at = new T.Vector3(), onThing = (x: number, y: number) => { const near = (px: number, py: number, pz: number) => { at.set(px, py, pz).project(o.camera); return at.z < 1 && Math.hypot((at.x + 1) / 2 * innerWidth - x, (1 - at.y) / 2 * innerHeight - y) < 52; }, z = o.zip.position;
     if (x < innerWidth * .46 && y > innerHeight * .56) return true;   // (the stick's own corner, .stick-zone in style.css: after a key it is hidden until this very touch, which is the walking thumb's)
-    return near(z.x, z.y + .75, z.z) || near(z.x, z.y + .3, z.z) || !!w.__vlPlay?.blocks?.some(b => near(b[1], b[2], b[3])) || !!w.__vlPlay?.things?.some(t => near(t.at[0], t.at[1] + .3, t.at[2])); };
+    return near(z.x, z.y + .75, z.z) || near(z.x, z.y + .3, z.z) || onZipChest(x, y, z, o.camera, document.documentElement, 52) /* (task ZP1, G-WORDS-1) the light he wears is his line's, however close the lens */ || !!w.__vlPlay?.blocks?.some(b => near(b[1], b[2], b[3])) || !!w.__vlPlay?.things?.some(t => near(t.at[0], t.at[1] + .3, t.at[2])); };
   const ask = createLeapAsk({ stick: o.stick, may, onThing, air: () => leap.up, going: () => st.going || leap.up, ahead: () => world.near(o.zip.position.x, o.zip.position.z, leap.pose.stand, st.push.x, st.push.z), thumb, keys, look: o.look, pad: { button: 3, held: b => w.__vlHands?.held(b) ?? 0 } });
   void useClipFiles('zipLeap');
 
