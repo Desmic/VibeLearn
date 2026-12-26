@@ -8,7 +8,7 @@ import { createLeapAsk, type KeyWay, type ThumbWay } from '../kit/leap-ask';
 import { useClipFiles } from '../people/clip-library';
 import type { LeapWorld } from '../kit/leap';
 import { LEAP_BAR /* (task ST1) */, LEAP_BODY, LEAP_CALM, LEAP_COURT, LEAP_FEEL, LEAP_FLOOR, LEAP_HOLDS, LEAP_HOME, LEAP_POSTS, LEAP_RAILS } from '../worlds/first-words-leap';
-import { OA_BEDS } from '../worlds/first-words-city';
+import { OA_BEDS, OA_BED_SOIL /* (task ST1) */ } from '../worlds/first-words-city';
 import { STRIDE_SPEEDS } from '../worlds/first-words-stride';
 import { bareGround, onStone } from './bare-isle';   // (task ST1, W1226-ST4-02)
 
@@ -38,7 +38,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
   const overRail = (x: number, z: number, feet: number, r: number, h: number) => { const R = rail(); return !!R && feet < LEAP_FLOOR + h && x > R.box.minX - r && x < R.box.maxX + r && z > R.box.minZ - r && z < R.box.maxZ + r; };
   const court = buildGround({
     floor: LEAP_FLOOR, rects: [LEAP_COURT], discs, solids: (x, z, R) => { const s = o.near(x, z, R), b = rail()?.box; return b ? { ...s, boxes: s.boxes.filter(k => k !== b) } : s; } /* (task ST1) */, posts: LEAP_POSTS, ...LEAP_BODY, home: LEAP_HOME,
-    low: [...LEAP_RAILS, ...OA_BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]] as [number, number], z: [b.z[0], b.z[1]] as [number, number], top: LEAP_FLOOR + b.h }))],
+    low: [...LEAP_RAILS, ...OA_BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]] as [number, number], z: [b.z[0], b.z[1]] as [number, number], top: LEAP_FLOOR + b.h + OA_BED_SOIL /* (task ST1, G-CONTACT-4) */ }))],
     more: { top: tops, free: (x, z, feet) => !overRail(x, z, feet, LEAP_BODY.body, rail()?.top ?? 0) /* (task ST1) */ && (w.__vlHigh?.ground.free(x, z, feet) ?? true) },
     holds: () => problemsOn() ? LEAP_HOLDS.filter(h => !done(h.until)) : [], calm: () => LEAP_CALM.filter(c => done(c.until)),
     roof: (x, z, feet) => { const s = w.__vlShell; if (!s?.shut) return w.__vlHigh?.ground.roof(x, z, feet) ?? null; const d = Math.hypot(x - s.centre.x, z - s.centre.z), R = s.radius; return d < R ? LEAP_FLOOR + Math.max(0, Math.sqrt(R * R - d * d) - 1.1) : LEAP_FLOOR; },
@@ -110,7 +110,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
 
   let took = false, wasUp = false, lastX = 0, lastZ = 0, onTop = false, vx = 0, vz = 0, asked: { pressed: boolean; held: boolean; low?: boolean } = { pressed: false, held: false }, moved = 0;
   const face = (dx: number, dz: number, dt: number, rate: number) => { const a = (Math.atan2(-dx, -dz) - o.zip.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI; o.zip.rotation.y += a * Math.min(1, dt * rate); };
-  function shadow() { const p = o.zip.position, u = world.under(p.x, p.z, leap.pose.y + .03); o.contact.visible = u !== null; if (u !== null) { o.contact.position.set(p.x, u + .003, p.z); o.contact.scale.setScalar(Math.max(.45, 1 - (leap.pose.y - u) * .28)); } }
+  function shadow() { const p = o.zip.position, u = world.under(p.x, p.z, leap.pose.y + .03); o.contact.visible = u !== null; if (u !== null) { o.contact.position.set(p.x, u + .003, p.z); const thin = Math.abs(u - LEAP_BAR.top) < .01 || Math.abs(u - LEAP_BAR.wood.top) < .01 || onLetter(p.x, p.z, u + .02) === u; o.contact.scale.setScalar(thin ? .3 : Math.max(.45, 1 - (leap.pose.y - u) * .28)); }   /* (task ST1, G-CONTACT-6) on a bar or a letter it is no wider than what it lies on */ }
   function tick(dt: number) {
     regions = null; const z = o.zip.position, was = leap.up;
     const p = leap.tick(dt, { x: z.x, z: z.z, vx, vz, push: st.push, on: may() }, asked);
@@ -121,6 +121,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
     if (isle && p.up && p.state !== 'bring' && p.state !== 'back' && p.y < isle.floor + (p.vy < 0 && isle.ground.outside(z.x, z.z).d < 1 ? Math.max(.1, -p.vy * dt * 1.5) : -.4) /* (task ST1, LEAP-2) over the stone's drawn rim, before his feet go into it */) { const s = isle.ground.shore?.(z.x, z.z); if (s) { gust = 1; leap.bring(s.x, s.z, .8, .3 + 2.4 * Math.max(0, isle.floor - p.y)); /* (LEAP-2: the lower he is, the higher it lifts him, over the rim) */ } }   // (task ST1, W1226-ST4-02) past the stone's edge the wind has him before the water does
     onTop = !p.up && p.stand > o.standY() + o.feetOff + .04; if (p.up || onTop || was) z.y = p.y - o.feetOff;
     if (onTop && Math.abs(p.stand - LEAP_BAR.top) < .01) { const e = Math.min(1, dt * 10); if (z.z < -11.6) z.z += (LEAP_BAR.north - z.z) * e * (1 - Math.min(1, Math.abs(st.push.z))); else if (z.x > 8.6) z.x += (LEAP_BAR.east - z.x) * e * (1 - Math.min(1, Math.abs(st.push.x))); }   // (task ST1, AP1-06) on the drawn bar, not beside it, unless he is pushed off it
+    if (onTop && Math.abs(p.stand - LEAP_BAR.wood.top) < .01 && z.x > 8.6) z.x += (LEAP_BAR.wood.x - z.x) * Math.min(1, dt * 10) * (1 - Math.min(1, Math.abs(st.push.x)));   // (task ST1, G-CONTACT-7) the wooden bar
     if (p.state === 'glide') { const n = p.bank > .3 ? 'LeapGlideR' : p.bank < -.3 ? 'LeapGlideL' : Math.abs(p.bank) < .15 ? 'LeapGlide' : lean; if (n !== lean) { lean = n; act(n, { hold: true, loop: true, blend: .3 }); } }
     if (p.up || onTop) shadow(); else o.contact.scale.setScalar(1);
     blow(dt); look.tick(dt, p.open, p.bank, p.vy, windX, windZ); lastX = z.x; lastZ = z.z;
@@ -137,7 +138,7 @@ export function buildLeapPlace(o: { scene: T.Scene; camera: T.PerspectiveCamera;
       if (!leap.up && !onTop && !wasUp) { const h = o.standY() + o.feetOff; leap.ground(Math.abs(h - floor()) > .02 /* (task ST1, BACK-3) */ ? h : floor()); } wasUp = leap.up;   // (a letter or a made thing has lifted or lowered him: he leaps from there. Not on the frame after a landing: the lift is still the old spot's)
       if (!leap.up && !onTop) return false;
       took = true; const x0 = z.x, z0 = z.z;
-      if (!leap.up) { const k = o.walk * leap.pose.walkK, s = leap.pose.stand, nx = z.x + st.push.x * k * dt, nz = z.z + st.push.z * k * dt, ok = (x: number, y: number) => { const u = world.under(x, y, s + feel.step); return u === null || world.free(x, y, Math.max(u, s - .01)); };
+      if (!leap.up) { const k = o.walk * leap.pose.walkK, s = leap.pose.stand, nx = z.x + st.push.x * k * dt, nz = z.z + st.push.z * k * dt, ok = (x: number, y: number) => { const u = world.under(x, y, s + feel.step); if (u === null) return true; const l = Math.hypot(x - z.x, y - z.z) || 1, a = world.under(x + (x - z.x) / l * LEAP_BODY.body, y + (y - z.z) / l * LEAP_BODY.body, s + feel.step) ?? u; return world.free(x, y, Math.max(u, a, s - .01)); };   // (task ST1, G-CONTACT-7) what begins half a body ahead and is one step up does not stop him: he steps on to it
         if (ok(nx, nz)) { z.x = nx; z.z = nz; } else if (ok(nx, z.z)) z.x = nx; else if (ok(z.x, nz)) z.z = nz; if (st.going && s > floor() + .25 && Math.hypot(z.x - x0, z.z - z0) < k * dt * share * .2) offRail(k * dt * share, dt, s, ok); else heldT = 0; /* (task ST1) */ if (st.going) face(dx, dz, dt, 10); vx = (z.x - x0) / dt; vz = (z.z - z0) / dt; }
       tick(dt); moved = Math.hypot(z.x - x0, z.z - z0); if (leap.up) moved = Math.max(moved, .7 * dt);   // (his feet are planted on the ground under .5 m/s: src/zip/zip-motion.ts)
       return true;

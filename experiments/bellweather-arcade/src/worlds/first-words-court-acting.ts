@@ -224,13 +224,13 @@ export const COURT_ACTORS: CourtActor[] = [
 
   // (task AN2) Two on the bench under the breath wall, back to it, looking out over the court: one stands by it and sits
   // down as Zip passes; the other sits and gets up when he does (and the next time the other way round)
-  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing', down: 'LookBackSit', idles: [{ clip: 'ChairSitF', secs: 14 }, { clip: 'SitClap', secs: 0 }, { clip: 'Doze', secs: 21, pace: .85 }, { clip: 'ChairSit', secs: 9, pace: .8 }] },   // (task AN4) she nods off (Doze) and wakes when Zip comes near
+  { id: 'benchA', seed: 117, at: [-5.15, 8.12], face: 0, sound: { kind: 'breath', every: 3.8 }, rest: 'plain', sit: { start: 'standing', down: 'LookBackSit', idles: [{ clip: 'ChairSitF', secs: 14 }, { clip: 'SitClap', secs: 0 }, { clip: 'Doze', secs: 21, pace: .85 }, { clip: 'ChairSit', secs: 9, pace: .8 }, { clip: 'SitAnswer', secs: 9.6, pace: .9 }] },   // (task ST1, G-OLDNUMBERS-2) SitAnswer (a tall stool's clip) here, not at benchB: on this bench it suits only the shorter body   // (task AN4) she nods off (Doze) and wakes when Zip comes near
     perf: { secs: 10, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'lake', feel: null, cue: 'calm', sound: .3 },
       { at: 6, pose: P({}), look: 'benchB' },
       { at: 10, pose: P({}) },
     ] } },
-  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'SitAnswer', secs: 9.6, pace: .9 }, { clip: 'StoolAnkleChin', secs: 11, pace: .8 }, { clip: 'SitClap', secs: 0 }, { clip: 'StoolChin', secs: 9, pace: .8 }, { clip: 'ChairSit', secs: 5 }, { clip: 'SitLeanBack', secs: 0, pace: .8 }, { clip: 'SitLeanBack', secs: 9, pace: .7 }] },   // (task AN4) hands behind the head, leaning back (SitLeanBack)   // (task AN3) chin in hand, an ankle up on the knee: recorded (CMU 14_30, 13_04)
+  { id: 'benchB', seed: 118, at: [-4.0, 8.12], face: 0, sound: { kind: 'hum', notes: [60, 62, 64, 62], every: 3.4 }, rest: 'quiet', sit: { start: 'seated', idles: [{ clip: 'StoolAnkleChin', secs: 11, pace: .8 }, { clip: 'SitClap', secs: 0 }, { clip: 'StoolChin', secs: 9, pace: .8 }, { clip: 'ChairSit', secs: 5 }, { clip: 'SitLeanBack', secs: 0, pace: .8 }, { clip: 'SitLeanBack', secs: 9, pace: .7 }] },   // (task AN4) hands behind the head, leaning back (SitLeanBack)   // (task AN3) chin in hand, an ankle up on the knee: recorded (CMU 14_30, 13_04)
     perf: { secs: 12, vary: .1, gap: [0, 1], keys: [
       { at: 0, pose: P({}), look: 'sky', feel: null, cue: 'calm', sound: .3 },
       { at: 5, pose: P({}), look: 'lake' },

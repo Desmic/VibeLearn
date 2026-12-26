@@ -15,6 +15,9 @@ import { findPath } from '../kit/nav';
 import { FIRST_ASK as A, FIRST_ASK_DEEDS as D, FIRST_ASK_HOME } from '../worlds/first-words-first-ask';
 import type { Shot } from './run-ctx';
 
+/** (task ST1, G-LENS-4; the lines are FW1's, from `gather` below) the stalls as boxes: no lens solid stands for them, so every picture that is chosen asks here (city/mira-welcome.ts too) */
+export const stallBoxes = () => OA_PLACE.filter(p => p.kind === 'stall').map(p => { const h = p.size * .42; return new T.Box3(new T.Vector3(p.at[0] - h, p.at[1], p.at[2] - h), new T.Vector3(p.at[0] + h, p.at[1] + p.size * .9, p.at[2] + h)); });
+
 type V2 = [number, number];
 export type AskStage = 'beside' | 'runs' | 'waves' | 'waits' | 'comes' | 'asks' | 'looks' | 'line' | 'made' | 'judged' | 'over';
 interface Play { makingShot?: boolean; riding?: boolean; openLine(): void; his?: { made: number; said: number } }
@@ -75,7 +78,7 @@ export function buildFirstAsk(o: FirstAskOpts) {
   /** (AP1-01) what stands round here and cannot be seen through: the court's solids, and the stalls, which the game's own lens goes through */
   let solids: { m: T.Mesh | null; b: T.Box3 }[] = []; const ray = new T.Ray(), hit = new T.Vector3();
   function gather() { const z = o.zip(); solids = cameraSolids.map(c => ({ m: (c as T.Mesh).isMesh ? c as T.Mesh : null, b: new T.Box3().setFromObject(c) })).filter(s => !s.b.isEmpty() && s.b.max.y > z.y + .5 && s.b.distanceToPoint(z) < 14);
-    for (const p of OA_PLACE) if (p.kind === 'stall') { const h = p.size * .42; solids.push({ m: null, b: new T.Box3(new T.Vector3(p.at[0] - h, p.at[1], p.at[2] - h), new T.Vector3(p.at[0] + h, p.at[1] + p.size * .9, p.at[2] + h)) }); } }
+    for (const b of stallBoxes()) solids.push({ m: null, b }); }   // (task ST1, G-LENS-4)
   /** a line from the lens to a point meets one of them, `room` m short of it */
   function barred(x: number, y: number, q: number, to: T.Vector3, up: number, room: number) { ray.origin.set(x, y, q); ray.direction.set(to.x - x, to.y + up - y, to.z - q); const L = ray.direction.length() - room; ray.direction.normalize();
     return solids.some(({ m, b }) => { if (b.containsPoint(ray.origin) && !m) return true; if (!b.containsPoint(ray.origin)) { const at = ray.intersectBox(b, hit); if (!at || at.distanceTo(ray.origin) > L) return false; if (!m) return true; } const d = meshFirstHit(m!, ray, 0, L, .02); return typeof d === 'number' && d < L; }); }

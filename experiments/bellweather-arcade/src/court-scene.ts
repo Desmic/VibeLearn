@@ -105,7 +105,9 @@ export function buildCourtScene(scene: T.Scene, o: {
   // ── (task AN2) the ones who sit: the seat's height from the place (a ray down onto whatever is built there, found once the
   // court is dressed), the body raised or lowered onto it as their hips go down, and a change as Zip passes ──
   type Sitter = { a: Actor; seated: boolean; busy: boolean; seatY: number | null; tries: number; off: number; stand: number; hipsY: number; zipFar: boolean; since: number; turn: number; held: number; sr: number; pick: number; secs: number; clapAt: number };
-  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: 0, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle], pick: 0, secs: 0, clapAt: -99 }));
+  // (task ST1, G-OLDNUMBERS-2) how high this body's hips are over its feet when it stands, read before any clip has it: whoever began the morning seated had the old body's
+  const restHips = (a: Actor) => { const h = a.p.bones.Hips; if (!h) return .8; a.p.root.updateMatrixWorld(true); return h.getWorldPosition(new T.Vector3()).y - a.p.root.getWorldPosition(new T.Vector3()).y; };
+  const sitters: Sitter[] = actors.filter(a => a.d.sit).map(a => ({ a, seated: a.d.sit!.start === 'seated', busy: false, seatY: null, tries: 0, off: 0, stand: restHips(a) /* (task ST1, G-OLDNUMBERS-2) */, hipsY: a.p.bones.Hips?.position.y ?? 1, zipFar: true, since: 99, turn: 0, held: 0, sr: COURT_SIT.seatedHips[COURT_SIT.idle], pick: 0, secs: 0, clapAt: -99 }));
   // (task AN4, second pass) one dozing wakes when Zip comes near: a start (the recorded startle's upper body over the seat),
   // eyes to him a while, then sitting on awake (and not getting up at once: that was the waking)
   const woke = new Map<Actor, { t: number; at: T.Vector3; feel?: string }>();
@@ -135,9 +137,6 @@ export function buildCourtScene(scene: T.Scene, o: {
     // the seat: once, after the court is built
     if (s.seatY == null && s.tries < 40) { s.tries++; const seat = s.seated ? a.at : tmp.copy(a.at).add(tmp2.set(Math.sin(a.d.face), 0, Math.cos(a.d.face)).multiplyScalar(.33 * (a.d.scale ?? 1)));
       s.seatY = findSeat(seat.x, seat.z); if (s.seatY == null && s.tries >= 40) s.seatY = .46; }
-    // the standing hips' height over their feet, from the body (once, while they stand)
-    if (!s.stand && !s.seated && !s.busy) { p.root.updateMatrixWorld(true); s.stand = hips.getWorldPosition(tmp).y - p.root.position.y; }
-    if (!s.stand) s.stand = .74 * (a.d.scale ?? 1) * 1.08;
     // how far down the hips are (1: as seated in the clip), and the body raised onto this seat by that much
     // (task PM3) by the seated clip in use: each has its own hip height (standing and settled: the plain chair's, so a
     // standing idle's small dip of the hips does not lower them)

@@ -7,6 +7,7 @@ import { festivalLetter } from './festival';
 import { sayGround } from '../kit/say-line';   // (task MI1) where his open line stands
 import { couldNotLoad } from '../lost-screen';   // (task MI1)
 import { sfx } from '../sfx';
+import { stallBoxes } from '../run/first-ask';   // (task ST1, G-LENS-4)
 import { cameraSolids } from '../facade';   // (task MI1, MI1-R17)
 import { figureGap } from '../kit/framing';   // (task MI1, MI1-R16)
 import { meshFirstHit } from '../kit/tri-bvh';   // (task MI1, MI1-R17)
@@ -200,7 +201,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   const standing = (): Stands[] => [...play.world.bodies.filter(b => b !== pet?.b && b.obj.visible).map(b => ({ x: b.obj.position.x, z: b.obj.position.z, r: b.radius * .7 + .05, y0: b.obj.position.y - .1, y1: b.obj.position.y + Math.max(.2, b.height) })), ...folk().map(f => ({ x: f.x, z: f.z, r: .3, y0: f.y, y1: f.y + 1.7 }))];   // (task MI1)
   function shut(p: T.Vector3, q: T.Vector3, S: Stands[]): boolean {   // (task MI1) from what is to be seen to the lens
     if (S.some(s => figureGap(p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.z, s.y0, s.y1, .02, 1.01) < s.r || (Math.hypot(q.x - s.x, q.z - s.z) < s.r + .15 && q.y > s.y0 && q.y < s.y1))) return true;
-    walls ??= cameraSolids.map(c => ({ o: (c as T.Mesh).isMesh ? c as T.Mesh : null, b: new T.Box3().setFromObject(c) })).filter(w => !w.b.isEmpty());
+    walls ??= cameraSolids.map(c => ({ o: (c as T.Mesh).isMesh ? c as T.Mesh : null, b: new T.Box3().setFromObject(c) })).filter(w => !w.b.isEmpty()).concat(stallBoxes().map(b => ({ o: null, b })));   // (task ST1, G-LENS-4) the stall stands before her too
     const L = p.distanceTo(q); sRay.origin.copy(p); sRay.direction.copy(q).sub(p).normalize();
     return walls.some(({ o: w, b }) => { if (!w && b.containsPoint(p)) return false; const h = sRay.intersectBox(b, sHit); if (!h || (!b.containsPoint(p) && h.distanceTo(p) > L)) return false; if (!w) return true; const d = meshFirstHit(w, sRay, 0, L, .02); return typeof d === 'number' && d < L; });
   }

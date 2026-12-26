@@ -17,7 +17,7 @@ const WALK = 3.15, n1 = v => v.toFixed(1), n2 = v => v.toFixed(2);
 
 // ── the ground ──
 const seen = opt('solids') && existsSync(opt('solids')) ? JSON.parse(readFileSync(opt('solids'), 'utf8')) : null;
-const beds = BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]], z: b.z, top: D.LEAP_FLOOR + b.h })), low = [...D.LEAP_RAILS, ...beds];
+const beds = BEDS.map(b => ({ x: [Math.max(-9, b.x[0]), b.x[1]], z: b.z, top: D.LEAP_FLOOR + b.h + +/OA_BED_SOIL = ([.\d]+)/.exec(src('src/worlds/first-words-city.ts'))[1] /* (task ST1) */ })), low = [...D.LEAP_RAILS, ...beds];
 const asBox = l => ({ minX: l.x[0], maxX: l.x[1], minZ: l.z[0], maxZ: l.z[1] });
 function groundFor(solved = [], shell = false) {
   const blocks = P.PLAY_PROBLEMS.filter(p => p.block[1] > p.block[0] && !solved.includes(p.id)).map(p => ({ minX: p.block[0], maxX: p.block[1], minZ: p.block[2], maxZ: p.block[3] }));

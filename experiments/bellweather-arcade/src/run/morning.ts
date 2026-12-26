@@ -6,7 +6,7 @@ import { COME, MORNING, MORNING_ASKED } from '../worlds/first-words-morning-cloc
 import type { RunCtx } from './run-ctx';   // (task SP1)
 
 /** (task MI1) what the morning reads and asks of the play */
-export interface HisPlay { his: { made: number; acts: number; said: number; rows: number }; makingShot: boolean; riding: boolean; page: { state: string }; pieces: { gather: { pieces: unknown[] } }; bringPage(to: () => T.Vector3): boolean; stopHalf(): boolean; settleHalf(): void; halves: { word: string }[] }   // (task MI1)
+export interface HisPlay { his: { made: number; acts: number; said: number; rows: number }; makingShot: boolean; riding: boolean; /** (task ST1, G-WAYBACK-2) his hands and feet on what he made */ rides?: { foot: { state: string }; feetY: number | null; letGo(): void }; page: { state: string }; pieces: { gather: { pieces: unknown[] } }; bringPage(to: () => T.Vector3): boolean; stopHalf(): boolean; settleHalf(): void; halves: { word: string }[] }   // (task MI1)
 
 export interface RunMorning {
   playT: number;
@@ -44,7 +44,7 @@ export function buildMorning($: RunCtx): RunMorning {   // (task SP1)
     const d = $.dream(), z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - zipWas.x, z.z - zipWas.z) / dt : 0; zipWas.copy(z); if (p.his.rows !== rowN) { rowN = p.his.rows; rowAt = playT; }   // (task MI1)
     const seen = ($.court() as unknown as { seen?: { eyes?: unknown } } | null)?.seen, st = p.page.state;   // (task MI1)
     const S = clockOf.tick({ t: playT, text: d?.line.isOpen ? d.line.text : '', hand: welcome?.hand ?? 0, made: p.his.made, acts: p.his.acts, said: p.his.said, offWheel: rowAt === playT, gathered: p.pieces.gather.pieces.length,   // (task MI1)
-      wheel: !!(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy, riding: p.riding, still: speed < .4, shot: p.makingShot, townLens: !!seen?.eyes, rowAt, ...($.townLife?.facts ?? { askAt: null, answerAt: null, turnAt: null, want: null }) /* (task CT1) the town's wants */,   // (task MI1)
+      wheel: !!(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy, riding: p.riding, aloft: !!welcome?.aloft || !!p.rides && (p.rides.foot.state !== 'foot' || (p.rides.feetY ?? 0) > .3) /* (task ST1, G-WAYBACK-2) up on a rail, a bed, the stone or a thing he made, hanging on one, or in the air: the Warden waits for his feet */, still: speed < .4, shot: p.makingShot, townLens: !!seen?.eyes, rowAt, ...($.townLife?.facts ?? { askAt: null, answerAt: null, turnAt: null, want: null }) /* (task CT1) the town's wants */,   // (task MI1)
       named: !!welcome?.named, ready: !!welcome?.ready, floor: !!welcome?.floor, page: welcome?.given ? 'given' : st === 'loose' ? 'loose' : st === 'caught' ? 'caught' : 'hers', last: welcome?.last ?? 'none' });   // (task MI1)
     if (welcome) welcome.armed = clockOf.armed; if (S.mira) welcome?.setOut(); if (S.bring) p.bringPage(() => !o.mira ? $.tmp.copy(o.zip()).setY(o.zip().y + 1.1) : $.tmp.copy(o.mira.position).setY(o.mira.position.y + 1.15));   // (task MI1)
     if (S.hang) { $.townLife?.drop(); /* (task CT1) an open want is let go as her last line hangs */ welcome?.hang(); } if (S.down) welcome?.down(); if (S.comes) $.come(S.comes);   // (task MI1)

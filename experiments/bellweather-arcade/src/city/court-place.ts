@@ -23,7 +23,7 @@ import { buildGateIsle as buildNewGateIsle } from './gate-isle';   // (task OR1)
 import { gateIsleIsNew } from '../worlds/first-words-gate-isle';   // (task OR1)
 import { PLAY_PROBLEMS } from '../worlds/first-words-play';
 import {
-  OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
+  OA_GATE_LOOK, OA_GATE_PLACE, OA_GATE_BODY, OA_HALL_VARY, OA_ISLE_BODY, OA_FLIGHT_LOOK, OA_LIGHT_PATH, OA_FAR, OA_WALL, OA_WALL_HAZE, OA_ISLE_ROCK, OA_PALETTE, OA_SHRUB_SPOTS, OA_RETIRE, OA_PLACE, OA_GALLERY, OA_GALLERY_PEOPLE, OA_BEDS, OA_BED_SOIL /* (task ST1) */, OA_BED_FLOWERS, OA_BED_LOOK, OA_TREE_BELLS,
   type PlaceKind, type CityTier,
 } from '../worlds/first-words-city';
 
@@ -279,7 +279,7 @@ export function buildCourtPlace(scene: T.Scene, o: { tier: CityTier; dusk: () =>
       sh.moveTo(-w / 2 + ch, -d / 2); sh.lineTo(w / 2 - ch, -d / 2); sh.lineTo(w / 2, -d / 2 + ch); sh.lineTo(w / 2, d / 2 - ch); sh.lineTo(w / 2 - ch, d / 2); sh.lineTo(-w / 2 + ch, d / 2); sh.lineTo(-w / 2, d / 2 - ch); sh.lineTo(-w / 2, -d / 2 + ch);
       const g = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: .06, bevelSize: .08, bevelSegments: 1 }); g.rotateX(-Math.PI / 2); g.translate(cx, .13, cz);
       stoneG.push(g);
-      const sg = new T.PlaneGeometry(Math.max(.2, w - .3), Math.max(.2, d - .3)); sg.rotateX(-Math.PI / 2); sg.translate(cx, .13 + h + .065, cz); soilG.push(sg);
+      const sg = new T.PlaneGeometry(Math.max(.2, w - .3), Math.max(.2, d - .3)); sg.rotateX(-Math.PI / 2); sg.translate(cx, .13 + h + OA_BED_SOIL /* (task ST1) */, cz); soilG.push(sg);
     }
     const merge = (gs: T.BufferGeometry[]) => { const out = gs.map(g => g.index ? g.toNonIndexed() : g); const all = new T.BufferGeometry(); let n = 0; for (const g of out) n += g.attributes.position.count;
       const p = new Float32Array(n * 3), nr = new Float32Array(n * 3); let k = 0; for (const g of out) { if (!g.attributes.normal) g.computeVertexNormals(); p.set(g.attributes.position.array as Float32Array, k * 3); nr.set(g.attributes.normal.array as Float32Array, k * 3); k += g.attributes.position.count; }

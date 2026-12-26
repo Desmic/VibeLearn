@@ -789,6 +789,8 @@ export const OA_BEDS: { x: [number, number]; z: [number, number]; h: number; flo
   { x: [-8.6, -3.6], z: [-11.7, -10.9], h: .5, flowers: 60 },
   { x: [-8.6, -6.6], z: [-10.9, -7.6], h: .5, flowers: 40 },
 ];
+/** (task ST1, G-CONTACT-4) the soil lies this far over a bed's `h`, inside its stone's bevel: drawn there (city/court-place.ts), stood on there (city/leap-place.ts) */
+export const OA_BED_SOIL = .065;
 /** the old beds whose crowns were cut (the pink tree, the corner tree): flowers on their soil (x, z, radius, count) */
 export const OA_BED_FLOWERS: [number, number, number, number][] = [[6.13, 3.55, 1.45, 70], [6.17, -9.1, 1.25, 50]];
 export const OA_BED_LOOK = { stone: '#efe2d2', stoneShade: '#c9b3b8', soil: '#5b3f52', flowers: ['#ff5c86', '#ff9ab2', '#fff4f0', '#ffcf5c', '#f07ab8', '#e2443c'], leaf: ['#4c9b5a', '#79bd57', '#2d806c'] };

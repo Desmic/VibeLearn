@@ -95,7 +95,7 @@ export const COURT_CAST: Record<string, { who: TownWho; tint: number; size: numb
   friendA: { who: 'gardener', tint: 3, size: .95 },   // the held breath (leaves turned violet)
   friendB: { who: 'baker', tint: 7, size: 1.05 },     // the late laugh at her own hands (coat indigo-blue)
   benchA: { who: 'weaver', tint: 5, size: .95 },      // stands by the bench and sits as Zip passes (indigo turned teal)
-  benchB: { who: 'gardener', tint: 5, size: 1.05 },   // sits and gets up (autumn leaves)
+  benchB: { who: 'gardener', tint: 5, size: .95 /* (task ST1, G-OLDNUMBERS-2: was 1.05) the longest legs of the town on a low bench: their feet went under the paving */ },   // sits and gets up (autumn leaves)
 };
 
 /** (painted-life.ts) the court's standing folk and strollers by their key (worlds/bellweather-folk.ts). (task PM3) no old
