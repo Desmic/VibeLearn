@@ -12,6 +12,7 @@ def load(d):
             ps[-1][2].append((r[1] - ps[-1][1], r[14], r[22] if len(r) > 22 else 0))
         out[os.path.relpath(f, d).replace('\\', '/').replace('samples-', '').replace('.json', '')] = ps
     return out
+X = 56 / 48 if '--was48' in sys.argv else 1; sys.argv = [a for a in sys.argv if a != '--was48']
 name = lambda k: ' '.join(str(x) for x in k if x)
 A = load(sys.argv[1])
 if len(sys.argv) < 3:
@@ -33,6 +34,8 @@ for f in A:
         i = next((i for i, p in enumerate(pool) if p[0] == k), None)
         if i is None: print(f'{f} | {name(k)} | {t:.1f} | only in the first'); continue
         _, t2, s2 = pool.pop(i)
+        if k[0] == 'film': d = s[-1][0] - s2[-1][0]; s2 = [(q + d, x, c) for q, x, c in s2]; t2 -= d   # the film is laid by its END: it begins when the page is ready, not at a set second
+        elif X != 1 and f.split('/')[0] in ('film', 'touch'): s = [(q, x * X, c) for q, x, c in s]   # --was48: after the real film the first set stood at 48 in place of 56, and every close shot narrows from that
         for one, two, own, who in ((s, s2, t, 'before'), (s2, s, t2, 'after')):
             top = two[-1][0]
             for q, x, _ in one:

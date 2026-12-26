@@ -59,6 +59,11 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - Four readers over the court, camera and stones landing (`2293321`): ten findings, all confirmed, with ST1 (`qa/reviews/review-court-camera-stones-landing-1.md`). RD1's bridge rail fails when he pushes along the rails; nothing of RD1 lands yet.
 - Astra's 5-hour window ran out at 13:54 (back 18:08; the week at 23 %): 22 defect rows across the level and no fixes (`TASK-AP1-NOTES.md`). Most of the window went on the supervisor's handling, not on looking; Desmic: "reason for babysitting astra?", "it wastes tokens", and asked for guidelines that keep evolving: `docs/ASTRA-GUIDELINES.md`. Tracers now carry Astra's rows to causes in code, and a measured look at the bottlenecks is running.
 - JB1 recorded the uncut whole-level walk on `2293321` (21 min 10 s, with sound, RTX at High).
+- Landed `9a3a338` (ST4): Continue on a finished game comes back to the court, the big goose goes round people, the bridge keeps its place when spoken to.
+- JB1's report on the uncut walk: by the town gate the picture falls to 3 to 4 frames a second (the camera's cover test raycasts the gate's morphing leaves triangle by triangle); JB1 is mending it. The phone copy of the walk went to Desmic.
+- Astra's rows traced by four tracers and four second readers (`qa/reviews/review-astra-rows-traced-1.md`): the rail's height in the data is .31 m too low, the pool's light bridges rise over his soles, the sun's shadow box misses the stones; five rows are not defects. The rows went to their builders; Zip's read is Astra's own tuning job at 18:08.
+- A measured look at our own bottlenecks, on Desmic's ask (`docs/research/bottlenecks-20261226.md`): the look line (351 runs for two windows, median wait 4.5 min), readers on every landing, a recording alone on the card, the start check on the wrong lane, and a 75 s wait because the lock counted the shut third slot. Mended the same hour: the lock's count, the start check's lane, run habits to every builder, readers only for the way through the level, records twice a day.
+- Desmic asked whether subagents run on the newest Opus and Sonnet: all 895 subagent records of the session are `claude-opus-5-6`; no Sonnet agent ran.
 
 ## Friday 25 December 2026
 

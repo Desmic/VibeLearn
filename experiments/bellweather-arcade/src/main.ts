@@ -2,7 +2,7 @@ import { buildLeapPlace, type LeapPlace } from './city/leap-place';   // (task J
 import { solidsNear } from './facade';   // (task JG1)
 import { titleFirst } from './title-first';   // (task FZ1) first: the title, or the lab's lines on black, up and painted before anything is built
 import { buildHands } from './hands';const hands=buildHands();   // (task HN1) a pad is read from here on: the title is walked with it while the city is built
-import './film/lab-first';import './first-paint';
+import { lab as labDark } from './film/lab-first'/* (task JB1) */;import './first-paint';
 import './city/duel.css';
 import { buildTownsperson } from './townsfolk-rig';
 import { buildTownPerson } from './people/town-people';
@@ -566,11 +566,19 @@ function gatherSlender(){slender=[];people.length=0;scene.traverse(o=>{const m=o
   if((o.userData.fade?.dither||o.name==='Townsperson'||o.name==='Mira')&&o!==zip)people.push(o)})}
 const sRay=new T.Ray(),sD=new T.Vector3(),sHit=new T.Vector3(),sPt=new T.Vector3(),sCand=new T.Vector3(),sP=new T.Vector3();
 const shown=(o:T.Object3D)=>{for(let q:T.Object3D|null=o;q;q=q.parent)if(!q.visible)return false;return true};
+/** (task JB1) a morphing slender mesh (the town gate's leaves, the gap's tip) has no triangle tree, and three's own raycast blended all its triangles for every ray: up to 130 ms a frame by the gate.
+ *  Its stand-in is the same mesh with the morph baked in as it stands, which the tree does answer for; baked again only when an influence has moved by more than MORPH_STEP. It shares the mesh's own matrix, so a leaf that turns still answers right. */
+const MORPH_STEP=.15,morphStands=new WeakMap<T.Mesh,{g:T.BufferGeometry,at:number[],m:T.Mesh}>(),morphV=new T.Vector3();   // (task JB1)
+function morphStand(o:T.Mesh):T.Mesh|null{const inf=o.morphTargetInfluences,g=o.geometry;if(!inf||!g.morphAttributes.position||(o as T.SkinnedMesh).isSkinnedMesh||(o as T.InstancedMesh).isInstancedMesh)return null;   // (task JB1)
+  const c=morphStands.get(o);if(c&&c.g===g&&inf.every((v,i)=>Math.abs(v-c.at[i])<=MORPH_STEP)){c.m.material=o.material;return c.m}   // (task JB1)
+  const n=g.getAttribute('position').count,xyz=new Float32Array(n*3);for(let i=0;i<n;i++)o.getVertexPosition(i,morphV).toArray(xyz,i*3);   // (task JB1)
+  const baked=new T.BufferGeometry();baked.setAttribute('position',new T.BufferAttribute(xyz,3));baked.setIndex(g.index);baked.setDrawRange(g.drawRange.start,g.drawRange.count);for(const r of g.groups)baked.addGroup(r.start,r.count,r.materialIndex);   // (task JB1)
+  const m=new T.Mesh(baked,o.material);m.matrixWorld=o.matrixWorld;morphStands.set(o,{g,at:[...inf],m});return m}   // (task JB1)
 /** the first slender thing on the line from `from` through `to` and up to `beyond` metres past it: its distance minus
  *  the line's length (negative: in front of the point), or Infinity */
 function slenderAlong(from:T.Vector3,to:T.Vector3,beyond:number){sD.subVectors(to,from);const L=sD.length();if(L<.01)return Infinity;sD.divideScalar(L);sRay.set(from,sD);const far=L+beyond;let best=Infinity;
   for(const {o,b} of slender){if(!sRay.intersectBox(b,sHit)||sHit.distanceTo(from)>far||!shown(o))continue;
-    let d=meshFirstHit(o,sRay,0,far,.3);if(d===undefined){ray.set(from,sD);ray.near=.3;ray.far=far;const h=ray.intersectObject(o,false)[0];ray.near=0;d=h?h.distance:null}if(d!==null&&d<best)best=d}
+    let d=meshFirstHit(o,sRay,0,far,.3);if(d===undefined){const st=morphStand(o);if(st)d=meshFirstHit(st,sRay,0,far,.3)}/* (task JB1) */if(d===undefined){ray.set(from,sD);ray.near=.3;ray.far=far;const h=ray.intersectObject(o,false)[0];ray.near=0;d=h?h.distance:null}if(d!==null&&d<best)best=d}
   return best-L}
 // Zip's points the lens should see (across: m along the lens's right; up: m above his feet; weight)
 const ZIP_POINTS:[number,number,number][]=[[0,-.2,.2],[-.2,-.26,.12],[.2,-.26,.12],[0,.95,.14],[-.3,1,.1],[.3,1,.1],[-.2,.55,.06],[.2,.55,.06]];   // (his shoulders too: a pole by his arm still dithers over him)
@@ -1593,7 +1601,7 @@ render();drawn=true/* (task UI1) */;get('loading').hidden=true;gate?.open();warm
 performance.mark('vl:first frame');
 {let t:string|null=null;try{t=localStorage.getItem('bellweather.gpu.toast');if(t)localStorage.removeItem('bellweather.gpu.toast')}catch{}
  if(t&&!levelRun()/* (task SV1) */){const el=document.createElement('div');el.className='gpu-toast';el.setAttribute('role','status');el.textContent=GPU_TEXT.nowOn(t);appHost.appendChild(el);setTimeout(()=>el.remove(),6000)}}
-if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')&&!straightBack.asked/* (task SV1) */){const saved=savedGame();/* (task SV1) */if(titleFirst){/* (task FZ1) it has been up since the page opened; a press made meanwhile is answered now */title=titleFirst.title;story.titleView(true);titleFirst.ready({start:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},resume:at=>{story.titleView(false);if(at)story.start(at);else story.resumeLevel()/* (task SV1) */},settings:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else{story.titleView(true);title=buildTitle({host:appHost,resume:saved?saved.name:null/* (task SV1) */,onContinue:()=>{story.titleView(false);if(saved?.at)story.start(saved.at);else if(saved)story.resumeLevel()/* (task SV1) */},onStart:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}}else if(story&&straightBack.asked){straightBack.done();story.resumeLevel()}/* (task SV1) */else story?.start();
+if(story&&!paintedParams.get('beat')&&paintedParams.get('title')!=='0'&&!paintedParams.get('capture')&&!straightBack.asked/* (task SV1) */){const saved=savedGame();/* (task SV1) */if(titleFirst){/* (task FZ1) it has been up since the page opened; a press made meanwhile is answered now */title=titleFirst.title;story.titleView(true);titleFirst.ready({start:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},resume:at=>{story.titleView(false);if(at)story.start(at);else story.resumeLevel()/* (task SV1) */},settings:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}else{story.titleView(true);title=buildTitle({host:appHost,resume:saved?saved.name:null/* (task SV1) */,onContinue:()=>labDark.lifted(()=>{story.titleView(false);if(saved?.at)story.start(saved.at);else if(saved)story.resumeLevel()/* (task SV1) */})/* (task JB1, CONTINUE-2) */,onStart:()=>{story.titleView(false);if(!levelRun())save.clear();/* (task SV1) */story.start()},onGraphics:()=>{pause(true);menu?.show('settings')},reduced:()=>reduced,speak:(who,text)=>{const v=(window as any).__vlVoice;if(!v?.has(who,text))return 0;void v.play(who,text,{channel:'bark'});return v.duration(who,text)}})}}else if(story&&straightBack.asked){straightBack.done();story.resumeLevel()}/* (task SV1) */else story?.start();
 performance.mark(title?'vl:title interactive':'vl:play started');
 schedule();
 

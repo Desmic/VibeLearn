@@ -186,7 +186,10 @@ export const lab = {
     // (task JB1, W1226-JB1-14) what the saved game brings (the smoke over the city beyond) is kept undrawn until its programs have linked: the dark waits for that too, 1.5 s at the most
     const held = () => { const s = (window as any).__vlGate?.stats; return !!s && (s.heldNow > 0 || s.queue > 0); };
     const go = begin ? () => { begin(); calm(2500, 8, () => lab.lifting(), held); } : () => lab.lifting(); if (stood) go(); /* (task JB1: a city that stands already has no slow first frames to wait for) */ else calm(2500, 1e9, go); },   // (task FS1)
-  lifting() { setTimeout(() => document.getElementById('app')?.classList.remove('vl-film'), 700);   /* (FS1-D4: the place's own words stood on the dark before the place did) */ black.style.transition = 'opacity 1.1s'; black.style.opacity = '0'; lab.open(); for (const f of onLift) f(); /* (FS1-R1) */ setTimeout(() => { black.style.transition = ''; layer.style.display = 'none'; lab.gone(); }, 2500); },
+  lifting() {
+    // (task JB1, CONTINUE-3) a thumb set down to walk as the dark begins to lift is his push, not a turn of the view: the stick takes touches from here, and is seen when the rest of the interface is
+    const stick = document.querySelector<HTMLElement>('#app > .stick-zone'); if (stick) { stick.style.setProperty('visibility', 'visible', 'important'); stick.style.opacity = '0'; setTimeout(() => { stick.style.removeProperty('visibility'); stick.style.opacity = ''; }, 710); }
+    setTimeout(() => document.getElementById('app')?.classList.remove('vl-film'), 700);   /* (FS1-D4: the place's own words stood on the dark before the place did) */ black.style.transition = 'opacity 1.1s'; black.style.opacity = '0'; lab.open(); for (const f of onLift) f(); /* (FS1-R1) */ setTimeout(() => { black.style.transition = ''; layer.style.display = 'none'; lab.gone(); }, 2500); },
   /** (task FS1, FS1-R1) when the saved game's light is let go (no film follows to end its sound) */
   lift(f: () => void) { onLift.push(f); },
   /** (task FS1) what is typed and when, when the key follows if nothing has come, and the light's breath (s from the first line): for the sound */

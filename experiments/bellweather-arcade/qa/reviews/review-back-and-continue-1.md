@@ -1,5 +1,7 @@
 # Readers over two landings: the way back over the gap (05a6fa1) and the dark on Continue (cce3d48)
 
+**Since then (26 Dec, 14:42).** BACK-1, BACK-2 and BACK-4 are mended, seen running by ST4 at both sizes and landed in `9a3a338`. BACK-3 is with RD1 (written, its look queued). JB1 mended CONTINUE-2 and proved CONTINUE-3 a different way (the thumb at the lifting of the dark); CONTINUE-1 stays as it is on JB1's advice: the mend left the way back dark for 4.5 to 6 s on the RTX.
+
 26 December 2026, written by the supervisor at 11:45. One reader (Opus) per landing read the commit as landed; a second reader then tried to refute each finding from the landed code (workflow `read-two-landings-back-and-continue`, run `wf_b155287f-917`). 7 findings: 7 confirmed, 0 refuted, 0 cannot tell. All by reading: nothing here was seen on the running game. BACK is the way back over the gap, CONTINUE is the dark on Continue.
 
 | id | severity | what a player meets | second reader |

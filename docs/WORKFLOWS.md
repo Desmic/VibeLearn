@@ -163,6 +163,19 @@ player of `play-local.cmd` can meet them or somebody saw or heard them in a run;
 stay in that task's notes. Work is joined into the checkout by one owner, group by group, each group seen running before
 the next (the order: `_scratch_review/sup/bn/integration.md`, part 3).
 
+**Corrections of 26 December 2026, from a measured look at our own bottlenecks (`docs/research/bottlenecks-20261226.md`).**
+(a) *Readers.* The sentence above had slipped: every landing was again being read by four to eight agents (about 123
+findings on the day, about 33 of them called noticeable, from reading only), and their rows sent builders round the same
+places again. A landing that touches the way through the level (the start, Continue, what opens the next step) or a save
+gets ONE reader and one second reader; no other landing is read. Rows go back to the builder only when they stop the level
+or a player would notice; the rest are listed in the review file and are not read again. What decides is the uncut walk.
+(b) *The start check* runs on the logic lane, as written above (`idx-start.sh`); it had been waiting for an RTX look slot
+since a play-test held the logic lane on the night of 25 December (24 starts, 56 minutes of waiting on the day). The look
+copy (`_scratch_review/sup/idx-start-look.sh`) is for a night when a play-test holds the logic lane.
+(c) *Records twice a day* (midday and the end of the day), not after every landing; a builder's report carries its commit
+text, its file list and its ledger lines. (d) *The copy people play* is renewed once a day from the newest landing that
+starts clean, after one short walk of the main path, with its known faults listed beside it.
+
 **A batch of many tasks (since 24 December 2026; batch B8 was 22 tasks in one commit).** On a full machine every `git`
 command takes minutes, so many small commits cost more than they give, and a review that starts programs stops the machine.
 

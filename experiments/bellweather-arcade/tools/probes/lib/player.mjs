@@ -64,7 +64,8 @@ const thirdTurn = t => {
   return false;
 };
 /** how long ago each held look slot was taken, in ms */
-const heldFor = () => { const a = []; for (let n = 1; n <= SLOTS + 3; n++) { try { a.push(Date.now() - statSync(slot(n)).mtimeMs); } catch { /* free */ } } return a; };
+const heldFor = () => { const a = []; for (let n = 1; n <= SLOTS + 3; n++) { try { if (existsSync(`${slot(n)}/plug.txt`)) continue;   // (supervisor, 26 Dec 14:35) the keeper's plug in a shut slot is no window: counted as one, it made the SECOND window wait 75 s after the first all day (100 runs started 74 to 80 s after the other, 97 slot-minutes stood empty with somebody waiting)
+      a.push(Date.now() - statSync(slot(n)).mtimeMs); } catch { /* free */ } } return a; };
 const ticketDone = t => { if (!t) return; try { mkdirSync(QDONE, { recursive: true }); renameSync(t, `${QDONE}/${path.basename(t)}`); } catch { /* gone already */ } };
 const myTurn = t => {
   if (!t) return true;

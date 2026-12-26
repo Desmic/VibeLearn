@@ -200,3 +200,12 @@ Model: claude-opus-5-6. RTX look runs (shared card: the lengths are rough). Pict
 - Probe: jb1-continue-dark.mjs. NOTE its first RTX run tested the smoke's layer wrongly (on High it is drawn on the late pass's layer); mended before the second.
 - For the next walk: also AG1226-03 (back from the arch, the town gate's east wall): a still with his place and the lens's.
 - game-c now holds this build; the next one: c-build.sh <commit> 267ffc8.
+
+## 26 Dec, 11:00 to 14:40: CONTINUE-1 to -3; the uncut walk on 2293321 (b-ae9b8a204a83) (task JB1)
+Model: claude-opus-5-6. Raw: _scratch_review/jb1/walk229/ (recording, sheets, stills once a second); stills and phone copy: quality/jb1/walk-2293321/.
+- Walk: RTX, High, 1920x1080, timing hold, title to the ride home after the credits in one take, 21 min 10 s, rc 0. My fault: Mira was not named, she came and went by herself; a separate take (look slot) has her part: walk229/mira/.
+- FOUND: near the town gate the picture runs at 3 to 4 frames a second (median 257 to 347 ms a frame, 5 stretches in the walk, again in the Mira take). Cause by probe (jb1-gate-cost.mjs): slenderAlong in main.ts (called by pickSlide, cameraUpdateInner) raycasts LeafL and LeafR of way-door by brute force, 27 to 36 times each a frame; they carry morph targets, and gatherSlender takes every mesh with the sight-dither material. gap-edge-tip the same, less. The four still pictures of 3.5 to 9.3 s are my own pose() on the railing, 30 such camera steps in one call: not a player's.
+- CONTINUE-3 proven at 844x390, touch, Intel: old (502b437) walked 0 and 0 m; with the mend 7.04 and 3.54 m. CONTINUE-2 as before: dark 1.8 s, smoke 3 of 3. CONTINUE-1 taken out on purpose at 12:32: on the RTX the way back then stayed dark 4.5 to 6 s in all, a worse trade than about 1 s without smoke.
+- Unlanded, mine: src/film/lab-first.ts (lifting), src/main.ts lines 5 and 1596. tsc 0.
+- Probes: feel-frames.mjs (--first, --lose, Mira now before the railing), jb1-continue-dark.mjs (thumb taps Continue), jb1-gate-cost.mjs (new), jb1-reel.mjs (not used: the reel was dropped).
+- game-c holds 2293321; old-c-continue holds the build with CONTINUE-2 and -3 (b-9b2624ebab7a).
