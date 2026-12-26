@@ -257,6 +257,8 @@ The step list is `docs/WORKFLOWS.md` section 5.
 - Keep each file's line endings. Check before writing; most sources are CRLF on the PC.
 - **Delete only with Desmic's word**, asked for each clean-up, naming what and how much; never through a folder that
   links to `node_modules` or `public`. Keep one build copy per task.
+- **Evidence is backed up to Desmic's Google Drive before it leaves the PC** (26 Dec; batches, the line's speed, the
+  log: `docs/EVIDENCE-BACKUP.md`). Reviews, recordings and verdicts are never thrown away.
 - Commit with the repo's existing author identity and the session's attribution lines. The supervisor pushes each
   reviewed landing to `main` and `dev` (Desmic, 23 Dec: "push at each landing"). Workers never commit or push.
   **Publishing still waits for his word:** the hosted demo on Render, and the hosted artifact "Bellweather Painted
