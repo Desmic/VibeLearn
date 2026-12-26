@@ -192,7 +192,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
     const loan = lent = { t, asked: false };   // (task ST4, RING-1)
     return { id, obj: m.holder as T.Object3D, props: t.props as Record<string, number>, get radius() { return b.radius; }, height: b.height, word: t.word,   // (task ST4, RING-4: its radius as it is now)
       get asked() { return loan.asked; }, set asked(v) { loan.asked = v; }, get gone() { return !!t.gone; }, get scale() { return size.x; },   // (task ST4, RING-1, 2, 4)
-      stir(dt: number, speed: number) { if (m.grow) { size.multiplyScalar(m.grow.to / m.grow.from); m.grow = null; m.slide = null; } /* (task ST4, RING-4) "bigger" said to it out there is at once: whoever holds it eases it to its new size */ if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
+      stir(dt: number, speed: number) { if (m.grow) { size.multiplyScalar(m.grow.to / m.holder.scale.x); m.grow = null; m.slide = null; } /* (task ST4, RING-4) "bigger" said to it out there is at once: whoever holds it eases it to its new size */ if (only) t.t += dt; m.creature?.tick(dt, o.camera, speed); stirMade(m.inner, MADE_MOVES[t.word], { t: t.t, speed, mode: mode === 'hover' || mode === 'float' ? 'hover' : 'follow', phase: b.phase }); },
       /** (task ST4) it waits at the edge of a stone: what he says there is about what he makes there, and not about it */
       rest() { rested = true; $.lastMade = null; },   // (task ST4)
       giveBack(at?: T.Vector3) {

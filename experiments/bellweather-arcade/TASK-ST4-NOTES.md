@@ -260,3 +260,10 @@ Open, not for this round:
 Open, seen in these runs, not mended (outside the seven rows):
 - "ride the boat", the waiting thing by its name, makes a second boat: talk.ts looks for names among $.things, and what waits is not in it. Mend: byName, and the list given to the reader, also take o.last() when its word is the one named.
 - "bigger" to a thing at the 1.9 m limit shows nothing until the ride is over (WALL_WAY.waits.most).
+
+## 26 December, 07:11 on: "ride the boat" (model: Opus 5.6)
+- city/talk.ts: what waits over the water is meant by its name too, while he is within mark.far (15 m) of it: "ride the boat", "paint the boat green", "undo the boat". A line that makes a new thing, or asks for another one, is read as if nothing waited. On his stone nothing changes (play-making.ts hears it there).
+- city/play-rides.ts stir (my line of this morning): a colour said to the thing that waits would have made it a quarter larger each time after the ride (a recolour pops from .8 of its size); the size now goes by the scale it has.
+- tools/probes/st4-named.mjs (new).
+- Seen, 07:38 to 08:19 (RTX, muted, b-b1cc4bab8879). 1920x1080 and 844x390: a kite waits; "ride the boat" with no boat there makes one, and it goes out; "paint the boat green" colours it where it hangs; "ride the boat" takes him down the wall on it. 1920x1080 only: a boat beside him, a kite waiting: "ride the kite" takes him on the kite. By code only: "undo the boat", the size after a recolour, the 15 m limit. Stills: quality/st4/list5/named-*.jpg.
+- Open, seen, not mended: when a second word goes out, the first thing comes back beside him with the court's own ring (city/ride-place.ts, RD1's), and the ring on what waits over the water goes out (wall-way.ts tickMark yields to `offered`). By the code E then takes the thing beside him round the short loop, not down the wall.
