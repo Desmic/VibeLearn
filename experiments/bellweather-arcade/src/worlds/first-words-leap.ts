@@ -25,11 +25,13 @@ export const LEAP_COURT: [number, number, number, number] = [-9, 9, -12, 10];
 
 /** the low things of the court he can stand on: src/facade.ts (the four rails, the south curb), OA_BEDS (src/worlds/first-words-city.ts;
  *  its height h is over the paving). Tops not measured on the drawn picture yet: the table prints them beside the drawn ones when it has them */
-export const LEAP_RAILS: GroundSpec['low'] = [
-  { x: [-9, -8.72], z: [-12, 10], top: .965 }, { x: [8.72, 9], z: [-12, 10], top: .975 },
-  { x: [-9, -3], z: [-12, -11.72], top: .965 }, { x: [-3, 9], z: [-12, -11.72], top: .975 },
+export const LEAP_RAILS: GroundSpec['low'] = [   // (task ST1, AP1-06: 1.285 is the top of the bar as drawn, the court kit's rail)
+  { x: [-9, -8.72], z: [-12, 10], top: .965 }, { x: [8.72, 9], z: [-12, -3.5], top: 1.285 /* (task ST1, AP1-06) */ }, { x: [8.72, 9], z: [-3.5, 10], top: .975 },
+  { x: [-9, -3], z: [-12, -11.72], top: .965 }, { x: [-3, 1.3], z: [-12, -11.72], top: 1.285 }, { x: [3.7, 9], z: [-12, -11.72], top: 1.285 },   // (task ST1, LEAP-4) open where the doorway is
   { x: [-9, 9], z: [9.7, 10], top: .45 },
 ];
+/** (task ST1, AP1-06) the kit's rail as it is drawn: a bar .1 m wide, narrower than what stops a walker. Whoever stands on it is eased on to its line: the north one's z, the east one's x */
+export const LEAP_BAR = { top: 1.285, north: -11.86, east: 8.86 };
 /** what stands on the beds with no solid of its own, once he can get up there: the great tree's trunk, the stall (x, z, r) */
 export const LEAP_POSTS: [number, number, number][] = [[-7, -4.1, .85], [-4.4, -3.85, .7], [-3.5, -3.85, .7], [-2.7, -3.85, .7]];
 

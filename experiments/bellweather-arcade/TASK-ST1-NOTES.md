@@ -181,3 +181,29 @@ Lens, after the first proof: a shot let go no longer writes to the camera (own-l
 - ST4-02 is a second leap ground (the stone's top and round) in leap-place.ts. Run 61 found my own fault: after the ride a leap in the court counted from the stone and carried him back there; `down(at, spot)` in kit/leap.ts, seen right in 63 (1920 only).
 - Not seen: Gate to lab to credits in one go; RD1-01 at 1920; ST4-04 with other things than a boat; a leap from a made thing on a stone; the thumb's flick or a pad on a stone.
 - Stills: `quality/st1/rows-1226/` (cam-, morn-, rd1-, shots-, st1-, st4- names), `quality/st1/lens-owner/`. Build of all this: b-aaa765f31e06. Next: nothing of mine open.
+
+### 26 December: the ten rows of review-court-camera-stones-landing-1, and three from Astra's walk (RTX, look runs, muted; model claude-opus-5-6)
+| row | mend | seen |
+|---|---|---|
+| LEAP-1 | over the water he is still that stone's (leap-place.ts ground()) | nine glides past the old line at 1920 (64) and 844 (70): each came back and he walked on |
+| LEAP-2 | within 1 m of his walk the wind takes him before his feet reach the rim; farther out it lifts him the more the lower he is (`lift` on bring, kit/leap.ts) | 1920 (64), 844 (70). Left: about .1 m, once .15, for a moment (was up to .51) |
+| LOOK-1 | the ring's picture and the opened way are marked `keeps` (first-run.ts leanV, run/return.ts openV, main.ts after preShot) | pool, seal, opened way at 844 (70) and 1920 (71) |
+| LOOK-2 | the kept turn is at most 1 rad (main.ts) | Q for 2.6 s: 1 rad, both sizes (70, 71) |
+| STONE-1 | letting the leap go folds the wings, petals and streaks (leap-place.ts release()) | both sizes (64, 65, 70) |
+| LEAP-3 | release() ends only a pose of the leap's own; and wall-ride.ts line 504 holds the riding pose (`hold: true`): the speed still in him ended it on the next frame | he crouches after boarding from the air, both sizes (64, 70). Boarding at a walk: same cause by reading, not tried |
+| LEAP-4 | the railing's low top is open at the doorway (first-words-leap.ts) | 1920 (71): three leaps, none stood on air |
+| WELCOME-1 | in the air is not standing (mira-welcome.ts) | 844 (72), 1920 (73): five seconds of hops beside her, the line opened only with him on his feet |
+| WELCOME-2 | when his line opens he has 6 s at least (mira-welcome.ts) | 844 (72): opened 15.0 s into her wait, she took it 8.9 s (by the clock on the wall) later, his empty line closed. At 1920 (73) my walk ran past the end of her wait: not seen |
+| LOOK-3 | the look begins at .12 of the pad's scaled stick (hands.ts) | 1920 (71): a pretend pad resting at .2: no creep, her pictures come; at .6 it turns |
+| AP1-06 | the kit rail's drawn top 1.285, eased on to the bar's line (LEAP_BAR), arch guard 1.2 | 844 (72): north rail both sides of the arch. 1920 (73): the same and the east rail at z -4.2: stand 1.285, z -11.86 or x 8.86, soles on the bar. Walked into the arch: set back at x .9. The east rail was not reached at 844 (z -7 is behind a bed) nor at z -10 (he stands on the bed there) |
+| AP1-07a | her line is brought in from the sides too (sidesInPicture) | 844 (72): held whole at the right edge (to 95 to 97 % of the width), then gone in about a quarter second, cut while it goes. 1920 (73): whole at both edges |
+- wall-way.ts needs no change. In others' files, one marked line each: first-run.ts 76, run/return.ts, hands.ts, wall-ride.ts 504.
+- Seen on the way (71): hopping on the spot beside Mira by HOLDING Space about a second at a time opened his wheel of pieces once, and it then held back her line for good. Not traced.
+
+### The umbrella on the stone (JB1's walk, 1183 to 1199 s), traced, not changed
+It is not held because it was never meant to be: it is a `shelter` (src/kit/company.ts, first-words-said-looks.ts SAID_WAYS.umbrella: lift .78, beside .42, reach 2.3). It hangs by itself and leans over whoever is within 2.3 m of where it was made; beyond that it goes back there and hangs on.
+- Shaft across him: `beside` is laid toward its own place, wherever the lens is, so when that is before or behind him in the picture the shaft crosses him. The rule that keeps it off the line from the eye stops at .85 of the way, so it never acts so near him. Smallest mend: hang it to the picture's left or right of him (rx, rz are at hand in tick), on the side its own place is.
+- Stays in the air when he walks off: the `else` branch goes home at the same height. Either it comes with him who made it, or it comes down, closed, when nobody is under it. That is a choice of design, for the supervisor.
+- FOOT-1: in the stills of him on the bar no smudge on the air was seen; nothing changed.
+- Set back at x .9 by the arch he cannot step down toward the court (S, both sizes): the arch's stone side is there. He has to walk back along the bar first. Whether it was so before today was not tried.
+- Build of all this: b-07986d72ca93; type check clean. Stills: quality/st1/rows-1226b/. Next: nothing of mine open but the umbrella's choice.

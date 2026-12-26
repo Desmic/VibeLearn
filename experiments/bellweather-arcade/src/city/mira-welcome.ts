@@ -226,7 +226,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   function tickLens(dt: number) {   // (task MI1)
     const z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z); still = speed > .6 ? 0 : still + dt;
     // (task ST1, W1226-RD1-01) carried or set down by the game (a ride, the menu's way back) he gets 2 s to take a step of his own; a walking key or the stick held is not standing
-    stood = play.riding || speed > 6 ? -1.4 : performance.now() - ((window as { __vlPushed?: number }).__vlPushed ?? -1e9) < 100 ? 0 : stood + dt;
+    stood = play.riding || speed > 6 ? -1.4 : performance.now() - ((window as { __vlPushed?: number }).__vlPushed ?? -1e9) < 100 || (window as unknown as { __vlLeap?: { up?: boolean } }).__vlLeap?.up /* (task ST1, WELCOME-1) nor is a leap */ ? 0 : stood + dt;
     looked = [...downs.values()].some(d => d.drag) || performance.now() - ((window as { __vlLooked?: number }).__vlLooked ?? -1e9) < 100 /* (task ST1, CAM-2) the turn keys and a pad's stick, as a drag */ ? 0 : looked + dt; if (shot === 'rest' && (!still || !looked)) shot = null;
     tickLook(); if (shot !== 'chase') toPageDir.set(0, 0, 0);   // (task ST1)
     lensOn = looks || !!shot && !api.aloft /* (her shots are taken from the paving) */ && still > .7 && looked > TM.looks /* (task MI1: the look is his) */ && !play.makingShot && near() < (last === 'none' ? 6.5 : TM.far) /* (MI1-R15: while her last line hangs, from further off too) */; m.userData.shotSubject = lensOn || undefined; /* (she is what it looks at: never thinned out before it) */ if (lensOn && shot !== 'rest') takeIt(dt);   // ('rest': it stays where it is, while she steps aside)
@@ -262,7 +262,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     asks = kind; said = null; named = 0; let left = secs, follows = 0, opened = false, t = 0, fidget = 5;
     while (said === null) {
       const dt: number = yield; t += dt; const busy = typing() || wheelBusy(); if (!busy) left -= dt; if (left <= 0 || refused) break;
-      if (!opened && t > (kind === 'gap' ? 1.6 : .5) && still > .6 && stood > .6 /* (task ST1) */ && !play.makingShot && !wheelBusy()) { opened = true; play.openLine(); }
+      if (!opened && t > (kind === 'gap' ? 1.6 : .5) && still > .6 && stood > .6 /* (task ST1) */ && !play.makingShot && !wheelBusy()) { opened = true; left = Math.max(left, 6); /* (task ST1, WELCOME-2) time to write on it, however late it opened */ play.openLine(); }
       if (named) { named = 0; if (kind === 'gap') { feel = 'curious'; speak(SAY.plenty, 2.2); body('HeadShake'); } }
       if (near() > TM.follow && follows < TM.follows && still > .5) { follows++; shot = null; yield* comeBy(2.3, 1.3, 12); shot = 'hang'; }
       if ((fidget -= dt) < 0 && !busy) { fidget = 6; body(kind === 'gap' ? 'ShrugSmall' : 'Listen'); }
@@ -366,6 +366,12 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     const A = air.root.visible && stage !== 'last' ? boxAt(air.at) : null, top = Math.max(10, innerHeight * .03); let to = 0; if (A && A.x1 > 0 && A.x0 < innerWidth && A.y0 < top && A.y1 > -innerHeight * .35) to = (top - A.y0) / A.k;
     inDown += (to - inDown) * Math.min(1, dt * (to > inDown ? 14 : 4)); air.at.y -= inDown;
   }
+  /** (task ST1, AP1-07a: "a dozen tiny" lost its first or last word whenever the view turned) and the sides: any part of it in the picture brings it in whole. One quite out of it is left alone */
+  let inSide = 0;   // (task ST1) m
+  function sidesInPicture(dt: number) {   // (task ST1)
+    let to = 0; if (air.root.visible && stage !== 'last') { const D = -v2.copy(air.at).applyMatrix4(cam.matrixWorldInverse).z, half = D * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, s = air.span, l = v2.x - s.l, r = v2.x + s.r, edge = half * .9; if (D > .5 && r > -half && l < half) to = l < -edge ? -edge - l : r > edge ? edge - r : 0; }
+    inSide += (to - inSide) * Math.min(1, dt * (Math.abs(to) > Math.abs(inSide) ? 24 : 4)); air.at.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), inSide);
+  }
   /** her last line is where he can read it, wherever he looks: near the picture's edge it slides in, all of it (MI1-D12: only its middle did) */
   function inPicture() {   // (task MI1)
     v.copy(air.at).project(cam); const lo = .1, hi = .62, D = cam.position.distanceTo(air.at), d = T.MathUtils.clamp(D, 3, 7), back = v.z >= 1, s = air.span;
@@ -414,7 +420,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
       const keep = look, f = feel; if (nameT > 0 && asks !== 'gap') { look = null; feel = 'curious'; if (!path.length && stage !== 'reads' && stage !== 'quiet') faceAt = o.zip(); }
       tickHer(dt); if (nameT > 0 && asks !== 'gap') { look = keep; feel = f; }
       if (stage !== 'near' && stage !== 'last') { const z = o.zip(), k = stage === 'comes' ? 1 : .8; air.at.set(z.x + (m.position.x - z.x) * k, m.position.y + 2.72, z.z + (m.position.z - z.z) * k); } else air.at.copy(base).lerp(v.copy(m.position).setY(m.position.y + 2.72), Math.min(1, dt * 3));
-      if (stage === 'last') inPicture(); base.copy(air.at); clearOfHis(dt); /* (task MI1, MI1-R25) her last line too */ wholeInPicture(dt);   // (task SB3)
+      if (stage === 'last') inPicture(); base.copy(air.at); sidesInPicture(dt); /* (task ST1) */ clearOfHis(dt); /* (task MI1, MI1-R25) her last line too */ wholeInPicture(dt);   // (task SB3)
       tickPaper(dt); tickThings(dt); tickLens(dt); air.tick(dt, cam);
     },
     /** he has come (or the run is over): everything of hers is let go where it is. `half`: the letters he had on his line: they stand on the end of hers, and all of it is white

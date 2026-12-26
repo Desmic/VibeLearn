@@ -73,7 +73,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   // ── what the court does (read by main.ts each frame): still, white, drain, quiet, the keep, those who stay pale ──
   const state = { hold: false, still: 0, white: 0, drain: 0, quiet: 0, keep: [] as T.Object3D[], after: null as string[] | null, gaze: null as T.Vector3 | null, follow: 0 };
   let drainTo = 0, quietTo = 0, quietRate = .2;
-  const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let kitesAway = false, leanOn = false, leanClock = 0, leanStill = 9; const leanWas = new T.Vector3();
+  const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0, keeps: true /* (task ST1, LOOK-1) */ } as Shot & { keeps: true }; let kitesAway = false, leanOn = false, leanClock = 0, leanStill = 9; const leanWas = new T.Vector3();
   // (task AN5 r2) a shot's own lens (`lens`: the vertical field, degrees; a longer lens from further back), the game's own put back after
   const cam = o.camera as T.PerspectiveCamera; let lensMine = 0;   // (task ST1)
   const setLens = (deg: number | null) => { if (!cam.isPerspectiveCamera) return; if (deg) { lensMine = deg; shotFov(cam, deg); } else if (lensMine) { shotFov(cam, null, lensMine); lensMine = 0; } };   // (task ST1, W1226-JB1-15) told to the lens's one owner; on the camera at once: the people in the way are looked for through it straight after a cut

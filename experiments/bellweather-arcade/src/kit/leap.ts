@@ -160,7 +160,7 @@ export function buildLeap(o: { feel: LeapFeel; world: LeapWorld; stand?: number;
     /** he is on foot at once; `at`: at this height; `spot`: on other ground than before, here: a missed edge never brings him back to the old one */
     down(at?: number, spot?: { x: number; z: number }) { if (spot && at !== undefined) { from.x = spot.x; from.y = at; from.z = spot.z; } /* (task ST1, W1226-ST4-02) */ state = 'foot'; vx = vy = vz = 0; jumped = false; sinceAsk = 9; walkT = 9; open = bank = 0; if (at !== undefined) y = stand = at; fresh = true; pose.up = false; pose.state = 'foot'; },
     /** he opens and comes down to stand at (x, z), in `secs`, whatever is pushed: a scene's call */
-    bring(px: number, pz: number, secs: number) { const u = W.under(px, pz, (W.floor ?? stand) + 1.2) ?? W.under(px, pz, y + .1); if (u === null) return false; carry(px, u, pz, secs, state === 'foot' ? .8 : .3); return true; },
+    bring(px: number, pz: number, secs: number, lift?: number /* (task ST1, LEAP-2) */) { const u = W.under(px, pz, (W.floor ?? stand) + 1.2) ?? W.under(px, pz, y + .1); if (u === null) return false; carry(px, u, pz, secs, lift ?? (state === 'foot' ? .8 : .3)); return true; },
     /** the ground he stands on has another height now (somebody else lifts or lowers it) */
     ground(at: number) { if (state === 'foot') y = stand = at; },
     tick(dt: number, who: LeapWho, ask: LeapAsk): LeapPose {

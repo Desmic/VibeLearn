@@ -56,7 +56,7 @@ export function buildReturn($: RunCtx): RunReturn {   // (task SP1)
   // (task PS1, AV4 S04) the seal opens: a cut to the wide from behind him and a little to the right, the way on and the keeper's
   // lodge by it in the frame, while the disc goes down; the lens drifts in after him. His first steps leave it: the player's
   // camera follows him to the opening
-  const openV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 }, openFrom = new T.Vector3(); let openAt = -1;   // (task PS1)
+  const openV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0, keeps: true /* (task ST1, LOOK-1) */ } as Shot & { keeps: true }, openFrom = new T.Vector3(); let openAt = -1;   // (task PS1)
   const openShot = () => { openAt = $.t; openFrom.copy(o.zip()); openV.cut = ++$.cut; };   // (task PS1)
   const openNow = () => { const O = $.F.opened, z = o.zip(); if (openAt < 0) return null; if ($.t - openAt > O.secs || Math.hypot(z.x - openFrom.x, z.z - openFrom.z) > O.leave) { openAt = -1; return null; }   // (task PS1)
     const to = $.tmp.set(O.to[0] - openFrom.x, 0, O.to[1] - openFrom.z).normalize(), r = $.side.set(-to.z, 0, to.x), u = ($.t - openAt) / O.secs;   // (task PS1)

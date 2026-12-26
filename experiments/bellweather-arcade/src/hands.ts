@@ -208,7 +208,7 @@ export function buildHands() {
     const go = step(w === 'walk' ? '' : cross || lean, now);
     if (go) { if (inMenu) menuStep(w, go); else if (w === 'wheel') { if (go === 'Left' || go === 'Right') play()!.pieces.wheel.turn(go === 'Left' ? F.wheelStep : -F.wheelStep); } else if (w === 'line' || w === 'ring') light(w, go); }
     // the look: softer in the middle than the walk, and it takes up the thumb's speed within a few frames
-    const R = roundStick(pad.right.x, pad.right.y, { dead: 0, full: 1, curve: F.look.curve }), looks = w === 'walk' || w === 'line' || w === 'ring', e = 1 - Math.exp(-dt / F.look.ease);
+    const R = roundStick(pad.right.x, pad.right.y, { dead: .12 /* (task ST1, LOOK-3) a worn stick that rests off centre is no look */, full: 1, curve: F.look.curve }), looks = w === 'walk' || w === 'line' || w === 'ring', e = 1 - Math.exp(-dt / F.look.ease);
     vx += ((looks ? R.x : 0) - vx) * e; vy += ((looks ? R.y : 0) - vy) * e; if (Math.abs(vx) + Math.abs(vy) < 1e-3) vx = vy = 0;
     if (g && looks) {
       const kx = Number(K.turnRight.some(c => down.has(c))) - Number(K.turnLeft.some(c => down.has(c))), kz = Number(K.nearer.some(c => down.has(c))) - Number(K.farther.some(c => down.has(c))) + (w === 'walk' ? Number(cross === 'Up') - Number(cross === 'Down') : 0);
