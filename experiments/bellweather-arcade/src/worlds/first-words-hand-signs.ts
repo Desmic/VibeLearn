@@ -31,6 +31,8 @@ export const CHEST_SIGN: Record<HandKind, HandPicture> = { keys: { kind: 'key', 
 export const SIGN_TIMES = {
   /** s the moment has lasted before its sign comes: the player may find it alone */
   after: { move: 2.2, look: 2.2, say: 2.6, send: 1.6, take: 3.5, talk: 4, jump: .35, glide: .5 } as Record<SignId, number>,
+  /** (task FW1) the same, until something has been said: they have waved to him already; the word stands there and he waits */
+  first: { move: .1, send: .5, take: 1.2, say: 1.2 } as Partial<Record<SignId, number>>, /** (task FW1) s after the first minute before the sign for turning the view comes by itself, once */ lookLater: 60,
   /** s between one sign gone and the next */
   rest: 1.1,
   /** a sign nobody answers goes after this long, and comes back after that long */

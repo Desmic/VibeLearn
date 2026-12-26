@@ -11,7 +11,7 @@ import { buildSeal } from './seal-place';
 import { buildSealContest } from './seal-contest';   // (task DU1) (task ST3)
 import { lettersOfLight } from '../kit/piece-wheel';
 import { PIECE_WHEEL_LOOK } from '../worlds/first-words-pieces';
-import { PLAY_ACTS, PLAY_LIMITS, PLAY_ALL_TEXT, PLAY_STAPLES } from '../worlds/first-words-play';
+import { PLAY_ACTS, PLAY_LIMITS, PLAY_ALL_TEXT, PLAY_STAPLES } from '../worlds/first-words-play'; import { PLAY_FIRST, PLAY_FIRST_HOLD } from '../worlds/first-words-play-guesses';   // (task FW1)
 import { sayGround } from '../kit/say-line'; import { inked } from './quiet-signs';   // (task SB3)
 import type { PlayCtx } from './play-ctx';   // (task SP1)
 
@@ -69,8 +69,11 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
   // inward place on, brightest first, sized by how likely each is
   let ghostsOn = new URLSearchParams(location.search).get('pf3') === 'ghosts';
   const contentOf = (text: string) => freeWords(o.spec, text).filter(w => !$.fillers.has(w));
+  /** (task FW1) nothing has been said yet, and somebody has asked: three plain words, all alike */
+  const firstLine = () => { const A = (window as unknown as { __vlFirstAsk?: { first: boolean; over: boolean } | null }).__vlFirstAsk; return !!A?.first && !A.over; }, byTouch = () => document.documentElement.dataset.input === 'touch'; let wasOpen = false, firstRoom = { w: .72, h: .12 }, firstRow: { x0: number; x1: number; y: number } | null = null;   // (task FW1) `firstRoom`: what the three words take under the line, shares of the picture's height
   function fanItems(): FanItem[] {
     if (!o.line.isOpen || $.phase === 'lost' || $.riding || inward.open) return [];
+    if (firstLine()) { const on = o.line.text.toLowerCase().trim(); return on ? [] : PLAY_FIRST.map((w, i) => ({ key: 'w:' + w, word: w, row: 'word' as const, col: '#ffe7a0', i })); }   // (task FW1)
     const eng = $.phase === 'all' ? allEngine : $.engine, allowed = (w: string) => !$.fillers.has(w) && ($.phase === 'all' || $.canUse(w)) && !PLAY_ACTS[w] || ($.phase === 'all' && !!PLAY_ACTS[w]);
     const said = o.line.text.toLowerCase().split(/[^a-z']+/).filter(Boolean), ctx = said.length ? said.slice(-1) : lastSentence.slice(-1);
     const ghosts: { w: string; c: number }[] = [];
@@ -91,7 +94,7 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
   }
   // (task SB3, V1-02, V1-42, V4-29, V5-04, V5-06, V5-47) the words he may say, once each has its place by him, are set out in the picture: large enough to read on a phone, none on another,
   // whole inside the frame, and each row up or down to where it lies least over people, over the line he writes and over what the talk is about. Moved in the plane they stand in, so a tap finds them
-  const FAN = { slope: .03 /* how far a word stands over or under its row's middle, share of the height */, least: .056, largest: .078 /* (a lens at his shoulder made each as large as the picture) */, near: 1.5 /* m from the lens, never nearer */, gap: .02, side: .025, top: .09, low: .035, look: .4, reach: 10, step: .03 };   // (task SB3) shares of the picture's height; `look` s
+  const FAN = { slope: .03 /* how far a word stands over or under its row's middle, share of the height */, least: .056, /** (task FW1) on a phone, on the first line of all */ first: .072, firstKeys: .044, largest: .078 /* (a lens at his shoulder made each as large as the picture) */, near: 1.5 /* m from the lens, never nearer */, gap: .02, side: .025, top: .09, low: .035, look: .4, reach: 10, step: .03 };   // (task SB3) shares of the picture's height; `look` s
   const rowShift = new Map<string, { y: number; to: number }>(), fanV = new T.Vector3(); let fanLook = 0, stickX = 0; type FanBox = { x0: number; y0: number; x1: number; y1: number };   // (task SB3)
   function settleFan(items: FanItem[], dt: number) {   // (task SB3)
     if (!items.length) { rowShift.clear(); fanLook = 0; return; }
@@ -101,8 +104,13 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     for (const row of ['word', 'ghost', 'bead'] as const) {
       const E = items.filter(x => x.row === row).flatMap(it => { const m = fanGlyphs.get(it.key); if (!m) return []; const real = -fanV.copy(m.position).applyMatrix4(cam.matrixWorldInverse).z, depth = Math.max(FAN.near, real), sx = fanV.x / Math.max(.5, real), sy = fanV.y / Math.max(.5, real);
         const px = H / (2 * depth * tan), q = (m.userData.ofLight ? m : m.children.find(c => c.userData.ofLight) ?? m) as T.Mesh, gp = (q.geometry as T.PlaneGeometry | undefined)?.parameters, tall = gp?.height ?? .3, lit = q.userData.ofLight ? .223 : 0, letter = tall * (q.userData.ofLight ? .4 : .7), up = q === m ? 0 : (q.userData.up as number | undefined) ?? q.position.y;
-        const k = Math.min(FAN.largest, Math.max(FAN.least, letter * px / H)) * H / (letter * px), s = k * px * m.scale.x;
+        const k = Math.min(FAN.largest, Math.max(firstLine() ? byTouch() ? FAN.first : FAN.firstKeys /* (task FW1) */ : FAN.least, letter * px / H)) * H / (letter * px), s = k * px * m.scale.x;
         return [{ m, px, k, depth, x: W / 2 + sx * H / (2 * tan), y: H / 2 - sy * H / (2 * tan), tx: 0, ty: 0, hw: ((gp?.width ?? .6) / 2 - tall * lit) * s, up: (up + letter * .75) * s, dn: up ? .12 * s : letter * .75 * s }]; }).sort((a, b) => a.x - b.x);
+      // (task FW1, P3, AS1226-18) on the first line of all the words to take hang under the line itself, wherever it stands: one place to look, and the line has already kept off people and off the one who asked
+      if (firstLine() && row === 'word' && E.length && sayGround.box) { const B = sayGround.box, sp = FAN.gap * H * 1.6 + 6, all = E.reduce((s, e) => s + e.hw * 2, 0) + sp * (E.length - 1), up = Math.max(...E.map(e => e.up)), dn = Math.max(...E.map(e => e.dn)), air = H * .02; let x = Math.max(Math.max(8, FAN.side * W), Math.min(W - 8 - all, B.x0)), y = B.y1 + air + up; if (y + dn > H - 6) y = B.y0 - air - dn;
+        E.sort((a, b) => PLAY_FIRST.indexOf(a.m.name.slice(6)) - PLAY_FIRST.indexOf(b.m.name.slice(6))); firstRow = { x0: x, x1: x + all, y };
+        for (const e of E) { e.tx = x + e.hw; x += e.hw * 2 + sp; e.m.position.set((e.tx - W / 2) / e.px, (H / 2 - y) / e.px, -e.depth).applyMatrix4(cam.matrixWorld); e.m.scale.multiplyScalar(e.k); taken.push({ x0: e.tx - e.hw, x1: e.tx + e.hw, y0: y - e.up, y1: y + e.dn }); }
+        if (E.length === PLAY_FIRST.length && E.every(e => (e.m.userData.grown as number) > .95)) firstRoom = { w: all / H, h: (up + dn + air * 1.5) / H }; continue; }
       if (!E.length) continue; const gap = FAN.gap * H + 4, x0 = Math.max(8, FAN.side * W, stickX), x1 = W - Math.max(8, FAN.side * W), lines: (typeof E)[] = [[]]; let used = 0;
       for (const e of E) { const w = e.hw * 2 + gap; if (used + w > x1 - x0 && lines[lines.length - 1].length) { lines.push([]); used = 0; } lines[lines.length - 1].push(e); used += w; }
       { const my = E.reduce((s, e) => s + e.y, 0) / E.length, far = Math.max(...E.map(e => Math.abs(e.y - my))), k = Math.min(1, FAN.slope * H / Math.max(1, far)); for (const e of E) e.y = my + (e.y - my) * k; }   // (task SB3: from a lens at his shoulder the row stood up like a stair, through the row above it)
@@ -119,6 +127,8 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
   }
   let fanHold = -9;   // (task LN1, AV4-P01) the words he could say wait while his first line about saying them is read
   function tickFan(dt = 0) {
+    sayGround.under = firstLine() ? { w: firstRoom.w * o.host.clientHeight, h: firstRoom.h * o.host.clientHeight, row: firstRow } : null;   // (task FW1)
+    if (o.line.isOpen !== wasOpen) { wasOpen = o.line.isOpen; if (wasOpen && firstLine() && !byTouch()) fanHold = Math.max(fanHold, $.clock + PLAY_FIRST_HOLD); }   // (task FW1) with keys the line stands alone first
     const items = $.clock < fanHold && !o.line.text || sayGround.hush?.() /* (task SB3, R2: none while her page is read) */ ? [] : fanItems(), keep = new Set(items.map(x => x.key)), z = o.zip();
     for (const [k, m] of fanGlyphs) if (!keep.has(k)) { m.removeFromParent(); if (m.userData.ofLight) { (m as T.Mesh).geometry.dispose(); ((m as T.Mesh).material as T.Material).dispose(); } fanGlyphs.delete(k); const b = fanBeads.get(k); if (b) { b.dispose(); fanBeads.delete(k); } }
     const cam = o.camera.position, right = new T.Vector3(cam.z - z.z, 0, -(cam.x - z.x)).normalize().negate(), toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize();
@@ -128,10 +138,10 @@ export function buildGuesses($: PlayCtx): PlayGuesses {   // (task SP1)
     const cost = $.phase === 'words' ? contentOf(o.line.text).filter($.canUse).length : 0;
     for (const it of items) {
       let m = fanGlyphs.get(it.key);
-      if (!m && it.row === 'word') { const b = makeBead({ word: it.word, size: .2, labelHeight: .19, innerColour: '#ffd36b', outerColour: '#d79bff', labelColour: it.col }); m = b.root; m.name = 'fan-' + it.key; $.root.add(m); fanGlyphs.set(it.key, m); fanBeads.set(it.key, b); m.scale.setScalar(.01); m.traverse(c => { if (c.renderOrder) c.renderOrder += 160; if (c.userData.ofLight) c.userData.up = c.position.y; }) /* (task SB3, V1-02: the stream is drawn late and ate their lower halves) */; }
+      if (!m && it.row === 'word' && !firstLine() /* (task FW1) */) { const b = makeBead({ word: it.word, size: .2, labelHeight: .19, innerColour: '#ffd36b', outerColour: '#d79bff', labelColour: it.col }); m = b.root; m.name = 'fan-' + it.key; $.root.add(m); fanGlyphs.set(it.key, m); fanBeads.set(it.key, b); m.scale.setScalar(.01); m.traverse(c => { if (c.renderOrder) c.renderOrder += 160; if (c.userData.ofLight) c.userData.up = c.position.y; }) /* (task SB3, V1-02: the stream is drawn late and ate their lower halves) */; }
       // (task CS2, after WH1) a guessed word under him is letters of light on a brushed stroke with the air's dark round them,
       // as the wheel's words are (kit/piece-wheel.ts lettersOfLight), not a word on a rounded plate
-      if (!m && it.row === 'ghost') { const w = lettersOfLight(it.word, { colour: it.col, letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo }), h = .27 / .37;
+      if (!m && (it.row === 'ghost' || firstLine() /* (task FW1, WORDS-5: on the brushed stroke, as a guessed word is: pale letters alone were lost on bright water) */)) { const w = lettersOfLight(it.word, { colour: it.col, letter: PIECE_WHEEL_LOOK.letter, halo: PIECE_WHEEL_LOOK.halo }), h = .27 / .37;
         m = new T.Mesh(new T.PlaneGeometry(h * w.aspect, h), new T.MeshBasicMaterial({ map: w.tex, transparent: true, depthWrite: false, depthTest: false /* (task SB3, V1-02, V4-29: the ground, a post and a ribbon ate parts of them) */, toneMapped: false })); m.userData.ofLight = true; m.renderOrder = 190;
         m.name = 'fan-' + it.key; $.root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }
       if (!m) { m = inked(glyph(it.word, { height: .19, color: it.col, intensity: 1.5, backing: false })) /* (task SB3, V1-03, V6-22: a word in the town's brush, not a small label on a dark plate) */; m.name = 'fan-' + it.key; $.root.add(m); fanGlyphs.set(it.key, m); m.scale.setScalar(.01); }

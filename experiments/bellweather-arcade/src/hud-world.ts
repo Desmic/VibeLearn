@@ -207,7 +207,7 @@ export function buildHudWorld(o: HudWorldOpts) {
     // (task SB3, CR3b-02) only the old story's waking ever started the walking hint, so the first level never showed the thumb: a player on a touch screen who
     // is free to walk and has not found the stick is shown it, once
     // (SB3-R1: the time ran out behind the title) not while the title, the lab or the film is up, nor before the run has handed him over
-    if (!stickShown && !stickKnown && inputMode.touch) { freeFor = !handedOver() /* (task SB3) */ || host.classList.contains('cutscene') || guide.cardOpen || !!(window as unknown as { __vlFilm?: { playing?: boolean } }).__vlFilm?.playing || speed > .2 ? 0 : freeFor + dt; if (freeFor > 2.5) { stickShown = true; guide.startControlHints(); } }
+    if (!stickShown && !stickKnown && inputMode.touch) { freeFor = !handedOver() /* (task SB3) */ || host.classList.contains('cutscene') || guide.cardOpen || !!(window as unknown as { __vlFilm?: { playing?: boolean } }).__vlFilm?.playing || speed > .2 || (window as unknown as { __vlFirstAsk?: { beckoned: boolean } | null }).__vlFirstAsk?.beckoned === false /* (task FW1) after somebody has looked back at him */ ? 0 : freeFor + dt; if (freeFor > ((window as unknown as { __vlFirstAsk?: object | null }).__vlFirstAsk ? .1 : 2.5) /* (task FW1) */) { stickShown = true; guide.startControlHints(); } }
     // (labels are not talk: Zip's goal thought outranks the world's own labels, rule 3; task P1-H2)
     // (a loud callout or a lab cut-in has the floor too: Zip's goal thought waits under them)
     let L = lines();
@@ -291,7 +291,7 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (!S) { let near: Stand['near'] = null; for (const x of stands.values()) if (x.q.who === q.who && x.placed && q.style !== 'label') near = { x: x.x + x.w / 2, y: x.y + x.h / 2 };   // (their next line begins where the last one stood)
         S = { id, key: q.key, q, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, ox: 0, oy: 0, placed: false, at: 0, seenAt: -9, seen: true, unseenFor: 0, born: clock, planned: -9, bad: 0, near, side: 0, bleed: 0, hop: -1, bodies: 0 /* (task SB3) */ }; stands.set(id, S); }
       S.q = q; S.at = clock; if (q.style === 'label') { if (whereIs(q).seen) S.seenAt = clock; else if (clock - S.seenAt > .4) continue; }
-      const own = S; if (S.wide === undefined) { const w = whereIs(q), scene = host.classList.contains('cutscene'), near = scene && host.clientHeight < 500 && !!w.face && w.face.y1 - w.face.y0 > host.clientHeight * .18; S.wide = q.style !== 'label' && (near /* (MF2-R11: in a close shot on a phone a long row reached over somebody else) */ || (!scene && !w.seen)) ? .64 : scene && q.style !== 'label' ? beside(w.face) : 1; }   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
+      const own = S; if (S.wide === undefined) { const w = whereIs(q), scene = host.classList.contains('cutscene'), near = scene && host.clientHeight < 500 && !!w.face && w.face.y1 - w.face.y0 > host.clientHeight * .18; S.wide = q.who === 'Kid' && !scene && asking() ? .5 /* (task FW1, WORDS-3: in one row it reached over whoever stood beside them; in two it stands over the one who asks) */ : q.style !== 'label' && (near /* (MF2-R11: in a close shot on a phone a long row reached over somebody else) */ || (!scene && !w.seen)) ? .64 : scene && q.style !== 'label' ? beside(w.face) : 1; }   // (task SB3: a voice from outside the picture is lettered narrow, in the room at its edge)
       out.push({ ...q, wide: S.wide, pin: () => { pinned.push(own); return { x: own.x + own.w / 2, y: own.y + own.h / 2, side: own.side, bleed: own.bleed, dim: own.hop < 0 ? 1 : Math.abs(own.hop - HOP) / HOP }; } });   // (task SB3: side, bleed, dim)
     }
     return out;
@@ -311,6 +311,8 @@ export function buildHudWorld(o: HudWorldOpts) {
   /** a speaker in the picture: their point (px), their face, whether they are seen at all; unseen: the point of the frame nearest them */
   /** (task SB3, V1-48, V2-20, V3-14) how high the head of somebody out of the picture would stand in it: as high as the lens looks straight ahead, never at anybody's feet nor in the corner */
   const eyeV = new T.Vector3(); function eyeLine() { o.camera.getWorldDirection(eyeV); eyeV.y = 0; const c = eyeV.lengthSq() > 1e-4 ? proj(eyeV.normalize().multiplyScalar(6).add(o.camera.position).setY(o.camera.position.y + .1)) : null, H = host.clientHeight; return Math.min(H * SAY.sideLow, Math.max(H * SAY.sideHigh, c?.ok ? c.y : H * .45)); }   // (task SB3)
+  /** (task FW1) the first minute's scene is on */
+  const asking = () => !!(window as unknown as { __vlFirstAsk?: { tells: boolean } | null }).__vlFirstAsk?.tells;   // (task FW1)
   function whereIs(q: AirLineIn) {
     const W = host.clientWidth, H = host.clientHeight, p = q.at?.() ?? null; if (!p) return { x: W / 2, y: H * .86, face: null as AirRect | null, seen: false };
     sayV.copy(p).applyMatrix4(o.camera.matrixWorldInverse); const behind = sayV.z > -.05, side = Math.sign(sayV.x) || 1;
@@ -414,10 +416,11 @@ export function buildHudWorld(o: HudWorldOpts) {
   sayGround.rects = () => { const H = host.clientHeight, out: AirRect[] = madeNow();
     for (const r of avoid(true)) { if (r.x0 <= 0 && r.x1 >= host.clientWidth) continue; const w = r.x1 - r.x0, h = r.y1 - r.y0; out.push(r); if (r.movingFace && !r.ease && !r.stay && !r.soft && h < H * .3) out.push({ x0: r.x0, x1: r.x1, y0: r.y1, y1: r.y1 + h * 4 }); }
     for (const d of air.drawn) if (d.alpha > .05) out.push(d.paint);
+    { const q = (window as unknown as { __vlFirstAsk?: { kid?: T.Vector3 | null } | null }).__vlFirstAsk?.kid; if (q) { const hi = proj(sealAt.set(q.x, q.y + 1.35, q.z)), lo = proj(sealAt.set(q.x, q.y + .1, q.z)); if (hi.ok && lo.ok) { const h = lo.y - hi.y, b = { x0: hi.x - h * .24, x1: hi.x + h * .24, y0: hi.y, y1: lo.y }; out.push(b, b, b); const air0 = proj(sealAt.set(q.x, q.y + 2.3, q.z)), a = { x0: b.x0, x1: b.x1, y0: air0.ok ? air0.y : hi.y - h, y1: hi.y }; out.push(a, a, a); /* (WORDS-4: the air over them is where their own line stands) */ } } }   // (task FW1) nor over the one who has asked
     // (MI1-D6) the words he could say, each with its bead; and before they are lit, the row they are about to stand in over him
     { const q = sealWrites(); if (q) out.push(q, q); }   // (task SB3)
-    { const b = herBox(); if (b) out.push(b); } const fan = fanWords(); for (const { r, label } of fan) out.push(label ? { ...r, y1: r.y1 + (r.y1 - r.y0) * 1.2 } : r);
-    if (!fan.length && (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan) { const z = o.zip(), lo = proj(fanV.set(z.x, z.y + 1.9, z.z)), hi = proj(fanV.set(z.x, z.y + 2.45, z.z)); if (lo.ok && hi.ok) { const h = lo.y - hi.y; out.push({ x0: lo.x - h * 4.5, x1: lo.x + h * 4.5, y0: hi.y, y1: lo.y }); } }
+    { const b = herBox(); if (b) out.push(b); } const fan = sayGround.under ? [] /* (task FW1: they hang under the line) */ : fanWords(); for (const { r, label } of fan) out.push(label ? { ...r, y1: r.y1 + (r.y1 - r.y0) * 1.2 } : r);
+    if (!fan.length && !sayGround.under /* (task FW1) */ && (window as unknown as { __vlPlay?: { fan?: string[] } }).__vlPlay?.fan) { const z = o.zip(), lo = proj(fanV.set(z.x, z.y + 1.9, z.z)), hi = proj(fanV.set(z.x, z.y + 2.45, z.z)); if (lo.ok && hi.ok) { const h = lo.y - hi.y; out.push({ x0: lo.x - h * 4.5, x1: lo.x + h * 4.5, y0: hi.y, y1: lo.y }); } }
     return out; };
   /** (task SB3, SB3-D2, CM2-R20) a word that glows on a thing goes out while a painted line lies over it, or dries over it, and comes back after */
   function dimWords() {
@@ -454,6 +457,10 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (zf && at.seen && x < zf.x1 + 8 && x + S.w > zf.x0 - 8 && y + S.h < zf.y1 && zf.y0 - y - S.h < H * .4) c += .5;
       // (task SB3, SB3-R9) from outside the picture: not against somebody who is in it, nor just over their head, or it reads as theirs
       if (!at.seen && !label) G.people.forEach((r, i) => { if (i < G.bodies && x < r.x1 + 10 && x + S.w > r.x0 - 10 && y < r.y1 && y + S.h > r.y0 - H * .12) c += .7; });
+      // (task FW1) the child's asking stood over the baker beside them, and read as hers: a line is nearer its speaker's head than anybody else's
+      if (at.seen && !label && (window as unknown as { __vlFirstAsk?: { over: boolean } | null }).__vlFirstAsk?.over === false) G.people.forEach((r, i) => { const m = (r.x0 + r.x1) / 2, own = Math.abs(cx - (F.x0 + F.x1) / 2); if (i < G.bodies && !(zf && zf.x1 > r.x0 && zf.x0 < r.x1) && (at.x < r.x0 || at.x > r.x1) && r.y0 > y && m > x && m < x + S.w && Math.abs(cx - m) < own + 12) c += .6; if (zf && i === 0 && (cx - (zf.x0 + zf.x1) / 2) * (at.x - (zf.x0 + zf.x1) / 2) < 0) c += .8; });   // (task FW1)
+      if (at.seen && S.q.who === 'Kid' && asking()) c += Math.abs(cx - (F.x0 + F.x1) / 2) * u * 3 + (y > F.y0 ? 4 : 0);   // (task FW1, WORDS-3) theirs alone: over their own head, never across the one who asks
+      if (at.seen && S.q.who === 'Kid' && asking()) for (const r of madeNow()) if (meet(x, y, S, r) > S.w * S.h * .05) c += 1.4;   // (task FW1, P7) nor across what they are judging
       for (const r of G.soft) c += meet(x, y, S, r) * u * u * 9;
       return c; };
     let bx = M.x0, by = M.y0, best = 1e9; const nx = 30, ny = 20, sx = (M.x1 - M.x0) / nx, sy = (M.y1 - M.y0) / ny, go = (x: number, y: number) => { if (x < M.x0 - .01 || x > M.x1 + .01 || y < M.y0 - .01 || y > M.y1 + .01) return; const c = cost(x, y); if (c < best) { best = c; bx = x; by = y; } };
@@ -590,11 +597,22 @@ export function buildHudWorld(o: HudWorldOpts) {
     if (press > 0) { g.globalAlpha = press * .8; g.strokeStyle = HUD_WORLD.tints.Zip; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, 10 + (1 - press) * 22, 0, 7); g.stroke(); }
     g.restore();
   }
+  /** (task FW1, AS1226-17) who says it, in the first minute: a short stroke of the line's own paint runs from it toward the head of whoever speaks, thick at the line and dry at its end */
+  function drawTails() {
+    if (!asking()) return; const g = air.canvas.getContext('2d')!, H = host.clientHeight;
+    for (const d of air.drawn) { if (d.alpha < .15 || d.kind !== 'line') continue; const S = stands.get(d.key + '|' + d.text); if (!S) continue; const at = whereIs(S.q); if (!at.seen) continue;
+      const F = at.face ?? { x0: at.x - 6, x1: at.x + 6, y0: at.y, y1: at.y + 12 }, B = d.box, hx = (F.x0 + F.x1) / 2, hy = (F.y0 + F.y1) / 2, w = B.x1 - B.x0, h = B.y1 - B.y0, row = Math.min(h, H * .07), over = B.y1 <= F.y0 + 4, under = B.y0 >= F.y1 - 4;
+      const ax = over || under ? Math.min(B.x1 - w * (h > row * 1.5 ? .42 : .2) /* (the lower row is the shorter) */, Math.max(B.x0 + w * .2, hx)) : hx > B.x1 ? B.x1 - 3 : B.x0 + 3, ay = over ? B.y1 - row * .2 : under ? B.y0 + row * .2 : Math.min(B.y1 - row * .3, Math.max(B.y0 + row * .3, hy));
+      const tx = over || under ? hx : hx > B.x1 ? F.x0 - 5 : F.x1 + 5, ty = over ? F.y0 - 5 : under ? F.y1 + 5 : hy, dx = tx - ax, dy = ty - ay, L = Math.hypot(dx, dy); if (L < 7 || L > H * .34) continue;
+      const nx = -dy / L, ny = dx / L, a = row * .2, b = Math.max(1, row * .035), bow = L * .1, col = new T.Color(S.q.tint).lerp(new T.Color('#f4ead6'), .4);
+      const path = (k: number) => { g.beginPath(); g.moveTo(ax + nx * a * k, ay + ny * a * k); g.quadraticCurveTo(ax + dx * .5 + nx * (bow + a * .45 * k), ay + dy * .5 + ny * (bow + a * .45 * k), tx + nx * b * k, ty + ny * b * k); g.lineTo(tx - nx * b * k, ty - ny * b * k); g.quadraticCurveTo(ax + dx * .5 + nx * (bow - a * .55 * k), ay + dy * .5 + ny * (bow - a * .55 * k), ax - nx * a * k, ay - ny * a * k); g.closePath(); g.fill(); };
+      g.save(); g.globalAlpha = d.alpha * .3; g.fillStyle = '#0e2a2e'; path(1.5); g.globalAlpha = d.alpha * .95; g.fillStyle = '#' + col.getHexString(); path(1); g.restore(); }
+  }
   let blank = true;
   function draw() {
     const hint = host.querySelector<HTMLElement>(':scope > .control-hint');
     const any = air.drawn.length > 0 || air.busy || !!ghost || [...guide.onScreen()].length > 0 || (!!hint && !hint.hidden && !stickKnown);
-    if (!any && blank) { stand([]); dimWords(); /* (task SB3, SB3-R17: a word stayed out after the last line had dried, and an open say line dimmed none in the quiet) */ tendFan(); /* (task SB3) */ return; } stand(avoid()); air.draw(avoid()); dimWords(); tendFan(); /* (task SB3) */ drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
+    if (!any && blank) { stand([]); dimWords(); /* (task SB3, SB3-R17: a word stayed out after the last line had dried, and an open say line dimmed none in the quiet) */ tendFan(); /* (task SB3) */ return; } stand(avoid()); air.draw(avoid()); dimWords(); tendFan(); /* (task SB3) */ drawTails(); /* (task FW1) */ drawGhost(); blank = !any;   // (task SB1: stand, with the lens this picture is drawn with; task SB3, CR3b-02: the thumb is drawn again)
     layButtons();
   }
   /** the choices' buttons, unseen, laid over their painted strokes (the same buttons: the same acts, the same records) */

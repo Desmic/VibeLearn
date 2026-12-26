@@ -2,7 +2,7 @@
 import * as T from 'three';   // (task MI1)
 import { buildMiraWelcome } from '../city/mira-welcome';   // (task MI1)
 import { morningClock, type Comes, type Leaves /* (task SV1) */ } from './morning-clock';   // (task MI1)
-import { COME, MORNING } from '../worlds/first-words-morning-clock';   // (task MI1) (MORNING_BEFORE_TOWN, 50 s and 75 s, is not used any more: the town is in, so 84 and 110 hold)
+import { COME, MORNING, MORNING_ASKED } from '../worlds/first-words-morning-clock'; import { asksHere } from './first-ask';   // (task FW1)   // (task MI1) (MORNING_BEFORE_TOWN, 50 s and 75 s, is not used any more: the town is in, so 84 and 110 hold)
 import type { RunCtx } from './run-ctx';   // (task SP1)
 
 /** (task MI1) what the morning reads and asks of the play */
@@ -28,6 +28,7 @@ export interface RunMorning {
 }
 
 export function buildMorning($: RunCtx): RunMorning {   // (task SP1)
+  const NUMBERS = asksHere() ? MORNING_ASKED : MORNING;   // (task FW1)
   let playT = 0, caught = false, thingsAt = 0;
   const placeFar = () => { if (!$.W) return; $.W.root.position.set(...$.F.far.at); $.W.root.rotation.y = Math.atan2(-$.F.far.at[0], -($.F.far.at[2] - 5)); $.W.root.scale.setScalar(1); $.W.show($.F.far.show); };
   // ── (task MI1) the morning's one clock (run/morning-clock.ts): told plain facts, it says when Mira goes, when her last line hangs, when the page is brought, when he comes ──
@@ -37,9 +38,9 @@ export function buildMorning($: RunCtx): RunMorning {   // (task SP1)
   const openWelcome = () => { const o = $.o; if (o.mira) welcome = buildMiraWelcome({ scene: o.scene, camera: o.camera, mira: o.mira, zip: o.zip, walkable: o.walkable, zipLook: o.zipLook, feel: o.feel }); takeUp(); /* (task SV1) */ };   // (task MI1)
   /** Continue in the morning: the clock and Mira go on from where he left. In the middle of her game (`rail`) she comes to him again */   // (task SV1)
   function takeUp() { const m = $.takeMorning(); if (!m) return; const at = m.mira;   // (task SV1)
-    clockOf = morningClock(MORNING, COME, { t: m.playT, own: m.own, his: m.his, done: m.done, leaves: at === 'rail' ? null : (m.leaves as Leaves | null) ?? 'latest', hung: at === 'hanging' }); if (at !== 'rail') welcome?.takeUp(at); }   // (task SV1)
+    clockOf = morningClock(NUMBERS /* (task FW1) */, COME, { t: m.playT, own: m.own, his: m.his, done: m.done, leaves: at === 'rail' ? null : (m.leaves as Leaves | null) ?? 'latest', hung: at === 'hanging' }); if (at !== 'rail') welcome?.takeUp(at); }   // (task SV1)
   function tickMorning(dt: number) {   // (task MI1)
-    const o = $.o, p = hisPlay(); if (!p) return; clockOf ??= morningClock(MORNING, COME);   // (task MI1)
+    const o = $.o, p = hisPlay(); if (!p) return; clockOf ??= morningClock(NUMBERS /* (task FW1) */, COME);   // (task MI1)
     const d = $.dream(), z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - zipWas.x, z.z - zipWas.z) / dt : 0; zipWas.copy(z); if (p.his.rows !== rowN) { rowN = p.his.rows; rowAt = playT; }   // (task MI1)
     const seen = ($.court() as unknown as { seen?: { eyes?: unknown } } | null)?.seen, st = p.page.state;   // (task MI1)
     const S = clockOf.tick({ t: playT, text: d?.line.isOpen ? d.line.text : '', hand: welcome?.hand ?? 0, made: p.his.made, acts: p.his.acts, said: p.his.said, offWheel: rowAt === playT, gathered: p.pieces.gather.pieces.length,   // (task MI1)

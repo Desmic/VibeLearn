@@ -82,7 +82,7 @@ export const TOWN_CAST: { bySeed: Record<number, { who: TownWho; tint?: number; 
  *  the film .64); the body is scaled to make up for it, so `size` is the child's own. */
 export const CHILD_CAST: Record<number, { tint: number; size: number; pace: number; under: number }> = {
   207: { tint: 0, size: 1, pace: 1.04, under: .64 },     // the film's child who ties the scarf: the sheet's own colours
-  115: { tint: 10, size: .9, pace: 1.12, under: .64 },  // the court's child at the rider's telling: rose and indigo, the smallest, quickest
+  115: typeof location !== 'undefined' && new URLSearchParams(location.search).get('ask') === '0' ? { tint: 10, size: .9, pace: 1.12, under: .64 } /* (task FW1: the old opening keeps the old child) */ : { tint: 0, size: 1, pace: 1.12, under: .64 },  // (task FW1) the court's child is the child who tied his scarf (207): the same colours and size (was tint 10, .9)
   73: { tint: 9, size: 1.05, pace: .95, under: .66 },    // the outlook's child by the neighbours: violet and teal, the tallest, slower
 };
 
@@ -118,7 +118,7 @@ export const FOLK_CAST: Record<string, { who: TownWho; tint: number; size: numbe
   reader: { who: 'braid', tint: 0, size: 1.05, idle: 'WaitIdle', idleFrom: .4, rep: 'rail', at: [8.6, 1.65], face: -Math.PI / 2 },
   // (task AN4) the morning's new people (MORNING_LIFE): two on the ground under the tree, the gardener in the flowers, one at
   // the stall, a second at the rail
-  floorA: { who: 'seagreen', tint: 9, size: .95 }, floorB: { who: 'topknot', tint: 12, size: 1.05 },
+  floorA: { who: 'seagreen', tint: 9, size: .95 }, floorB: { who: 'topknot', tint: 3, size: 1.05 },   // (task FW1, AS1226-13: at tint 12 his waistcoat was chatB's green, and the two read as twins across the court)
   bed: { who: 'gardener', tint: 0, size: 1 }, stall: { who: 'tails', tint: 3, size: 1 }, rail2: { who: 'twists', tint: 5, size: 1.05 },
   waterkid: { who: 'child', tint: 9, size: .92 },   // (task ST1)
   stroll1: { who: 'braid', tint: 7, size: .95 }, stroll2: { who: 'tails', tint: 0, size: 1, walk: 'ThoughtWalk', walkPace: 1 }, stroll3: { who: 'twists', tint: 3, size: .95 },

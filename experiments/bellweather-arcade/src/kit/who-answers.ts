@@ -19,7 +19,7 @@ export interface MadeThing { word: string; kind: string; props: Props; facts: Re
   /** false: a word nobody has sorted. It could be anything, somebody's people or somebody's grief: it is never odd, and nobody speaks about it */ known?: boolean }
 export interface Person { id: string; at: V2 }
 /** a thing said: `how` directs the voice, `after` s from the reply's start */
-export interface Said { who: string; text: string; how: string; after?: number }
+export interface Said { who: string; text: string; how: string; after?: number; /** (task FW1) it stands in the air at least so many s, and is a line of the scene's own, not one in passing */ stands?: number }
 /** which things something is about: every field that is there must hold (none: any thing) */
 export interface About { words?: string[]; kinds?: string[]; not?: string[]; when?: Record<string, number>; /** at most: every one of these is under its number */ below?: Record<string, number>; act?: string | string[]; odd?: boolean; /** one of these was said with it */ also?: string[] }
 /** a reply: who, to what, what they do (`do`: the game's own performance, untouched here) and what they say */
@@ -37,7 +37,7 @@ export interface Reply<D> extends About {
   alone?: boolean;
 }
 /** something somebody wants. `whole`: so many different pieces settle it, with a reply of its own. `patience`: replies before it is let go */
-export interface Want<D> { id: string; who: string; replies: Reply<D>[]; patience: number; near: number; whole?: { pieces: number; reply: Reply<D> } }
+export interface Want<D> { id: string; who: string; replies: Reply<D>[]; patience: number; near: number; /** (task FW1) what was made is seen from so far (m; else `near`) */ sees?: number; whole?: { pieces: number; reply: Reply<D> } }
 /** something a person does unasked when the hero is near: `opens` a want; `kept` only by one who keeps a thing (`kinds` are then the
  *  kept thing's), and `since` s after they took it. `from`: not before so many s, or `made` things made; `every` s again (absent: once) */
 export interface Turn<D> { id: string; who: string; near: number; do: D; say?: Said[]; with?: { who: string; do: D }[]; opens?: string; kept?: boolean; since?: number; kinds?: string[]; from?: number; made?: number; every?: number;
@@ -111,7 +111,7 @@ export function createWhoAnswers<D>(spec: TownSpec<D>) {
   function inOrder(w: Want<D>, t: MadeThing, odd: boolean, at: Map<string, V2>, now: number) {
     let win: Reply<D> | null = null, top = Infinity;
     w.replies.forEach((r, i) => {
-      const p = at.get(r.who); if (!p || !may(r, t, true, now) || far(p, t.at) > (r.near ?? w.near) || r.with?.some(x => !at.has(x.who)) || !about(r, t, odd)) return;
+      const p = at.get(r.who); if (!p || !may(r, t, true, now) || far(p, t.at) > (r.near ?? w.sees ?? w.near) /* (task FW1) */ || r.with?.some(x => !at.has(x.who)) || !about(r, t, odd)) return;
       const k = i + ((said.get(r.id) ?? 0) + (stale(r.say, now) ? 1 : 0)) * 1000; if (k < top) { top = k; win = r; }
     });
     return win as Reply<D> | null;
@@ -172,6 +172,15 @@ export function createWhoAnswers<D>(spec: TownSpec<D>) {
       while (!r.alone && others.length < spec.others) { const n = best(spec.replies.filter(x => !x.keeps && !x.with && !x.alone && !(x.once && x.say)), t, odd, at, spec.near, skip, false, now); if (!n) break; others.push(n); skip.add(n.who); }
       return { first: { reply: r, say, hushed: !!r.say?.length && !say.length, wait: hold }, others, odd, want, settled: met };
     },
+    /** (task FW1) a scene of the game's own opens a want now, whatever the gaps are: with its words, or (`spoken` false) without them, for a thing made before anybody asked. The turn that would have asked for it is spent. Null: one is open already */
+    ask(id: string, now: number, spoken = true): Turn<D> | null {   // (task FW1)
+      const t = spec.turns.find(x => x.opens === id), w = spec.wants.find(x => x.id === id); if (!t || !w || open) return null; turned.set(t.id, now);   // (task FW1)
+      const say = spoken ? spaced(t.say ?? []) : []; if (spoken) { turnAt = stirAt = now; speak(say, now, 0); } open = { want: w, pieces: new Set(), replies: 0, asked: now, answered: null, idle: 0 }; askAt = now; return { ...t, say };   // (task FW1)
+    },   // (task FW1)
+    /** (task FW1) the reply that meets the whole of a want, given now though its parts are not all there; the want is met. Null: it was met before, or its words were heard */
+    whole(id: string, now: number): Reply<D> | null { const w = spec.wants.find(x => x.id === id)?.whole; if (!w || settled.has(id) || (open && open.want.id !== id) || stale(w.reply.say, now)) return null; if (open) close(now, true); else { settled.add(id); closedAt = now; } turnAt = stirAt = now; const say = spaced(w.reply.say ?? []); speak(say, now, 0); return { ...w.reply, say }; },   // (task FW1)
+    /** (task FW1) a scene has somebody do what they would have done unasked: now, and not again by themselves */
+    turn(id: string, now: number): Turn<D> | null { const t = spec.turns.find(x => x.id === id); if (!t || turned.has(id)) return null; turned.set(id, now); const say = spaced(t.say ?? []); turnAt = stirAt = now; speak(say, now, 0); return { ...t, say }; },   // (task FW1)
     /** what somebody does or asks, unasked, as he comes by */
     due(now: number, hero: V2, people: Person[], o: { hush?: boolean } = {}): Turn<D> | null {
       if (o.hush || now - turnAt < spec.gap || now - floor < spec.quiet || now - still < spec.hushed.all) return null;

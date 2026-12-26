@@ -17,6 +17,8 @@ export const MORNING = {   // (task MI1)
    *  of his own while she did not have the floor; and while a want is live (answered at least once, or asked less than `want` s ago) */
   own: 45, acts: 4, rest: 20, want: 30,   // (task MI1)
 };   // (task MI1)
+/** (task FW1) with the child's asking before it (run/first-ask.ts): his own time after the first thing he made, and her latest moment later */
+export const MORNING_ASKED = { ...MORNING, mira: { ...MORNING.mira, latest: 150, own: 40 } };   // (task FW1)
 /** until the town's wants are wired (CT1): these stand in for `mira.after` and `mira.latest` */
 export const MORNING_BEFORE_TOWN = { after: 50, latest: 75 };   // (task MI1)
 

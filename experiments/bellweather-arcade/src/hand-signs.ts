@@ -2,6 +2,7 @@ import * as T from 'three';
 import { handMark, type HandPicture } from './kit/hand-marks';
 import { inputMode } from './kit/input-mode';
 import { recogniserClass, sayGround } from './kit/say-line';
+import { asksHere } from './run/first-ask';   // (task FW1)
 import { BREATH, HAND_SIGNS, LEAP_SPOTS as LS, SIGN_DONE as D, SIGN_SIZE, SIGN_TIMES as TM, WAITING, WALK_BY_ARROWS, type HandKind, type SignId } from './worlds/first-words-hand-signs';
 
 // (task HN1, the whole file) The world shows a newcomer what a hand can do: one small mark of light at a time (kit/hand-marks.ts), at the first moment it is
@@ -12,7 +13,8 @@ import { BREATH, HAND_SIGNS, LEAP_SPOTS as LS, SIGN_DONE as D, SIGN_SIZE, SIGN_T
 
 interface Mira { last?: string; hush?: boolean; floor?: boolean; reads?: boolean; box?: { x0: number; y0: number; x1: number; y1: number } | null }
 interface Leap { up: boolean; onTop: boolean; state: string; pose: { x: number; y: number; z: number } }
-interface Win { __vlMira?: Mira; __vlLeap?: Leap; __vlDream?: { canSay: boolean; log: unknown[]; line: { isOpen: boolean; text: string; mic: { x: number; y: number; r: number }; keys?: { x: number; y: number; r: number }; listening: boolean } };
+interface Win { __vlMira?: Mira; __vlLeap?: Leap; __vlFirstAsk?: { on: boolean; beckoned: boolean; walks: boolean; first: boolean; waits: boolean; shut: boolean; answered: boolean; over: boolean; lens: boolean } | null;   // (task FW1) run/first-ask.ts
+  __vlDream?: { /** (task FW1) */ handOpens?: number; canSay: boolean; log: unknown[]; line: { isOpen: boolean; text: string; mic: { x: number; y: number; r: number }; keys?: { x: number; y: number; r: number }; listening: boolean } };
   __vlPlay?: { phase: string; riding: boolean; makingShot?: boolean; inward?: { active: boolean; solved: boolean }; fan: string[]; fanAt?(k: string): T.Vector3 | null }; __vlRun?: { phase: string }; __vlShell?: { shut: boolean }; __vlZipLook?: (w: T.Vector3 | null) => void; __vlZipNotices?: { hold(w: string): () => void } }
 
 export interface HandSignsOpts {
@@ -34,7 +36,8 @@ export function buildHandSigns(o: HandSignsOpts) {
     const z = o.zip(), L = W.__vlLeap, d = W.__vlDream, own = w === 'walk' || w === 'line', step = Math.hypot(z.x - was.x, z.z - was.z); was.copy(z);
     if (own && step < .3 && !L?.up && !W.__vlPlay?.riding) walked += step; if (walked > D.walk) finish('move'); if (dragged > D.drag || turned > D.turn) finish('look');
     if (L?.up && own) { finish('jump'); if (L.state === 'glide') finish('glide'); }
-    if (d) { if (said >= 0 && d.log.length > said) { finish('say'); finish('send'); } said = d.log.length; } if (o.talked()) finish('talk');
+    if (d) { if (said >= 0 && d.log.length > said) { if (!W.__vlFirstAsk?.on /* (task FW1) sending is not opening: the line he was given, he did not open */) finish('say'); finish('send'); } if (W.__vlFirstAsk?.on && (d.handOpens ?? 0) > 0) finish('say');   // (task FW1)
+      said = d.log.length; } if (o.talked()) finish('talk');
   }
 
   // ── where each mark stands ──
@@ -49,7 +52,7 @@ export function buildHandSigns(o: HandSignsOpts) {
   const beside = (cam: T.Camera, wide: number, up: number) => { const c = chest(), s = metre(cam, c), k = px(); r.setFromMatrixColumn(cam.matrixWorld, 0); return at.addScaledVector(r, side * (k * (wide + far) * s + .45)).setY(at.y + up + lift) /* (task SB3: far, lift) */; };
   /** (task SB3: the arrows lay over "dragon", the mouse over the snails) the place beside him, on either side, higher or further out, that covers the least of what is said, sayable, made or standing there; then the side with more room */
   const pickSide = (cam: T.Camera) => { const k = px(), id = now ?? last, keys = id === 'move', hw = k * (keys ? 1.5 : 1.15), hh = k * (keys ? 1.05 : .75), W0 = o.canvas.clientWidth || innerWidth, H0 = o.canvas.clientHeight || innerHeight, G = [...(sayGround.rects?.() ?? []), ...(sayGround.made?.() ?? []), sayGround.box, W.__vlMira?.box]; let best = 1e9, pick: [number, number, number] = [1, 0, 0];
-    for (const s of [1, -1]) for (const f of [0, 1.4, 2.8]) for (const l of [0, .45, .9, -.4]) { side = s; far = f; lift = l; v.copy(beside(cam, keys ? 2 : 2.3, keys ? -.35 : -.2)).project(cam); const x = (v.x * .5 + .5) * W0, y = (.5 - v.y * .5) * H0;
+    for (const s of [1, -1]) for (const f of id === 'say' && W.__vlFirstAsk?.on ? [0, .7] /* (task FW1, P8: by him, where his line opens, not on a planter far off) */ : [0, 1.4, 2.8]) for (const l of [0, .45, .9, -.4]) { side = s; far = f; lift = l; v.copy(beside(cam, keys ? 2 : 2.3, keys ? -.35 : -.2)).project(cam); const x = (v.x * .5 + .5) * W0, y = (.5 - v.y * .5) * H0;
       let c = f * .06 + Math.abs(l) * .12 + (s > 0 ? x : W0 - x) / W0 * .25; if (x - hw < 8 || x + hw > W0 - 8 || y - hh < 8 || y + hh > H0 - 8) c += 3;
       for (const g of G) if (g) c += Math.max(0, Math.min(x + hw, g.x1) - Math.max(x - hw, g.x0) + 6) * Math.max(0, Math.min(y + hh, g.y1) - Math.max(y - hh, g.y0) + 6) / (4 * hw * hh); if (c < best) { best = c; pick = [s, f, l]; } }
     [side, far, lift] = pick; };
@@ -65,7 +68,7 @@ export function buildHandSigns(o: HandSignsOpts) {
   mark.place = cam => { if (cam !== o.camera) return null; const k = px(), id = now ?? last; if (!id) return null; const t = hand() === 'touch', s = (p: T.Vector3) => metre(cam, p);
     if (id === 'jump') return { at: at.copy(spot), px: k }; if (id === 'glide') { const c = chest(); return { at: c.setY(c.y + .95 + k * .9 * s(c)), px: k }; }
     if (id === 'move') { beside(cam, 2, -.35); return { at: whole(cam, k * 1.5, k * 1.15) /* (task SB3) */, px: k * .86 }; } if (id === 'look') { beside(cam, 2.3, -.2); return { at: whole(cam, k * 1.3, k * .9) /* (task SB3) */, px: k }; }
-    if (id === 'take') { const q = fanNear(cam); if (!q) return null; at.copy(q); r.setFromMatrixColumn(cam.matrixWorld, 1); const low = Math.min(k * 1.05, innerHeight - k * .8 - onScreen(cam, q).y) /* (task SB3: it was cut by the lower edge) */; return { at: low > k * .6 ? at.addScaledVector(r, -low * s(at)) : at.addScaledVector(r, k * 1.3 * s(at)), px: k * .8 }; }
+    if (id === 'take') { const q = fanNear(cam); if (!q) return null; { const R = W.__vlFirstAsk?.first && sayGround.under?.row; if (R) return { at: toWorld(cam, R.x0 > k * 1.5 ? R.x0 - k * .75 : R.x1 + k * .75, R.y - k * .1), px: k * .8 }; } /* (task FW1: at the start of the row that hangs under his line, by the first word, over none of it) */ at.copy(q); r.setFromMatrixColumn(cam.matrixWorld, 1); const low = Math.min(k * 1.05, innerHeight - k * .8 - onScreen(cam, q).y) /* (task SB3: it was cut by the lower edge) */; return { at: low > k * .6 ? at.addScaledVector(r, -low * s(at)) : at.addScaledVector(r, k * 1.3 * s(at)), px: k * .8 }; }
     if (id === 'say' && !t) { beside(cam, 1.6, 0); return { at: whole(cam, k * 1.2, k * .8), px: k }; }   // (task SB3: a key's name lay on his hips in a close shot; only a finger's place is on him)
     if (id === 'say' || (id === 'send' && t)) return { at: chest() /* (where a tap on him counts, and his face stays free) */, px: k };
     const b = sayGround.box; if (id === 'talk') { const l = W.__vlDream!.line, m = l.mic, e = l.keys?.r ? l.keys : m; return m.r ? { at: toWorld(cam, Math.min(innerWidth - k, e.x + e.r + k * 1.1), Math.max(k * 1.2, m.y - k * .45)), px: k * .9 } : { at: beside(cam, 1.4, 0), px: k }; }
@@ -87,7 +90,7 @@ export function buildHandSigns(o: HandSignsOpts) {
       case 'move': return !text && !P.riding && !L?.up;
       case 'look': return (done.has('move') || walked === 0 && hand() === 'touch' && clock > 9 || tiredTill.has('move')) && !text && !her;
       case 'say': return w === 'walk' && d.canSay && !her && (M?.last !== 'whole' || waits > WAITING.sign);
-      case 'take': return line && !text && (done.has('look') || tiredTill.has('look')) && !!fanNear(lens);
+      case 'take': return line && !text && (done.has('look') || tiredTill.has('look') || !!W.__vlFirstAsk?.first /* (task FW1) */) && !!fanNear(lens);
       case 'talk': return line && !text && !d.line.listening && done.has('say') && !!recogniserClass();
     }
   }
@@ -97,19 +100,23 @@ export function buildHandSigns(o: HandSignsOpts) {
   function turn(dt: number) { const b = o.body; if (!b) return; const a = Math.atan2(b.position.x - r.x, b.position.z - r.z) /* (his front is -z) */ - b.rotation.y, off = Math.atan2(Math.sin(a), Math.cos(a)), over = Math.abs(off) - WAITING.turn.within; if (over > 0) b.rotation.y += Math.sign(off) * Math.min(over, dt * Math.min(WAITING.turn.rate, .25 + over * 3)); }
   /** her last line stands and nothing answers it: his chest breathes, and he looks to whoever is behind the picture */
   function wait(dt: number, w: string) {
-    const quiet = W.__vlMira?.last === 'whole' && W.__vlRun?.phase === 'play' && (w === 'walk' || w === 'line') && !W.__vlDream?.line.text.trim() && !W.__vlPlay?.riding && !W.__vlLeap?.up; waits = quiet ? waits + dt : 0;
-    breath.tick(dt, quiet && waits > WAITING.breath && !(mark.shown > .05 && (last === 'say')));
+    const quiet = (W.__vlMira?.last === 'whole' || !!W.__vlFirstAsk?.waits /* (task FW1) */) && W.__vlRun?.phase === 'play' && (w === 'walk' || w === 'line') && !W.__vlDream?.line.text.trim() && !W.__vlPlay?.riding && !W.__vlLeap?.up; waits = quiet ? waits + dt : 0;
+    breath.tick(dt, quiet && waits > WAITING.breath && !W.__vlFirstAsk?.waits /* (task FW1, AS1226-19: while his line and the words to take are offered, nothing on him asks to be pressed as well) */ && !(mark.shown > .05 && (last === 'say')));
     if (!quiet || waits < WAITING.look) { if (letGo) { W.__vlZipLook?.(null); letGo(); letGo = null; } lookT = 0; return; }
     lookT += dt; const u = lookT % (WAITING.looks + WAITING.between); if (u < WAITING.looks) { letGo ??= W.__vlZipNotices?.hold('waits') ?? (() => {}); W.__vlZipLook?.(r.setFromMatrixPosition(lens.matrixWorld).clone()); turn(dt); } else if (letGo) { W.__vlZipLook?.(null); letGo(); letGo = null; }
   }
 
+  /** (task FW1) the first minute: each sign has its reason in the picture first. `move`: they have looked back and waved; to open the line: it is shut though they have asked, or the first thing has been answered; the rest once something has been said */
+  function early(id: SignId): boolean { const A = W.__vlFirstAsk; if (W.__vlRun?.phase === 'off' && asksHere()) return false; /* (shown for a blink before the play began, it was used up) */ if (!A?.on) return true; switch (id) { case 'move': return A.beckoned && A.walks && !W.__vlMira?.floor && !W.__vlMira?.hush; case 'say': return A.shut || A.answered || A.over /* (STUCK-1: with nothing made while the scene ran, it never came again) */; case 'send': case 'take': return true; case 'look': return lookAsked || (A.over && clock - overAt > TM.lookLater); default: return A.answered || A.over; } }   // (task FW1)
+  let lookAsked = false, overAt = 1e9;   // (task FW1)
   const api = {
+    /** (task FW1) there is something to look round for: the sign for it may come */ lookNow() { lookAsked = true; tiredTill.delete('look'); },
     /** the view was turned by a key or a pad (radians) */
     turned(rad: number) { turned += Math.abs(rad); },
     tick(dt: number) {
-      if (off || !W.__vlPlay || !W.__vlDream) return; clock += dt; const w = o.where(), free = (w === 'walk' || w === 'line') && !W.__vlPlay.makingShot && !W.__vlMira?.reads && !W.__vlPlay.riding && !(W.__vlPlay.inward?.active && (!W.__vlPlay.inward.solved || W.__vlPlay.phase === 'words' /* (task SB3, from ST3: the bridge and the seal have their own signs too, until the seal is open) */)) /* (the pool has its own single mark: supervisor, 25 Dec) */ && !W.__vlShell?.shut /* (there his chest has its own sign, city/pieces-place.ts) */; learn(w); wait(dt, w);
+      if (off || !W.__vlPlay || !W.__vlDream) return; clock += dt; const w = o.where(), free = (w === 'walk' || w === 'line') && !W.__vlPlay.makingShot && !W.__vlMira?.reads && !W.__vlPlay.riding && !(W.__vlPlay.inward?.active && (!W.__vlPlay.inward.solved || W.__vlPlay.phase === 'words' /* (task SB3, from ST3: the bridge and the seal have their own signs too, until the seal is open) */)) /* (the pool has its own single mark: supervisor, 25 Dec) */ && !W.__vlShell?.shut /* (there his chest has its own sign, city/pieces-place.ts) */; learn(w); wait(dt, w); if (W.__vlFirstAsk?.over && overAt > clock) overAt = clock;   // (task FW1)
       const h = hand(); let next: SignId | null = null;
-      for (const id of ORDER) { const p = HAND_SIGNS[id][h], ok = free && !!p && (!done.has(id) || id === 'say' && waits > WAITING.sign) && wants(id, w); if (!ok) { since.delete(id); continue; } const s = (since.get(id) ?? 0) + dt; since.set(id, s); if (!next && s > TM.after[id] && clock > (tiredTill.get(id) ?? 0)) next = id; }
+      for (const id of ORDER) { const p = HAND_SIGNS[id][h], ok = free && !!p && (!done.has(id) || id === 'say' && waits > WAITING.sign && !W.__vlFirstAsk?.waits /* (task FW1) */) && early(id) /* (task FW1) */ && wants(id, w); if (!ok) { since.delete(id); continue; } const s = (since.get(id) ?? 0) + dt; since.set(id, s); if (!next && s > (W.__vlFirstAsk?.first && id in TM.first ? TM.first[id]! : TM.after[id]) /* (task FW1) */ && clock > (tiredTill.get(id) ?? 0)) next = id; }
       if (now && next !== now) { if (TM.most[now] && !done.has(now) && shownFor > .3) tiredTill.set(now, gone(now)); /* (task SB3, R6: one cut short is a showing too) */ now = null; rest = TM.rest; } rest -= dt;
       if (!now && next && (rest <= 0 || next === 'send' || next === 'glide') && mark.shown < .02) { now = last = next; shownFor = 0; pickSide(lens); mark.again(); }
       if (now) { shownFor += dt; const p: HandPicture = now === 'move' && h === 'keys' && w === 'line' ? WALK_BY_ARROWS : HAND_SIGNS[now][h]!; mark.show(p.kind === 'keys' ? { ...p, down: o.walks } : p); if (shownFor > TM.stay) { tiredTill.set(now, gone(now)) /* (task SB3) */; now = null; } }

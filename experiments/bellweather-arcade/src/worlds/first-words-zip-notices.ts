@@ -14,6 +14,7 @@ export interface NoticeBeat { at: number; feel?: string; act?: NoticeAct; eyes?:
 export interface NoticeTurn { beats: NoticeBeat[]; secs: number; low?: boolean;
   /** walking when a gesture is due: it waits until he stands, at most so many s (his feet have his body until then) */ waits?: number;
   /** cut by a close-in before its gesture came: shown when he is free again, if that is within so many s */ owed?: number;
+  /** (task FW1) he looks at the player however lately he did */ always?: boolean;
   /** it ends when he walks off; it is shown though the ring round him is open */ leave?: boolean; ring?: boolean }
 export interface NoticeAnswer { id: string; words?: string[]; kinds?: string[]; when?: Record<string, number>; act?: string; first: NoticeTurn; again?: NoticeTurn }
 
@@ -118,6 +119,10 @@ export const NOTICE_MADE: NoticeAnswer[] = [
  *  `every`: not again for so many s; `times`: at most so often in a run */
 export const NOTICE_MOMENTS: Record<string, NoticeTurn & { every?: number; times?: number }> = {
   glance: { secs: 1.8, beats: [] },
+  // (task FW1) the child runs ahead and waves: a small one back. Then they ask him for something, and he has nothing: he shows his hands, still rather pleased with himself, and looks to whoever is behind the picture
+  waveBack: { times: 1, leave: true, secs: 2.6, beats: [{ at: 0, feel: 'joy' }, { at: .1, act: { clip: 'WaveSmall', secs: 2.3 } }] },   // (task FW1)
+  yours: { times: 99, leave: true, low: true, always: true, secs: 2.4, beats: [{ at: 0, eyes: 'player' }] },   // (task FW1) while his line stands empty: a glance
+  nothing: { times: 1, leave: true, always: true, secs: 6, beats: [{ at: 0, act: { clip: 'ShrugM', secs: 1.2 }, eyes: 'player' }] },   // (task FW1) (P6: `surprise` opened his mouth, sent his eyes up past the lens and ran white through him)
   // something living goes by (for whoever flies it: `notice('bird', where)`)
   bird: { every: 25, secs: 3.4, beats: [{ at: 0, feel: 'curiosity' }] },
   // a way opened, by something they made: proud, and he looks round at the player

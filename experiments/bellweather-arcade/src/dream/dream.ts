@@ -15,6 +15,7 @@ import { DREAM_WORDS, DREAM_LOOKS, DREAM_MATERIALS, DREAM_SOUNDS, DREAM_LAB_SOUR
 import { ERA_COMPILE } from '../worlds/first-words-era';
 import { HUD_FACES } from '../worlds/first-words-hud';
 import { sayLook } from '../hud-world';   // (task HT1)
+import { askOn } from '../run/first-ask';   // (task FW1)
 import { buildLimits, limitsWanted, type Limits } from './limits';
 import { buildPlay, type Play } from '../city/play';   // (task PF2) the city level's play: all his powers, then none
 
@@ -77,7 +78,7 @@ export function buildDream(o: DreamOpts) {
   // the brush face (loaded only with the switch on)
   const face = HUD_FACES.brush;
   void (async () => { try { const ff = new FontFace(face.family, `url(${face.url})`, { weight: String(face.weight) }); await ff.load(); document.fonts.add(ff); } catch { /* falls back to Georgia */ } })();
-  const lineLook = sayLook(), lineHint = lineLook.hint, line = createSayLine(o.host, o.camera, lineLook);   // (task HT1: its look moved to hud-world.ts, which warms it)
+  const lineLook = sayLook(), lineHint = lineLook.hint, line = createSayLine(o.host, o.camera, (lineLook.shade = askOn() /* (task FW1) */, lineLook));   // (task HT1: its look moved to hud-world.ts, which warms it)
   const chest = () => o.zip().clone().setY(o.zip().y + .85);
   // (task PF1) with the limits on, the line is lettered low, a step towards the camera, so the ghosts ahead stay clear
   const lowAnchor = () => { const z = o.zip(), c = o.camera.position, d = Math.hypot(c.x - z.x, c.z - z.z) || 1; return new T.Vector3(z.x + (c.x - z.x) / d * 1.3, z.y, z.z + (c.z - z.z) / d * 1.3); };
@@ -108,10 +109,12 @@ export function buildDream(o: DreamOpts) {
       return null;
     });
   };
+  let gaveAt = -1e9;   // (task FW1) when the first minute's scene opened it for them
+  let handOpens = 0;   // (task FW1) times the player opened the line themselves: a key, a tap, a pad
   let opened = 0, stopMic: (() => void) | null = null;
   line.on({
     change: text => line.marks(play?.marks(text) ?? (limits ? limits.change(text, marksFor(text)) : marksFor(text))),
-    send: text => send(text),
+    send: text => { if (!text.trim() && performance.now() - gaveAt < 900) return; /* (task FW1) the key that would have opened it, pressed as it opened by itself: he said nothing, and says so, was the first thing he said */ send(text); },
     cancel: () => { stopMic?.(); stopMic = null; line.close(false); limits?.close(); },
   });
   const canOpen = () => !line.isOpen && !riding && (!play?.riding || !!play.rides?.mayTalk /* (task RD1) from the back of what he rides in the court */) && o.free(!!(window as any).__vlRun?.quiet /* (task RD1, RD1-R9) a quiet picture is no reason to refuse him */ || !!play?.makingShot /* (task PL1, P09: Enter did nothing for the four seconds his first making was shown) */) && !(window as unknown as { __vlWheel?: { busy: boolean } }).__vlWheel?.busy;   // (task AG1: not while his wheel is open or held)
@@ -120,7 +123,7 @@ export function buildDream(o: DreamOpts) {
     play?.leaveShot();   // (task PL1, P09)
     (window as any).__vlRun?.yieldQuiet?.();   // (task RD1, RD1-R9)
     // (task PF1) with the limits on, the line is lettered low (lowAnchor) so the ghosts ahead stay clear (not on a phone: its keyboard covers the bottom)
-    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass(), noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
+    line.open(limits && document.documentElement.dataset.input !== 'touch' ? lowAnchor : chest, { mic: !!recogniserClass() && !((window as unknown as { __vlFirstAsk?: { first: boolean } | null }).__vlFirstAsk?.first) /* (task FW1) not on the first line of all: the browser's own question came down over the scene. Tab held still listens */, noKeys: !!play && touch });   // (task PF2: on a phone his ribbon is the way in)
     limits?.open();
     // (task LN1, AV4-P01: "say anything" stood there twice) the time he says it aloud, the line under it is only its stroke of light, and the words he could say come up once it is read
     const says = touch ? L['open-touch'] : L.open, saysIt = !!says /* (task RP1) nothing to say: the line's own words stand */ && !o.crossing && opened === 0 && !!play && play.phase === 'all'; lineLook.hint = saysIt ? '' : lineHint; if (saysIt) play?.holdFan(3.6);
@@ -132,7 +135,7 @@ export function buildDream(o: DreamOpts) {
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || e.repeat || line.isOpen) return;
     const f = document.activeElement as HTMLElement | null; if (f && f.matches('input,textarea,button,select')) return;
-    if (openLine(false)) { e.preventDefault(); e.stopPropagation(); }
+    if (openLine(false)) { handOpens++; /* (task FW1) */ e.preventDefault(); e.stopPropagation(); }
   };
   window.addEventListener('keydown', onKey);
   // touch: a tap on Zip's chest ring opens the line (and, open, sends it); a tap on the microphone mark listens
@@ -154,7 +157,7 @@ export function buildDream(o: DreamOpts) {
     if (downKeys) { downKeys = false; lineKeys.takeKeys?.(); return; }   // (task QM2, HN1-D3) inside the finger's own touch: a phone shows its keyboard for nothing else
     if (downMic) startMic();
     else if (line.isOpen) { if (line.text.trim()) send(line.text); else line.close(false); }
-    else if (openLine(e.pointerType !== 'mouse') && e.pointerType !== 'mouse') { const mine = (k: KeyboardEvent) => { if (!line.isOpen || document.activeElement?.matches('input')) { window.removeEventListener('keydown', mine, true); return; } if (k.ctrlKey || k.altKey || k.metaKey || (k.key.length !== 1 && !['Enter', 'Backspace', 'Escape'].includes(k.key))) return; k.stopPropagation(); if (k.key === 'Escape') { k.preventDefault(); line.close(false); limits?.close(); } else if (k.key === 'Enter' && line.text.trim()) { k.preventDefault(); send(line.text); } else o.host.querySelector<HTMLInputElement>('.say-input')?.focus({ preventScroll: true }); }; window.addEventListener('keydown', mine, true); }   // (task QM2, BP1-D1) the argument means "do not call up the phone's keyboard": it also left the line deaf to real keys. A mouse opens it as Enter does; opened by a finger, the first real key takes the line
+    else if (openLine(e.pointerType !== 'mouse') && ++handOpens /* (task FW1) */ && e.pointerType !== 'mouse') { const mine = (k: KeyboardEvent) => { if (!line.isOpen || document.activeElement?.matches('input')) { window.removeEventListener('keydown', mine, true); return; } if (k.ctrlKey || k.altKey || k.metaKey || (k.key.length !== 1 && !['Enter', 'Backspace', 'Escape'].includes(k.key))) return; k.stopPropagation(); if (k.key === 'Escape') { k.preventDefault(); line.close(false); limits?.close(); } else if (k.key === 'Enter' && line.text.trim()) { k.preventDefault(); send(line.text); } else o.host.querySelector<HTMLInputElement>('.say-input')?.focus({ preventScroll: true }); }; window.addEventListener('keydown', mine, true); }   // (task QM2, BP1-D1) the argument means "do not call up the phone's keyboard": it also left the line deaf to real keys. A mouse opens it as Enter does; opened by a finger, the first real key takes the line
     downMic = downChest = false;
   };
   const onCancel = () => { downMic = downChest = downKeys = false; };   // (task QM2, HN1-D3) downKeys   // (task PL1, CR3a-09: a touch the phone took away stayed down, and the next finger lifted opened or sent his line)
@@ -399,6 +402,7 @@ export function buildDream(o: DreamOpts) {
     },
     root, line, known, log, get limits() { return limits; }, get made() { return made; }, get play() { return play; },
     get isOpen() { return line.isOpen; }, get riding() { return !!riding; }, get listening() { return !!stopMic; }, /* (task ZP1) */
+    /** (task FW1) how often the player opened it themselves */ get handOpens() { return handOpens; },
     /** the line could open now (tests wait for it) */
     get canSay() { return canOpen(); },
     /** the marks on the line's words now (tests) */
@@ -497,7 +501,7 @@ export function buildDream(o: DreamOpts) {
   play = !o.crossing && !o.lab && new URLSearchParams(location.search).get('level') === 'city' && new URLSearchParams(location.search).get('play') !== 'old' ? buildPlay({
     root, camera: o.camera, host: o.host, guide: o.guide, tier: o.tier, zip: o.zip, zipYaw: o.zipYaw, walkable: o.walkable, groundY: o.groundY, ride: o.ride, input: o.input /* (task RD1) */, solid: o.solid,
     spec: reader, buildThing: r => buildThing(r), compile: (obj, word, how) => { const c = compileObject(obj, compileLook, { word, ...how /* (task MW1) */ }); obj.userData.drawing = c; compiling.push(c); },   // (task QM2, MI1's line) `drawing`: it can be stopped half made
-    line: { open: () => openLine(false), get isOpen() { return line.isOpen; }, get text() { return line.text; }, setText: t => line.setText(t), close: (sent?: boolean) => line.close(sent), send: t => send(t) }, lift: o.lift,
+    line: { open: () => { if ((window as unknown as { __vlFirstAsk?: { first: boolean } | null }).__vlFirstAsk?.first) gaveAt = performance.now(); /* (task FW1) */ return openLine(false); }, get isOpen() { return line.isOpen; }, get text() { return line.text; }, setText: t => line.setText(t), close: (sent?: boolean) => line.close(sent), send: t => send(t) }, lift: o.lift,
   }) : null;
   return api;
 }

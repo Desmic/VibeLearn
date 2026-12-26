@@ -15,6 +15,7 @@ import { whatStands, type Standing } from './run/keeping';   // (task ST2)
 import { buildWall, type RunWall } from './run/wall-way';   // (task RD1)
 import { buildTownLife, type TownLife, type TownThing } from './city/town-life';   // (task CT1)
 import { shotFov } from './kit/own-lens';   // (task ST1, W1226-JB1-15)
+import { asksHere, buildFirstAsk, type FirstAsk } from './run/first-ask';   // (task FW1)
 import type { FirstRunOpts, RunCore, RunCtx, Shot, V3 } from './run/run-ctx';   // (task SP1)
 export type { FirstRunOpts } from './run/run-ctx';   // (task SP1)
 
@@ -61,6 +62,7 @@ export function buildFirstRun(o: FirstRunOpts) {
   const play = () => (window as unknown as { __vlPlay?: { phase: string; things: unknown[]; lose(): void; onPageCaught: unknown; onCrossed: unknown; onSealOpen: unknown; openLine(): void; settle(away: T.Vector3): void; settleTick(dt: number): void } }).__vlPlay ?? null;
   const dream = () => (window as unknown as { __vlDream?: { line: { isOpen: boolean; text: string; open(): void; close(sent?: boolean): void; setText(t: string): void } } }).__vlDream ?? null;
   let town: TownLife | null = null;   // (task CT1)
+  let ask: FirstAsk | null = null;   // (task FW1) the first minute: somebody asks him for something, and he looks at the player
   let typed = '';   // what she had begun to say when he came: it goes white with the rest at the drain
   let phase: 'off' | 'play' | 'scene' | 'after' | 'gate' | 'end' = 'off';
   let t = 0, cut = 100;
@@ -293,6 +295,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       // filled the lean's frames: the school is away while his ring is open, and back when it closes
       { const want = !!I?.open; if (want !== kitesAway) { kitesAway = want; const fs = o.scene.getObjectByName('Flight school'); fs?.traverse(x => { if (want) x.layers.set(30); else x.layers.set(0); }); } }   // (by layer: code elsewhere may reset .visible)
       if ((phase === 'play' || (phase === 'scene' && !$.cutDone)) && $.welcome?.lens) return $.welcome.lens;   // (task MI1)
+      if (phase === 'play' && ask?.lens) return ask.lens;   // (task FW1)
       if (!I?.open) { leanOn = false; return null; }
       const z = o.zip(), to = I.forceOpen && p?.seal ? p.seal.at : I.pool, L = F.lean;
       // (round 2) the lean eases off while he walks (the joystick then steers against the ordinary camera, so the speakers
@@ -317,12 +320,12 @@ export function buildFirstRun(o: FirstRunOpts) {
       if (!from && F.start.lens) (window as unknown as { __vlFirstView?: (zoom: number, pitch: number) => void }).__vlFirstView?.(...F.start.lens);   // (task ST1)
       // (task HT1, AV4-F09: a cut of 150 degrees on control, then his line at once) the film's last picture becomes the player's view: the lens
       // goes round him from where the film left it. The film looks at his face and the walk looks past his back, so it is an arc, not a line
-      let line = F.start.line;
+      let line = F.start.line; const asks = !from && asksHere();   // (task FW1)
       { const G = (play() as unknown as { glide?: LensGlide } | null)?.glide, P = play() as unknown as { crowdGoes?: (eye?: T.Vector3, ahead?: T.Vector3) => void } | null, S = FILM.shots[FILM.shots.length - 1], K = S.keys[S.keys.length - 1];
         if (G && !from && (window as unknown as { __vlFilm?: { handed?: boolean } }).__vlFilm?.handed && Array.isArray(K.p) && Array.isArray(K.l)) {
           { const y = F.start.yaw, d = F.start.lens?.[0] ?? 6, a = new T.Vector3(-Math.sin(y), 0, -Math.cos(y)); P?.crowdGoes?.(new T.Vector3(F.start.zip[0], 2, F.start.zip[1]).addScaledVector(a, -d), a); }   // (task ST1)   // (the game's own camera stands already: the view that is coming)
           G.start(F.start.arrive, F.start.over, { pos: new T.Vector3(...(K.p as V3)), look: new T.Vector3(...(K.l as V3)), fov: (K as { fov?: number }).fov ?? 56 }); G.after(0); line = F.start.arrive + F.start.settled; } }
-      later(line, () => { if (phase === 'play') play()?.openLine(); });
+      if (!asks) later(line, () => { if (phase === 'play') play()?.openLine(); });   // (task FW1) else it waits until somebody has asked him for something
       const p = play() as unknown as Record<string, unknown> | null;
       if (p) {
         const prevCaught = p.onPageCaught as ((h: string, w: string) => void) | null, prevOpen = p.onSealOpen as (() => void) | null;
@@ -336,7 +339,8 @@ export function buildFirstRun(o: FirstRunOpts) {
         p.onFirstMade = () => { express('firstMade', .35); /* (task ZT1: his take's own, or delight) */ later(3, () => express(null, 1)); faceV.cut = ++cut; };
         // the court's people see what he makes (one near looks and laughs, one sitting near stands and claps); the thing stays the play's
         town = buildTownLife({ scene: o.scene, camera: o.camera, zip: o.zip, more: () => (o.more?.() ?? []) as never });   // (task CT1)
-        p.onMade = (_at: T.Vector3, thing: TownThing) => { if (phase === 'play') town?.made(thing); };   // (task CT1)
+        if (asks) ask = buildFirstAsk({ town, scene: o.scene, camera: o.camera, zip: o.zip, walkable: o.walkable, play: () => play() as never, line: () => dream()?.line ?? null, film: !!(window as unknown as { __vlFilm?: { handed?: boolean } }).__vlFilm?.handed, setLens, life: o.life });   // (task FW1)
+        p.onMade = (_at: T.Vector3, thing: TownThing) => { ask?.made(thing.at, thing.body); /* (task FW1) */ if (phase === 'play') town?.made(thing); };   // (task CT1)
         p.onActed = (thing: TownThing, act: string) => { if (phase === 'play') town?.acted(thing, act); };   // (task CT1)
       }
       if (p && !from) $.openWelcome();   // (task MI1) run/morning.ts
@@ -353,10 +357,11 @@ export function buildFirstRun(o: FirstRunOpts) {
       $.tickAftermath(dt); W?.tick(dt); tickNear(dt);   // (task AF1)
       if (phase === 'play') {
         $.playT += dt;
-        { const X = (window as unknown as { __ct1?: { hush?: boolean }; __vlMira?: { hush?: boolean } }), P = play() as unknown as { page?: { state: string } } | null; town?.tick(dt, $.playT, { hush: !!X.__ct1?.hush || !!X.__vlMira?.hush, ask: P?.page?.state !== 'loose' }); }   // (task CT1)
+        { const X = (window as unknown as { __ct1?: { hush?: boolean }; __vlMira?: { hush?: boolean } }), P = play() as unknown as { page?: { state: string } } | null; town?.tick(dt, $.playT, { hush: !!X.__ct1?.hush || !!X.__vlMira?.hush, ask: P?.page?.state !== 'loose', wait: !!ask?.holds /* (task FW1) */ }); ask?.tick(dt, $.playT); /* (task FW1) */ }   // (task CT1)
         if (W && $.playT > F.far.after && !W.root.visible) { $.placeFar(); W.root.visible = true; }
         $.welcome?.tick(dt); $.tickMorning(dt);   // (task MI1) the clock says when he comes (run/morning-clock.ts); the town's facts are this frame's (task CT1)
       }
+      if (phase !== 'play' && ask) { ask.end(); ask = null; }   // (task FW1)
       if (phase !== 'play' && town?.hurting) { if ((play() as unknown as { trap?: { state: string } } | null)?.trap?.state === 'open') town.opened(); town.tick(dt, $.playT); }   // (task CT1)
       if (phase === 'scene') {
         const s0 = $.sceneT; $.sceneT += dt; $.welcome?.tick(dt);   // (task MI1: her line, white)
@@ -402,7 +407,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       for (const l of $.labLines) if (l.k < 1) { l.k = Math.min(1, l.k + dt / (l.secs ?? 1.2 /* (task GT1) */)); l.el.style.opacity = l.k.toFixed(3); }
       $.wallTick(dt);   // (task RD1)
       if (phase === 'after' && !$.wallHolds /* (task RD1) */ && $.sealOpenAt >= 0 && veilTo === 0 && t >= $.aloudUntil /* WO1: never across his first word aloud */) { const z = o.zip(); if (z.z < F.end.onto || wordAt >= 0 && t >= Math.max(wordAt, $.aloudUntil) + $.A.linger) { wordAt = -1; /* (task ST4) his feet or his word bring the Gate, never a clock (Desmic, 23 Dec: "We cannot proceed without the player's input.") */ $.sealOpenAt = -1; $.toGate(); } }
-      $.tickEarly();   // (task TS3)
+      $.tickEarly(); ask?.keepClear(); /* (task FW1) */   // (task TS3)
       $.tickBack(dt);   // (task SV1)
       $.tickStroll(dt); if ($.crossT >= 0) $.crossT += dt; if ($.endT >= 0) $.endT += dt; if ($.answerT >= 0) $.answerT += dt;   // (task GT1)
       if (phase === 'after') void $.gateFace?.load(); else if (phase === 'gate' || phase === 'end') $.gateFace?.tick(dt);   // (task GT2)
@@ -410,7 +415,7 @@ export function buildFirstRun(o: FirstRunOpts) {
       (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
     },
   };
-  const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; }, /** (task RD1, RD1-R9) a quiet picture is on that gives way to the player's key at once */ get quiet() { return near.on && near.drift || $.wallQuiet || $.openAt >= 0 && voiceAt >= 0; /* (task ST4) the wide picture of the open court gives way to his key too */ }, yieldQuiet() { $.openAt = -1; /* (task ST4) */ if (near.on && near.drift) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); } $.wallYield(); }, get labDone() { return $.labDone; }, /** (GT1) */ get gateShot() { return { shot: $.gateId, cross: +$.crossT.toFixed(2), t: +$.gateT.toFixed(2), answer: +$.answerT.toFixed(2), reply: +$.replyAt.toFixed(2), end: +$.endT.toFixed(2) }; }, get veil() { return +veilK.toFixed(2); }, get t() { return +$.sceneT.toFixed(2); }, get step() { return $.STEPS[$.stepI - 1]?.id ?? null; }, get caught() { return $.caught; }, get clock() { return $.clockSays; } /* (task MI1) */, get playT() { return +$.playT.toFixed(1); }, come: $.come, gate: () => { phase = 'after'; $.toGate(); }, shots: F.shots, place: (id: string) => { cut++; $.placeShot(id); $.shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
+  const dbg = { get phase() { return phase; }, /** (RD1) */ get wall() { return { holds: $.wallHolds, riding: $.wallRiding, log: $.wallLog }; }, /** (task RD1, RD1-R9) a quiet picture is on that gives way to the player's key at once */ get quiet() { return near.on && near.drift || $.wallQuiet || $.openAt >= 0 && voiceAt >= 0 || phase === 'play' && !!ask?.lens /* (task FW1) his line opens in the picture of his look */; /* (task ST4) the wide picture of the open court gives way to his key too */ }, yieldQuiet() { $.openAt = -1; /* (task ST4) */ if (near.on && near.drift) { near.on = false; near.drift = false; near.pending = false; faceV.rate = 3; faceUntil = 0; setLens(null); clearOf(null); } $.wallYield(); }, get labDone() { return $.labDone; }, /** (GT1) */ get gateShot() { return { shot: $.gateId, cross: +$.crossT.toFixed(2), t: +$.gateT.toFixed(2), answer: +$.answerT.toFixed(2), reply: +$.replyAt.toFixed(2), end: +$.endT.toFixed(2) }; }, get veil() { return +veilK.toFixed(2); }, get t() { return +$.sceneT.toFixed(2); }, get step() { return $.STEPS[$.stepI - 1]?.id ?? null; }, get caught() { return $.caught; }, get clock() { return $.clockSays; } /* (task MI1) */, get playT() { return +$.playT.toFixed(1); }, come: $.come, gate: () => { phase = 'after'; $.toGate(); }, shots: F.shots, place: (id: string) => { cut++; $.placeShot(id); $.shotV.cut = cut; }, get state() { return { ...state, keep: state.keep.length, gaze: !!state.gaze } }, /** (CS2) the look round being taken ahead of the near shot */ get look() { return Object.values(jobs).map(j => ({ mode: j.mode, done: j.done, ms: +j.ms.toFixed(1), worst: +j.worst.toFixed(1), slices: j.slices, hits: [...j.hits.values()].join(' '), solids: j.solids, tris: j.tris.length / 9, balls: j.balls.length })); }, /** (CS2) the near shot's choice */ get face() { return near.info ? { on: near.on, ...near.info } : null; } };
   (window as unknown as { __vlRun?: unknown }).__vlRun = dbg;
   void P;
   return api;

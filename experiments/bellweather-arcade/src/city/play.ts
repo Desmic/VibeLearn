@@ -305,9 +305,10 @@ export function buildPlay(o: PlayOpts) {
   let framedLetters = false;
   // (task HT1, AV4-F09) the lens goes to the first making's shots, between them and back to the player's view in one eased move each, never a cut
   // (its place under everything else: `frameMaking()`, the hook after the game's camera). MAKING: the shots' clock and the glides' lengths, s
-  const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { /** (task CM2) the lens holds still at least this long, and until the thing has grown (s) */ arrive: 1.2, answer: 3, end: 5.8, into: 1, across: 1.3, back: 1.1, over: .5, /** (task CM2) the lens's turn round him, most degrees a second; the letters' shot: how long (s) it goes in, and stands */ rate: 125, letters: .9, lettersEnd: 2.9 }; let glideDt = 0;
+  const glide = createLensGlide(o.camera as T.PerspectiveCamera, o.zip), MAKING = { /** (task FW1) somebody waits to judge it: the lens lets go sooner, and what they say is said in a picture of its own */ judged: 3, /** (task CM2) the lens holds still at least this long, and until the thing has grown (s) */ arrive: 1.2, answer: 3, end: 5.8, into: 1, across: 1.3, back: 1.1, over: .5, /** (task CM2) the lens's turn round him, most degrees a second; the letters' shot: how long (s) it goes in, and stands */ rate: 125, letters: .9, lettersEnd: 2.9 }; let glideDt = 0;
   // (task HT1) the film's crowd stands round him in its last picture: they walk off, and are gone once out of the picture
-  let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 2.1 /* (task ST1) was 1.5: they were still large in the first view as he was given to the player */, turn: 7, open: (x, z) => o.walkable(x, z), mover: c => c.userData.person as Mover | undefined,
+  let noting = false; const lastF = new T.Frustum(), lastM = new T.Matrix4(), lastB = new T.Sphere(new T.Vector3(), .8), inLast = (c: T.Object3D) => { const k = o.camera; lastF.setFromProjectionMatrix(lastM.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)); c.getWorldPosition(lastB.center).y += .9; return new URLSearchParams(location.search).get('ask') === '0' || lastF.intersectsSphere(lastB); };   // (task FW1)
+  let castObj: T.Object3D | null = null; const crowd = createTillUnseen({ pace: 2.1 /* (task ST1) was 1.5: they were still large in the first view as he was given to the player */, turn: 7, open: (x, z) => o.walkable(x, z), mover: c => noting && !inLast(c) ? undefined /* (task FW1, P4) whom the film's last picture did not hold has gone with it: one walked across the lens as he was handed over */ : c.userData.handsOver && new URLSearchParams(location.search).get('ask') !== '0' ? undefined /* (task FW1) the court's own stands there in the same frame */ : c.userData.person as Mover | undefined,
     group: () => { if (!castObj) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; castObj = top.getObjectByName('film-cast') ?? null; } return castObj; } });
   /** (task PL1, P09) he speaks while his first making is being shown: the lens goes back to him, in its own eased move */
   function leaveShot() { if (!detail?.thing) return; detail = null; clearLens(null); glide.start(MAKING.back, MAKING.over, undefined, MAKING.rate /* (task CM2) */); }   // (task PL1)
@@ -378,7 +379,7 @@ export function buildPlay(o: PlayOpts) {
     const { origin, axis, thing, letters } = detail, elapsed = clock - detail.start;
     const z = o.zip(), cam = o.camera as T.PerspectiveCamera;
     if (!cam.isPerspectiveCamera || (window as any).__vlRun?.phase === 'scene' ||
-        z.distanceToSquared(origin) > .16 || elapsed > (thing ? MAKING.end /* (task HT1: 3.4; the moves take their share) */ : MAKING.lettersEnd /* (task CM2: 2.3) */) ||
+        z.distanceToSquared(origin) > .16 || elapsed > (thing ? (window as unknown as { __vlFirstAsk?: { judging: boolean } | null }).__vlFirstAsk?.judging ? MAKING.judged /* (task FW1) */ : MAKING.end /* (task HT1: 3.4; the moves take their share) */ : MAKING.lettersEnd /* (task CM2: 2.3) */) ||
         (thing && (phase !== 'all' || thing.gone || !thing.members.length)) || (letters && phase !== 'lost')) {
       if ((window as any).__vlRun?.phase !== 'scene' && (!thing || detail.from) /* (task QM1, CM2-R2) the lens had not left him yet */) glide.start(MAKING.back, thing ? MAKING.over : 0, undefined, MAKING.rate);   // (task HT1; task CM2: the letters' shot too, it was left by a cut)
       detail = null; clearLens(null); return false;
@@ -795,7 +796,7 @@ export function buildPlay(o: PlayOpts) {
     /** marks for the say line: after the loss a word he has not met is drawn with the wave (it will fall as letters) */
     marks(text: string) { if (phase === 'all') return null; return text.split(/\s+/).filter(Boolean).map(tok => { const w = freeWords(o.spec, tok)[0]; return !w || fillers.has(w) ? null : met.has(w) ? null : borrowed.has(w) ? 'fresh' as const : 'nonsense' as const; }); },
     tick(dt: number) {
-      clock += dt; glideDt += dt; if ((window as any).__vlFilm?.playing) crowd.note(); fx.tick(dt);   // (glideDt: task HT1)
+      clock += dt; glideDt += dt; if ((window as any).__vlFilm?.playing) { noting = true; crowd.note(); noting = false; } /* (task FW1) */ fx.tick(dt);   // (glideDt: task HT1)
       for (const e of queue.filter(x => x.t <= clock)) { queue.splice(queue.indexOf(e), 1); runGen = e.gen; e.fn(); runGen = null; }
       const z = o.zip();
       // (task LN1, CR2-02; task PL1) what he made in the closed shell is not asked when the shell goes: the dark would clear before he had met it.

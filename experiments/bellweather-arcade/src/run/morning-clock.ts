@@ -6,7 +6,7 @@
 // Counts only ever grow: the clock dates a thing by the frame its count grew in.   (task MI1)
 
 export interface MorningNumbers {   // (task MI1)
-  mira: { lull: number; lullFrom: number; after: number; breath: number; latest: number }; amid: number; stale: number;
+  mira: { lull: number; lullFrom: number; after: number; breath: number; latest: number; /** (task FW1) and never so soon after his first making, by `breath` or `latest` */ own?: number }; amid: number; stale: number;
   chase: { idle: number; most: number }; own: number; acts: number; rest: number; want: number;
 }
 export interface ComeNumbers { typed: number; half: number; free: number; /** the letters that are keys of the game: a line of nothing but these is not yet writing */ keys: string; /** he waits for the player to stand on the paving, so long (s) */ land: number }   // (task MI1)
@@ -61,7 +61,7 @@ export interface MorningSays {   // (task MI1)
 export interface MorningFrom { t: number; own: number; his: number; done: number; leaves: Leaves | null; hung: boolean }   // (task SV1)
 
 export function morningClock(N: MorningNumbers, C: ComeNumbers, from: MorningFrom | null = null) {   // (task MI1) (task SV1: `from`)
-  const never = -1e9; let t0 = 0, text = '', textAt = never, madeAt = never, stirAt = 0, made = 0, acts = 0, said = 0, gathered = 0, wheelAt = never;
+  const never = -1e9; let t0 = 0, text = '', textAt = never, madeAt = never, stirAt = 0, firstAt = never /* (task FW1) */, made = 0, acts = 0, said = 0, gathered = 0, wheelAt = never;
   let own = 0, his = 0, done = 0, looseAt = never, tryAt = never, givenAt = never, idle = 0, floor = false, hangAt = never;
   let leaves: Leaves | null = null, hung = false, whole = false, virgin = false, carry = false, arrived = false, growAt = never, sentAt = never, downAt = never, comes: Comes | null = null, owed: Comes | null = null, upAt = never, up = false;   // (task MI1, HP1-R2) `owed`: he was called while the player was off the paving
   const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
@@ -81,7 +81,7 @@ export function morningClock(N: MorningNumbers, C: ComeNumbers, from: MorningFro
       const t = f.t, dt = Math.max(0, t - t0); t0 = t; up = !!f.aloft || f.riding; if (up) upAt = t; out.down = false; out.bring = false; out.held = '';
       // ── what stirred ──
       const changed = f.text !== text, before = letters(text), now = letters(f.text), newMade = f.made > made, newAct = f.acts > acts, newSaid = f.said > said, mine = newMade || newAct || newSaid;
-      if (changed) textAt = t; if (f.wheel) wheelAt = t; if (newMade) madeAt = t;
+      if (changed) textAt = t; if (f.wheel) wheelAt = t; if (newMade) madeAt = t; if (newMade && firstAt === never && !from) firstAt = t;   // (task FW1)
       if (changed || mine || f.wheel || f.gathered > gathered) stirAt = t; stirAt = Math.max(stirAt, f.turnAt ?? never, f.askAt ?? never);
       if (changed || mine || f.wheel || f.gathered > gathered || !f.still || f.riding) idle = 0; else if (!f.townLens) idle += dt; floor = f.floor;   // (task MI1) (somebody else's close lens is neither his doing nor his rest)
       if (!f.floor) { own += dt; his += (f.made - made) + (f.acts - acts); }
@@ -92,9 +92,9 @@ export function morningClock(N: MorningNumbers, C: ComeNumbers, from: MorningFro
 
       // ── Mira leaves the rail ──
       if (!leaves) {   // (task MI1)
-        const M = N.mira, busy = f.shot || typing || f.wheel || amid; let why: Leaves | null = null;
-        if (f.named) why = 'name'; else if (t >= M.latest) why = 'latest'; else if (busy) out.held = f.shot ? 'shot' : typing ? 'typing' : f.wheel ? 'wheel' : 'amid';
-        else if (t >= M.lullFrom && f.still && t - stirAt >= M.lull) why = 'lull'; else if (t >= M.after && t - madeAt >= M.breath) why = 'breath'; else out.held = 'his own time';
+        const M = N.mira, busy = f.shot || typing || f.wheel || amid; let why: Leaves | null = null; const his = firstAt === never || t - firstAt >= (M.own ?? 0);   // (task FW1)
+        if (f.named) why = 'name'; else if (t >= M.latest && his /* (task FW1) */) why = 'latest'; else if (busy) out.held = f.shot ? 'shot' : typing ? 'typing' : f.wheel ? 'wheel' : 'amid';
+        else if (t >= M.lullFrom && f.still && t - stirAt >= M.lull) why = 'lull'; else if (t >= M.after && his /* (task FW1) */ && t - madeAt >= M.breath) why = 'breath'; else out.held = 'his own time';
         if (why && f.ready) leaves = out.mira = why; else if (why) out.held = 'her model';   // (there is no morning without her: she comes when it is there)
       }
 

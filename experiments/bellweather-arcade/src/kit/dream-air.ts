@@ -16,6 +16,9 @@ export interface DreamAirOpts {
   wind?: [number, number, number];
 }
 
+/** (task FW1) what a scene asks of the air, wherever it was built: `letters` 0 … 1 how much of the drifting letters is there (eased); `gust` m/s laid over the breeze */
+export const airAsks = { letters: 1, gust: new T.Vector3() };   // (task FW1)
+
 /** a 4×4 atlas: cell 0 a soft dot, 1 a petal, 2–15 letters */
 export function glyphAtlas(letters = 'aeiouwrdsnltmh') {
   const N = 64, c = document.createElement('canvas'); c.width = c.height = N * 4;
@@ -36,13 +39,13 @@ export function glyphAtlas(letters = 'aeiouwrdsnltmh') {
 }
 
 const vert = /* glsl */`
-  uniform float uT, uBox, uScale, uSize, uFire; uniform vec3 uCam, uWind;
+  uniform float uT, uBox, uScale, uSize, uFire, uLetters; uniform vec3 uCam, uWind, uPush;
   attribute vec4 aSeed; attribute float aKind;
   varying float vA, vRot, vFire; varying vec2 vCell; varying float vKind;
   void main() {
     float sp = .5 + aSeed.w;
     float rise = aKind > 1.5 ? .22 : aKind > .5 ? -.12 : .04;
-    vec3 drift = uWind * uT * sp + vec3(sin(uT * .3 * sp + aSeed.w * 20.) * 1.4, rise * uT * sp + sin(uT * .5 + aSeed.x * 30.) * .5, cos(uT * .23 * sp + aSeed.y * 20.) * 1.4);
+    vec3 drift = uWind * uT * sp + uPush * (.7 + .6 * aSeed.w) + vec3(sin(uT * .3 * sp + aSeed.w * 20.) * 1.4, rise * uT * sp + sin(uT * .5 + aSeed.x * 30.) * .5, cos(uT * .23 * sp + aSeed.y * 20.) * 1.4);
     vec3 p = mod(aSeed.xyz * uBox + drift - uCam + uBox * .5, uBox) - uBox * .5 + uCam;
     vec3 rel = (p - uCam) / uBox;
     float edge = 1. - smoothstep(.32, .5, max(max(abs(rel.x), abs(rel.y)), abs(rel.z)));
@@ -50,7 +53,7 @@ const vert = /* glsl */`
     float dist = max(-mv.z, .01);
     // letters fade out up close (a big glyph by the lens reads as a smudge); pollen near the lens
     // stays as soft out-of-focus discs, like light in a dream
-    vA = edge * (aKind > 1.5 ? smoothstep(3., 6., dist) : aKind > .5 ? smoothstep(.7, 2.4, dist) : mix(.28, 1., smoothstep(.8, 3., dist)));
+    vA = edge * (aKind > 1.5 ? uLetters * smoothstep(3., 6., dist) : aKind > .5 ? smoothstep(.7, 2.4, dist) : mix(.28, 1., smoothstep(.8, 3., dist)));
     vRot = aSeed.w * 6.28 + uT * (aKind > .5 && aKind < 1.5 ? 1.2 : .25) * (aSeed.x - .5);
     vKind = aKind;
     float cellI = aKind < .5 ? 0. : aKind < 1.5 ? 1. : 2. + floor(aSeed.z * 13.99);
@@ -84,6 +87,7 @@ export function buildDreamAir(scene: T.Scene, o: DreamAirOpts = {}) {
   geo.setAttribute('aSeed', new T.BufferAttribute(seed, 4)); geo.setAttribute('aKind', new T.BufferAttribute(kind, 1));
   const atlas = glyphAtlas(o.letters);
   const U = {
+    uLetters: { value: airAsks.letters }, uPush: { value: new T.Vector3() },   // (task FW1)
     uT: { value: 0 }, uBox: { value: box }, uScale: { value: 400 }, uSize: { value: .17 }, uFire: { value: 0 },
     uCam: { value: new T.Vector3() }, uWind: { value: new T.Vector3(...(o.wind ?? [.35, 0, .12])) }, uMap: { value: atlas },
     uAir: { value: new T.Color('#fff3dc') }, uPetal: { value: new T.Color('#ffb0cc') }, uLetter: { value: new T.Color('#ffe7b0') }, uFireCol: { value: new T.Color('#e8ff9a') },
@@ -98,7 +102,7 @@ export function buildDreamAir(scene: T.Scene, o: DreamAirOpts = {}) {
     view(heightPx: number, fovDeg: number) { U.uScale.value = heightPx / (2 * Math.tan(fovDeg * Math.PI / 360)); },
     /** colour of the motes, fireflies 0 … 1, overall strength 0 … 1 */
     mood(air: T.Color, fire: number, alpha = 1) { U.uAir.value.copy(air); U.uFire.value = fire; U.uAlpha.value = alpha; },
-    tick(t: number, camera: T.Camera) { U.uT.value = t; camera.getWorldPosition(U.uCam.value); },
+    tick(t: number, camera: T.Camera) { const dt = Math.max(0, Math.min(.1, t - U.uT.value)); U.uLetters.value += (airAsks.letters - U.uLetters.value) * Math.min(1, dt * .8); U.uPush.value.addScaledVector(airAsks.gust, dt); /* (task FW1) */ U.uT.value = t; camera.getWorldPosition(U.uCam.value); },
     dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); atlas.dispose(); },
   };
 }

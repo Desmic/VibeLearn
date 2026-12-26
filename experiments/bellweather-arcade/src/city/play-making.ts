@@ -89,6 +89,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
     if (content.length) $.lastSentence = content.slice(0, 6);
     // (task ST4) on his stone "ride", and its other words, is said to the thing that waits for him there, whatever he has made since
     if (onStone.on && $.phase === 'all' && !hers && words.some(w => PLAY_ACTS[w] === 'ride') && !/\b(don'?t|not|never|no|stop|wait)\b/i.test(text) && words.every(w => PLAY_ACTS[w] === 'ride' || $.fillers.has(w) || isMod(w) || onStone.waits.split(' ').includes(w))) { askBack(); return; }   // (task ST4)
+    if ($.phase === 'all' && !hers) saidWords = content;   // (task FW1, WORDS-1) the line's other words, before the talk makes the thing itself: "scary dragon" was judged as a plain one
     if ($.phase === 'all' && $.talk.hear(text)) return;   // (task SY1)
     if ($.phase === 'lost') { const due = $.clock - lostLine > 6; $.dropLetters(text, () => $.bark(due ? PLAY_LINES.loose : '', 2.4)); lostLine = $.clock; return; }
     let usable = content;

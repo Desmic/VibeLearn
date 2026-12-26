@@ -57,7 +57,7 @@ const DRAGON = ['dragon', 'dragons', 'wyvern', 'wyrm', 'dinosaur'];
 /** not a nice one */
 const FIERCE = ['scary', 'evil', 'angry', 'mean', 'bad', 'fierce', 'terrible', 'horrible', 'nasty', 'ugly', 'grumpy', 'wicked', 'furious', 'cruel', 'spooky', 'terrifying', 'frightening', 'dangerous', 'monstrous', 'rude', 'horrid', 'vicious', 'unfriendly', 'naughty'];
 const HORRID = [say('child', 'Oh, he’s HORRIBLE.', 'pure joy; the best thing anyone has ever done for them', .8)];
-const dragon: Want<Deed> = { id: 'dragon', who: 'child', near: 12, patience: 6,
+const dragon: Want<Deed> = { id: 'dragon', who: 'child', near: 12, sees: 30, /* (task FW1: a red dragon came 12.4 m from them, and nobody said a word about it) */ patience: 6,
   replies: [
     { id: 'dragon-fierce', who: 'child', words: DRAGON, also: FIERCE, settles: true, do: { clip: 'BackAway', feel: 'shocked', look: 'thing', step: -.9, secs: 4, seen: 'gets exactly what they asked for; backs away from it, step by step, until the old woman is beside them' },
       say: [say('child', '…Put him back.', 'a very small voice, and thrilled', 2.2)] },

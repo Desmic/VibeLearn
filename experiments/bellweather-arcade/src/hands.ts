@@ -158,7 +158,7 @@ export function buildHands() {
     if (b === B.talk) { endTalk('pad', lost); return; }
     if (b !== B.chest || !chestHeld) return; const from = chestHeld; chestHeld = null; if (from === 'walk') key('keyup', K.chest);
     if (lost || secs >= F.tap) return; const w = where(), l = line();
-    if (from === 'walk' && w === 'walk') dream()!.open(true); else if (from === 'line' && w === 'line') { if (l!.text.trim()) dream()!.send(l!.text); else l!.close(false); }
+    if (from === 'walk' && w === 'walk') { if (dream()!.open(true)) signs?.finish('say'); /* (task FW1, LATER-2: he opened it himself; a held button or Tab, which only listens while it is held, does not show that he knows this) */ } else if (from === 'line' && w === 'line') { if (l!.text.trim()) dream()!.send(l!.text); else l!.close(false); }
   };
 
   // ── keys of its own: the view turned and brought nearer, and the held key to talk ──

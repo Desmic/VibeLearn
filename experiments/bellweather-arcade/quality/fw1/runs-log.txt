@@ -1,0 +1,650 @@
+===== out-r1/handsoff.txt
+handsoff: Mira came at 63.0
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+      0  sign     move
+    0.2  phase    play
+    0.2  sign     null
+    0.2  ask      beside
+    0.2  mira     false
+    1.5  ask      runs
+    2.5  barking  true
+    2.5  air      Bread!
+    3.2  ask      waves
+    4.6  barking  false
+    5.4  air      
+    5.8  barking  true
+    5.9  air      No.
+    6.1  ask      waits
+    8.1  barking  false
+    8.9  air      
+     16  ask      comes
+   16.9  ask      waits
+   16.9  ask      asks
+   17.8  barking  true
+   17.9  air      Can you do a dragon? Not a nice one.
+   18.6  ask      looks
+   21.2  ask      line
+   21.3  open     true
+   22.3  breath   true
+   23.2  barking  false
+     24  air      
+   24.8  fan      dragon star bridge
+   25.8  sign     take
+   37.7  sign     null
+   55.8  sign     take
+   59.9  ask      over
+     60  sign     null
+   60.1  breath   false
+   60.2  mira     true
+   60.7  barking  true
+   60.7  air      I’m Mira. Don’t think. Finish it.
+     61  sign     move
+ASK [{"t":1.5,"stage":"runs"},{"t":3.25,"stage":"waves"},{"t":6.1,"stage":"waits"},{"t":16.04,"stage":"comes"},{"t":16.87,"stage":"waits"},{"t":16.92,"stage":"asks"},{"t":18.65,"stage":"looks"},{"t":21.16,"stage":"line"},{"t":59.81,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.4,"who":"baker","text":"Bread!"},{"t":5.8,"who":"baker","text":"No."},{"t":16.9,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":17.8,"who":"child","text":"Can you do a dragon? Not a nice one."}]
+ZIP ["4.15 show waveBack","6.79 done waveBack","7.12 show idle hands","12.56 done idle hands","15.00 rests on wall","15.00 show firstWall","18.60 show nothing","23.65 held by waits","25.80 let go by waits","25.85 show idle hands","27.63 show yours","30.05 done yours","32.04 held by waits","34.17 let go by waits","34.22 rests on wall","39.56 held by waits","41.40 let go by waits","41.45 show idle sit","47.12 show yours","47.32 held by waits","48.92 let go by waits","48.97 rests on wall","53.63 show yours","55.56 held by waits","58.06 let go by waits","58.11 rests on wall"]
+===== out-r1/first-second.txt
+first-second: Mira came at 61.2
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+      0  sign     move
+    0.1  phase    play
+    0.1  sign     null
+    0.1  ask      beside
+    0.1  mira     false
+    0.4  open     true
+    1.3  sign     send
+    1.4  open     false
+    1.4  sent     1
+    1.4  sign     null
+    1.4  shot     true
+    1.4  barking  true
+    1.4  ask      made
+    1.5  air      A dragon. It asked me if I’m real.
+    5.8  barking  false
+    6.6  air      
+      7  shot     false
+    8.9  barking  true
+    8.9  air      …He’s nice.
+     11  barking  false
+   11.2  ask      judged
+   11.8  air      
+   18.5  barking  true
+   18.5  air      Bread!
+   20.6  barking  false
+   21.4  air      
+   21.9  barking  true
+   21.9  air      No.
+     24  barking  false
+   24.8  air      
+   58.2  ask      over
+   58.4  mira     true
+     59  barking  true
+     59  air      I’m Mira. Don’t think. Finish it.
+   60.1  sign     move
+ASK [{"t":1.4,"stage":"made"},{"t":11.21,"stage":"judged"},{"t":58.17,"stage":"over"}]
+TOWN [{"t":7,"made":"dragon","kind":"flies","act":null,"at":[-3.6,1.9],"by":"child","reply":"dragon-first","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":8.8,"who":"child","text":"…He’s nice."},{"t":18,"turn":"make-bread","who":"baker","said":2},{"t":18.4,"who":"baker","text":"Bread!"},{"t":21.8,"who":"baker","text":"No."},{"t":55.2,"turn":"make-bed","who":"bed","said":0}]
+ZIP ["0.85 listens","1.35 show first","7.36 done first","9.79 show idle hands","15.21 done idle hands","17.64 rests on wall","17.64 show firstWall","24.04 done firstWall","26.48 rests on made","27.74 show idle statue","36.36 done idle statue","38.78 rests on tree","45.77 rests on wall","48.54 show idle sit"]
+===== out-r1/away.txt
+away: Mira came at 65.6
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+      0  sign     move
+    0.1  phase    play
+    0.1  sign     null
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.6  barking  true
+    2.6  air      Bread!
+    3.4  ask      waves
+    4.7  barking  false
+    5.5  air      
+    5.9  barking  true
+      6  air      No.
+    6.1  ask      waits
+    8.1  barking  false
+    8.9  air      
+   16.1  ask      comes
+   18.5  ask      asks
+   19.4  barking  true
+   19.4  air      Can you do a dragon? Not a nice one.
+   20.3  ask      looks
+   22.8  ask      line
+   22.9  open     true
+   23.6  breath   true
+   24.8  barking  false
+   25.6  air      
+   26.3  fan      dragon star bridge
+   27.1  sign     take
+   35.4  sign     null
+   52.7  sign     take
+   61.3  ask      over
+   61.5  breath   false
+   61.5  mira     true
+   62.1  barking  true
+   62.1  air      I’m Mira. Don’t think. Finish it.
+     64  sign     null
+   65.6  barking  false
+ASK [{"t":1.5,"stage":"runs"},{"t":3.29,"stage":"waves"},{"t":6.13,"stage":"waits"},{"t":16.01,"stage":"comes"},{"t":18.5,"stage":"waits"},{"t":18.55,"stage":"asks"},{"t":20.26,"stage":"looks"},{"t":22.76,"stage":"line"},{"t":61.26,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.5,"who":"baker","text":"Bread!"},{"t":5.9,"who":"baker","text":"No."},{"t":18.5,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":19.4,"who":"child","text":"Can you do a dragon? Not a nice one."}]
+ZIP ["4.19 show waveBack","4.54 left waveBack","10.88 show mirror","20.21 show nothing","24.61 held by waits","26.21 let go by waits","26.26 show idle hands","29.26 show yours","30.26 held by waits","31.76 let go by waits","31.81 rests on wall","31.81 show firstWall","35.71 show yours","36.06 held by waits","37.91 let go by waits","37.96 rests on wall","42.26 show yours","43.79 held by waits","45.89 let go by waits","45.94 show idle sit","48.73 show yours","51.18 done yours","51.37 held by waits","53.41 let go by waits","53.61 rests on wall","55.26 show yours","57.71 done yours","58.65 held by waits","60.96 let go by waits","61.01 rests on wall"]
+===== out-r2/scary.txt
+scary: Mira came at 74.5
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.4  barking  true
+    2.5  air      Bread!
+    3.2  ask      waves
+    4.6  barking  false
+    5.4  air      
+    5.8  barking  true
+    5.9  air      No.
+    6.2  ask      waits
+    6.7  sign     move
+    8.1  barking  false
+    8.1  ask      asks
+    8.2  sign     null
+    8.9  air      
+      9  barking  true
+      9  air      Can you do a dragon? Not a nice one.
+    9.9  ask      looks
+   12.5  open     true
+   12.5  sent     1
+   12.5  ask      line
+   13.6  air      Can you do a dragon? Not a nice one. | I said nothing. Nothing happened. Fair.
+   13.8  air      I said nothing. Nothing happened. Fair.
+   14.3  open     false
+   14.3  sent     2
+   14.3  shot     true
+   14.3  air      
+   14.3  ask      made
+   14.4  air      A dragon. It asked me if I’m real.
+   18.6  barking  false
+   19.4  air      
+   19.8  shot     false
+   21.6  barking  true
+   21.7  air      …He’s nice.
+   23.8  barking  false
+     24  ask      judged
+   24.7  air      
+   26.4  sign     say
+   31.3  barking  true
+   31.4  air      The usual.
+   33.5  barking  false
+   34.3  air      
+   39.3  sign     null
+   61.3  sign     say
+   65.8  barking  true
+   65.9  air      …Closer.
+     68  barking  false
+   68.1  ask      over
+   68.9  air      
+   70.3  sign     null
+   71.6  mira     true
+   72.1  barking  true
+   72.2  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.5,"stage":"runs"},{"t":3.25,"stage":"waves"},{"t":6.1,"stage":"waits"},{"t":8.1,"stage":"asks"},{"t":9.83,"stage":"looks"},{"t":12.37,"stage":"line"},{"t":14.26,"stage":"made"},{"t":24.02,"stage":"judged"},{"t":68.07,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.4,"who":"baker","text":"Bread!"},{"t":5.8,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."},{"t":19.8,"made":"dragon","kind":"flies","act":null,"at":[-3.6,-0.5],"by":"child","reply":"dragon-first","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":21.6,"who":"child","text":"…He’s nice."},{"t":30.8,"turn":"make-usual","who":"stall","said":1},{"t":31.3,"who":"stall","text":"The usual."},{"t":62,"turn":"make-bread-again","who":"baker","said":1},{"t":65.8,"who":"baker","text":"…Closer."}]
+ZIP ["4.15 show waveBack","6.75 left waveBack","9.78 show nothing","13.02 feels a key","14.21 show first","20.25 done first","20.30 show idle hands","25.75 done idle hands","29.14 rests on wall","29.14 show firstWall","35.56 done firstWall","37.99 rests on wall","39.55 show idle statue","48.18 done idle statue","50.61 rests on wall","58.98 show idle sit","72.69 rests on wall"]
+===== out-r2/silent.txt
+silent: Mira came at 116.4
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.5  barking  true
+    2.5  air      Bread!
+    3.2  ask      waves
+    4.7  barking  false
+    5.5  air      
+    5.9  barking  true
+    5.9  air      No.
+    6.1  ask      waits
+    6.7  sign     move
+      8  barking  false
+    8.1  ask      asks
+    8.2  sign     null
+    8.8  air      
+    8.9  barking  true
+      9  air      Can you do a dragon? Not a nice one.
+    9.9  ask      looks
+   12.4  ask      line
+   12.5  open     true
+   12.5  sent     1
+   13.4  air      Can you do a dragon? Not a nice one. | I said nothing. Nothing happened. Fair.
+   13.5  open     false
+   13.5  sent     2
+   13.5  shot     true
+   13.5  air      Can you do a dragon? Not a nice one.
+   13.5  ask      made
+   13.6  air      A zorble. It’s copying me. It’s copying me.
+   17.8  barking  false
+   18.6  air      
+     19  shot     false
+   23.2  ask      judged
+   25.1  open     true
+   25.1  fan      bigger many ride zorble kite dragon cloud bridge
+   25.9  open     false
+   25.9  sent     3
+   25.9  fan      
+   27.4  barking  true
+   27.4  air      That’s only his breath.
+   30.1  barking  false
+   30.9  air      
+   37.9  barking  true
+   37.9  air      The usual.
+     40  barking  false
+   40.8  air      
+   65.9  barking  true
+   65.9  air      …Closer.
+   67.3  ask      over
+     68  barking  false
+   68.8  air      
+     69  sign     move
+   79.7  sign     null
+   79.9  barking  true
+     80  air      Don’t turn round.
+   82.2  barking  false
+   82.6  sign     look
+     83  air      
+   89.7  barking  true
+   89.8  air      Can.
+   91.9  barking  false
+   92.7  air      
+   93.9  sign     null
+  100.7  barking  true
+  100.8  air      My last kite had its own weather.
+  104.6  barking  false
+  105.4  air      
+  113.3  mira     true
+  113.9  barking  true
+  113.9  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.5,"stage":"runs"},{"t":3.25,"stage":"waves"},{"t":6.09,"stage":"waits"},{"t":8.09,"stage":"asks"},{"t":9.82,"stage":"looks"},{"t":12.36,"stage":"line"},{"t":13.46,"stage":"made"},{"t":23.2,"stage":"judged"},{"t":67.25,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.4,"who":"baker","text":"Bread!"},{"t":5.8,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."},{"t":19,"made":"zorble","kind":"confused","act":null,"at":[-2.9,2.4],"by":"stroll1","reply":"confused-near","said":0,"wait":0,"want":null,"settled":false,"hush":false},{"t":26.4,"made":"lamp","kind":"lights","act":null,"at":[-2.7,5.5],"by":"child","reply":"part-breath","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":27.3,"who":"child","text":"That’s only his breath."},{"t":37.4,"turn":"make-usual","who":"stall","said":1},{"t":37.8,"who":"stall","text":"The usual."},{"t":62,"turn":"make-bread-again","who":"baker","said":1},{"t":65.8,"who":"baker","text":"…Closer."},{"t":73.1,"turn":"make-bed","who":"bed","said":0},{"t":78.1,"reply":"dragon-whole","staged":true},{"t":79.9,"who":"child","text":"Don’t turn round."},{"t":89.1,"turn":"make-can","who":"bed","said":1},{"t":89.7,"who":"bed","text":"Can."},{"t":100.1,"turn":"ask-kite","who":"rider","said":1},{"t":100.7,"who":"rider","text":"My last kite had its own weather."},{"t":111.1,"turn":"make-usual","who":"stall","said":0}]
+ZIP ["4.14 show waveBack","6.74 left waveBack","9.78 show nothing","12.81 feels a key","13.41 show first","19.45 done first","19.50 show idle hands","24.90 done idle hands","25.45 listens","25.85 show glow first lamp","32.89 done glow first lamp","35.32 rests on wall","35.32 show firstWall","41.74 done firstWall","41.79 show idle statue","50.42 done idle statue","52.84 rests on wall","61.88 show idle sit","77.52 rests on wall","83.91 rests on wall","91.15 rests on wall","91.50 show idle nod","99.93 done idle nod","102.38 rests on wall","110.94 rests on wall","112.86 show idle hands"]
+===== out-r2/mira-named.txt
+mira-named: Mira came at 24.7
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.5  ask      runs
+    2.5  barking  true
+    2.6  air      Bread!
+    3.3  ask      waves
+    4.7  barking  false
+    5.5  air      
+    5.9  barking  true
+      6  air      No.
+    6.2  ask      waits
+    6.9  sign     move
+      8  barking  false
+    8.2  open     true
+    8.2  sign     null
+    8.2  ask      asks
+    8.9  barking  true
+    8.9  air      
+    8.9  ask      line
+    9.1  open     false
+    9.1  sent     1
+    9.1  air      Can you do a dragon? Not a nice one.
+     10  breath   true
+   14.3  barking  false
+   15.1  air      
+     21  ask      over
+   21.2  breath   false
+   21.7  mira     true
+   22.2  barking  true
+   22.3  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.5,"stage":"runs"},{"t":3.28,"stage":"waves"},{"t":6.12,"stage":"waits"},{"t":8.09,"stage":"asks"},{"t":8.59,"stage":"line"},{"t":20.99,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.5,"who":"baker","text":"Bread!"},{"t":5.9,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."}]
+ZIP ["4.18 show waveBack","6.72 left waveBack","8.59 listens","10.81 rests on wall","10.81 show firstWall","11.36 held by waits","13.40 let go by waits","13.45 rests on wall","14.89 show idle hands","19.73 held by waits","20.99 let go by waits","21.04 rests on wall"]
+===== out-r3/house.txt
+house: Mira came at 95.2
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.4  barking  true
+    2.5  air      Bread!
+    3.2  ask      waves
+    4.6  barking  false
+    5.4  air      
+    5.8  barking  true
+    5.9  air      No.
+    6.1  ask      waits
+    6.8  sign     move
+    7.6  sign     null
+    8.1  barking  false
+    8.1  ask      asks
+    8.8  air      
+      9  barking  true
+      9  air      Can you do a dragon? Not a nice one.
+    9.9  ask      looks
+   12.3  ask      line
+   12.4  open     true
+   12.7  barking  false
+   13.2  open     false
+   13.2  sent     1
+   13.2  shot     true
+   13.2  barking  true
+   13.2  ask      made
+   13.3  air      A house. Nobody lives there yet.
+   16.7  barking  false
+   17.5  air      
+   18.6  shot     false
+   20.4  barking  true
+   20.4  air      Is he in?
+   22.6  barking  false
+   22.9  ask      judged
+   23.4  air      
+   24.9  sign     say
+   28.9  open     true
+   28.9  sign     null
+   28.9  fan      bigger many ride house kite dragon cloud bridge
+   30.4  fan      bigger many house kite dragon cloud bridge ride flies
+   30.4  barking  true
+   30.4  air      The usual.
+   30.5  open     false
+   30.5  sent     2
+   30.5  fan      
+   32.1  air      The usual. | A dragon. It asked me if I’m real.
+   32.9  air      A dragon. It asked me if I’m real.
+   34.2  open     true
+   34.2  fan      bigger flies many ride dragon tiny house kite cloud
+   35.7  fan      bigger many ride dragon tiny house kite cloud flies
+   35.7  ask      over
+   35.9  open     false
+   35.9  sent     3
+   35.9  fan      
+   36.5  air      A dragon. It asked me if I’m real. | Oh, he’s HORRIBLE.
+   37.1  air      Oh, he’s HORRIBLE.
+   38.7  barking  false
+   39.5  air      
+   55.3  barking  true
+   55.3  air      My last kite had its own weather.
+   59.2  barking  false
+     60  air      
+   69.5  barking  true
+   69.5  air      …Closer.
+   71.7  barking  false
+   72.5  air      
+   93.2  mira     true
+   93.8  barking  true
+   93.8  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.5,"stage":"runs"},{"t":3.25,"stage":"waves"},{"t":6.1,"stage":"waits"},{"t":8.08,"stage":"asks"},{"t":9.79,"stage":"looks"},{"t":12.3,"stage":"line"},{"t":13.17,"stage":"made"},{"t":22.89,"stage":"judged"},{"t":35.57,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.4,"who":"baker","text":"Bread!"},{"t":5.8,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."},{"t":18.7,"made":"house","kind":"blocks","act":null,"at":[-2,1.7],"by":"child","reply":"part-house","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":20.3,"who":"child","text":"Is he in?"},{"t":29.7,"turn":"make-usual","who":"stall","said":1},{"t":30.1,"who":"stall","text":"The usual."},{"t":31,"made":"dragon","kind":"flies","act":null,"at":[-2.4,4.3],"by":"child","reply":"dragon-tiny","said":1,"wait":1.6,"want":"dragon","settled":true,"hush":false},{"t":36.3,"made":"dragon","kind":"flies","act":null,"at":[-3.1,0.4],"by":"rider","reply":"flies-follow","said":0,"wait":0,"want":null,"settled":false,"hush":false},{"t":36.4,"who":"child","text":"Oh, he’s HORRIBLE."},{"t":43.6,"turn":"make-bed","who":"bed","said":0},{"t":54.6,"turn":"ask-kite","who":"rider","said":1},{"t":55.3,"who":"rider","text":"My last kite had its own weather."},{"t":65.7,"turn":"make-bread-again","who":"baker","said":1},{"t":69.5,"who":"baker","text":"…Closer."}]
+ZIP ["4.15 show waveBack","6.80 left waveBack","9.75 show nothing","12.56 feels a key","13.12 show first","19.16 done first","19.20 show idle hands","24.64 done idle hands","27.08 rests on wall","27.08 show firstWall","29.29 feels a key","30.42 show dragon first dragon","34.67 feels a key","35.77 show dragon again dragon","48.16 show idle statue","56.81 done idle statue","59.25 rests on wall","67.45 rests on wall","70.12 show idle sit","87.75 done idle sit","90.15 rests on wall"]
+===== out-r3/never-turned.txt
+never-turned: Mira came at 95.8
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.4  barking  true
+    2.5  air      Bread!
+    3.2  ask      waves
+    4.6  barking  false
+    5.4  air      
+    5.8  barking  true
+    5.9  air      No.
+    6.1  ask      waits
+    6.9  sign     move
+    7.7  sign     null
+    8.1  barking  false
+    8.1  ask      asks
+    8.9  air      
+      9  barking  true
+      9  air      Can you do a dragon? Not a nice one.
+    9.8  ask      looks
+   12.4  ask      line
+   12.5  open     true
+   12.8  barking  false
+   13.2  sign     send
+   13.4  open     false
+   13.4  sent     1
+   13.4  sign     null
+   13.4  shot     true
+   13.4  barking  true
+   13.4  ask      made
+   13.5  air      A dragon. It asked me if I’m real.
+   17.7  barking  false
+   18.4  air      
+   18.8  shot     false
+   20.7  barking  true
+   20.8  air      …He’s nice.
+   21.2  open     true
+   21.2  fan      bigger flies many ride dragon kite cloud bridge star
+   21.9  fan      bigger many ride dragon kite cloud bridge star glows
+     22  open     false
+     22  sent     2
+     22  fan      
+   22.9  barking  false
+   23.1  ask      judged
+   23.7  air      
+   24.1  barking  true
+   24.2  air      That’s only his breath.
+   26.8  barking  false
+   27.6  air      
+   33.9  barking  true
+     34  air      The usual.
+   36.1  barking  false
+     37  air      
+   65.9  barking  true
+     66  air      …Closer.
+   67.1  ask      over
+     68  barking  false
+   68.8  air      
+   79.9  barking  true
+     80  air      Don’t turn round.
+   82.2  barking  false
+   82.4  sign     look
+   82.9  air      
+   89.6  barking  true
+   89.7  air      Can.
+   91.8  barking  false
+   92.6  air      
+   92.8  sign     null
+   93.6  mira     true
+   94.1  barking  true
+   94.2  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.5,"stage":"runs"},{"t":3.25,"stage":"waves"},{"t":6.1,"stage":"waits"},{"t":8.09,"stage":"asks"},{"t":9.84,"stage":"looks"},{"t":12.37,"stage":"line"},{"t":13.32,"stage":"made"},{"t":23.07,"stage":"judged"},{"t":67.08,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.4,"who":"baker","text":"Bread!"},{"t":5.8,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."},{"t":18.9,"made":"dragon","kind":"flies","act":null,"at":[-1.8,1.9],"by":"child","reply":"dragon-first","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":20.7,"who":"child","text":"…He’s nice."},{"t":22.5,"made":"star","kind":"lights","act":null,"at":[-1,-0.4],"by":"child","reply":"part-breath","said":1,"wait":0.7,"want":"dragon","settled":false,"hush":false},{"t":24.1,"who":"child","text":"That’s only his breath."},{"t":33.5,"turn":"make-usual","who":"stall","said":1},{"t":33.9,"who":"stall","text":"The usual."},{"t":62,"turn":"make-bread-again","who":"baker","said":1},{"t":65.9,"who":"baker","text":"…Closer."},{"t":73.1,"turn":"make-bed","who":"bed","said":0},{"t":78.1,"reply":"dragon-whole","staged":true},{"t":79.9,"who":"child","text":"Don’t turn round."},{"t":89.1,"turn":"make-can","who":"bed","said":1},{"t":89.6,"who":"bed","text":"Can."}]
+ZIP ["4.15 show waveBack","6.79 left waveBack","9.79 show nothing","12.77 feels a key","13.27 show first","19.28 done first","19.32 show idle hands","21.68 feels a key","21.93 show glow first star","28.97 done glow first star","31.39 rests on wall","31.39 show firstWall","37.81 done firstWall","37.86 show idle statue","46.49 done idle statue","48.92 rests on wall","55.93 rests on wall","57.74 show idle sit","77.54 rests on wall","87.33 rests on wall","87.48 show idle nod"]
+===== out-r4/whisper.txt
+whisper: Mira came at 99.7
+      0  phase    off
+      0  open     false
+      0  sent     0
+      0  sign     null
+      0  fan      
+      0  shot     false
+      0  barking  false
+      0  air      
+      0  thumb    false
+      0  breath   false
+      0  mira     null
+      0  mic      false
+    0.1  phase    play
+    0.1  ask      beside
+    0.1  mira     false
+    1.6  ask      runs
+    2.5  barking  true
+    2.5  air      Bread!
+    3.4  ask      waves
+    4.7  barking  false
+    5.5  air      
+    5.9  barking  true
+    5.9  air      No.
+    6.2  ask      waits
+    6.9  sign     move
+    8.1  barking  false
+    8.2  sign     null
+    8.2  ask      asks
+    8.8  air      
+    8.9  barking  true
+      9  air      Can you do a dragon? Not a nice one.
+    9.9  ask      looks
+   12.4  open     true
+   12.4  ask      line
+   12.6  barking  false
+   13.2  sign     send
+   13.4  open     false
+   13.4  sent     1
+   13.4  sign     null
+   13.4  shot     true
+   13.4  ask      made
+   13.5  barking  true
+   13.5  air      
+   13.6  air      A dragon. It asked me if I’m real.
+   17.8  barking  false
+   18.6  air      
+   18.8  shot     false
+   20.7  barking  true
+   20.8  air      …He’s nice.
+   22.9  barking  false
+   23.2  ask      judged
+   23.3  open     true
+   23.3  fan      bigger flies many ride dragon kite cloud bridge star
+   23.8  fan      bigger many ride dragon kite cloud bridge star
+   23.8  air      
+   24.1  fan      bigger many ride dragon kite cloud bridge star glows
+   24.3  open     false
+   24.3  sent     2
+   24.3  fan      
+   25.6  barking  true
+   25.7  air      That’s only his breath.
+   28.3  barking  false
+   29.1  air      
+   36.2  barking  true
+   36.2  air      The usual.
+   38.4  barking  false
+   39.2  air      
+   50.3  barking  true
+   50.3  air      Don’t turn round.
+   52.5  barking  false
+   52.9  sign     look
+   53.3  air      
+   53.5  ask      over
+     56  sign     null
+   64.6  sign     move
+   71.1  barking  true
+   71.1  air      My last kite had its own weather.
+     75  barking  false
+   75.7  air      
+   78.6  sign     null
+   85.4  barking  true
+   85.4  air      …Closer.
+   87.5  barking  false
+   88.3  air      
+   96.5  mira     true
+   97.1  barking  true
+   97.1  air      I’m Mira. Don’t think. Finish it.
+ASK [{"t":1.55,"stage":"runs"},{"t":3.34,"stage":"waves"},{"t":6.16,"stage":"waits"},{"t":8.1,"stage":"asks"},{"t":9.83,"stage":"looks"},{"t":12.34,"stage":"line"},{"t":13.37,"stage":"made"},{"t":23.11,"stage":"judged"},{"t":53.49,"stage":"over"}]
+TOWN [{"t":2,"turn":"make-bread","who":"baker","said":2,"staged":true},{"t":2.5,"who":"baker","text":"Bread!"},{"t":5.9,"who":"baker","text":"No."},{"t":8.1,"turn":"ask-dragon","who":"child","said":1,"staged":true},{"t":8.9,"who":"child","text":"Can you do a dragon? Not a nice one."},{"t":18.9,"made":"dragon","kind":"flies","act":null,"at":[-3.1,-1.6],"by":"child","reply":"dragon-first","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":20.7,"who":"child","text":"…He’s nice."},{"t":24.7,"made":"star","kind":"lights","act":null,"at":[-2.4,4.4],"by":"child","reply":"part-breath","said":1,"wait":0,"want":"dragon","settled":false,"hush":false},{"t":25.6,"who":"child","text":"That’s only his breath."},{"t":35.7,"turn":"make-usual","who":"stall","said":1},{"t":36.2,"who":"stall","text":"The usual."},{"t":48.4,"reply":"dragon-whole","staged":true},{"t":50.3,"who":"child","text":"Don’t turn round."},{"t":59.5,"turn":"make-bed","who":"bed","said":0},{"t":70.5,"turn":"ask-kite","who":"rider","said":1},{"t":71.1,"who":"rider","text":"My last kite had its own weather."},{"t":81.5,"turn":"make-bread-again","who":"baker","said":1},{"t":85.3,"who":"baker","text":"…Closer."}]
+ZIP ["4.22 show waveBack","6.76 left waveBack","9.78 show nothing","12.76 feels a key","13.33 show first","19.34 done first","19.38 show idle hands","23.83 feels a key","24.17 show glow first star","31.19 done glow first star","33.60 rests on wall","33.60 show firstWall","40.01 done firstWall","40.06 show idle statue","48.68 done idle statue","51.09 rests on wall","55.87 rests on wall","59.04 show idle sit","76.65 done idle sit","79.07 rests on wall","85.84 show idle nod","94.24 done idle nod"]
+
+ROUND 2, 26 December 2026. Seconds of play from the film's hand-over. RTX, shared card. "hands off" etc. from `set.mjs`; words from `final.mjs`.
+b-77d302d9135e (last build), from the film's real end
+  1920 dragon        request 16.9  line 20.9  made 28.6  "...He's nice." 35.9
+  1920 scary dragon  request 16.9  line 20.8  made 29.0  "...Put him back." 36.7
+  844  dragon        request 16.8  line 20.8  made 26.8  "...He's nice." 34.2
+  844  scary dragon  request 16.9  line 19.7  made 26.6  "...Put him back." 34.3
+  844  film skipped, hands off: Mira 59.3; touch events only: whole way through (6 touches, no key, no mouse)
+  1920 pf3=seal and pf3=inward: no asking, "kite" stands there, lens did not move in 13 s
+b-1254a6f96ab9: Mira's first line. 1920 from the film: nothing 62.6, "dragon" at once 64.5, walks away 66.7. 1920 film skipped: 60.3, 64.6, 66.1.
+  844 from the film: 61.9, 59.8, 65.3. 844 film skipped: at once 62.9, walks away 66.5. (tool log rounding: the still is taken about 1.5 s after she begins)
+b-88ad04b430a8, hands off from the film's real end, then keys: sign for the line at 110.3 (1920) and 110.4 (844), once Mira had left; the Warden's scene at 213.8 and 226.3.
+b-40586e7772f1, 1920: "red dragon" made 12.4 m from the child: nobody answered. Mended after it (the want is seen from 30 m); not met again at that distance since.

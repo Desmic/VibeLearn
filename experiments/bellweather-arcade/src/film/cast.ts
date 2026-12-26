@@ -63,6 +63,7 @@ export function buildFilmCast(g: CastGame, sound: FilmSound | null, clips: T.Ani
     p.act = bones => { if (a.pose && a.poseK > 0) (a.braced ? brace : applyPose)(bones, a.pose, a.poseK); }; return a; };   // (task HA1, HA1-R16)
   const crowd = C.crowd.map(s => mk(s)).filter((x): x is Actor => !!x);
   const stepper = mk(C.city.stepper.seed), child = mk(C.birth.child.seed, C.birth.child.scale);
+  if (child) child.p.root.userData.handsOver = true;   // (task FW1) the play has this child itself from the film's last frame on (run/first-ask.ts): they do not walk off with the crowd (play.ts)
   // board 4: the real old man of the glass flowers (people/real-people.ts), the film's own; the kit's if he cannot be made
   const man: Actor | null = (() => { try { const p = buildRealPerson('elder', clips, C.glass.seed); p.root.visible = false; root.add(p.root); const a: Actor = { p, speed: 0, still: 0, pose: null, poseK: 0 };
     p.act = bones => { if (a.pose && a.poseK > 0) applyPose(bones, a.pose, a.poseK); }; return a; } catch (e) { console.warn('[film] elder', e); return mk(C.glass.seed); } })();

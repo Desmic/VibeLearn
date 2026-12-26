@@ -18,7 +18,7 @@ import { letterWord } from './hand';   // (task SB3)
 export interface SayLook {
   face: { family: string; url: string; weight: number };
   /** the ink, the stroke's colour, the marks' colour (a word never read), a fallen word's alpha */
-  ink: string; tint: string; mark: string; fellAlpha: number;
+  ink: string; tint: string; mark: string; fellAlpha: number; /** (task FW1) a brush of shade behind the hint */ shade?: boolean;
   /** the lettering's x-height (px), the widest the line may be (px and share of the view) */
   xHeight: number; maxWpx: number; maxW: number;
   /** what the empty line says (dim) */
@@ -33,7 +33,7 @@ export function recogniserClass(): (new () => any) | null {
 }
 
 /** (task SB3) what the line keeps off when it opens, as boxes on the screen (its owner fills it: people, what is being said, what has just been made) */
-export const sayGround: { /** (task SB3) everything he has made that is in the picture (hand-signs.ts) */ made?: () => { x0: number; y0: number; x1: number; y1: number }[]; /** (task SB3) what the words he may say keep off (city/play-guesses.ts) */ crowd?: () => { x0: number; y0: number; x1: number; y1: number }[]; rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null } = { rects: null, box: null, hush: null };
+export const sayGround: { /** (task SB3) everything he has made that is in the picture (hand-signs.ts) */ made?: () => { x0: number; y0: number; x1: number; y1: number }[]; /** (task SB3) what the words he may say keep off (city/play-guesses.ts) */ crowd?: () => { x0: number; y0: number; x1: number; y1: number }[]; rects: (() => { x0: number; y0: number; x1: number; y1: number }[]) | null; /** where the open line itself stands (null: none is open) */ box: { x0: number; y0: number; x1: number; y1: number } | null; /** (MI1-R10) nothing of an empty line is shown while this is true (somebody else's page is being read) */ hush: (() => boolean) | null; /** (task FW1) px of room to keep under the line for what hangs from it */ under?: { w: number; h: number; /** where it hangs now */ row?: { x0: number; x1: number; y: number } | null } | null } = { rects: null, box: null, hush: null };
 
 export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook) {
   const cv = document.createElement('canvas'); cv.className = 'say-line'; const g = cv.getContext('2d')!;
@@ -128,11 +128,12 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
     if (a) { v.copy(a).project(camera); if (v.z < 1) { ax = (v.x * .5 + .5) * W; ay = (-v.y * .5 + .5) * H; seen = true; } }
     // (task SB3: it lay across the people in the middle of the picture) the places it may stand, best first: over his shoulder on either side, low beside him
     // on either side, high over him. It takes the first that lies on nobody, and leaves it only when it has come to lie on much more than another would
-    const spots: [number, number][] = [[ax + px * 1.6, ay - blockH - px * 1.1], [ax - px * 1.6 - blockW, ay - blockH - px * 1.1], [ax + px * 2.4, ay + px * 1.7], [ax - px * 2.4 - blockW, ay + px * 1.7], [ax + px * 1.6, ay - blockH - px * 4.6], [ax - px * 1.6 - blockW, ay - blockH - px * 4.6]];
+    const room = open ? sayGround.under : null, wideW = Math.max(blockW, room?.w ?? 0), highH = blockH + (room?.h ?? 0);   // (task FW1) what is set out right under the line needs its place too
+    const spots: [number, number][] = [[ax + px * 1.6, ay - highH - px * 1.1], [ax - px * 1.6 - wideW, ay - highH - px * 1.1], [ax + px * 2.4, ay + px * 1.7], [ax - px * 2.4 - wideW, ay + px * 1.7], [ax + px * 1.6, ay - highH - px * 4.6], [ax - px * 1.6 - wideW, ay - highH - px * 4.6]];   // (task FW1: wideW, highH)
     const vv = window.visualViewport, floor = open && phone && holds() && vv ? Math.min(H, vv.offsetTop + vv.height - host.getBoundingClientRect().top) : H;   // (task SB3, HN1-D3, SB3-R21: above a phone's keyboard, once that is up)
-    const held = ([x, y]: [number, number]): [number, number] => [Math.min(W - 8 - blockW, Math.max(8, x)), Math.max(8, Math.min(floor - 8 - blockH, y))];
+    const held = ([x, y]: [number, number]): [number, number] => [Math.min(W - 8 - wideW, Math.max(8, x)), Math.max(8, Math.min(floor - 8 - highH, y))] /* (task FW1) */;
     if (open && (spot < 0 || t - spotAt > .6)) { const R = sayGround.rects?.() ?? [], cost = spots.map((s, i) => { const [x, y] = held(s); let c = i * .5 + (i > 3 ? 2 : 0) + Math.hypot(x - s[0], y - s[1]) / px * .8;
-        for (const r of R) c += Math.max(0, Math.min(x + blockW, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + blockH, r.y1) - Math.max(y, r.y0)) / (px * px) * 1.5; return c; });
+        for (const r of R) c += Math.max(0, Math.min(x + wideW, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + highH, r.y1) - Math.max(y, r.y0)) / (px * px) * 1.5; /* (task FW1) */ return c; });
       const best = cost.indexOf(Math.min(...cost)); if (spot < 0) { spot = best; goX = goY = 0; } else if (best !== spot && cost[spot] > cost[best] + 5) { const [x0, y0] = held(spots[spot]), [x1, y1] = held(spots[best]); goX += x0 - x1; goY += y0 - y1; spot = best; } spotAt = t; }
     let [bx, by] = held(spots[Math.max(0, spot)]); { const k = Math.exp(-(t - spotT) * 7); spotT = t; goX *= k; goY *= k; bx += goX; by += goY; }   // (task SB3: it glides there)
     box = { x0: bx, y0: by, x1: bx + blockW, y1: by + blockH }; if (keyed || onScreen) sayGround.box = mine = box;   // (task SB3)
@@ -177,7 +178,9 @@ export function createSayLine(host: HTMLElement, camera: T.Camera, look: SayLook
       else if (m === 'nonsense' && (q !== words[words.length - 1] || t - typedAt > .6)) { const n = Math.max(4, Math.round(q.w / px * 3.2)); g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = px * .3;
         for (let i = 0; i < n; i++) { const u = (t * (.34 + .22 * hash(i + 7)) + hash(i + 31)) % 1, gx = wx + q.w * ((i + .2 + .6 * hash(i + 3)) / n) + Math.sin(u * 5 + i) * px * .06, gy = base + px * (.02 + u * u * .85); g.fillStyle = rgba(lightC, .95 * (1 - u) * Math.min(1, u * 8)); g.beginPath(); g.arc(gx, gy, px * (.075 - .035 * u), 0, Math.PI * 2); g.fill(); } g.restore(); }   // (task SB3)
     }
-    if (hinting && open) letter(look.hint, bx + padX, rowY(0) + px * .32, .85 * grow, grow);
+    if (hinting && open && !look.shade) letter(look.hint, bx + padX, rowY(0) + px * .32, .85 * grow, grow); else if (hinting && open) {   // (task FW1: over patterned paving it was too dim to read) a loaded brush of shade drawn once behind it, wet in the middle and dry at its ends, then the words in full light
+      g.save(); g.globalAlpha = alpha * grow; const y0 = rowY(0) + px * .02, x0 = bx + padX - px * .5, x1 = bx + padX + hintW + px * .5; for (const [wd, al, off] of [[px * 1.15, .3, 0], [px * .8, .3, px * .1], [px * .35, .22, -px * .42]] as const) { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, rgba(inkC, 0)); q.addColorStop(.14, rgba(inkC, al)); q.addColorStop(.86, rgba(inkC, al)); q.addColorStop(1, rgba(inkC, 0)); g.strokeStyle = q; g.shadowColor = rgba(inkC, .5); g.shadowBlur = px * .6; g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0 + off + px * .1); g.quadraticCurveTo((x0 + x1) / 2, y0 + off - px * .12, x1, y0 + off); g.stroke(); } g.restore();   // (task FW1)
+      letter(look.hint, bx + padX, rowY(0) + px * .32, grow, grow); }   // (task FW1)
     // where the next word goes: a mote of light, breathing
     if (open) { const cx = bx + padX + (empty ? (hinting ? hintW + px * .3 : px * .2) : x - space + px * .3), cy = rowY(row) - px * .05, b = walking && document.activeElement !== input ? 0 /* (task SB3: the keys are the game's now) */ : .55 + .45 * Math.sin(t * 4.4);
       g.save(); g.shadowColor = rgba(tint, 1); g.shadowBlur = px * .9; g.fillStyle = rgba(lightC, .5 + .5 * b); g.beginPath(); g.ellipse(cx, cy, Math.max(1.6, px * .1), px * .5, 0, 0, Math.PI * 2); g.fill(); g.restore(); }

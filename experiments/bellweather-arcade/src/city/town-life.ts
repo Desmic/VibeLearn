@@ -26,7 +26,7 @@ export interface TownLifeOpts {
 }
 interface Guide { anchor(n: string, at: () => T.Vector3 | null): void; bark(who: string, text: string, sec?: number, o?: { ambient?: boolean }): number; readonly barking: boolean }
 interface Gate { held: boolean; clip: [string | null, unknown] | null; idle: [unknown, unknown] | null; /** what they last were given to do by themselves */ last: [unknown, unknown] | null; play: RealPerson['play']; over: RealPerson['over']; idles: RealPerson['idle']; motion: RealPerson['motion'] }
-interface Part { /** points still to walk; those walked, to go back by; when (its own seconds) they set off beside the opening bed */ path: T.Vector3[]; trail: T.Vector3[]; ran?: number; stilled?: boolean; /** the arms are set for what they hold */ holds?: boolean; water?: T.InstancedMesh; /** when the water began to run, and last ran (its own seconds) */ wet?: [number, number] | null; id: string; p: RealPerson; seat: 'seat' | 'floor' | null; deed: Deed; t: number; secs: number; stage: 'wait' | 'go' | 'do' | 'back'; act0: RealPerson['act']; home: T.Vector3; yaw0: number; from: T.Vector3; to: T.Vector3; goT: number; walk: boolean; target: TownThing | null; prop: T.Object3D | null; lasting: boolean; delay: number }
+interface Part { /** (task FW1) sent home by a scene: not back along the way they came */ sent?: boolean; /** points still to walk; those walked, to go back by; when (its own seconds) they set off beside the opening bed */ path: T.Vector3[]; trail: T.Vector3[]; ran?: number; stilled?: boolean; /** the arms are set for what they hold */ holds?: boolean; water?: T.InstancedMesh; /** when the water began to run, and last ran (its own seconds) */ wet?: [number, number] | null; id: string; p: RealPerson; seat: 'seat' | 'floor' | null; deed: Deed; t: number; secs: number; stage: 'wait' | 'go' | 'do' | 'back'; act0: RealPerson['act']; home: T.Vector3; yaw0: number; from: T.Vector3; to: T.Vector3; goT: number; walk: boolean; target: TownThing | null; prop: T.Object3D | null; lasting: boolean; delay: number }
 
 const HEAD = 1.35;
 const lam = (c: string) => new T.MeshLambertMaterial({ color: c });
@@ -41,6 +41,7 @@ export function buildTownLife(o: TownLifeOpts) {
   const who = createWhoAnswers<Deed>(TOWN), W = window as unknown as { __vlGuide?: Guide; __vlCourtScene?: { sitIdle?(id: string, clip: string): boolean } };
   const parts = new Map<string, Part>(), gates = new Map<RealPerson, Gate>(), log: Record<string, unknown>[] = [];
   let now = 0, clock = 0, spokeAt = -99, rangAt = -99, hush = false, hurt: { t: number; done: Set<string>; spoke: number; open: number } | null = null, gift: { obj: T.Object3D; who: string; off: T.Vector3; show: number } | null = null;
+  let staged: { id: string; rest: Deed } | null = null, holding = false, answeredAt = -1e9, answeredBy: string | null = null, answeredWith: string | null = null, tellsWhen: (() => boolean) | null = null;   // (task FW1) somebody a scene has: when a deed of theirs ends they stay where they are, at `rest`, and do not go home; `holding`: the town begins nothing; `tellsWhen`: an answer waits for its picture
   let waiting: { thing: TownThing; act?: string; fresh: boolean; t: number } | null = null, lines: { at: number; l: Said }[] = [], heldBack = 0;
   const flying: { obj: T.Object3D; t: number; from: T.Vector3; s0: number; s1: number; /** measured as it leaves the ground: until then it may still be growing or shrinking */ size: (() => number) | null; off: T.Vector3; to: RealPerson; done: () => void }[] = [];
   const v = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), UP = new T.Vector3(0, 1, 0), turnTo = new T.Quaternion(), drop = new T.Matrix4();
@@ -79,6 +80,7 @@ export function buildTownLife(o: TownLifeOpts) {
     if (n === 'thing') { const has = flying.find(f => f.to === q.p)?.obj ?? (gift?.who === q.id ? gift.obj : null); if (has) return has.getWorldPosition(out); }
     if (n === 'thing') return q.target ? out.copy(q.target.at()).setY(q.target.at().y + .5) : null;
     if (n === 'zip') return out.copy(o.zip()).setY(o.zip().y + HEAD);
+    if (n === 'lens') return o.camera.getWorldPosition(out);   // (task FW1) whoever is behind the picture
     if (n === 'behind-him') { const z = o.zip(); out.subVectors(z, r.position).setY(0).normalize(); return out.multiplyScalar(2.2).add(z).setY(z.y + 4.4); }
     if (n === 'hands') return out.set(r.position.x - Math.sin(y) * .42 * s, r.position.y + .95 * s, r.position.z - Math.cos(y) * .42 * s);
     if (n === 'feet') return out.set(r.position.x - Math.sin(y) * 1.1, r.position.y + .05, r.position.z - Math.cos(y) * 1.1);
@@ -197,8 +199,10 @@ export function buildTownLife(o: TownLifeOpts) {
     // they turn to what they look at, if it is well to the side; one who sits turns the head alone
     if (d.toHim && !q.seat) turn(r, o.zip().x, o.zip().z, dt * 3);
     else if (look && !q.seat && !['hands', 'feet', 'flowers'].includes(d.look!)) { const w = Math.atan2(-(look.x - r.position.x), -(look.z - r.position.z)), off = Math.abs(Math.atan2(Math.sin(w - r.rotation.y), Math.cos(w - r.rotation.y))); if (off > .5) turn(r, look.x, look.z, dt * (q.lasting ? 1.2 : 2.6)); }
-    if (!q.lasting && q.t > q.secs) { letGo(q); home(q); }
+    if (!q.lasting && q.t > q.secs) { letGo(q); if (staged?.id === q.id) rests(q); else { if (q.sent) q.trail = []; home(q); } }   // (task FW1)
   }
+  /** (task FW1) a scene has them: they stay where they are, at ease */
+  function rests(q: Part) { const G = gate(q.p); q.trail = []; q.path = []; q.deed = staged!.rest; q.t = 0; q.secs = q.deed.secs ?? 1e9; q.stage = 'do'; q.walk = false; q.from.copy(q.p.root.position); q.to.copy(q.from); q.goT = 1; G.held = true; G.over(q.deed.over ?? null, { blend: .5 }); G.play(q.deed.clip ?? null, { loop: true, blend: .5 }); }   // (task FW1)
   /** back to where they stood, walking if it is more than a step */
   function home(q: Part) {
     const r = q.p.root, G = gate(q.p); if (q.seat) { release(q); return; }
@@ -214,7 +218,7 @@ export function buildTownLife(o: TownLifeOpts) {
     if (g.barking) { heldBack += dt; if (heldBack > 4) { lines = []; heldBack = 0; who.withdraw(); } else for (const x of lines) x.at += dt; who.speaking(now + .5); return; }
     lines.shift(); heldBack = 0; who.heard(); const p = c.p, at = new T.Vector3();
     g.anchor(TOWN_SPEAKERS[n.l.who] ?? n.l.who, () => p.root.visible ? p.headTop.getWorldPosition(at).setY(at.y + .2) : null);
-    const secs = Math.max(TOWN_TIMES.line, TOWN.line(n.l.text)); g.bark(TOWN_SPEAKERS[n.l.who] ?? n.l.who, n.l.text, secs, { ambient: true }); who.speaking(now + secs); spokeAt = clock + secs;
+    const secs = Math.max(TOWN_TIMES.line, TOWN.line(n.l.text), n.l.stands ?? 0 /* (task FW1) */); g.bark(TOWN_SPEAKERS[n.l.who] ?? n.l.who, n.l.text, secs, { ambient: !n.l.stands /* (task FW1) */ }); who.speaking(now + secs); spokeAt = clock + secs;
     log.push({ t: +now.toFixed(1), who: n.l.who, text: n.l.text, ...(hurt ? { hurt: +hurt.t.toFixed(1) } : {}) });
   }
 
@@ -248,6 +252,7 @@ export function buildTownLife(o: TownLifeOpts) {
     const a = m.thing.at(), t: MadeThing = { ...m.thing.read, props: { ...m.thing.read.props }, facts: { ...m.thing.read.facts }, at: [a.x, a.z], act: m.act, fresh: m.fresh };
     const h = who.made(t, list(), now, { hush });
     log.push({ t: +now.toFixed(1), made: t.word, kind: t.kind, act: m.act ?? null, at: [+a.x.toFixed(1), +a.z.toFixed(1)], by: h?.first.reply.who ?? null, reply: h?.first.reply.id ?? null, said: h?.first.say.length ?? 0, wait: +(h?.first.wait ?? 0).toFixed(1), want: h?.want ?? null, settled: h?.settled ?? false, hush });
+    answeredAt = now; answeredBy = h?.first.reply.who ?? null; answeredWith = h?.first.reply.id ?? null;   // (task FW1)
     if (!h) return; const r = h.first.reply;
     begin(r.who, r.do, m.thing); (r.with ?? []).forEach((w, i) => begin(w.who, w.do, m.thing, .15 + i * .2)); h.others.forEach((x, i) => { if (!parts.has(x.who)) begin(x.who, x.do, m.thing, .5 + i * .6); });
     speak(h.first.say, h.first.wait); if (r.keeps) handOver(r.who, m.thing);
@@ -277,11 +282,12 @@ export function buildTownLife(o: TownLifeOpts) {
       waiting = { thing, act: a, fresh: false, t: 0 };
     },
     /** `t`: the morning's seconds; `hush`: somebody else has the floor; `ask` false: nobody asks or does anything unasked (his page is in the wind) */
-    tick(dt: number, t: number, x: { hush?: boolean; ask?: boolean } = {}) {
-      clock += dt; now = t; hush = !!x.hush; findBed(); bed?.tick(dt);
+    tick(dt: number, t: number, x: { hush?: boolean; ask?: boolean; /** (task FW1) a scene has the court: nobody begins anything, no want lapses */ wait?: boolean } = {}) {
+      clock += dt; now = t; hush = !!x.hush; holding = !!x.wait; if (holding) x = { ...x, ask: false };   // (task FW1)
+      findBed(); bed?.tick(dt);
       if (hurt) tickHurt(dt);
       else {
-        if (waiting && (waiting.t += dt) > TOWN_TIMES.merge) { const m = waiting; waiting = null; answer(m); }
+        if (waiting && (waiting.t += dt) > TOWN_TIMES.merge && (!tellsWhen || tellsWhen()) /* (task FW1) */) { const m = waiting; waiting = null; answer(m); }
         if (hush && lines.length) { lines = []; who.withdraw(); }
         const z = o.zip(), P = list(); who.tick(now, dt, [z.x, z.z], P, { hush: hush || x.ask === false });
         const d = waiting || lines.length || x.ask === false || W.__vlGuide?.barking ? null : who.due(now, [z.x, z.z], P, { hush });
@@ -290,7 +296,24 @@ export function buildTownLife(o: TownLifeOpts) {
       for (const q of [...parts.values()]) live(q, dt); tickFlying(dt); tickGift(); tickLines(dt);
     },
     /** the Warden is over the lake: nothing more of the morning; everybody is their owner's again */
-    stop() { if (bed?.state === 'opening') bed.finish(); for (const c of people().values()) gate(c.p); lines = []; waiting = null; who.drop(now); for (const q of [...parts.values()]) { q.p.root.position.x = q.home.x; q.p.root.position.z = q.home.z; release(q); } },
+    stop() { if (bed?.state === 'opening') bed.finish(); for (const c of people().values()) gate(c.p); lines = []; waiting = null; staged = null; tellsWhen = null; /* (task FW1) */ who.drop(now); for (const q of [...parts.values()]) { q.p.root.position.x = q.home.x; q.p.root.position.z = q.home.z; release(q); } },
+    // ── (task FW1) for a scene of the run's own (run/first-ask.ts) ──
+    /** somebody stands at `at`, turned to `face`, instead of at home, and is the scene's until `free` */
+    stage(id: string, at: V2, face: V2, d: Deed) { if (!begin(id, d, null)) return false; staged = { id, rest: d }; const q = parts.get(id)!, r = q.p.root; r.position.x = at[0]; r.position.z = at[1]; r.rotation.y = Math.atan2(-(face[0] - at[0]), -(face[1] - at[1])); if (!r.getObjectByName(FOOT_SHADE)) r.add(footShade({ from: q.home })); q.from.copy(r.position); q.to.copy(r.position); live(q, 0); return true; },   // (task FW1)
+    /** what they do now; and after it (else what they were at) */
+    lead(id: string, d: Deed, rest?: Deed) { if (staged?.id !== id) return false; staged.rest = rest ?? (d.secs && d.secs > 1e6 ? d : staged.rest); return begin(id, d, null); },   // (task FW1)
+    /** the scene has done with them: home, by `way` */
+    free(id: string, way: V2[], d: Deed) { if (staged?.id !== id) return; staged = null; const q = parts.get(id); if (!q) return; const h = q.home; if (begin(id, { ...d, way: [...way, [h.x, h.z]] }, null)) { const n = parts.get(id)!; n.sent = true; n.trail = []; } },   // (task FW1)
+    going(id: string) { const q = parts.get(id); return !!q && (q.stage === 'go' || q.stage === 'wait' && !!q.deed.way); }, acting(id: string) { const q = parts.get(id); return !!q && !(staged?.id === id && q.deed === staged.rest); },   // (task FW1)
+    where(id: string, out: T.Vector3) { const c = people().get(id); return c ? out.copy(c.p.root.position) : null; },   // (task FW1)
+    /** a want asked for now, its line standing at least `secs`; or open without a word (something was made before anybody asked) */
+    ask(id: string, secs: number) { const t = who.ask(id, now); if (!t) return false; log.push({ t: +now.toFixed(1), turn: t.id, who: t.who, said: t.say?.length ?? 0, staged: true }); staged ? api.lead(t.who, t.do) : begin(t.who, t.do, null); speak((t.say ?? []).map(l => ({ ...l, stands: secs }))); return true; },   // (task FW1)
+    wants(id: string) { return !!who.ask(id, now, false); },   // (task FW1)
+    turnNow(id: string) { const t = who.turn(id, now); if (!t || !people().has(t.who)) return false; log.push({ t: +now.toFixed(1), turn: t.id, who: t.who, said: t.say?.length ?? 0, staged: true }); begin(t.who, t.do, null); speak(t.say ?? []); return true; },   // (task FW1)
+    /** a want met now by the reply that ends it (nobody made its last part) */
+    whole(id: string) { const r = who.whole(id, now); if (!r) return false; log.push({ t: +now.toFixed(1), reply: r.id, staged: true }); begin(r.who, r.do, null); (r.with ?? []).forEach((w, i) => begin(w.who, w.do, null, .15 + i * .2)); speak(r.say ?? []); answeredAt = now; answeredBy = r.who; answeredWith = r.id; return true; },   // (task FW1)
+    get answeredWith() { return answeredWith; }, get settled() { return who.settled; },   // (task FW1)
+    get talking() { return lines.length > 0 || clock < spokeAt || !!W.__vlGuide?.barking; }, get open() { return who.open; }, get answeredAt() { return answeredAt; }, get answeredBy() { return answeredBy; }, set answerWhen(f: (() => boolean) | null) { tellsWhen = f; },   // (task FW1)
     /** somebody who came later, by the name the data has for them (`singer`) */
     join(id: string, p: RealPerson) { joined.push({ id, p }); castAt = -9; },
     /** a bell rung high up, for the whole court to hear (the high place): bodies only, one after another, whoever is not busy; not after the loss */
@@ -303,7 +326,7 @@ export function buildTownLife(o: TownLifeOpts) {
     /** the loss has come and the bodies are still its own */
     get hurting() { return !!hurt; },
     /** nobody else of the street starts a line now */
-    get quiet() { return hurt ? hurt.open < 0 || lines.length > 0 : /* (shut in with him nobody passes the time of day) */ hush || !!waiting || lines.length > 0 || !!who.open || clock - spokeAt < 6; },
+    get quiet() { return hurt ? hurt.open < 0 || lines.length > 0 : /* (shut in with him nobody passes the time of day) */ hush || !!waiting || lines.length > 0 || !!who.open || holding /* (task FW1) */ || clock - spokeAt < 6; },
     /** somebody of the street has spoken by themselves (painted-life.ts) */
     heard(secs: number) { who.speaking(now + secs); },
     get busy() { return parts.size > 0 || lines.length > 0; },
