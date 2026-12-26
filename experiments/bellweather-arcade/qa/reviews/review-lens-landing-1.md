@@ -171,3 +171,7 @@ Looked at and left out: abort() (ride-place.ts:374) checks only that the ground 
 Not certain, not reported: with the widest mounts at 844x390, the sign's touch circle and the one on his chest that opens the say line seem to overlap by a few pixels. A tap exactly there would open the line instead of bringing him down.
 
 One slip of mine: my first command wrote copies of eight landed files (ride-place.ts, play-rides.ts, wall-ride.ts, own-lens.ts, lens-glide.ts, main.ts, first-run.ts, play.ts) straight into the shared scratchpad (user folder)\AppData\Local\Temp\claude\s\216376768082\scratchpad, where other agents also keep files. I did not check first whether files with those names were there; if any were, they were overwritten. After that I used my own subfolder, rides-reader. Nothing in the repo was changed.
+
+## 26 December 12:31: what was done (supervisor)
+
+SHOTS-1 = FOOT-1 is mended by ST1 as proposed (`src/run/warden.ts`: the picture's width is reckoned from the shot's own lens or the game's own field, not from the camera at the cut) and lands with this note; seen at 1920x1080 only: "glass" is out of the Warden's low picture (the lens before the cut was another picture's 42 degrees, not a townsperson's close shot; no still of the old build). Mooring at a stone, which was by code only when the owner landed, was seen by ST1 at both sizes on both stones: the field is 56. RIDES-1 is with RD1.

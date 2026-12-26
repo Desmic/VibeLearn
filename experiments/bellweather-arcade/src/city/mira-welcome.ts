@@ -183,7 +183,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
   for (const [n, f] of LISTENS) window.addEventListener(n, f as EventListener, true);
 
   // ── the lens: leans in while he stands still, lets go as he walks ──
-  const lens: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number, rate: 2.2, raw: true, shake: 0, asDrawn: true /* (task ST1) */ }; let shot: 'hang' | 'face' | 'toPage' | 'page' | 'quiet' | 'rest' | 'chase' | null = null, still = 9, side = 1;   // (task MI1)
+  const lens: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number, rate: 2.2, raw: true, shake: 0, asDrawn: true /* (task ST1) */ }; let shot: 'hang' | 'face' | 'toPage' | 'page' | 'quiet' | 'rest' | 'chase' | null = null, still = 9, side = 1, stood = 9;   // (task MI1) (task ST1) `stood`: s he has stood by his own choice
   const was = new T.Vector3(1e9, 0, 0), fwd = new T.Vector3(), right = new T.Vector3();
   let lensOn = false;
   // (task ST1, AG1226-02) the catch is seen wherever he is: when it begins out of his picture the lens looks that way, and is his again once the page is beside him (3.4 s). It waits for him to stand and to have no drag on the picture, and lets go as he walks: the keys go by the player's own view (C2, C4)
@@ -224,7 +224,10 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
      if (shut(her.copy(m.position).setY(m.position.y + 1.5), p, S)) n += 1.5; if (shut(shot === 'page' || shot === 'toPage' ? her.copy(sheet.position) : her.setY(m.position.y + 1), p, S)) n++; if (shot === 'quiet' && shut(her.copy(o.zip()).setY(o.zip().y + 1.2), p, S)) n++; return n; }   // (task MI1) (mend 25 Dec)
   function takeIt(dt: number) { if (shot !== wayOf || (wayT += dt) > .5) { wayOf = shot; wayT = 0; const S = standing(), all = WAYS.map((_, i) => wrong(i, S)), best = all.indexOf(Math.min(...all)); if (all[way] - all[best] > .6) way = best; } aimWay(way); }   // (task MI1) (mend 25 Dec)
   function tickLens(dt: number) {   // (task MI1)
-    const z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z); still = speed > .6 ? 0 : still + dt; looked = [...downs.values()].some(d => d.drag) ? 0 : looked + dt; if (shot === 'rest' && (!still || !looked)) shot = null;
+    const z = o.zip(), speed = dt > 0 ? Math.hypot(z.x - was.x, z.z - was.z) / dt : 0; was.copy(z); still = speed > .6 ? 0 : still + dt;
+    // (task ST1, W1226-RD1-01) carried or set down by the game (a ride, the menu's way back) he gets 2 s to take a step of his own; a walking key or the stick held is not standing
+    stood = play.riding || speed > 6 ? -1.4 : performance.now() - ((window as { __vlPushed?: number }).__vlPushed ?? -1e9) < 100 ? 0 : stood + dt;
+    looked = [...downs.values()].some(d => d.drag) || performance.now() - ((window as { __vlLooked?: number }).__vlLooked ?? -1e9) < 100 /* (task ST1, CAM-2) the turn keys and a pad's stick, as a drag */ ? 0 : looked + dt; if (shot === 'rest' && (!still || !looked)) shot = null;
     tickLook(); if (shot !== 'chase') toPageDir.set(0, 0, 0);   // (task ST1)
     lensOn = looks || !!shot && !api.aloft /* (her shots are taken from the paving) */ && still > .7 && looked > TM.looks /* (task MI1: the look is his) */ && !play.makingShot && near() < (last === 'none' ? 6.5 : TM.far) /* (MI1-R15: while her last line hangs, from further off too) */; m.userData.shotSubject = lensOn || undefined; /* (she is what it looks at: never thinned out before it) */ if (lensOn && shot !== 'rest') takeIt(dt);   // ('rest': it stays where it is, while she steps aside)
   }
@@ -259,7 +262,7 @@ export function buildMiraWelcome(o: MiraWelcomeOpts) {   // (task MI1)
     asks = kind; said = null; named = 0; let left = secs, follows = 0, opened = false, t = 0, fidget = 5;
     while (said === null) {
       const dt: number = yield; t += dt; const busy = typing() || wheelBusy(); if (!busy) left -= dt; if (left <= 0 || refused) break;
-      if (!opened && t > (kind === 'gap' ? 1.6 : .5) && still > .6 && !play.makingShot && !wheelBusy()) { opened = true; play.openLine(); }
+      if (!opened && t > (kind === 'gap' ? 1.6 : .5) && still > .6 && stood > .6 /* (task ST1) */ && !play.makingShot && !wheelBusy()) { opened = true; play.openLine(); }
       if (named) { named = 0; if (kind === 'gap') { feel = 'curious'; speak(SAY.plenty, 2.2); body('HeadShake'); } }
       if (near() > TM.follow && follows < TM.follows && still > .5) { follows++; shot = null; yield* comeBy(2.3, 1.3, 12); shot = 'hang'; }
       if ((fidget -= dt) < 0 && !busy) { fidget = 6; body(kind === 'gap' ? 'ShrugSmall' : 'Listen'); }

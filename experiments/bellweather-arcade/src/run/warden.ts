@@ -10,6 +10,7 @@ import { buildWardenLeaves } from './warden-leaves';   // (task AF1)
 import { buildPageKept } from '../city/page-kept';   // (task AF1)
 import { buildShellSaysNo } from '../city/shell-says-no';   // (task AF1)
 import { ZIP_FORM } from '../zip-rig';
+import { ownFov } from '../kit/own-lens';   // (task ST1, SHOTS-1)
 import type { Comes } from './morning-clock';   // (task MI1)
 import type { RunCtx, Shot, V3 } from './run-ctx';   // (task SP1)
 
@@ -127,7 +128,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   const clearFolk = (id: string | null) => {
     if (id === clearedFor) return; clearedFor = id; for (const r of outOf.splice(0)) r.traverse(y => unseen(y, false)); if (!id || id === 'old') return;
     { const s = leaves.shot(id); if (s) { shotV.pos.copy(s.pos); shotV.look.copy(s.look); } }
-    const S = ($.F.shots as Record<string, { clear?: number; /** whoever the picture's side would cut, up to this far (m), is out of it */ edge?: number; /** the player's own things: this far from the lens (m) */ things?: number }>)[id], near = S?.clear ?? 1.3, stay: unknown[] = id === 'leaves' ? $.F.follow.ids.map(q => $.court()?.actors.find(a => a.id === q)?.p.root) : [], cam = o.camera as T.PerspectiveCamera, wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, h = shotV.look.clone().sub(shotV.pos).setY(0).normalize(), at = new T.Vector3();
+    const S = ($.F.shots as Record<string, { clear?: number; /** whoever the picture's side would cut, up to this far (m), is out of it */ edge?: number; /** the player's own things: this far from the lens (m) */ things?: number; lens?: number }>)[id], near = S?.clear ?? 1.3, stay: unknown[] = id === 'leaves' ? $.F.follow.ids.map(q => $.court()?.actors.find(a => a.id === q)?.p.root) : [], cam = o.camera as T.PerspectiveCamera, wide = Math.tan((S?.lens ?? ownFov(cam)) /* (task ST1, SHOTS-1) the field it will be drawn at: straight after the cut the camera still has the one before */ * Math.PI / 360) * cam.aspect, h = shotV.look.clone().sub(shotV.pos).setY(0).normalize(), at = new T.Vector3();
     const ask = (r: T.Object3D, near: number) => { if (!r.visible || r === o.mira || stay.includes(r) || outOf.includes(r)) return; r.getWorldPosition(at).sub(shotV.pos).setY(0); const f = at.dot(h), side = Math.abs(at.x * h.z - at.z * h.x); if ((at.length() < near && f > -.3 && side < Math.max(.2, f) * wide + .5) || (S?.edge && f > 0 && f < S.edge && Math.abs(side - f * wide) < 1.1 /* (task ST2) she bends into it */)) { outOf.push(r); r.traverse(y => unseen(y, true)); } };
     for (const a of $.court()?.actors ?? []) ask(a.p.root, near); o.scene.traverse(x => { if (x.name === 'Townsperson') ask(x, near); });
     if (S?.things) o.scene.traverse(x => { if (x.userData.saidThing) ask(x, S.things!); });

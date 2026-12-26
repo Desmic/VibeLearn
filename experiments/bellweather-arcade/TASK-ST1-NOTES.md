@@ -165,3 +165,19 @@ Model: claude-opus-5-6.
 - RD1's hold.json (Warden's scene at 46.1): its build b-c8a7863333a5 is of 08:08, with my FIRST own-lens (07:58, mark() and the guess). The present one is of 08:17. Same case on the present files: runs 57 (1920) and 58 (844), queued.
 - Stills old beside new: `quality/st1/lens-owner/`.
 - Next: wall ride and lab (run 52), 57, 58, five rows (53 to 56), then after the landing W1226-ST1-01, W1226-ST4-02, W1226-ST4-04.
+
+### 26 December, 12:35: the lens landed (502b437), the five rows and four more seen (all times from `date`; RTX, look runs, muted; every still looked at on the sheets)
+Lens, after the first proof: a shot let go no longer writes to the camera (own-lens.ts; one wide frame). Wall ride whole and left by the menu, lab, off a ride into the Warden's scene: own lens or 56 each (runs 57, 58). Mooring at both stones: 56 (61, 63).
+| row | seen | how |
+|---|---|---|
+| MORN-1, MORN-2 | 844 (53), 1920 (54) | on to the railing by Space, leaps and walks along it both ways past the arch: always at the railing's own depth (z -11.86), over the arch or set back at its end. The script turned him along the rail and closed his line |
+| CAM-1 | 1920 (55), 844 earlier | hops on the spot until her lens came (.47 m of the leap's own distance still on): zoom 6.6 kept, 5.12 once he walked |
+| CAM-2 | 1920 (55), 844 earlier | Q in "face", R in "page": her lens lets go, the view turns with the key |
+| W1226-RD1-01 | 844 (56) | not opened in 1.2 s after the menu, nor with W held; opened .74 s after his last push |
+| W1226-ST1-01 | 844 (61), 1920 (63) | a drag in the shot after "lighthouse": yaw -.2 -> .68, still .68 (pitch .26) after it |
+| W1226-ST4-04 | 844 (61), 1920 (63) | boat, both stones: it swings round the edge and lies at the right; Zip and the stone in front of him are clear, the boat fills the right foot of the picture |
+| W1226-ST4-02 | 844 (61), 1920 (63) | on both stones: leap, glide, and over the edge the wind sets him back |
+| SHOTS-1 | 1920 (62) | "glass" is out of the low picture. The lens before the cut was another shot's 42, not a townsperson's close shot; no picture of the old build |
+- ST4-02 is a second leap ground (the stone's top and round) in leap-place.ts. Run 61 found my own fault: after the ride a leap in the court counted from the stone and carried him back there; `down(at, spot)` in kit/leap.ts, seen right in 63 (1920 only).
+- Not seen: Gate to lab to credits in one go; RD1-01 at 1920; ST4-04 with other things than a boat; a leap from a made thing on a stone; the thumb's flick or a pad on a stone.
+- Stills: `quality/st1/rows-1226/` (cam-, morn-, rd1-, shots-, st1-, st4- names), `quality/st1/lens-owner/`. Build of all this: b-aaa765f31e06. Next: nothing of mine open.

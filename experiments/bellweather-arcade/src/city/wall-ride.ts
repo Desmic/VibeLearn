@@ -590,6 +590,7 @@ export function buildWallRide(o: WallRideOpts) {
       }
       else if (phase === 'hop' || phase === 'moored') {   // (task ST4)
         // (task ST4) the thing lies at the stone's edge and rocks; he goes over to the stone, and from then on he is on his own feet
+        if (phase === 'hop' && fit!.kind !== 'towed') { const I = stone!, H = BARE_ISLE, turn = (sm(clamp(t / H.hop, 0, 1), 0, 1) - sm(clamp((t - dt) / H.hop, 0, 1), 0, 1)) * H.aside / I.r, w = Math.atan2(s.b - I.b, s.a - I.a) + turn, r = Math.hypot(s.a - I.a, s.b - I.b); s.a = I.a + Math.cos(w) * r; s.b = I.b + Math.sin(w) * r; s.nose += turn; s.way += turn; }   // (task ST1, W1226-ST4-04) what he stood on swings round the edge as he steps off: it lay under the lens behind him
         s.t = S.time.value - dt; seat.tick(dt, { x: 0, y: 0 }, 0); s.speed = 0; stand.copy(o.zip.root.position); standQ.copy(o.zip.root.quaternion); pose(dt); sound(true, 1.5, .4, 0); isles.tick(dt);   // (task ST4)
         if (phase === 'moored') { o.zip.root.position.copy(stand); o.zip.root.quaternion.copy(standQ); }   // (task ST4)
         else { const H = BARE_ISLE, k = clamp(t / H.hop, 0, 1), e = sm(k, 0, 1), yaw = Math.atan2(land.x - stone!.at.x, land.z - stone!.at.z);   // (facing the middle of the stone)   // (task ST4)
