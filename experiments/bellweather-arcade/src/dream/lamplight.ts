@@ -8,7 +8,7 @@ import * as T from 'three';
 
 const HEAD_V = 'varying vec3 vLampN, vLampV; varying float vLampY; uniform vec2 uLampY;\n', HEAD_F = 'varying vec3 vLampN, vLampV; varying float vLampY; uniform vec2 uLampK;\n';
 /** gains (scene light) of the edge, the body and the middle */
-export const LAMP = { edge: .5, body: .92, core: 1.62 };
+export const LAMP = { edge: .42, body: .76, core: 1.25 }; // (task AP2) a warm luminous center without twelve competing white focal points
 const FRAG = `
 { float f = abs(dot(normalize(vLampN), normalize(vLampV))), h = 1. - min(1., abs(vLampY + .12) );
   float k = f * f * (.45 + .55 * smoothstep(0., .8, h));

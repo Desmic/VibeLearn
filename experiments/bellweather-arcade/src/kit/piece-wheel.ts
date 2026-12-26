@@ -243,7 +243,7 @@ export function pieceWheel(o: { parent: T.Object3D; camera: T.Camera; host: HTML
       hoop2.position.copy(hoop.position); hoop2.quaternion.copy(camQ); hoop2.scale.setScalar(Math.max(.001, hoopR * (1.06 + .04 * Math.sin(clock * 1.3))));
       hoopMat.opacity = k > .001 ? .1 + .5 * moving : 0;
       const gk = open ? 0 : glowK; chestRing.position.copy(o.heart?.() ?? c0) /* (task SB3) */; chestRing.quaternion.copy(camQ);
-      chestRing.scale.setScalar(.26 + .16 * gk); (chestRing.material as T.MeshBasicMaterial).opacity = Math.min(1, gk) * .8; chestRing.visible = gk > .01;   // (task SB3: in metres, a part of him)
+      chestRing.scale.setScalar(.2 + .08 * gk) /* (task ZP1, AP2-02: it was .42 m round at its height, over his face) */; (chestRing.material as T.MeshBasicMaterial).opacity = Math.min(1, gk) * .5 /* (task ZP1, AP2-02) */; chestRing.visible = gk > .01;   // (task SB3: in metres, a part of him)
       // on the wheel: by kind, in the kinds' order, a little gap between kinds; each piece's place is its offset along the band
       const onWheel = o.kinds.flatMap(kd => list.filter(p => p.kind === kd.kind && !row.includes(p)));
       const offs: number[] = []; let len = 0, last: PieceKind | null = null;

@@ -27,7 +27,7 @@ export interface ZipMoodSkin { paint?: Partial<ZipPaint>; mix: number;
 export const ZIP_MOOD_SKIN: Record<string, ZipMoodSkin> = {
   calm: { mix: 0, plates: 0, shimmer: .8, pace: .9, gap: 0, line: 1.2, seam: 1, loose: .16, lift: .05, rise: .02, glow: .5 },
   // gold thrown outward, nearly every plate up and lit
-  joy: { paint: { light: '#ffd27a', warm: '#ff9f1c', deep: '#8a3408', rim: '#ffe08a' }, mix: .85, plates: .2, shimmer: 1.6, pace: 3.2, gap: .1, line: 2.2, seam: 2.2, loose: .62, lift: .16, rise: .16, glow: 1.7, fill: .14 },
+  joy: { paint: { light: '#ffd27a', warm: '#ff9f1c', deep: '#064c50', rim: '#ffe08a' }, mix: .72, plates: .12, shimmer: 1.6, pace: 3.2, gap: .1, line: 2.2, seam: 2.2, loose: .62, lift: .16, rise: .16, glow: 1.45, fill: .10 }, // (task AP2) gold thrown outward over Zip's teal, scarf stays apart
   // sea-green climbing him in curls
   curiosity: { paint: { light: '#bfeed6', warm: '#6fdcb4', deep: '#055458', rim: '#7dfff0' }, mix: .68, /* (task ZM1) */ plates: .04, shimmer: 1.2, pace: 1.7, gap: 0, line: 2.2, seam: 1.8, loose: .34, lift: .1, rise: .1, glow: 1.3, fill: .06 },
   // slate, and light running down it like rain on glass; what comes loose falls

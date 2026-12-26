@@ -410,6 +410,8 @@ function buildZipV3(info: V3Info, scene: T.Object3D, low: boolean, opts: ZipBuil
     for (const x of scarfTails) for (const i of [1, 2, 3]) { bones[`Scarf${x}${i}`].getWorldPosition(pp); r = Math.min(r, pp.distanceTo(wp)); }
     return r * .92;
   })();
+  // (task ZP1, G-WORDS-1) how far his pose has carried his ring from where it is as he stands: down and back as he sits, down in a crouch
+  if (info.ring) { const rest = new T.Vector3(...info.ring as [number, number, number]), at = rest.clone().sub(bones.Chest.getWorldPosition(new T.Vector3())), v = new T.Vector3(); ZIP_FORM.ringGone = out => bones.Chest.localToWorld(out.copy(at)).sub(root.localToWorld(v.copy(rest))); }
   const nLocks = locks.length;
   const crownChains = createSpringChains(chainSpecs.slice(0, nLocks)), scarfChains = createSpringChains(chainSpecs.slice(nLocks), [{ bone: bones.Chest, offset: chestC, r: colR }]);
   const windW = new T.Vector3(), windBase = new T.Vector3(...ZIP_V3_WIND.dir).normalize();

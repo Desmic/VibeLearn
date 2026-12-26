@@ -118,3 +118,13 @@ Round three of the listener (24 Dec) is in the checkout and committed. Still ope
 - NOT seen: him on a rail, and the glide sign. The probe never got him up: at (7.6, 2.2) he slid along the bed; at the south rail (3, 9.4) he leaps, falls and lands on the court side, four times of four (logic lane, `l2-844`). Whether that rail should take him there is ST1's.
 - Where the same kind is left: when he crouches the mark stands over his head (`a2-844/...close-back-sign.jpg`): the height is his standing one, not the live bone; the waiting hoop (WAITING.ring.up 1.1); words flown to him at 1.1 (inward-place, seal-place, morning); looks at his head at 1.35 (idle-morning, mira-welcome, pool-life, throw).
 - Next: the rail and the glide sign on a run that gets him up; G-WORDS-8 not touched.
+
+## 26 December, evening: Astra's look in the level, the pulse, his chest as he sits (after db8b39b)
+
+- Tool: `tools/probes/zip-in-level.mjs <size> <out>` (ZIP_LEVEL_OVER, ZIP_LEVEL_ONLY=sweep,lanterns,ride,grey,heart,sit,words,still3, ZIP_LEVEL_QUALITY). Base b-f031f0497d41 (commit 90d63c3), sources laid over. Pictures: `_scratch_review/zp1/level/`.
+- Astra's change holds at 1920x1080 and 844x390 on the RTX at High: the fade between 1.9 and 3.6 m has no step (its biggest picture-to-picture change is no larger than without it), joy on a kite is him with the scarf apart, drained he is light plates over a dark bed, twelve lanterns sit with him and Mira.
+- AP2-02 mended: the pulse (a new thing gained, a snap, two while he stands by a moment) flooded his trunk gold and veiled his face at its height. `kit/cell-skin.ts` (the skin's share) and one line of `kit/piece-wheel.ts` (the light before his chest).
+- His chest as he sits: after about 30 s he sits down, and the tap and the finger's mark stayed .83 m over his ring. `zip-chest.ts` now follows his chest bone (`ZIP_FORM.ringGone`, `zipChestAt`, set by `zip/zip-v3.ts`), still within 6 cm of standing.
+- G-WORDS-8: not met in two openings of his line between a lantern and a boat. Seen there instead: the mouse sign lies on an offered word (844x390).
+- Next: the tap on a rail (the probe still cannot get him up there: ST1).
+- The final sources (tsc clean): his seated chest opens his line by mouse at 1920x1080 (at 844x390 the seated touch passed on the version before, which followed only the height; on the last run he had stood up before the tap); `zip-chest.mjs` 844x390 14 of 15, the miss a race of the probe (the close lens let go between the reading and the tap), its repeat 6 of 6.

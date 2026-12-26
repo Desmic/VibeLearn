@@ -96,7 +96,8 @@ const BODY = (low: boolean, head: boolean, atlas = false, face = false) => /* gl
   vec3 paint = ${atlas ? 'vec3(1.)' : face ? 'mix(vec3(1.), clamp(diffuseColor.rgb / cPaint, 0., 1.35), mask * (1. - .85 * lid))' : 'clamp(diffuseColor.rgb / cPaint, 0., 1.35)'};   // (task ZM1)
   ${head && atlas ? 'lightC *= mix(1., mix(.58, 1.1, smoothstep(.0, .6, vCellTip)), smoothstep(0., .06, vCellTip));' : head ? 'if (vPatField.x > 5.) { float strand = .82 + .18 * sin(cP.x * 190. + cP.z * 150. + sin(cP.y * 60.) * 1.6); lightC *= mix(.46, 1.06, smoothstep(.0, .75, vCellTip)) * strand; }\n  lightC = mix(lightC, cLight, keep * .8) * paint; deepC *= paint;' : 'lightC *= mix(1., clamp(dot(paint, vec3(.333)), .55, 1.15), .35);'}   // (task ZM1)
   vec3 base = mix(deepC, lightC, up);
-  float ndv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
+  float ndv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.); // (task AP2)
+  float farK = ${head ? '0.' : 'smoothstep(1.9, 3.6, length(vViewPosition))'}; // (task AP2) retain the nearest machine detail; quiet lit grooves before they become a net
   ${low ? 'vec3 film = vec3(.5);' : 'vec3 film = .5 + .5 * cos(6.2832 * (ndv * 1.15 + pl.x * .16 * vis + lean * .22 + vec3(.02, .36, .68)));'}
   base *= mix(vec3(1.), .5 + film, cFilm * mix(1., .5, up) * (1. - keep * .85) * (1. - grey));
   // -- a neighbour's colours on the side that faces them --
@@ -119,7 +120,7 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   float pale = cPaleK * smoothstep(-.25, .5, dot(facing, cPale) + (pl.x - .5) * .5) * (1. - keep * .4);
   base = mix(base, cPaleCol * (.8 + .3 * pl.z), pale * .85);
   // -- grey --
-  { float l = dot(base, vec3(.3, .59, .11)); base = mix(base, cGreyCol * (.35 + l * .9), grey * .94); }
+  { float l = dot(base, vec3(.3, .59, .11)); base = mix(base, cGreyCol * (${head ? '.16 + l * 1.18' : '.08 + l * .7 + .62 * up'}), grey * .94); } // (task AP2) preserve light plates over a dark bed when colour is taken
   // -- the lines of light, on their dark bed --
   vec3 lines = livingPatterns(); float bed = clamp(patBed, 0., 1.);
   // (where the lanes open out, down the middle of a trunk, a line would be a broad bar: there it is let go)
@@ -130,13 +131,13 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   ${face ? '' : 'base *= 1. - patThroat * .72;'}   // (task ZT1, V6-20) the dark throat of a voice taken stays on the throat: on the head its band lay over jaw and temple, a hard dark patch in profile
   // (the source is set in closed plates, so its light is seen in the sun; the plates round it stand in a halo that breathes)
   float setting = 1. - smoothstep(.030, .052, cU + (pl.x - .5) * .012), halo = exp(-pow((cU - .062) / .02, 2.)) * (.6 + .4 * sin(cT * 1.9)); base = mix(base, cDeep * .35, setting * (1. - .5 * grey));
-  ${atlas ? 'base *= mix(1., clamp(sF.b * 1.5, .3, 1.35), .9 - .6 * calm) * mix(1., .74 + .26 * smoothstep(.0, .14, pl.w), vis * (1. - .85 * calm));' : ''}   // (task ZM1)
+  ${atlas ? 'base *= mix(1., clamp(sF.b * 1.5, .3, 1.35), (.9 - .6 * calm) * (1. - .35 * grey) * (1. - .5 * farK)) * mix(1., .74 + .26 * smoothstep(.0, .14, pl.w), vis * (1. - .85 * calm));' : ''}   // (task AP2) soften stone-like carving in the drained state
   // -- the seams, and what shows between the plates when some are away --
   float awayK = step(1. - cGap * .55 * (.35 + vCellF.z), pl.x) * step(.01, cGap) * (1. - keep);
-  float gapW = .05 + .10 * cGap + pale * .05, seam = (1. - smoothstep(gapW, gapW + max(aa, .05), pl.w)) * vis * (1. - keep * .86)${atlas ? ' * (1. - .85 * calm)' : ''};   // (task ZM1)
+  float gapW = .05 + .10 * cGap + pale * .05, seam = (1. - smoothstep(gapW, gapW + max(aa, .05), pl.w)) * vis * (1. - keep * .86)${atlas ? ' * (1. - .85 * calm)' : ''} * (1. - .8 * grey) * (1. - .8 * farK);   // (task AP2) no black web over grey plates
   float open = max(seam, awayK * vis);
   base *= 1. - open * ${atlas ? 'mix(.62, .40, up)' : '.62'};${face ? ' { float hold = (1. - visF) * (1. - smoothstep(.3, 1.1, px / SB)) * (1. - keep) * (1. - lid); base *= 1. - hold * (.20 * (1. - smoothstep(.10, .10 + max(px / SB, .08), big.w)) - .10 * (big.y - .5)); }' : ''}   // (task ZM1, R11: small on the screen, temples and jaw keep a faint pattern, or his face reads as bare skin)
-  base *= 1. + (smoothstep(gapW, .42, pl.w) - .55) * .22 * vis * (1. - keep)${atlas ? ' * (1. - calm)' : ''};   // (task ZM1)
+  base *= 1. + (smoothstep(gapW, .42, pl.w) - .55) * .22 * vis * (1. - keep)${atlas ? ' * (1. - calm)' : ''} * (1. - .8 * farK);   // (task AP2) broad plates keep their silhouette while fine relief recedes
   // -- each plate's own tilt, and the flock's: the light goes over them one by one --
   ${(atlas || face) && !low ? 'base *= 1. - cellK * (.34 * (1. - smoothstep(.03, .10 + px / SC, cell.w)) - .26 * (cell.x - .5));' : ''}   // (task ZM1)
   { vec3 tilt = ((pl.xyz - .5) * ${atlas ? '.24' : face ? '.34' : '.62'}${(atlas || face) && !low ? ' + (cell.xyz - .5) * .46 * cellK' : ''}) * ${(atlas || face) && !low ? 'max(vis, cellK)' : 'vis'} * (1. - keep * .9) + vec3(sin(ph), cos(ph * .8 + 1.), 0.) * .13 * (1. - keep * .7);   // (task ZM1)
@@ -152,14 +153,14 @@ ${head && !atlas ? `    // (task ZM1, HA1-D2) on a painted face it is their ligh
   #endif`}
   totalEmissiveRadiance += base * cFill + (base * .9 + film * .12) * glint * .42 * (1. - keep * .75)${atlas ? ' * (.35 + .65 * up)' : ''}
     + cRimCol * pow(rimK, 2.6) * cRim * (1. - keep * .35) * (1. - grey * .7)
-    + pColA * (halo * .55 + setting * .25) * (1. - grey * .85) * cLine * .5 + pColA * mix(.16 * (1. - keep), open, vis) * cSeam * (1. - grey) * exp(-cU * 1.1) + lines + nE + wE * (${atlas ? '.10' : '.35'} + up) * (1. - keep * .6) + mix(pColA, vec3(1.), .4) * turning * .9;
+    + pColA * (halo * .55 + setting * .25) * (1. - grey * .85) * cLine * .5 + pColA * mix(.16 * (1. - keep), open, vis) * cSeam * (1. - grey) * (1. - .85 * farK) * exp(-cU * 1.1) + lines + nE + wE * (${atlas ? '.10' : '.35'} + up) * (1. - keep * .6) + mix(pColA, vec3(1.), .4) * turning * .9; // (task AP2) lit seams fade at middle distance
   // (task ZM1) and they are at work: here and there one lights and goes out, more of them where the slow front passes
   ${(atlas || face) && !low ? 'float tw = fract(cell.z * 7. + cT * (.10 + .16 * cell.y)), lit = pow(max(0., 1. - abs(tw * 2. - 1.) * 3.), 2.) * step(.55, cell.x) * cellK * (.22 + crest) * (1. - open); totalEmissiveRadiance += mix(pColA, cWarm, .45 + .4 * up) * lit * .55 * cShim * (1. - grey);' : ''}   // (task ZM1)
   totalEmissiveRadiance *= 1. - lentK * .9; totalEmissiveRadiance += cWarm * (lentE * .55 + lentHome * .7) * (1. - grey);   // (task ZM1)
   // (his own light has a ceiling, lower over the face: a joy, a pulse and a wave together washed out his smile and his whole chest) (task ZM1, G06)
   { float most = cMost * ${head ? 'mix(1., .5, step(vCellTip, .02))' : '1.'}, l = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); totalEmissiveRadiance *= most * (1. - exp(-l / most)) / max(l, 1e-4); }
   // (task SB3, R4) his chest light seen from any side: the cells of his trunk warm to gold and shine, most at his outline. Over the ceiling: under it, on his cream back, it could not be told from the sun
-  { float hk = cHeart * exp(-pow((vCellP.y - 1.16) / .34, 2.)) * ${head ? '.25' : '1.'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .58, .14), .6 * min(1., hk)); totalEmissiveRadiance += vec3(1., .60, .16) * hk * (.28 + 1.5 * pow(rimK, 1.4) + .5 * crest); }   // (task SB3, R4)
+  { float hk = cHeart * exp(-pow((vCellP.y - 1.16) / .24, 2.)) * ${head ? '.12' : '1.'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .58, .14), .34 * min(1., hk)); totalEmissiveRadiance += vec3(1., .60, .16) * hk * (.06 + 1.15 * pow(rimK, 1.8) + .22 * crest); }   // (task SB3, R4; task ZP1, AP2-02: it lights his chest and his outline, his plates and his face stay his own)
   ${face ? 'if (cPlain) { diffuseColor.rgb = mix(cOwn, vec3(dot(cOwn, vec3(.3, .6, .1))), grey); normal = cN0; totalEmissiveRadiance = diffuseColor.rgb * cFill; }' : ''}   // (task ZM1)
 }`;
 

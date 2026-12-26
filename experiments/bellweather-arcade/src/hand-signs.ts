@@ -2,7 +2,7 @@ import * as T from 'three';
 import { handMark, type HandPicture } from './kit/hand-marks';
 import { inputMode } from './kit/input-mode';
 import { recogniserClass, sayGround } from './kit/say-line';
-import { zipChest } from './zip-chest'; import { ZIP_FORM } from './zip-rig'; import { keepWhole } from './kit/keep-whole';   // (task ZP1, G-WORDS-1, G-WORDS-4)
+import { zipChestAt } from './zip-chest'; import { ZIP_FORM } from './zip-rig'; import { keepWhole } from './kit/keep-whole';   // (task ZP1, G-WORDS-1, G-WORDS-4)
 import { asksHere } from './run/first-ask';   // (task FW1)
 import { BREATH, HAND_SIGNS, LEAP_SPOTS as LS, SIGN_DONE as D, SIGN_SIZE, SIGN_TIMES as TM, WAITING, WALK_BY_ARROWS, type HandKind, type SignId } from './worlds/first-words-hand-signs';
 
@@ -45,7 +45,7 @@ export function buildHandSigns(o: HandSignsOpts) {
   const at = new T.Vector3(), v = new T.Vector3(), r = new T.Vector3(), spot = new T.Vector3(), px = () => T.MathUtils.clamp((o.canvas.clientHeight || innerHeight) * SIGN_SIZE.share, SIGN_SIZE.least, SIGN_SIZE.most);
   /** m a pixel of the screen is, as deep in the picture as `p` */
   const metre = (cam: T.Camera, p: T.Vector3) => { const z = -v.copy(p).applyMatrix4(cam.matrixWorldInverse).z; return 2 * Math.max(.1, z) * Math.tan(T.MathUtils.degToRad((cam as T.PerspectiveCamera).getEffectiveFOV()) / 2) / (o.canvas.clientHeight || innerHeight); };
-  const chest = () => at.copy(o.zip()).setY(o.zip().y + zipChest()), middle = () => at.copy(o.zip()).setY(o.zip().y + .85) /* (task ZP1, G-WORDS-1: a finger's mark is on the light he wears; what stands beside him keeps the height it was set at by eye) */;
+  const chest = () => zipChestAt(at, o.zip()), middle = () => at.copy(o.zip()).setY(o.zip().y + .85) /* (task ZP1, G-WORDS-1: a finger's mark is on the light he wears; what stands beside him keeps the height it was set at by eye) */;
   const toWorld = (cam: T.Camera, x: number, y: number) => { const c = chest(), z = v.copy(c).project(cam).z; return at.set(x / (o.canvas.clientWidth || innerWidth) * 2 - 1, 1 - y / (o.canvas.clientHeight || innerHeight) * 2, z).unproject(cam); };
   const onScreen = (cam: T.Camera, p: T.Vector3) => { const q = v.copy(p).project(cam); return { x: (q.x * .5 + .5) * innerWidth, y: (.5 - q.y * .5) * innerHeight, ok: q.z < 1 && Math.abs(q.x) < .96 && Math.abs(q.y) < .94 }; };
   /** beside him, on the side with more room in the picture and no writing */
