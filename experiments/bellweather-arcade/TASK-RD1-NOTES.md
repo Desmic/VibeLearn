@@ -331,3 +331,29 @@ thins him by the distance of the game's own lens, which hangs unseen under the r
 Last build seen: b-cfa152047357 (844x390, RTX: two boat rides, nobody in the hull, he is never thinned). While he rides, `tickSight` has a branch of its own.
 Checks: `tools/probes/rd1-burst.mjs` (`--sight`, `--crowd`, `--then`), `rd1-burst-sheet.py`, `rd1-whole.mjs`, `rd1-rows.mjs --only hold`. Stills: `quality/rd1/final-*`,
 `boat-1920x1080-final-*`, `sight-*`. Open: who steps back slides without a walk; the 1920x1080 rides were seen on the build before `wholeZip`.
+
+## 26 December, evening: the sweep by kind (`qa/reviews/review-generalize-1.md`, "RD1")
+
+**He is whole on a ride at 1920x1080** (RTX, build b-cfa152047357, the source of beac404): boat 218 pictures, kite 230, nobody in the hull, he is
+thinned in none. Whether the game would have thinned him on these two rides was not recorded (only its value at the end: 1, whole); that the mend
+holds when it does is `rd1-whole.mjs` (logic slot). Boat: the lens's height never turns. He is gold on some of them:
+that is his joy (`ZIP_MOOD_SKIN.joy`), not a fault. Stills: `quality/rd1/final2-1920x1080-{boat,kite}.jpg`.
+
+**For the owner of `src/main.ts`** (not edited here):
+- RD1-MAIN-1, the empty boat. `fadeZipNear()` (about line 512; called in `cameraUpdate`) thins him by the distance from `camera.position` to him while that is
+  still the game's own follow lens; the ride's lens is laid over it later in the same frame (`play.ts` -> `ridePlace.lens`). So a lens nobody sees,
+  pressed against him, makes him vanish (.85 to 1.45 m). Mend: call it once the last overlay is laid, so that it measures from the lens that is drawn.
+  Then `wholeZip` in `src/city/ride-place.ts` can go. Same kind elsewhere: any overlay lens while the follow lens is squeezed (the stones over
+  the gap, the shots of his makings); by reading, not seen.
+- G-CONTACT-5 (by reading, not seen): `contact.visible=false` while `ridePos` is set, so no mark under him on a ride at Medium and Low.
+
+**Seen on the old build b-cfa152047357, logic slot, 844x390** (`tools/probes/rd1-else.mjs --only answer,wayback,whole,off`):
+- G-ANSWER-1, fault SEEN: "ride a dragon", "I want to ride a boat": made, he stays on his feet 11 s. MENDED IN SOURCE, NOT YET RUN IN THE GAME:
+  `said.ts` (`then: 'ride'`), `talk.ts` (`boarding`), `first-words-said.ts` (ASKING). The reader alone, in node, gives the wanted answer for 22 lines
+  but one ("me riding a dragon" is still met as company). "make a dragon and ride it" also made a RIDE creature; not now.
+- G-WAYBACK-1, fault SEEN: holding a tower's wall, the menu's way back leaves him at (3.72, .74, 2.47), still holding. MENDED IN SOURCE, NOT YET RUN: `resume.ts`
+  (`letGo`). Open: standing on top of a thing, `letGo` clears `feetY` without `o.lift(g())`; he may stay at that height. By reading.
+- G-GIVEWAY-4: tried once, a chair at .22 of its size when "bigger" was said: it ended 2.84 times as big, not 36. Not shown; no mend. A cat could not be got before the lens.
+- G-GIVEWAY-5: not tested (the horse never came between the lens and him). No mend.
+- G-LENS-3: dragon and boat turned about 200 degrees, then off by E: the lens never nearer than 2.63 and 3.54 m. But both landed with the lens only 30 to 60 degrees
+  from where the view went, so the opposite case is NOT tested. After the boat the lens looks some 37 degrees past him, so he may stand near the edge: not looked at.

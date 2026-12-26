@@ -404,7 +404,7 @@ export function buildRidePlace(o: RideHost) {
     /** (for its probe) another height map */
     remap(data: string) { inRoom = skyRoom(g(), data); },
     /** (task ST4) he is taken from here: whatever he climbs or stands on lets go of him where he is */
-    letGo() { foot.reset(); feetY = null; if (holding) { holding = false; o.ride(null); o.act(null, { blend: .2 }); } },   // (task ST4)
+    letGo() { foot.reset(); if (feetY !== null) o.lift(g()); /* (task RD1, 26 Dec, G-WAYBACK-1) from the top of a thing he is set on the ground, not at its height in the air */ feetY = null; if (holding) { holding = false; o.ride(null); o.act(null, { blend: .2 }); } },   // (task ST4)
     /** a bridge that will not carry him */
     weak: (t: RideThing) => deckKey(t) === 'weak',
     get limp() { return bridge?.state === 'limp' ? bridge.t : null; },

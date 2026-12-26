@@ -21,7 +21,7 @@ interface Asked {   // (task SV1)
   /** AF1: the world as the scene leaves it, at once and silent */ sceneLeaves?(): void;   // (task SV1)
   /** AF1: the scene's end, reached at once: whatever is under way is let go of */ passScene?(): void;   // (task SV1)
 }   // (task SV1)
-type PlayBack = { phase: string; riding: boolean; rides?: { leave?(x: number, z: number): boolean } /* (task RD1, 26 Dec) */; hopping: boolean; lose(): void; regain(): void; putBack?(s: Standing): void; putBackThings?(t: KeptThing[], page?: 'hers' | 'caught'): boolean; trap: { state: string }; seal?: { state: string } };   // (task SV1)
+type PlayBack = { phase: string; riding: boolean; rides?: { leave?(x: number, z: number): boolean; letGo?(): void } /* (task RD1, 26 Dec) */; hopping: boolean; lose(): void; regain(): void; putBack?(s: Standing): void; putBackThings?(t: KeptThing[], page?: 'hers' | 'caught'): boolean; trap: { state: string }; seal?: { state: string } };   // (task SV1)
 
 export function buildComingBack($: RunCtx): RunResume {   // (task SV1)
   const o = $.o, ask = $ as unknown as Asked, play = () => $.play() as unknown as PlayBack | null;   // (task SV1)
@@ -65,6 +65,7 @@ export function buildComingBack($: RunCtx): RunResume {   // (task SV1)
   function safeSpot(): [number, number, number] | 'stay' {   // (task SV1)
     const p = play(); if ($.phase === 'scene' || $.phase === 'end' || $.gateHeld || p?.hopping || ['meet', 'exchange', 'between'].includes(p?.seal?.state ?? '')) return 'stay';   // (the seal has him: SV1-R6)   // (task SV1)
     const G = keeping?.safe() ?? 'stay'; if (p?.riding && (G === 'stay' || !p.rides?.leave?.(G.at[0], G.at[1]))) return 'stay';   // (task RD1, 26 Dec) a ride he steers is no scene: it lets him go there
+    if (G !== 'stay') p?.rides?.letGo?.();   // (task RD1, 26 Dec, G-WAYBACK-1) let go, then move: a hold on a made wall kept him there
     return G === 'stay' ? 'stay' : [G.at[0], G.at[1], G.yaw];   // (task SV1)
   }   // (task SV1)
 
