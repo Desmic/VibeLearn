@@ -201,6 +201,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
   let bed: Instruments, amb: Instruments;
   /** oscillators of the written themes, counted together (the most at once: `themeVoices`) */
   const themeCount = voiceCount(THEME_CAP);
+  let windNoise: AudioBuffer;   // (task MU1, QUIET-1) the place's low air under a hush is made of it too
   let windGain: GainNode, windFilter: BiquadFilterNode, waterGain: GainNode, droneOsc: OscillatorNode, droneGain: GainNode;
   let lastT = -1, mood: Mood | null = null, moodName: string | null = null, place: Ambience = {}, nextPhrase = 4, birdT = 3, chimeT = 9, gustT = 0, gust = .4, duckT = 0;
   let vMusic = 1;   // the player's music volume (kit/settings 'volume.music')
@@ -229,7 +230,7 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
       verb.connect(dl); dl.connect(lp); lp.connect(g); g.connect(dl); lp.connect(musicBus);
     }
     // wind: looped noise through a moving bandpass
-    let b0 = 0; const nb = ring(ctx, 9, () => { b0 = .985 * b0 + .015 * (Math.random() * 2 - 1); return b0 * 6; });   // brown-ish
+    let b0 = 0; const nb = ring(ctx, 9, () => { b0 = .985 * b0 + .015 * (Math.random() * 2 - 1); return b0 * 6; }); windNoise = nb /* (task MU1) */;   // brown-ish
     const wind = ctx.createBufferSource(); wind.buffer = nb; wind.loop = true;
     windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 500; windFilter.Q.value = .7;
     windGain = ctx.createGain(); windGain.gain.value = 0; const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 820;
@@ -387,8 +388,8 @@ export function createSoundscape(audio: () => { ctx: AudioContext; master: GainN
     const g = ctx!.createGain(); g.gain.value = 0; g.connect(out); const o: OscillatorNode[] = [];
     const add = (f: number, type: OscillatorType, v: number, into: AudioNode) => { const n = ctx!.createOscillator(), a = ctx!.createGain(); n.type = type; n.frequency.value = f; a.gain.value = v; n.connect(a); a.connect(into); n.start(); o.push(n); };
     if (id === 'air') {   // (task MU1, AS1226-07) a large still place: a low breath of it, a little of what a phone can carry, each side its own, swelling and sinking slowly; nothing in it to listen to
-      let a = 0, b = 0; for (const side of [-.8, .8]) { const buf = ring(ctx!, 17 + side, () => { const w = Math.random() * 2 - 1; a = .985 * a + .015 * w; b = .9 * b + .1 * w; return a * 5 + b * .5; }), s = ctx!.createBufferSource(), hp = ctx!.createBiquadFilter(), lp = ctx!.createBiquadFilter(), v = ctx!.createGain(), p = ctx!.createStereoPanner(), lfo = ctx!.createOscillator(), d = ctx!.createGain();   // (task MU1)
-        s.buffer = buf; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 110; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .3; p.pan.value = side; lfo.frequency.value = side < 0 ? .047 : .061; d.gain.value = .3; v.gain.value = .7; lfo.connect(d); d.connect(v.gain); s.connect(hp); hp.connect(lp); lp.connect(v); v.connect(p); p.connect(g); s.start(); lfo.start(); o.push(lfo); }   // (task MU1)
+      for (const side of [-.8, .8]) { const s = ctx!.createBufferSource(), hp = ctx!.createBiquadFilter(), lp = ctx!.createBiquadFilter(), v = ctx!.createGain(), p = ctx!.createStereoPanner(), lfo = ctx!.createOscillator(), d = ctx!.createGain();   // (task MU1)
+        s.buffer = windNoise; s.playbackRate.value = side < 0 ? .83 : .93; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 110; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .3; p.pan.value = side; lfo.frequency.value = side < 0 ? .047 : .061; d.gain.value = .3; v.gain.value = .7; lfo.connect(d); d.connect(v.gain); s.connect(hp); hp.connect(lp); lp.connect(v); v.connect(p); p.connect(g); s.start(0, side < 0 ? 0 : 4.3); lfo.start(); o.push(lfo); }   // (task MU1, QUIET-1) the wind's own noise, slower, each side from another place in it: new noise made here stood the picture still for a tenth of a second as the Warden came
     } else if (id === 'note') { add(Q.note.hz, 'sine', 1, g); add(Q.note.hz * 2.003, 'sine', .1, g); g.connect(verb); }   // (task MU1: was the first of these)
     else if (id === 'thin') { add(Q.thin.hz, 'sine', 1, g); add(Q.thin.hz * 1.0017, 'sine', .5, g); }   // two a hair apart: it breathes, slowly
     else { const lp = ctx!.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.connect(g); add(Q.warm.hz, 'triangle', 1, lp); add(Q.warm.hz * 1.5, 'sine', .22, lp); add(Q.warm.hz / 2, 'sine', .35, lp); g.connect(verb); }

@@ -95,6 +95,7 @@ const worldTo = (v: number, secs: number) => { if (ctx && world) { world.gain.ca
 /** (task FS1, CR3c-07) the game is paused: the world's sound goes and its clock stops with the picture; the menu's own sounds stay */
 export function holdSound(v: boolean) {
   if (v === held) return; held = v; clearTimeout(restT); clearTimeout(showT); showT = 0; if (!ctx) return;
+  if (fxBus) { const g = fxBus.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v ? 0 : vFx, t, v ? .07 : .1); }   // (task MU1, OPENS-1) what rings on (a door, a break) goes and comes back as the world does; it was cut off
   if (v) { worldTo(0, .28); rest(340); } else { if (!document.hidden) up(ctx); worldTo(1, .4); }
 }
 /** (task FS1) a volume moved while paused: the world is heard at its true level until the hand has rested a moment */
@@ -102,7 +103,7 @@ const showWorld = () => { if (!held || !ctx || document.hidden) return; clearTim
 for (const k of ['volume.master', 'volume.music', 'volume.voices']) onSetting(k, 1, showWorld);
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else if (!held) up(ctx); });
 onSetting('volume.master', 1, v => { vMaster = v; if (master && !muted) master.gain.value = .5 * v; });
-onSetting('volume.effects', 1, v => { vFx = v; if (fxBus) fxBus.gain.value = v; });
+onSetting('volume.effects', 1, v => { vFx = v; if (fxBus && !held /* (task MU1, OPENS-1: it comes back with the world) */) { fxBus.gain.cancelScheduledValues(0); fxBus.gain.value = v; } });
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(ev, () => { touching = true; ensure(); setTimeout(() => { touching = false; }, 0); }, { passive: true, capture: true });   // (task FS1: first of all, so a touch the film keeps for itself wakes the sound too; a finger wakes it only as it lifts)
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = .3, slide = 0, delay = 0) {

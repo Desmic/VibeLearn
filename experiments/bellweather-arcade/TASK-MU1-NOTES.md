@@ -282,3 +282,14 @@ Everything here is measured. Nobody has heard it. "Offline" is `mu1-render.mjs` 
 - `film=0` skips the time in which the sounds are made, so the first 10 to 17 s of a take from there lack notes. After the film they have been made.
 - Takes: `warden-before`, `warden-after` (morning to the shell), `scene-after` (the Warden to the lab), `film/take6` (film and 156 s of morning, the last code), all under `_scratch_review/mu1/`. In take 6 the morning's `air`
   stays at -22 to -30 dBFS and goes into the next section at -22 to -19 (take 5: -45, then -20). Its longest stop in the morning was 1.2 s and no "held up", so the carrying of 3.9 s is proven offline only.
+
+### After the readers (`qa/reviews/review-MU1-sound-rows-1.md`), 26 December, claude-opus-5-6
+
+- **QUIET-1, mended.** The low air is made of the wind's own noise, two slower copies from two places in it. `mu1-coming.mjs` (new; processor profile in the game, RTX, look run, two each):
+  129 and 122 ms making the hush's sounds before, 1.6 and 1.6 ms after. The gaps between frames cannot show it: the PC was full, the middle gap was about 100 ms. The air's level is the same within
+  about 1 dB offline, a little darker over 600 Hz.
+- **AHEAD-1, mended as asked, but not seen in Chrome.** `mu1-ends.mjs` (new; the real modules on a real audio clock, headless Chrome, 60 s of the wall up and down): the old code already let go of every
+  source (7067 started, 7067 ended, 0 held 16 s after the music stopped) and so does the new (7205 of 7205). The wait of .4 s is left: 1.5 s would let the lines lag his height by up to 1.1 s more.
+- **AHEAD-2, mended.** The same probe with the sounds made late: 16 sources of a chord laid on it again for 7 to 9 s before, none after.
+- **OPENS-1, mended.** Paused 1 s after the opening: before, -26 to -29 dB until the clock stopped; after, -27 down to -70, and back in about .1 s.
+- What stalls the page: no new profile, the PC was not quiet.

@@ -166,3 +166,20 @@ I read all of score.ts, the made-sound half of instruments.ts, the score's routi
 - Cancel: only bars starting more than 1.1 s ahead are cancelled, so no note is cut after its attack. Each handle is called once, and its record is dropped once past.
 - Stall: at most the near 1.1 s plus one bar is written in a tick. The piece goes on from where it stopped, and the level comes in from zero. In the mock, 'bare' carried stalls of 3 to 10 s without being held up; at 12 s it was held up 2.2 s, with no doubled chord.
 - Pause fades the world and suspends the audio clock after 0.34 s. A hidden tab suspends the clock. Sound off sets the master gain to 0. The 6.5 s of written music waits with the clock or is silent, and resumes in place.
+
+## 26 December, 08:08: what became of the four rows (written by the supervisor from MU1's report)
+
+All four are mended; measured with the same script before and after; heard by nobody.
+
+| row | before | after |
+|---|---|---|
+| QUIET-1, time spent making the hush's sounds (processor profile in the game, two runs each) | 129 and 122 ms | 1.6 and 1.6 ms |
+| AHEAD-1, sources still held 16 s after 60 s of the wall going up and down (real sound modules, headless Chrome) | 0 of 7067 | 0 of 7205 |
+| AHEAD-2, held sounds laid on themselves when the sounds come late | 16, for 7 to 9 s | none |
+| OPENS-1, paused 1 s after the opening, level until the clock stops | stays at -26 to -29 dB | falls from -27 to -70 dB, back in about 0.1 s |
+
+- QUIET-1: the low air makes no new noise; it plays the wind's own noise as two slower copies from two places in it. About 1 dB from the level that landed, 1 to 3 dB darker above 600 Hz.
+- AHEAD-1: the leak the readers counted came from a mock; in real Chrome the old code let go of everything too. The mend was made as asked and does no harm.
+- The longest frames round the Warden's coming on look runs (236 and 299 ms before, 264 and 181 ms after) show nothing either way on a full PC; the profile time is the evidence.
+- Not checked: the pause fade by pressing pause in the game (measured on the sound module alone); a full take from the morning on this build; a phone; what stalls the page.
+
