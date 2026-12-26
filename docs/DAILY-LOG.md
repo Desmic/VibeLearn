@@ -57,6 +57,8 @@ This log covers the VibeLearn project from 7 September 2026 to 26 December 2026 
 - Astra's last pass over picked stills (AV10, 27 stills): direction for five pictures, the look written down with a palette and ten checks, ten changes (`quality/astra-av10-pictures-20261226/report.md`).
 - The five cold evidence batches (47 GB, 242,429 files) moved from drive E to `D:\VibeLearn-evidence\` on Desmic's "yes move them to drive D", each folder checked; E went from 19.5 to 65.6 GB free. Nothing deleted; the Google Drive copy waits for an upload tool (`docs/EVIDENCE-BACKUP.md`).
 - Four readers over the court, camera and stones landing (`2293321`): ten findings, all confirmed, with ST1 (`qa/reviews/review-court-camera-stones-landing-1.md`). RD1's bridge rail fails when he pushes along the rails; nothing of RD1 lands yet.
+- Astra's 5-hour window ran out at 13:54 (back 18:08; the week at 23 %): 22 defect rows across the level and no fixes (`TASK-AP1-NOTES.md`). Most of the window went on the supervisor's handling, not on looking; Desmic: "reason for babysitting astra?", "it wastes tokens", and asked for guidelines that keep evolving: `docs/ASTRA-GUIDELINES.md`. Tracers now carry Astra's rows to causes in code, and a measured look at the bottlenecks is running.
+- JB1 recorded the uncut whole-level walk on `2293321` (21 min 10 s, with sound, RTX at High).
 
 ## Friday 25 December 2026
 

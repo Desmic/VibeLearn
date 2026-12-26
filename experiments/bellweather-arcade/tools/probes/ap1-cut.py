@@ -1,0 +1,53 @@
+# (supervisor for task AP1) Cut sheets, bursts and single frames out of a recording of the game, one call each.
+#   python tools/probes/ap1-cut.py sheet <start_s> <end_s> [n=12]            n whole frames evenly spaced, 4 across
+#   python tools/probes/ap1-cut.py burst <start_s> [n=8] [step_s=0.2] [zoom=2] [cx=0.5] [cy=0.62]
+#                                                                           n frames in a row; zoom crops round (cx, cy), fractions of the frame
+#   python tools/probes/ap1-cut.py frame <t_s> [zoom=1] [cx=0.5] [cy=0.5]     one frame, whole or cropped, at full sharpness
+# AP1_REC names the recording (default: the whole-level walk on commit 2293321, 1920x1080, 25 pictures a second, 1270 s).
+# Each tile carries its second in the recording. The result's path is printed. Frames, not motion.
+import os, subprocess, sys, tempfile
+from PIL import Image, ImageDraw
+
+REC = os.environ.get('AP1_REC', 'E:/Projects/VibeLearn/_scratch_review/jb1/walk229/walk/walk-2293321-1920-with-sound.webm')
+FF = 'E:/Projects/VibeLearn/assets/third-party/ffmpeg/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe'
+OUT = 'E:/Projects/VibeLearn/experiments/bellweather-arcade/quality/ap1/walk'
+os.makedirs(OUT, exist_ok=True)
+
+
+def grab(t, zoom=1.0, cx=0.5, cy=0.5):
+    f = os.path.join(tempfile.gettempdir(), 'ap1-cut-%d-%d.jpg' % (os.getpid(), int(t * 1000)))
+    vf = []
+    if zoom > 1:
+        w, h = 1 / zoom, 1 / zoom
+        x, y = min(max(cx - w / 2, 0), 1 - w), min(max(cy - h / 2, 0), 1 - h)
+        vf = ['-vf', 'crop=iw*%.4f:ih*%.4f:iw*%.4f:ih*%.4f' % (w, h, x, y)]
+    subprocess.run([FF, '-v', 'error', '-y', '-ss', '%.3f' % t, '-i', REC, '-frames:v', '1', *vf, '-q:v', '2', f], check=True)
+    im = Image.open(f).convert('RGB'); im.load(); os.remove(f)
+    return im
+
+
+def tile(times, zoom, cx, cy, name, across=4, tw=480):
+    ims = [grab(t, zoom, cx, cy) for t in times]
+    th = round(tw * ims[0].height / ims[0].width)
+    rows = (len(ims) + across - 1) // across
+    sheet = Image.new('RGB', (across * tw, rows * th), '#202020'); d = ImageDraw.Draw(sheet)
+    for i, (t, im) in enumerate(zip(times, ims)):
+        x, y = (i % across) * tw, (i // across) * th
+        sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y))
+        d.rectangle([x, y, x + 62, y + 13], fill='#000000'); d.text((x + 3, y + 1), '%.1f s' % t, fill='#ffffff')
+    p = '%s/%s.jpg' % (OUT, name); sheet.save(p, quality=88); print(p)
+
+
+a = sys.argv[1:]
+num = lambda i, d: float(a[i]) if len(a) > i else d
+if not a or a[0] not in ('sheet', 'burst', 'frame'):
+    sys.exit(__doc__ or 'sheet | burst | frame')
+if a[0] == 'sheet':
+    s, e, n = num(1, 0), num(2, 60), int(num(3, 12))
+    tile([s + (e - s) * i / max(n - 1, 1) for i in range(n)], 1, .5, .5, 'sheet-%04d-%04d' % (s, e))
+elif a[0] == 'burst':
+    s, n, step, zoom = num(1, 0), int(num(2, 8)), num(3, .2), num(4, 2)
+    tile([s + step * i for i in range(n)], zoom, num(5, .5), num(6, .62), 'burst-%06.1f-z%g' % (s, zoom))
+else:
+    t, zoom = num(1, 0), num(2, 1)
+    p = '%s/frame-%06.1f-z%g.jpg' % (OUT, t, zoom); grab(t, zoom, num(3, .5), num(4, .5)).save(p, quality=90); print(p)

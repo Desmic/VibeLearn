@@ -42,6 +42,9 @@ a better use of Astra, say so and do the better thing.
    throws away its warm context and costs the supervisor's tokens too. If something is wrong with the set-up, that is
    a lesson for the next start, not a reason to interrupt this one. (Stop it only for harm: writing where it must
    not, or a runaway that is plainly spending the window on nothing, such as polling a queue.)
+   **If one must be stopped, stop Codex itself:** ending the shell that started it leaves `codex.exe` running on
+   Windows. End that process, then check that the session record's token total has stopped growing, before anything
+   else is started. Never run two Astra sessions at once: they spend the same window.
 3. **Prepare so that its usage goes on seeing, not on plumbing.** Before the start have ready: its own git worktree
    at the right commit; a built game in it; the way to play in one command (a play script that takes its turn for the
    card by itself and tiles its stills); the newest uncut recording of the whole level with a tool that cuts sheets,
@@ -111,7 +114,16 @@ a session with a new message (its context comes back with it, so a fresh lean se
    astra?", "also it wastes tokens".
 5. In all, the window went from 16 % to 55 % with one short play run to show for it. Guidelines 2 to 5 are the
    answer: prepare first, start once, small context, no waiting through Astra.
+6. The second stop stopped nothing: the shell ended, Codex ran on. The "stopped" session and the lean one worked
+   side by side on the same window (the first went on to play the court, the Warden's scene and the pool), and the
+   limit came at 13:54, after the lean session had made twelve steps. Their notes ran together too: both counted
+   their rows from AP1-03.
+7. The day's result from a whole 5-hour window: 22 defect rows across the level with Astra's reasoning, four rows of
+   what to keep, no fixes (`experiments/bellweather-arcade/TASK-AP1-NOTES.md`). The contact rows (feet on rails,
+   rims and stones) stayed suspicions, because its one close cut was aimed too high.
 
 ## How these changed
 
 - 26 Dec 2026: first written, from the day above.
+- 26 Dec 2026, 14:05: a stopped shell leaves Codex running (guideline 2, and item 6 of what went wrong); the day's
+  result written down (item 7).
