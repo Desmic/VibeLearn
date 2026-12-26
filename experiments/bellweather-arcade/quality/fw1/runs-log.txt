@@ -663,3 +663,5 @@ b-aaa0a77a9193  844  STUCK-1 from 8.2 m: child 1.6 m from him, "...He's nice." i
 the same build with the last two lines patched in (his half width .5 to .8 in the judging, the scarf with it):
                 844 and 1920, dragon and scary dragon from the film's real end: the child clear of him and of the scarf while they speak. Dragon at 1920 still small.
                 1920 REST-1: asking let go unsaid, line closed and opened again: the microphone's mark stands (page told it is secure). A line left open from the asking gets it only at the next opening.
+
+ROUND 4, 26 Dec 15:20 to 16:50 (task FW1): b-ad4e275ae537, b-14e789b475a0 (iterating, 1920), b-d28493ba3a21 (1920), b-716078017625 (1920 and 844). What was seen: TASK-FW1-NOTES.md, Round 4.

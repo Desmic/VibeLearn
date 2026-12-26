@@ -204,9 +204,10 @@ export function buildPlay(o: PlayOpts) {
   /** the place for a thing of this size: what flies hangs over heads, what stands stands */
   const placeFor = (A: PlaceAsk, s: Size, p: Props, yaw?: number /* (task WL1) */): Spot => {
     // (task LN1) on a phone the first one hangs a little lower and nearer him: a wide, short picture of the two cannot hold what is 5 m off
-    const one = madeCount === 0 && view.aspect > 1.95, beside = one ? airy(p) ? Math.max(2.6, s.r + 1.3) : Math.max(4.4, s.r + 2.2) /* (task WL1, AS1-R22: held that near, a house had only the stream to stand in) */ : spanning(p) ? s.r + 2.6 /* (task WL1, WL1-D2: a bridge lies low and flat: made far off, the people hid it) */ : undefined;
+    // (task FW1, W1226-FW1-02) and on every screen: he, whoever asked for it and the first thing are one picture (at 16:9 it was made 9 m off, behind the crowd), and never over the water
+    const one = madeCount === 0, beside = one ? airy(p) ? Math.max(2.6, s.r + 1.3) : Math.max(4.4, s.r + 2.2) /* (task WL1, AS1-R22: held that near, a house had only the stream to stand in) */ : spanning(p) ? s.r + 2.6 /* (task WL1, WL1-D2: a bridge lies low and flat: made far off, the people hid it) */ : undefined;
     if (spanning(p)) { const z = o.zip(), G = PLAY_LIMITS.gate.at; return placeInView(A, s, { beside, keep: gateBox(), long: { half: s.r, wide: Math.min(.6, s.r * .3), yaws: yaw === undefined ? undefined : [yaw] }, way: [z.x, z.z, G[0], G[1]] }); }   // (task WL1, WL1-R3) it lies on open paving beside the way to the gate
-    return airy(p) ? placeInView(A, s, { air: PLAY_ACT_LOOK.overHeads - (one ? .55 : 0), stir: (p.flies ?? 0) >= .5 ? PLAY_ACT_LOOK.circle[1] : .2, beside, keep: gateBox() /* (task WL1) */ }) : placeInView(A, s, { beside, keep: gateBox() /* (task WL1) */ });
+    return airy(p) ? placeInView(A, s, { air: PLAY_ACT_LOOK.overHeads - (one ? .55 : 0), stir: (p.flies ?? 0) >= .5 ? PLAY_ACT_LOOK.circle[1] : .2, beside, wall: one ? 1.5 : undefined /* (task FW1) */, keep: gateBox() /* (task WL1) */ }) : placeInView(A, s, { beside, keep: gateBox() /* (task WL1) */ });
   };
   /** (task WL1, WL1-R4) the place for a new thing, and how much smaller it is made so that it stands whole and clear in the picture (a wide wall of letters was made where nobody saw it) */
   const isGrave = (word: string) => !!graveOf(readWords(o.spec, word).at(-1)?.means ?? word);   // (task WL1, WK1)
@@ -398,7 +399,7 @@ export function buildPlay(o: PlayOpts) {
         const C = detail.near ??= { i: 0, ran: -1, best: 1e9, to: null }; if (C.ran === clock) return false; C.ran = clock;   // (one way a frame: asking what stands there is dear)
         const a = [0, .35, -.35, .7, -.7][C.i++], off = new T.Vector3(cam.position.x - z.x, 0, cam.position.z - z.z), far = off.length(), c = closeOnBoth(z, m, cam, off.normalize().applyAxisAngle(new T.Vector3(0, 1, 0), a), far);
         if (c && c.D + Math.abs(a) * 2 < C.best) { C.best = c.D + Math.abs(a) * 2; C.to = { ...c, far }; }
-        if (C.i < 5) return false; detail.answered = true; if (!C.to) return false;
+        if (C.i < 5) return false; detail.answered = true; if (!C.to) { if ((window as unknown as { __vlFirstAsk?: { judging: boolean } | null }).__vlFirstAsk?.judging) detail.start = clock - MAKING.judged - .01; return false; } /* (task FW1, AP1-02) no nearer picture of it: the judging's own begins at once */
         detail.close = C.to; detail.from = [1, 0]; detail.start = clock; glide.start(MAKING.across, 0, undefined, MAKING.rate); }
       if (detail.close) {
         if (detail.close) { const c = detail.close; let v = bothFrom(z, m, cam, c.n, c.D);

@@ -288,7 +288,7 @@ export const TOWN_BED: OpenWaveSpec & { meshes: Record<string, number> } = { mes
 /** how it is staged. `after`: s from a making to the first look; `his`: s his own line keeps the air (theirs waits); `line`: s a line stands at the least;
  *  `cheer`: how many near him make the noise at an odd thing or a want met; `chase`: nothing is asked while Mira's page is loose;
  *  `merge`: s in which a thing and what he does to it at once are one thing; `walk`: m/s of a step */
-export const TOWN_TIMES = { after: .35, his: .4, line: 2.2, cheer: 4, chase: true, keepSize: .36, keepLong: .62, merge: .5, walk: .85 };
+export const TOWN_TIMES = { after: .35, his: .4, line: 2.2, cheer: 4, chase: true, keepSize: .36, keepLong: .62, merge: .5, walk: .85, tells: 3 /* (task FW1) s for which what they think of a thing is told to him, not to it */ };
 /** the old bell on the high stone is rung (town-life.ts `rang`; first-words-high-place.ts): who shows it, one after another, without a word. LOOKS up to the stone's top */
 export const TOWN_BELL: { who: string; do: Deed }[] = [
   { who: 'singer', do: { feel: 'inward', look: 'stone', secs: 6, seen: 'does not stop him; eyes shut, listens to the end of it' } },

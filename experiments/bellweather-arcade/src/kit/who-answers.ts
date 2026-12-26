@@ -116,7 +116,8 @@ export function createWhoAnswers<D>(spec: TownSpec<D>) {
     });
     return win as Reply<D> | null;
   }
-  const close = (now: number, met: boolean) => { if (!open) return; if (met) settled.add(open.want.id); closedAt = now; open = null; };
+  /** (task FW1) wants let go before they were met: what meets one still is that person's to answer, not a passer-by's */ const lapsed = new Set<string>();
+  const close = (now: number, met: boolean) => { if (!open) return; if (met) { settled.add(open.want.id); lapsed.delete(open.want.id); } else lapsed.add(open.want.id); /* (task FW1) */ closedAt = now; open = null; };
 
   return {
     get open() { return open?.want.id ?? null; },
@@ -153,7 +154,10 @@ export function createWhoAnswers<D>(spec: TownSpec<D>) {
       let r: Reply<D> | null = null, want: string | null = null, met = false;
       const own = best(spec.replies.filter(x => x.alone), t, odd, at, spec.near, new Set(), aloud, now);
       const gift = own ? null : best(spec.replies.filter(x => x.keeps), t, odd, at, spec.near, new Set(), soon, now);
-      const w = open && soon && !own ? inOrder(open.want, t, odd, at, now) : null;
+      // (task FW1) the thing that meets a want may wait longer for the voice before it, and meets it also when the want had been let go
+      const later = !o.hush && wait <= spec.wait * 2;
+      if (!open && later && !own) for (const id of lapsed) { const W = spec.wants.find(x => x.id === id), a = W && !settled.has(id) ? inOrder(W, t, odd, at, now) : null; if (a?.settles) { open = { want: W!, pieces: new Set(), replies: 0, asked: now, answered: null, idle: 0 }; break; } }
+      const w0 = open && later && !own ? inOrder(open.want, t, odd, at, now) : null, w = w0 && (soon || w0.settles) ? w0 : null;   // (task FW1)
       // what was asked for by name, or meets the want, is not carried off as a gift; nor is anything by one who only takes it for want of better (`after`)
       if (own) r = own;
       else if (gift && !(w && (w.words || w.act || w.settles || gift.after))) r = gift;
@@ -164,7 +168,7 @@ export function createWhoAnswers<D>(spec: TownSpec<D>) {
       }
       r ??= best(spec.replies.filter(x => !x.keeps && !x.alone), t, odd, at, spec.near, new Set(), aloud, now);
       if (!r) return null;
-      const ok = (want || r.keeps ? soon : aloud) && !stale(r.say, now), say = ok ? spaced(r.say ?? []) : [], hold = say.length ? wait : 0;
+      const ok = (want ? later : r.keeps ? soon : aloud) /* (task FW1) */ && !stale(r.say, now), say = ok ? spaced(r.say ?? []) : [], hold = say.length ? wait : 0;
       said.set(r.id, (said.get(r.id) ?? 0) + 1); last = r.id; lastWho = r.who; speak(say, now, hold);
       if (r.keeps) kept.set(r.who, { thing: { ...t, facts: { ...t.facts }, props: { ...t.props } }, at: now });
       const others: Reply<D>[] = [], skip = new Set([r.who, ...(r.with ?? []).map(x => x.who)]);

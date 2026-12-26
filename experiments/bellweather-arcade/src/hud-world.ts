@@ -459,8 +459,8 @@ export function buildHudWorld(o: HudWorldOpts) {
       if (!at.seen && !label) G.people.forEach((r, i) => { if (i < G.bodies && x < r.x1 + 10 && x + S.w > r.x0 - 10 && y < r.y1 && y + S.h > r.y0 - H * .12) c += .7; });
       // (task FW1) the child's asking stood over the baker beside them, and read as hers: a line is nearer its speaker's head than anybody else's
       if (at.seen && !label && (window as unknown as { __vlFirstAsk?: { over: boolean } | null }).__vlFirstAsk?.over === false) G.people.forEach((r, i) => { const m = (r.x0 + r.x1) / 2, own = Math.abs(cx - (F.x0 + F.x1) / 2); if (i < G.bodies && !(zf && zf.x1 > r.x0 && zf.x0 < r.x1) && (at.x < r.x0 || at.x > r.x1) && r.y0 > y && m > x && m < x + S.w && Math.abs(cx - m) < own + 12) c += .6; if (zf && i === 0 && (cx - (zf.x0 + zf.x1) / 2) * (at.x - (zf.x0 + zf.x1) / 2) < 0) c += .8; });   // (task FW1)
-      if (at.seen && S.q.who === 'Kid' && asking()) c += Math.abs(cx - (F.x0 + F.x1) / 2) * u * 3 + (y > F.y0 ? 4 : 0);   // (task FW1, WORDS-3) theirs alone: over their own head, never across the one who asks
-      if (at.seen && S.q.who === 'Kid' && asking()) for (const r of madeNow()) if (meet(x, y, S, r) > S.w * S.h * .05) c += 1.4;   // (task FW1, P7) nor across what they are judging
+      const judged = at.seen && S.q.who === 'Kid' && asking() ? madeNow() : null; if (judged) c += Math.abs(cx - (F.x0 + F.x1) / 2) * u * (judged.length ? .8 : 3) + (y > (judged.length ? F.y1 : F.y0) ? 4 : 0) /* (AP1-01: with what they judge right over them, beside their head) */;   // (task FW1, WORDS-3) theirs alone: over their own head, never across the one who asks
+      if (judged) for (const r of judged) if (meet(x, y, S, r) > S.w * S.h * .05) c += 4;   // (task FW1, P7) nor across what they are judging
       for (const r of G.soft) c += meet(x, y, S, r) * u * u * 9;
       return c; };
     let bx = M.x0, by = M.y0, best = 1e9; const nx = 30, ny = 20, sx = (M.x1 - M.x0) / nx, sy = (M.y1 - M.y0) / ny, go = (x: number, y: number) => { if (x < M.x0 - .01 || x > M.x1 + .01 || y < M.y0 - .01 || y > M.y1 + .01) return; const c = cost(x, y); if (c < best) { best = c; bx = x; by = y; } };

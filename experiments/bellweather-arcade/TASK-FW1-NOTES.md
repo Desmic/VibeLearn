@@ -63,3 +63,23 @@ Sheet: `quality/fw1/round3-before-after.jpg`. Runs: end of `quality/fw1/runs-log
 - Needed from play.ts for W1226-FW1-02: `placeFor`, `one`. See the third picture row, left: the trial.
 - Not seen: item 4 at 844; item 5 at 844; a red dragon further than 12 m; the walk from the recording's own place (PICT-2).
 Next, round 4 (not begun): PICT-2 from the recording's place, AP1-01, AP1-02, AP1-07b (`qa/reviews/review-astra-rows-traced-1.md`, second reader's mends first), Zip bent out of the picture after "bigger" (JB1, 196 to 198 s), a passer-by answering the fierce dragon in the child's place.
+
+## Round 4, 26 Dec from 15:00 (task FW1), model claude-opus-5-6
+What was changed (every line marked):
+- `src/city/play.ts` placeFor: the first thing of all stands near him at every screen shape (2.6 m for what flies, 4.4 m for what stands), and what flies does not hang over the water. Line of the making's shot: with no nearer picture of the thing to go to, the judging's picture begins at once (AP1-02).
+- `src/run/first-ask.ts` seeBoth: the thing is measured (half its width, its height, its circle, one wingbeat); walls and the stall before it or the child cost; Zip and it stand side by side, his raised arm counted; he is not larger than the picture can hold; all three in one picture unless no place holds them. PICT-2: a place at his back cost a flat 6 and skipped every other cost, so it was often the cheapest: that was the fault, seen again from the recording's own place. The lens may stand over the runnel. It does not go past anybody's face.
+- `src/city/town-life.ts` drawn(): the one a scene's lens is on is never taken out as somebody in the way (the child vanished from their own picture at 2.6 m).
+- `src/hud-world.ts`: with what they judge over their head, the child's line goes beside the head.
+- `src/city/play-guesses.ts` settleFan (AP1-07b): a row on another row may go aside, does not slide through it, and does not hop to its other side.
+- `src/kit/who-answers.ts`: a want let go unmet is still answered by its own person when the thing that meets it comes, and that answer waits up to twice as long for the voice before it (a passer-by answered the fierce dragon). Checked in node on the built modules: after 60 s, and with somebody speaking for 4 s, the child answers.
+- `src/city/zip-notices.ts`: with the lens within 4.1 m his start (a deep crouch) is played as a step back.
+- `tools/probes/fw1-src.sh`: compiles into a clean folder. Its older way had copied `src` into itself 16 deep in game-a, and that made each build take ten minutes; it takes one to three now. That nest (game-a/out/src/src and game-a/new) is mine and can go with the build copy.
+
+Seen on the RTX, High (look runs; film=0, so NOT from the film's real end):
+- b-d28493ba3a21, 1920x1080: "dragon", "scary dragon", and "dragon" from (-1.2, 2.3), where the recording stood. b-716078017625: 1920x1080 "scary dragon", "house", "dragon" from the recording's place; 844x390 "dragon", "scary dragon", "house"; the offered words round a full turn at both sizes. Both builds are full compiles; first-ask.js had one line added for the probe (window.__see).
+- Sheets: quality/fw1/round4-before-after.jpg (top row before, then after; bottom: house, the words before and after), quality/fw1/round4-844.jpg.
+- Offered words over each other while turning, counted from logged centres and guessed word widths: 1920 before 45 of 2160 pairs, after 0 of 1008 (one guessed word only on offer then); 844 after 1 of 1704, for one sample of about .2 s, while the view turned.
+Not seen: Zip's step back at "bigger" with the lens near him (my probe's lens stood 5 m off, so his old start played, whole in the picture); a passer-by's case in the running game (node only); any of it from the film's end; a tree and AP1-02 only on earlier builds of this round.
+Known: the lens travels far (about 8 m) from the recording's place and one person was large before it on the way (M20 s-10, N84 s-10); the small golden animal walks into the foreground; with a dragon low over the child the line can touch its belly (M20 s-04).
+Probe: _scratch_review/fw1/r4.mjs (r4c.mjs), sim4.mjs (the lens's choice, offline).
+Next: the four not seen, then part 7 stays parked.

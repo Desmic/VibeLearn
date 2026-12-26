@@ -23,6 +23,9 @@ const W = (s: string) => s.split(',');
 /** the files his gestures are in (fetched when the listener starts, so none comes late) */
 export const NOTICE_FILES: ClipFile[] = ['cmuOther', 'cmuCrowd', 'cmuStory', 'mixamoStory', 'meshyOther', 'feel', 'zipIdle'];
 
+/** (task FW1) nearer to the lens than this (m, to his feet), a reaction that bends him down is played as another that keeps him in the picture */
+export const NOTICE_CLOSE: { lens: number; instead: Record<string, string> } = { lens: 4.1, instead: { startle: 'BackAway' } };
+
 /** a word he only stands beside (its nature is `still`: a death, a war, a faith, a people). His eyes rest on it, he is quiet, and for
  *  `hush` s nothing else is shown: no laugh, no jump, no look round at the player */
 export const NOTICE_STILL = { nature: 'still', feel: 'calm', secs: 7, hush: 12 };

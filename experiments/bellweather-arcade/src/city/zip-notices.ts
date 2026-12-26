@@ -13,7 +13,7 @@
 import * as T from 'three';
 import { useClipFiles } from '../people/clip-library';
 import type { ActOpts } from '../zip/zip-motion';
-import { NOTICE_FILES, NOTICE_GAP, NOTICE_HANDS, NOTICE_HEARS, NOTICE_MADE, NOTICE_MARK, NOTICE_MOMENTS, NOTICE_OWN, NOTICE_PAGE, NOTICE_POOL, NOTICE_REST, NOTICE_STILL, type NoticeAct, type NoticeAnswer, type NoticeTurn } from '../worlds/first-words-zip-notices';
+import { NOTICE_CLOSE, NOTICE_FILES, NOTICE_GAP, NOTICE_HANDS, NOTICE_HEARS, NOTICE_MADE, NOTICE_MARK, NOTICE_MOMENTS, NOTICE_OWN, NOTICE_PAGE, NOTICE_POOL, NOTICE_REST, NOTICE_STILL, type NoticeAct, type NoticeAnswer, type NoticeTurn } from '../worlds/first-words-zip-notices';
 import { ZIP_IDLES } from '../worlds/zip-takes';   // (task ZT1)
 import { STRIDE_SPEEDS } from '../worlds/first-words-stride';   // (task FT1 decides how fast he moves)
 
@@ -63,7 +63,8 @@ export function buildZipNotices(o: ZipNoticesOpts) {
   o.body.express = (n, s) => { if (!mine) theirs.face = !!n; raw.express(n, s); };
   const taken = (n: string | null) => { if (mine) return; own.act = null; own.cut = -1; theirs.bodyTill = n ? clock + 3 : -1; };
   o.body.act = (n, a) => { taken(n); raw.act(n, a); };
-  o.body.react = n => { taken(n); raw.react(n); };
+  // (task FW1, JB1's walk) with the lens close to him his start bent him right out of the picture, two seconds of nothing but hair: then he backs away on his feet instead
+  o.body.react = n => { taken(n); const c = NOTICE_CLOSE, w = c.instead[n]; if (w && o.camera.getWorldPosition(new T.Vector3()).distanceTo(o.zip()) < c.lens) raw.act(w, {}); else raw.react(n); };
   const by = (f: () => void) => { mine = true; try { f(); } finally { mine = false; } };
   /** somebody else's look, still standing (one left behind and never taken back is let lapse) */
   const looked = () => theirs.look && clock - theirs.lookAt < 12;
