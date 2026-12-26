@@ -330,3 +330,19 @@ Open, seen in these runs, not mended (outside the seven rows):
 - Not run at 844x390: the whole of this list.
 - Open, not traced: (1) after "many kites" none goes out for 22 to 29 s (three runs of three; a single kite: 7 to 8 s). play-rides.ts newestThing does not return the many until then (it gave the old kite, id 2, in b-c31bf9727c12), so canGo or `still` is false for them; which part, not known. (2) walking home past the kite: free in two runs, taken in one (b-7eeb4dcc2a82, 17:10), no key but the walk.
 - Next: (1) and (2) with the values logged; then 844x390 once, all of st4-last.mjs; the new home place after the credits themselves (seen there only at the older x .4).
+
+## 26 December, 17:39 on: the landing's last looks, faults A and B, the "where else" rows (model: Opus 5.6)
+- Landed as 72db1de, seen in b-2d2ac28055ed: 844x390: home by Continue and after the real credits, bridge, "ride" at -43, to an old kite, with "grave", with many kites, two waves (408 frames, .13 m under at most). 1920x1080: far "ride", many kites. The far "ride" was not seen at 844x390 then: B took him.
+- A, traced: "many kites" with an older kite by him makes that one many (its age runs on, id 2), so it never counted as said out here and never went out by itself; the 22 to 29 s were the probe's own wait, until its "ride". Mend: Thing.anew (play-ctx.ts), set by "many" (play-making.ts act), read by newestThing (play-rides.ts).
+- B, traced (st4-wayback.mjs --case home, taken 2 of 3): when the picture of the waiting kite lets go, his view is left on the kite (.86 to .98 straight at it), so the first push of "w" goes at it, from 6 m, and the 5.7 m were reached in a third of a second. Mend: once the city is his, only from 4.4 m (as near as the stone lets him) and after .35 s of going straight at it (WALL_WAY.again; was `straight`).
+- G-WAYBACK-3, seen before (b-2d2ac28055ed: at z -55.55 for 30 s, `holds` true, no Gate); mended in `waits` as in `armed`.
+- G-WAYBACK-4, seen before (from (-.9, -4.6) to (2.5, -41.4)); run/keeping.ts safe().
+- G-LENS-2's twin: `keeps` on wall-way.ts `shot`. By code only.
+- G-CONTACT-3, G-WORDS-5: not taken (not in that file; the ring stood clear of him in every still of these runs).
+- tools/probes/st4-wayback.mjs (new): on, ground, home, at.
+- B, the last form (the 4.4 m one kept him from it altogether: the rail stops him at 5.1 m): once the city is his the kite takes him when the stone has stopped him (under 1 m/s) and he still pushes toward it (.7 of the push) for .3 s. A's `anew` is set in another() too (that is the way "many kites" goes).
+- Seen, 18:30 to 19:04 (RTX, muted, keys, 844x390 only): b-92125418bac2: WAYBACK-3, WAYBACK-4, far "ride". b-3bb2e32526df: A. b-a7415ebff322: B, three walks home, none taken; walking at it, taken after 5.2 s (about 4 of them pushing at the rail; the probe changes keys all the time and he jitters there).
+- By code only: `keeps`; WAYBACK-3 after a ride of another kind. Not run at 1920x1080: this whole list.
+- "ride the grave" with a kite last made: takes the kite. Left so: what can carry him takes him (W1226-ST4-14).
+- Where else the same kind may occur: A: "bigger" or a colour said out here to an older thing does not send it out. B: before the first ride the 5.7 m rule stands (there it is wanted). WAYBACK-3: state `back` cannot be there before the city is his, except by a "ride" from over 15 m.
+- Next: this list once at 1920x1080; a steady push at the rail timed; AP1's rows.

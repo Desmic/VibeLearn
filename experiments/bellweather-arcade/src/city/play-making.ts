@@ -155,7 +155,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
   function creatureFor(word: string, kind: string, colour: string | null, seed: number, still = false, as?: SaidThing) {   // (task SY1)
     return $.talk.body(word, still && !as ? 'still' : kind, colour, seed, as);   // (task SY1; task QM1, WK1-D5: a still word is lettering, and nothing that lives)
   }
-  function another(t: Thing, obj: T.Object3D, c: LetterCreature | null, size: { radius: number; height: number }) {   // (task SY1)
+  function another(t: Thing, obj: T.Object3D, c: LetterCreature | null, size: { radius: number; height: number }) { t.anew = t.t; /* (task ST4) "many kites" to the one he has: said out here, it goes out over the water */   // (task SY1)
     const first = t.members[0], A = $.placed() ? $.placeAsk() : null, mm = member(t, obj, c, A ? first.holder.position.clone() : spot(size.radius), size, first.grow?.to ?? first.holder.scale.x, $.sideOn(), .6);   // (task SY1)
     if (A) { const p: { x: number; y: number; z: number; yaw?: number } = $.placeFor(A, $.sizeAt(mm), t.props); if (p.yaw !== undefined) mm.holder.rotation.y = p.yaw; mm.holder.position.x = p.x; mm.holder.position.z = p.z; $.settleAt(mm, p); }   // (task SY1)
     if (!c && $.spanning(t.props)) mm.inner.position.y = mm.inner.userData.rest = .06 - mm.s.lo; arrive(mm, t, t.word);   // (task SY1, B1-08, B1-10)
@@ -343,7 +343,7 @@ export function buildMaking($: PlayCtx): PlayMaking {   // (task SP1)
         mm.body.offset = off; mm.body.home.copy(c0);
       }
       if (!A) { first.body.offset = new T.Vector3(); first.body.home.copy(c0); }
-      t.facts.count = t.members.length; sfx.scatter(); $.bark(PLAY_LINES.many, 2.4); $.town(PLAY_TOWN.many, c0);
+      t.anew = t.t; /* (task ST4) as another() */ t.facts.count = t.members.length; sfx.scatter(); $.bark(PLAY_LINES.many, 2.4); $.town(PLAY_TOWN.many, c0);
       if (inRow) return;   // (task PL1)
       if ($.pageState === 'loose') $.later(.8, () => $.checkPage(t));
       if ($.phase === 'words') $.later(.8, () => $.checkProblems(t));

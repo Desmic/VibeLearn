@@ -42,7 +42,7 @@ export function buildWall($: RunCtx): RunWall {
   const G = window as unknown as { __vlLakeWall?: LakeWall; __vlDebug?: { zipRig?: { root: T.Object3D; lookAt(w: T.Vector3 | null): void; feel(n: string | null): void } }; __vlZipV3?: { act?(n: string | null, a?: object): void } | null };
   let state: State = 'off', ride: WallRide | null = null, thing: TakenThing | null = null, since = 0, k = 0, cut = false, idle = 0, restlessAt = -1, again = false, edgeSince = Infinity /* (task ST4, RING-3) when he last came to the edge */, isleGround: unknown = null, courtFloor = 0;   // (task ST4)
   const was = new T.Vector3(), from = new T.Vector3(), spot = new T.Vector3(), at = new T.Vector3(), edge = new T.Vector3(...W.edge), out = new T.Vector3(), v = new T.Vector3(), prev = new T.Vector3(), shotAt = new T.Vector3();
-  const shot: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0 };
+  const shot: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: 0, rate: 3, raw: true, shake: 0, keeps: true /* (task ST4, G-LENS-2) a drag while the picture is held is not paid out as a turn when it lets go */ } as Shot & { keeps: true };
   const play = () => $.play() as unknown as PlayHere | null, go = (s: State) => { state = s; since = $.t; note(s); };
   const writing = () => !!$.dream()?.line.isOpen, stood = new T.Vector3(), way = new T.Vector3();
   /** the stick's push on the ground, as his feet are told it (from the lens): its length, and how much of it goes toward `to` */
@@ -112,7 +112,7 @@ export function buildWall($: RunCtx): RunWall {
     from.copy(thing!.obj.position); at.copy(o.zip()); go('comes');
   }
   /** (task ST4, W1226-ST4-12) "ride" said to it from far off (he has walked away from the edge): it flies back to him, wherever he is by then, and takes him up there. Before his first ride down the wall it goes out over the edge again when he is near it */
-  let called = 0, backFor = 1; const beside = new T.Vector3(), nearEdge = () => Math.hypot(o.zip().x - W.edge[0], o.zip().z - W.edge[2]) < W.mark.far;
+  let called = 0, backFor = 1, pushed = 0; const last = new T.Vector3(); const beside = new T.Vector3(), nearEdge = () => Math.hypot(o.zip().x - W.edge[0], o.zip().z - W.edge[2]) < W.mark.far;
   function callBack() { from.copy(thing!.obj.position); backFor = Math.min(W.back.most, Math.max(W.back.least, from.distanceTo(o.zip()) / W.back.speed)); called = thing!.id; sfx.whoosh(); o.zipLook?.(thing!.obj.position); $.express('delight', .4); go('back'); }
   function comesBack(dt: number) {
     const q = thing!, z = o.zip(), u = Math.min(1, ($.t - since) / backFor), e = u * u * (3 - 2 * u), p = q.obj.position; v.set(from.x - z.x, 0, from.z - z.z).normalize(); beside.set(z.x + v.x * W.back.aside, z.y + W.back.up, z.z + v.z * W.back.aside);
@@ -161,8 +161,10 @@ export function buildWall($: RunCtx): RunWall {
       const P = pushTo(spot); if (P.push > .05 || writing() || stood.distanceToSquared(z) > .01 || Math.hypot(z.x - spot.x, z.z - spot.z) > W.mark.far /* (task ST4) */) { idle = 0; restlessAt = -1; stood.copy(z); } else idle += dt;
       if (idle > W.restless.after && (restlessAt < 0 || $.t - restlessAt > W.restless.every)) { restlessAt = $.t; note('restless'); $.express('wonder', .4); $.later(W.restless.wonder, () => { if (state === 'waits') $.express(null, 1.2); }); }
       hang(dt); if (thing?.asked) { if (Math.hypot(z.x - spot.x, z.z - spot.z) > W.mark.far) { if (k >= 1 && !p?.riding && !writing()) { thing.asked = false; callBack(); return; } } /* (W1226-ST4-12) */ else if (k >= 1 && !p?.riding && !writing() && afoot(p)) { thing.asked = false; comeFor(); return; } }   // (task ST4, RING-1) "ride" is E
+      if (!again && k >= 1 && !p?.riding && !writing() && z.z < $.F.end.onto) { note('he has walked on'); drop(); return; }   // (task ST4, G-WAYBACK-3) he has gone on without it: the Gate comes to him there, as it does when he has said nothing
       if (k < 1 || p?.riding || writing() || !afoot(p) /* (task ST4) */) return;
-      if (Math.hypot(z.x - spot.x, z.z - spot.z) < W.near && P.push > W.push && P.toward > (again ? W.straight : W.toward) /* (task ST4, W1226-ST4-15) */) comeFor();
+      if (again) { const A = W.again, slow = last.distanceTo(z) < A.still * dt; last.copy(z); pushed = slow && Math.hypot(z.x - spot.x, z.z - spot.z) < W.near && P.push > W.push && P.toward > A.straight ? pushed + dt : Math.max(0, pushed - dt); if (pushed > A.hold) { pushed = 0; comeFor(); } return; }   // (task ST4, W1226-ST4-15) at the end of the stone, and still going at it
+      if (Math.hypot(z.x - spot.x, z.z - spot.z) < W.near && P.push > W.push && P.toward > W.toward) comeFor();
       return;
     }
     // it comes in under him, and he is over the edge's stone

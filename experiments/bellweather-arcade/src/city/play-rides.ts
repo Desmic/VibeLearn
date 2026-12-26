@@ -199,7 +199,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   const canGo = (t: Thing) => !t.gone && !!t.members[0] && !t.members[0].body.frozen && !t.members[0].body.squashed && $.catcher?.m !== t.members[0] && riding?.t !== t && place?.bridge?.t !== (t as any) /* (RD1-R10) */;
   let lent: { t: Thing; asked: boolean } | null = null;   // (task ST4, RING-1)
   const goesOut = () => (window as unknown as { __vlRun?: { wall?: { log: { what: string }[] } } }).__vlRun?.wall?.log.at(-1)?.what === 'armed' && (newestThing()?.age ?? 99) < WALL_WAY.settled + 4;   // (task RD1, 26 Dec, W1226-ST4-05) nothing waits yet: run/wall-way.ts sends the new one out once it has settled
-  const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && !t.natures?.includes('still') /* (task ST4, RING-5) what only stands there is no ride */ && (!n || t.t < n.t)) n = t; return n && { id: n.id, age: n.t }; };
+  const newestThing = () => { let n: Thing | null = null; for (const t of $.things) if (canGo(t) && !t.natures?.includes('still') /* (task ST4, RING-5) what only stands there is no ride */ && (!n || t.t - (t.anew ?? 0) < n.t - (n.anew ?? 0))) n = t; return n && { id: n.id, age: n.t - (n.anew ?? 0) }; };   // (task ST4) `anew`
   function takeThing(id: number) {   // (never his bridge: canGo)
     const t = $.things.find(x => x.id === id); if (!t || !canGo(t)) return null; const m = t.members[0], b = m.body, only = t.members.length === 1;
     if ($.chaser?.m === m) $.chaser = null; if (setDown === m) setDown = null; const V = moves.findIndex(x => x.m === m); if (V >= 0) moves.splice(V, 1);
