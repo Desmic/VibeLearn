@@ -88,3 +88,22 @@ Read beside each: `window.__vlZipNotices.log` (`feels a key`, `listens`) and `.s
 
 - made844 ran: the makings are seen and good, the ghost weakest. `quality/zp1/844-*.jpg`. The wall, ride and "after" parts were lost to two probe faults (the Warden at 90 s; an open say line), mended in `zp1-look.mjs`.
 - Queued again: `bash tools/probes/zp1-run2.sh rest844`, `... made1080`; `ring` from before. Next: their strips, the ghost's second half bigger, the rows in the report.
+
+## 26 Dec, 14:40 to 15:25: the sheets for Astra (`zip-read.mjs`; no mends)
+
+(Opus 5.6.) `node tools/probes/zip-read.mjs [size] [out dir]`: one page load, 17 stills, three sheets. By its own way through the look lock.
+- **No build after a change to `src/kit/cell-skin.ts`, `src/worlds/zip-hero-look.ts`, `src/dream/lamplight.ts`:** the page is handed those files as they stand in the checkout, over a base build that is not touched. The strip at the foot of each sheet names the base build, its commit and six letters of each file's own hash. A type error does not stop it, a syntax error does.
+- `ZIP_READ_SRC` another checkout's look files; `ZIP_READ_ALSO` more files; `ZIP_READ_ONLY=day,joy,evening,lanterns,grey` parts; `ZIP_READ_ROOT` another base. Base from a commit: `bash tools/probes/zip-read-build.sh [commit]` (3 min 25 s).
+- He stands at (1, 8), lens .6 rad off his nose on the sun's side, clear to 14 m (looked for with `ZIP_READ_FIND=1`). Day and evening are the light plan's own scenes held (`__vlLight.hold`), joy is the notice `rideFirst` run 2.4 s into its joy, grey is the Warden's real scene run to 3.6 s after `drain`, lanterns are twelve makings.
+- Not the same from run to run: his small pose and gaze, birds and motes, leaf shade. Compare masses and colours, not pixels.
+- Before: `quality/zp1/read-before/` (1920x1080), `quality/zp1/read-before-844/`.
+
+Round three of the listener (24 Dec) is in the checkout and committed. Still open from the supervisor's 24 Dec message: the written answer on rows R1 to R11, `zp1-finish.sh` (R5), `zp1-look.mjs` line 73 (R4), `quality/zp1/table.txt` (R6), `zp1-run2.sh` (R11).
+
+### The bench again, 15:30 to 16:30: each switch tried
+
+- The last line is `ZIP READ DONE <n> sheets in <s> s` (waiting for the card included; the line above the paths splits it) or `ZIP READ FAILED: <why>`, exit code 0 or 1. The sheets' paths stand above it, one a line.
+- Failed now and not merely logged: an unknown part, a missing or unreadable look file, a shader that does not compile, a page error, joy or the drain never reached, fewer than twelve lanterns.
+- Mended: with `joy` alone he looked round at the follow lens behind him and turned his body away from the pictures; the lens now stands before him ahead of each part. With `grey` alone the scene had gone one step on (`refuse`); it is now walked in tenths of a second up to the drain.
+- Seconds holding the card at 1920x1080, shared card: joy 61 (before its mend) and 97 (with the extra file), grey 66 (before its mend) and 100, day+lanterns 74, all parts 98. `lanterns` alone was not run. A broken shader ends after 34 s. The wait in the look queue came on top: 7 to 24 minutes this afternoon.
+- Final script, all parts: `_scratch_review/zp1/sw/full` (16:40). Compare after-sheets with these: they come from the mended script.
