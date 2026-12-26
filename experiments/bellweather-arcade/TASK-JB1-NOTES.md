@@ -141,3 +141,62 @@ None.
 - Sound: mean -23.0 dB, peak -4.9 dB, -19.4 LUFS. Not listened to.
 - `quality/jb1/tonight-a4d7ab4/`: six pieces under 4.4 MB, one file of 26 MB, `stills/` (337), `stills-844/`. The build is copied over `_scratch_review/skydive/game`; nothing answered on 8177.
 - Found: W1225-JB1-01 (the Gate's face is gone from its isle after the credits), W1225-JB1-02. In the recording of the film older frames come back after newer ones (about 109.5 and 113 s of the video): recorder or game not settled.
+
+## 25 December, 23:30: the seal's contest, rehearsed on 8c181eb, b-df6c2d9bd6d9
+
+- Built alone into `_scratch_review/jb1/game-c` (`steps/c-build.sh <commit> <the one that stood there>`; tsc 0, build 0). a4d7ab4's copy moved to `old-c-a4d7ab4`; nothing deleted.
+- `feel-frames.mjs`: `seal()` plays the contest when there is one (`--low`, `--high`, `--pull <word>`; kite, boat, kite), then the one closing exchange (door, open). New starts `--from pool` and `--from seal`.
+- 1920x1080: pool to open seal in one page (`seal-reh3`), and from pf3=seal with the closing exchange won first time (`seal-reh4`). Runs 1 and 2 stopped in the pool: the script's walk over the bridge ran out of time.
+- Seen: the high wave comes about 5 s after the first win and can sweep him while the player still watches (run 1); "red kite" after the seal gives the letters R E D and no kite while a kite stands (cause not found, not compared with a4d7ab4); the boat is very large near the lens; the low sheet had a straight cut edge in one still.
+- Next: the whole walk on the commit the supervisor names.
+
+## 26 December, 00:30: "red kite" after the seal, on the same build
+
+- pf3=seal and pf3=inward leave the story at "play": his words do not all come back and no wall is built. That was why "red" fell as letters; not a fault. With `--from seal --query run=warden` the scene is waited out, he is set before the seal by hand, and everything is as in play.
+- There "red kite" gives a red kite and the wall ride starts on it (`wa-redkite3`). Said the moment the line opens (`--quick`, `wa-redkite4`), the contest's park() draws it 13 m off through the opening, out of his close shot; the wall fetches it 6 s later and the ride starts.
+- The contest's kite and boat fly through, come back in about 5 s and hang by him; the boat fills the top left while his thing waits over the edge. The ride does not start on them.
+- `feel-frames.mjs`: `--after "<words>"|nothing`, `--watch`, `--quick`; the way is passed also where he runs past its last point (an uncut try stopped there; not run again since).
+
+## 26 Dec, about 03:05: rehearsal on f7c7e7e (b-075ecebe51a4) (task JB1)
+Model: claude-opus-5-6. Look runs only, no numbers. Evidence: quality/jb1/reh-f7c7e7e/ (0-overview.jpg first); raw in _scratch_review/jb1/reh-f7/.
+- Title, both sizes: the world shows in its own glitches, in register across room and monitor; question readable; Continue names the place shown; black without bands; the kept picture changes only at the new run's first save. Open: a new player's first strong glitch (the eyes) has no world in it, at both sizes; at 844 the far city shows in colour for a moment after Continue.
+- Seal, one take from run=warden + pf3=seal: passed; J1, J3 to J6 seen as mended, J2b not run again. Open: nothing on a waiting carrier says he can board. Letters: three tries at walking onto them, three losses.
+- Morning at 844: AG1226-01 and -02 seen, -03 only in part; GW1225-02, -06, -08, -11 seen; -12 cannot be judged from a script. New: WASD types into the open line; the lens stands off him in the walk after Mira's part.
+- Page errors: none from the game; 22 'setPointerCapture' errors come from jb1-arch.mjs's own made-up drags.
+- Probes: jb1-title.mjs, jb1-arch.mjs (new); feel-frames.mjs: --letters <word>, --linger <s>, --then <word>.
+- Next: the uncut walk, on the commit the supervisor names.
+
+## 26 Dec, 06:22 to 08:20: the uncut walk on bfbe476 (b-43a60de5106c) (task JB1)
+Model: claude-opus-5-6. Evidence: quality/jb1/walk-bfbe476/ (kept because it shows the fault, not for a visual review); raw in _scratch_review/jb1/walk215/.
+- The 1920x1080 walk with sound ran title to stones in one take, 24 min 41 s, no page error, nowhere stuck but the gap after the credits. NOT CLEAN: W1226-JB1-15 (lens stuck close, 12 degrees on foot from the first landing to the end) and -16 (the film leaves 48, not 56). No Skydive copy made.
+- JB1-15 repeated by itself at 844x390 on the Intel chip (jb1-lens-ride.mjs): 56 before, 45.7 and 25.5 during two landings with a close shot, 49.8 left for good after the third ride. An earlier run on 215d454 was left at 51.7 after its three rides: the fault is often mild.
+- New, not in the ledger: after the credits he cannot walk back to the water. The ground ends 39 m short, at the gap; "bridge" said there comes down beside him in the court and does not lie over it. Met in two runs (one with an ordinary lens). His stones can only be reached from the water. Set at the edge by script, all the rest worked: the kite waits, "ride" carries him about 9 s and puts him back, the ride to the stone, a word on it, off, home.
+- W, A, S, D at the morning's start walk him, also while his empty line is open (W1226-JB1-12 not met; not tried with letters already in the line).
+- Three rides: off by E from 15.8 m, by a click on the mark, by the menu: he came down each time. The click was made while the mark was not showing.
+- 844x390 with a thumb, film=0, Intel chip at Low (what the game does only): morning to the loss, and run=wall to the end: both played through, no page error. Not repeated on the RTX.
+- Timing, RTX alone, 1920x1080 High: 28 ms from the film's last frame to the next, key down at 131 ms, he moves at 181 ms; his line opens at 4.1 s. One run; processor 28 % busy at the start, 53 % at the end.
+- Probes: feel-frames.mjs (--title <s>, --whole, --cast <ms>, part `stones`, samples-*.json); new: jb1-film-end.mjs, jb1-lens-ride.mjs, jb1-lens-stuck.mjs, jb1-lens-trace.mjs, jb1-lens-diff.py. Sound: _scratch_review/jb1/steps/align215.py (the page's audio clock stands while the page loads; the sound must be laid by the page's own notes, not by one offset).
+- Two mu1-record.mjs runs started together write their sound to one folder: start one at a time.
+
+## 26 Dec, 08:05 to 09:05: lens traces BEFORE, bfbe476 (task JB1)
+Model: claude-opus-5-6. RTX look runs. Traces and the full list: quality/jb1/lens-traces/before-bfbe476/ (fields-of-view.txt). Ten samples a second: game clock, phase, step, Mira's stage and shot, field of view, close-shot blend.
+- film into the morning, Mira and her line (film/): film 62 to 30, then 48 from the hand-over on; Mira's close shot 48 down to 39 and back.
+- first making (short/making; touch/ at 844x390): 56 without the film, 48 after the real film; the making's shot leaves the field alone.
+- leap (short/leap): 56 throughout, four leaps, feet 1.19 m up each time.
+- ride away from people (short/ride): 56, eases to 50 getting on, 50 flying, back to 55.9 about 3 s after he is off. The trace ends there because a townsperson's close shot began 3.0 s after he was off (four tries, one came in every time); so "3 s after landing" is only just covered.
+- Warden to the shell (warden/): 56 stop, 24 stung, 60 dome, 38 take, 60 drain, 56 refuse, 34 between, 30 own, 58 look, 24 seen, 60 fall, 30 loss, 28 old, 54 after.
+- arranging, gap, pool, seal, wall, Gate, lab, credits (warden/, one run on from the scene, not a separate run=wall): 56 on foot, two dips to 46 at game 140 and 151, 30 at the seal's opening, 46 to 65 on the wall, 46 at the Gate, then 46, 40, 32, 48, 34, 40, 36, 46, 40; 56 on foot after, dips to 46.
+- run=gate (gate/): 56, 46, then the same row as above.
+- The comparison (tools/probes/jb1-lens-diff.py <before> <after>): finds planted faults of 3.9 s over several steps and .8 s in one, stays silent on .2 s, and gives 0 differences between two separate runs of this build through Gate, lab and credits. NOT tried between two runs for the free play and the wall, where the times depend on the walk: a difference there must be looked at before it is called a fault.
+- Next, on the commit the supervisor names: c-build.sh, then steps/lens-traces.sh after-<commit> a, then b (each in its own look hold), then the comparison, then the walk with W held at the hand-over.
+
+## 26 Dec, 09:20 to 10:50: Continue into the quiet court (W1226-JB1-14); the last stretch's labels (W1226-ST4-01) (task JB1)
+Model: claude-opus-5-6. RTX look runs (shared card: the lengths are rough). Pictures and rows: quality/jb1/continue-dark/. Build: commit 267ffc8 with src/film/lab-first.ts as in the working tree, b-d0e13776ef81; old: bfbe476. lab-first.ts was clean before I touched it.
+- Cause measured: after Continue the gate holds about 100 new things, the three smoke parts among them.
+- There are two ways to press it. Before the city is built: the gathering light stands over it, and on the RTX the smoke was there already in the old build (4 of 4). After the city is built: there was NO dark at all, so the reader's mend alone (a longer wait in the dark) would not have reached it; this is the case I had seen.
+- Mend, all in lab-first.ts `lifted`: the wait after the saved game is put back also lasts while the gate holds something (1.5 s at most); a press on a standing city now gets the same light and dark, without the first wait for the city's slow frames.
+- New build: smoke in the first frame the court shows in 8 of 8 (both presses, both sizes, two each). Old, late press: bare for about 0.5 s in 2 of 2 at 844; at 1920x1080 by chance (seen in the first run, not in the two of the second).
+- feel-frames.mjs home(): labels 'the name and credits' and 'the court after' (not run yet).
+- Probe: jb1-continue-dark.mjs. NOTE its first RTX run tested the smoke's layer wrongly (on High it is drawn on the late pass's layer); mended before the second.
+- For the next walk: also AG1226-03 (back from the arch, the town gate's east wall): a still with his place and the lens's.
+- game-c now holds this build; the next one: c-build.sh <commit> 267ffc8.

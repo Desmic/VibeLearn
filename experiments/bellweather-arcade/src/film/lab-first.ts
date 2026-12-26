@@ -178,11 +178,14 @@ export const lab = {
   light() { if (startedAt) return; lit = true; startedAt = performance.now() - waitAt * 1000; mount(); layer.style.display = ''; black.style.opacity = '1'; text.style.display = 'none'; document.getElementById('app')?.classList.add('vl-film'); wait.style.setProperty('--vl-from', `${f3(-waitAt)}s`); burn(); for (const f of onStart.splice(0)) f(); },
   /** (task FS1) the saved game is there: the dark lifts off it, the light last. (FS1-R13) `begin` sets the saved game going: at the last moment, so that it does
    *  not run on behind the dark; at once where there is no dark */
-  lifted(begin?: () => void) { if (!lit) { begin?.(); return; } lit = false;
+  lifted(begin?: () => void) { const stood = !lit && !!begin && titleLeadsToFilm; if (stood) lab.light();   // (task JB1, W1226-JB1-14) Continue pressed when the city stands already: there was no dark, and the court showed bare while its smoke was still being made
+    if (!lit) { begin?.(); return; } lit = false;
     // (FS1-R6) the place's first frames after the saved beat is set up are slow, and the dark went off it in one jump: it begins to lift when three in a row have come in time
     // (FS1-R13: with `begin`, once before it for the city's own slow frames, and then for the slow ones that it brings, eight frames at the most)
-    const calm = (ms: number, most: number, then: () => void) => { const t0 = performance.now(); let was = t0, quick = -1, n = 0; const look = () => { const now = performance.now(); quick = now - was < 70 ? quick + 1 : 0; was = now; if (quick < 3 && now - t0 < ms && ++n < most) requestAnimationFrame(look); else then(); }; requestAnimationFrame(look); };
-    calm(2500, 1e9, begin ? () => { begin(); calm(2500, 8, () => lab.lifting()); } : () => lab.lifting()); },   // (task FS1)
+    const calm = (ms: number, most: number, then: () => void, more = () => false /* (task JB1) */) => { const t0 = performance.now(); let was = t0, quick = -1, n = 0; const look = () => { const now = performance.now(); quick = now - was < 70 ? quick + 1 : 0; was = now; if ((quick < 3 && now - t0 < ms && ++n < most) || (more() && now - t0 < 1500)) requestAnimationFrame(look); else then(); }; requestAnimationFrame(look); };
+    // (task JB1, W1226-JB1-14) what the saved game brings (the smoke over the city beyond) is kept undrawn until its programs have linked: the dark waits for that too, 1.5 s at the most
+    const held = () => { const s = (window as any).__vlGate?.stats; return !!s && (s.heldNow > 0 || s.queue > 0); };
+    const go = begin ? () => { begin(); calm(2500, 8, () => lab.lifting(), held); } : () => lab.lifting(); if (stood) go(); /* (task JB1: a city that stands already has no slow first frames to wait for) */ else calm(2500, 1e9, go); },   // (task FS1)
   lifting() { setTimeout(() => document.getElementById('app')?.classList.remove('vl-film'), 700);   /* (FS1-D4: the place's own words stood on the dark before the place did) */ black.style.transition = 'opacity 1.1s'; black.style.opacity = '0'; lab.open(); for (const f of onLift) f(); /* (FS1-R1) */ setTimeout(() => { black.style.transition = ''; layer.style.display = 'none'; lab.gone(); }, 2500); },
   /** (task FS1, FS1-R1) when the saved game's light is let go (no film follows to end its sound) */
   lift(f: () => void) { onLift.push(f); },
