@@ -12,6 +12,7 @@ import { ZIP_V3_WIND } from './worlds/zip-v3-feelings';
 import { buildRealPerson, realPeopleOn } from './people/real-people';   // (task PM1: the old man of the glass flowers is a real person)
 import { buildCourtPerson } from './people/town-people';   // (task PM2: the court's people are the town's five)
 import type { ClipStage } from './stage-clips';
+import { ownFov } from './kit/own-lens';   // (task ST1)
 import { fearCast, ARRIVING } from './people/arrival';   // (task AN5) the Warden comes: each frightened in their own way
 
 // The court's morning as a directed scene (task SC1, scene A; docs/DIRECTING.md). Five small scenes played by the town's
@@ -255,8 +256,8 @@ export function buildCourtScene(scene: T.Scene, o: {
         a.p.update(dt, 0, reduced, stillK);
       });
       // the film coming in
-      yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y, lens: o.camera.position, half: Math.atan(Math.tan(28 * Math.PI / 180) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)) /* (task CM2) */ }, subjects, busy || stillK > .05 || yieldT > 0);
-      const half = Math.atan(Math.tan(28 * Math.PI / 180) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)); madeT += dt;   // (task CM2)
+      yieldT = Math.max(0, yieldT - dt); ci.tick(dt, { pos: zip.pos, head: o.zipHead, speed: zip.speed, yaw: o.zipRoot().rotation.y, lens: o.camera.position, half: Math.atan(Math.tan(ownFov(o.camera as T.PerspectiveCamera) * Math.PI / 360) /* (task ST1) */ * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)) /* (task CM2) */ }, subjects, busy || stillK > .05 || yieldT > 0);
+      const half = Math.atan(Math.tan(ownFov(o.camera as T.PerspectiveCamera) * Math.PI / 360) * COURT_CLOSE_IN.zoom * ((o.camera as T.PerspectiveCamera).aspect || 1.78)); madeT += dt;   // (task CM2)
       const k = ci.k, sub = ci.subject ? byId.get(ci.subject.id) ?? null : null;
       if (sub !== on) {
         if (sub) { o.zipLook(sub.eyes); o.zipWind(ZIP_V3_WIND.dir.map(v => v * ZIP_V3_WIND.strength * COURT_ZIP.wind) as [number, number, number]); }

@@ -105,6 +105,7 @@ import { buildCrossing, crossingStart, type Crossing } from './dream/crossing';
 let crossing: Crossing | undefined;
 import { buildDream, dreamLabOpts, type Dream } from './dream/dream';   // (task D1) say anything, typed or spoken: ?dream=1
 import { NGRAM_LAB, NGRAM_LAB_SOURCES, NGRAM_LAB_VARIANT } from './worlds/ngram-lab';
+import { createOwnLens } from './kit/own-lens';   // (task ST1)
 import { createLensGlide, type LensGlide } from './kit/lens-glide';   // (task CM1)
 import { CANOPY_FOCUS, CANOPY_HEAD, SIGHT_SHOT, clearSight } from './canopy';
 import { collectFaders, fadeOccluders, adoptFaders } from './occluders';
@@ -384,7 +385,7 @@ function updateLocation(){const pn=crossing ? (crossing.atBell() ? 'Bell Garden'
 // Zip sits in the lower third and the vista, not the character, fills the frame.
 // (task P1-W) the follow view's start zoom for the 1.05 m Zip: far enough that he is FOLLOW_SHARE of the frame's height at the
 // lens's own field of view (P1-Z's 3.4 m gave 0.28 at 844x390 and the portrait lens's 4.1 m 0.21 at 393x760); the old figure keeps its zooms
-const FOLLOW_SHARE=.3;function followZoom(){return ZIP_FORM.height/(2*FOLLOW_SHARE*Math.tan(camera.fov*Math.PI/360)*Math.cos(arrivalPitch))}
+const FOLLOW_SHARE=.3;function followZoom(){return ZIP_FORM.height/(2*FOLLOW_SHARE*Math.tan(ownLens.own/* (task ST1) a distance is kept: not worked out from what a close shot or a ride has on the camera */*Math.PI/360)*Math.cos(arrivalPitch))}
 function startZoom(){if(zipRig&&!ZIP_OLD)return followZoom();return paintedStudy&&camera.aspect<.8?Math.min(10.5,arrivalZoom*1.2):arrivalZoom}
 function framingLift(){return paintedStudy&&camera.aspect<.8?.95:0}
 function gpuName():string{gpuLabel();return (window as any).__vlGpu||''}
@@ -397,7 +398,7 @@ function gpuLabel(){
   const b=w.__vlAutoBench;
   return (w.__vlGpu?` · ${w.__vlGpu}`:'')+(b?` · bench ${b.ms} ms (${b.via})`:'');
 }
-function applyLens(){if(paintedStudy){camera.fov=camera.aspect<.8?66:56;camera.updateProjectionMatrix()}}
+/* (task ST1, W1226-JB1-15) the game's own field of view has one owner */const ownLens=createOwnLens(camera);function applyLens(){if(paintedStudy)ownLens.own=camera.aspect<.8?66:56}/* (the cameraUpdate that follows puts it, or the shot's, on the camera) */
 // how far the follow camera could sit at this yaw before something blocks it
 function camClearAt(a:number){camOrigin.copy(zip.position).y+=CAM_HEAD;cameraDelta.set(Math.sin(a)*Math.cos(pitch)*zoom,CAM_BASE+Math.sin(pitch)*zoom-CAM_HEAD,Math.cos(a)*Math.cos(pitch)*zoom);const full=cameraDelta.length(),hit=firstCameraHit(camOrigin,cameraDelta,.15);return hit?Math.min(full,hit.distance):full}
 // a yaw near `a` where the camera has room to sit behind Zip: facing the goal from straight behind can put the
@@ -517,7 +518,7 @@ function fadeZipNear(){const d=camera.position.distanceTo(tmpHead.copy(zip.posit
 const tmpHead=new T.Vector3();
 // the fade on Zip follows the camera whatever moved it: a directed shot or override used to leave
 // him as a dithered ghost from the last close follow-camera frame (run 14, the lantern dialogue)
-function cameraUpdate(dt:number){handOver.back();/* (task JG1) */leapPlace?.keep();firstViewTick(dt);/* (task ST1, C1) before the leap's own distance is laid on the zoom: an open glide in the first metres left the lens at 6.6 m */{const L=leapPlace?.lens,y=zip.position.y;if(L){zip.position.y=L.y;zoom+=L.out}cameraUpdateInner(dt);if(L){zip.position.y=y;zoom-=L.out}}if(dt>=.5||camOverride)handOver.stop();handOver.after(dt>=.5?0:dt);fadeZipNear()}/* (task CM1: the hand-over laid over whatever placed the lens, taken off again first thing) */
+function cameraUpdate(dt:number){handOver.back();ownLens.settle(!!(story?.shot??utterLab?.shot));/* (task ST1, W1226-JB1-15) whatever a lens left behind, the game's own field of view (or the shot's) stands again before anything is laid on *//* (task JG1) */leapPlace?.keep();firstViewTick(dt);/* (task ST1, C1) before the leap's own distance is laid on the zoom: an open glide in the first metres left the lens at 6.6 m */{const L=leapPlace?.lens,y=zip.position.y;if(L){zip.position.y=L.y;zoom+=L.out}cameraUpdateInner(dt);if(L){zip.position.y=y;zoom-=L.out}}if(dt>=.5||camOverride)handOver.stop();handOver.after(dt>=.5?0:dt);fadeZipNear()}/* (task CM1: the hand-over laid over whatever placed the lens, taken off again first thing) */
 // (task CM1, AV4-N01: "camera snaps down toward feet during an active bubble", "canopy fills the lens twice") whenever the lens
 // goes from one keeper to another (the player's view, a talk's close shot, a shot that eases in), it goes round him in one move
 // (kit/lens-glide.ts), never on the straight line between the two, which passed over his head in half a second. HAND: the least
@@ -606,7 +607,7 @@ function tickWardenScene(dt:number){if(!story||paintedParams.get('level')!=='cit
   else if(drainWas){drainWas=0;lens.set(0,null,0,null)}}
 // (task SC1) the film coming in (court-scene.ts): the follow camera works on as always; the frame drawn is eased from its
 // place to the close shot, and put back before the next update
-let court:import('./court-scene').CourtScene|null=null;let ciSaved=false,ciIn=false,ciWas=0,ciFov=0,ciLaid=0;const ciPos=new T.Vector3(),ciQ=new T.Quaternion();   // (task CM1)
+let court:import('./court-scene').CourtScene|null=null;let ciSaved=false,ciIn=false,ciWas=0;const ciPos=new T.Vector3(),ciQ=new T.Quaternion();   // (task CM1)
 // (task CM2, AV5 P 324-351) a picture becomes the player's own view: their yaw is the way it looks, so a push means what it shows and the lens backs out with no turn. Where a
 // wall stands behind him that way, the nearest bearing with room. Not after a talk: it left them facing across the way they were walking
 function viewFromShot(from:T.Vector3,to:T.Vector3){const f=Math.atan2(from.x-to.x,from.z-to.z);let a=f,most=-1;
@@ -616,8 +617,8 @@ function closeInBlend(){/* (task CM1) the close shot is the lens's place from th
   const k=court?.k??0,inNow=k>.0005&&(k>ciWas||(k===ciWas&&ciIn));
   if(inNow!==ciIn){ciIn=inNow;if(!inNow&&k===0&&ciWas>.15)handOver.stop();/* (dropped at once: whoever took the lens moves it) */else{const h=inNow?HAND.in:HAND.out;handOver.start(h.secs,0,undefined,h.rate)}}
   ciWas=k;if(!ciIn)return;
-  ciPos.copy(camera.position);ciQ.copy(camera.quaternion);ciFov=camera.fov;ciSaved=true;
-  camera.position.copy(court!.pos);camera.lookAt(court!.look);const z=1-(1-court!.zoom)/k;camera.fov=ciLaid=2*Math.atan(Math.tan(ciFov*Math.PI/360)*z)*180/Math.PI;camera.updateProjectionMatrix()}
+  ciPos.copy(camera.position);ciQ.copy(camera.quaternion);ciSaved=true;
+  camera.position.copy(court!.pos);camera.lookAt(court!.look);const z=1-(1-court!.zoom)/k;camera.fov=2*Math.atan(Math.tan(ownLens.own/* (task ST1) */*Math.PI/360)*z)*180/Math.PI;camera.updateProjectionMatrix()}
 // (task CM1) how the follow lens makes way, as a good third-person camera does: `soon`: it looks this far (s) along his walk and starts
 // toward the room there will be, gently (`soonRate`, 1/s); `overAfter`: a low thing is looked over only once it has stood in the way
 // this long (s), never begun while a line is up; `spring`: that rise is a spring (1/s: no jerk at either end); `hold`: room found again
@@ -665,7 +666,7 @@ function pierAt(from:T.Vector3,full:number):number{roomO.copy(from).addScaledVec
 let firstView:{x:number,z:number,zoom:number,pitch:number,to:number,laidZ:number,laidP:number,yaw:number,k:number,tilted?:boolean,his?:number}|null=null;(window as any).__vlFirstView=(z:number,p:number)=>{firstView={x:zip.position.x,z:zip.position.z,zoom:z,pitch:p,to:startZoom(),laidZ:z,laidP:p,yaw,k:0};zoom=z;pitch=p;shoulder.side=1;shoulder.k=1;shoulder.wantFor=0};
 function firstViewTick(dt:number){const F=firstView;if(!F||wasShot)return;/* (task ST1) a shot keeps the walk's own zoom aside and puts it back: counted on meanwhile, the first view's 6.6 m came back and stayed */if(Math.abs(zoom-F.laidZ)>.01){firstView=null;return}if(F.tilted===undefined&&(Math.abs(pitch-F.laidP)>.01||elapsed-lastDragT<.3&&Math.abs(pitch-F.laidP)>1e-4))F.tilted=true;/* (his drag, however slow: two pixels a frame were under .01 and put back each time) *//* (task ST1, C1) only his own zoom drops the first view as it stands; a tilt is his from then on, and the lens still comes in to the walk's own distance, in a second (any slanted drag left it 6.6 m off for good) */const d=Math.hypot(zip.position.x-F.x,zip.position.z-F.z),turn=Math.abs(Math.atan2(Math.sin(yaw-F.yaw),Math.cos(yaw-F.yaw)));if(F.his!==undefined||F.tilted||turn>.25)F.his=(F.his??0)+Math.min(dt,.1);const k=F.k=Math.max(F.k,T.MathUtils.smoothstep(d,.6,5),T.MathUtils.smoothstep(F.his??0,0,1))/* (task ST1, GW1225-06, W1226-JB1-13) looking another way it is no longer the first view: the lens stayed 6.6 m off behind whoever stood there */;zoom=F.laidZ=F.zoom+(F.to-F.zoom)*k;if(F.tilted===undefined)pitch=F.laidP=F.pitch+(arrivalPitch-F.pitch)*k;if(k>=1)firstView=null}
 function cameraUpdateInner(dt:number){if(camOverride){camera.position.copy(camOverride.p);camera.lookAt(camOverride.t);return}
-  if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);if(Math.abs(camera.fov-ciLaid)<1e-6){camera.fov=ciFov;camera.updateProjectionMatrix()}/* (task CM1) */}
+  if(ciSaved){ciSaved=false;camera.position.copy(ciPos);camera.quaternion.copy(ciQ);/* (task CM1; task ST1: the field of view is put back by ownLens.settle, whoever touched it) */}
   const started=performance.now();
   if(dt<.5)glanceAtGoal(dt);
   // Puzzle shot: a fixed, readable view of the speech rail while it is in use.

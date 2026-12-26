@@ -142,3 +142,26 @@ The brief's own list. After the loss a lantern stays where it is put (the dark i
 - **A1.** Same build. Standing hop (both sizes) and running leap (844): over the hedge, then the wind carries him back into the court; never set down behind it. At 1920 the running leap drifted into the arch's side and stopped there, so that one is seen at 844 only.
 - Open, not mended: a drag made while the saying's own shot holds the picture is dropped when the shot lets go (1920, run 35: a turn of .11 rad went back).
 - Not checked: thumb and touch; the door shutting while he is over the parapet; sound; C2 and A1 were not run again on the last build (of my lines only `firstViewTick` in `src/main.ts` changed after them; the build also took in what other builders had in src by then).
+
+## 26 December, 05:38 on: four rows of `qa/reviews/review-two-landings-1.md` (model: claude-opus-5-6)
+
+- CAM-1 (`src/main.ts`, `cameraUpdateInner`): a shot stores the zoom without the leap's `lens.out`; on release the leap's present `out` is added, and `cameraUpdate` takes it off.
+- CAM-2 (`src/main.ts` hands' `look`, `src/city/mira-welcome.ts` tickLens): the turn keys and a pad's stick leave a time stamp (`__vlLooked`); under 100 ms old it counts as a drag. The zoom keys are left as they are.
+- MORN-1, MORN-2 (`src/city/leap-place.ts` tick): the catch also takes him when he stands on the strip behind the hedge; within .45 m of the middle he goes to the court, else along the back of the stone to the railing's end (x .9 or 4.1, z -11.86).
+- W1226-RD1-01 (`src/city/mira-welcome.ts` `stood`, `src/main.ts` `__vlPushed`): one count of how long he has stood by his own choice. A ride or a set-down (speed over 6 m/s) starts it at -1.4 s, a walking key or the stick held at 0; her welcome opens his line at .6 s. After a step of his own the wait is the usual one again.
+
+## 26 December, 07:36 on: the view that stayed narrow (W1226-JB1-15) (task ST1)
+Model: claude-opus-5-6.
+- Not from 567a217. The parts: closeInBlend's "put back only if nobody touched it" (430cf79, 22 Dec 22:24) and the ride's lens laid over it (9d600eb, 24 Dec 03:21); together since 24 Dec. The film's 48 is as old as the film (67e1df3, 20 Dec).
+- Mend, after the readers' map (qa/reviews/review-lens-owner-map-1.md): `src/kit/own-lens.ts` (new) holds two numbers, the game's own (56) and the one a directed shot asks for. `shotFov(cam, deg | null, mine?)` tells the second; nothing reads either from the camera. `ownLens.settle(shot on?)` in main.ts cameraUpdate, after handOver.back(), puts the right one on the camera before anything is laid on.
+- `src/main.ts`: applyLens and resize set the owner only; closeInBlend and followZoom reckon from the owner; `__vlDebug.ownLens`, `.handOver` for probes. `src/opening-film.ts`: hands over ownFov. `src/first-run.ts` setLens tells the owner (lens0 gone). `src/city/wall-ride.ts`: base read live from the owner, the ease begins from the field on screen, its field told to the owner and let go when moored or left. `src/lab-scene.ts`: keeps and gives back nothing. `src/court-scene.ts`: half of the owner's value instead of 28.
+- `src/city/ride-place.ts` lens(): RD1 has taken the line (no memory of a base), and lets a fade run on while the play's clock is held.
+
+### Proof of the lens mend so far (09:50; RTX, look runs, muted; every drawn frame logged; new b-9109c8170ed9, old b-f73cd01abe34)
+- Script: `_scratch_review/st1/lens-proof.mjs`. "Forced" = the script starts the court's own close shot (k, place, aim) by him on the frame the ride lets him go; the rest is the game's code.
+- Old: 844 forced 51 -> 38.0, then 46.6 on foot for good, least 35.2; 1920 without any close shot 52.5 on foot after a ride. Film's end 48 at both sizes. Resize in "stung" 24 -> 56 (844). Recentre in a close shot 8.26 m against 6.61 (844).
+- New: 844 (run 45) and 1920 (runs 49, 50, 50 forced): rest at 46.087, never lower, back at 56; recentre 5.12 both ways; Warden's scene begun in a close shot: 56 at once; film's end 56; 0 frames against the pass rules.
+- The resize in "stung" at 1920 came after the cut in run 50 (dome): seen at 844 only.
+- RD1's hold.json (Warden's scene at 46.1): its build b-c8a7863333a5 is of 08:08, with my FIRST own-lens (07:58, mark() and the guess). The present one is of 08:17. Same case on the present files: runs 57 (1920) and 58 (844), queued.
+- Stills old beside new: `quality/st1/lens-owner/`.
+- Next: wall ride and lab (run 52), 57, 58, five rows (53 to 56), then after the landing W1226-ST1-01, W1226-ST4-02, W1226-ST4-04.

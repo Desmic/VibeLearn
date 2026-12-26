@@ -9,6 +9,7 @@ import { seatOf, stirMade } from '../kit/made-things'; import { MADE_MOVES } fro
 import type { Member, PlayCtx, Problem, Thing } from './play-ctx';   // (task SP1)
 import { bareGround, onStone } from './bare-isle';   // (task ST4)
 import { dropWalkRegions } from '../facade'; import { buildGapWay } from './gap-way';   // (task PB1)
+import { WALL_WAY } from '../worlds/first-words-wall-way';   // (task RD1, 26 Dec, W1226-ST4-05)
 
 export interface PlayRides {
   readonly hop: { path: T.Vector3[]; k: number; then: () => void } | null;
@@ -95,13 +96,14 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
   /** (built when first asked for: it needs the play's root, which is made after this part) */
   const ridePlace = () => place ??= buildRidePlace({
     camera: o.camera, root: $.root, zip: o.zip, zipYaw: o.zipYaw, ground: $.g, walkable: o.walkable, input: () => heldStill() && !riding ? { x: 0, y: 0 } : o.input?.() ?? { x: 0, y: 0 }, ride: o.ride, lift: o.lift, solid: o.solid, floor: setExtraFloor, also: gapWay.frame, /* (task PB1, PL1-D2) the door's frame is in the way of what flies */
-    things: () => $.things as any, free: t => riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), level: () => onStone.on ? bareGround(o.zip())?.y ?? null : null, /* (task ST4) */ open: () => ridesOn && !onStone.on /* (task ST4) there only the thing that waits is ridden */ && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
+    things: () => $.things as any, free: t => !(window as unknown as { __vlFirstAsk?: { judging: boolean } | null }).__vlFirstAsk?.judging /* (task RD1, for FW1: the verdict first) */ && !(t.members[0] === (setDown as any) && $.clock - setDownT < 1.5) /* (task RD1, 26 Dec, HANDS-2) */ && riding?.t !== (t as any) && $.catcher?.t !== (t as any) && $.chaser?.t !== (t as any), level: () => onStone.on ? bareGround(o.zip())?.y ?? null : null, /* (task ST4) */ open: () => ridesOn && !onStone.on /* (task ST4) there only the thing that waits is ridden */ && !(lent && !lent.t.gone && o.zip().z < WALL_WAY.mark.past) /* (task RD1, 26 Dec, W1226-ST4-05) at the water's edge, while one waits over it: E is that one's */ && !riding && courtHis() && !hop && $.phase === 'all' && !heldStill(), mount: t => startRide(t as any),
     seatOf: made.seatOf, stir: (t, m, time, effort) => { const V = MOVES[t.word]; if (V) made.stirMade(m.inner, V, { t: time, speed: effort * V.full, mode: 'ride' as any, phase: m.body.phase }); },
     act: (n, a) => (window as any).__vlZipV3?.act?.(n, a), bark: (s, secs) => $.bark(s, secs), dust: (at, n) => { $.fx.burst(at.clone(), n, .9, '#e8dcc0'); },
     sound: n => { if (n === 'off' || n === 'swoop') sfx.whoosh(); else if (n === 'down' || n === 'fold' || n === 'bump') sfx.thud(); else if (n === 'creak') sfx.creak(); else if (n === 'top') sfx.lift(); else sfx.knock(.25); }, still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-    loop: () => !!riding && !riding.steered && !riding.then && !riding.down, loopDown: () => { endRide(() => {}); }, loopCut: () => { const R = riding; if (!R) return; o.ride(null); R.m.body.mode = modeOf(R.t); R.m.body.home.copy(R.from); if (R.m.place) R.m.place.copy(R.from); R.m.body.landed = false; riding = null; setDown = R.m; tell('rideEnded', { why: 'done' }); },   // (task RD1, 26 Dec) the play's own loop, outside the court: the same way off
+    loop: () => !!riding && !riding.steered && !riding.then && !riding.down, loopDown: () => { endRide(() => {}); }, loopCut: () => { const R = riding; if (!R) return; o.ride(null); R.m.body.mode = modeOf(R.t); R.m.body.home.copy(R.from); if (R.m.place) R.m.place.copy(R.from); R.m.body.landed = false; riding = null; setDown = R.m; setDownT = $.clock; tell('rideEnded', { why: 'done' }); },   // (task RD1, 26 Dec) the play's own loop, outside the court: the same way off
   });
   let setDown: Member | null = null;   // (task PL1) what last set him down: it does not take him up again by itself until he has walked away from it (a cloud that came down with him went round for ever)
+  let setDownT = -99;   // (task RD1, 26 Dec, HANDS-2) when: a second E as he lands did not mean to go up again
   function startRide(t: Thing, path?: (k: number) => T.Vector3, dur?: number, then?: () => void) {
     if (riding || onStone.on /* (task ST4) no loop round a stone */ || !courtHis() /* (task PL1; task RD1, A-01) */) return;
     if (lent?.t === t && !$.things.includes(t)) { lent.asked = true; return; }   // (task ST4, RING-1) it waits over the water for him: whoever has it takes him on
@@ -142,6 +144,7 @@ export function buildRides($: PlayCtx): PlayRides {   // (task SP1)
       // (round 2, AV1 #5) on landing it lifts off to one side and away from the lens, so it does not cover him
       { const z = o.zip(), cam = o.camera.position, toCam = new T.Vector3(cam.x - z.x, 0, cam.z - z.z).normalize(), sd = new T.Vector3(toCam.z, 0, -toCam.x); R.m.body.home.copy(z).addScaledVector(sd, 2.6).addScaledVector(toCam, -1.6).setY(z.y + ((R.t.props.flies ?? 0) >= .5 ? 2.2 : 0)); }
       if (R.m.place) R.m.place.copy(R.m.body.home);   // (task LN1)
+      setDownT = $.clock;   // (task RD1, 26 Dec, HANDS-2)
       fin?.(); }
   }
   const modeOf = (t: Thing) => (t.props.flies ?? 0) >= .5 ? 'hover' as const : (t.props.floats ?? 0) >= .5 ? 'float' as const : t.kind === 'follows' ? 'follow' as const : 'ground' as const;

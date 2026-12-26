@@ -170,13 +170,16 @@ export function buildRidePlace(o: RideHost) {
   // ── (task RD1, 26 Dec) getting off: the hand that got him on gets him off. The sign for it hangs beside him on what he rides ──
   const writing = () => !!(window as unknown as { __vlDream?: { line?: { isOpen: boolean } } }).__vlDream?.line?.isOpen, sign = { left: 0, unseen: 0, on: false };
   /** may he ask to be set down now: he is up, it is his own ride and he has not asked yet */
-  const mayAsk = () => !!R?.ride && R.step === 'fly' && !R.goal && !R.sent && R.ride.phase !== 'done';
+  const mayAsk = () => !!R?.ride && R.step === 'fly' && !R.sent && R.ride.phase !== 'done';   // (task RD1, 26 Dec, TRAP-1) on the way over the gap too: it ends by itself only with the hands off
   function askDown() {
+    if (document.querySelector('#app.is-paused')) return false;   // (task RD1, 26 Dec, HANDS-4) a key pressed under the menu is not for the ride
     if (o.loop?.()) { sign.left = 0; o.sound('swoop'); note('asked down from the loop'); o.loopDown!(); return true; }
-    if (!mayAsk()) return false; const r = R!, M = r.ride!, k = M.state.speed * .7, x = M.pos.x - Math.sin(M.yaw) * k, z = M.pos.z - Math.cos(M.yaw) * k, G = landingNear(x, z) ?? landingNear(M.pos.x, M.pos.z) ?? { x: r.offFrom.x, z: r.offFrom.z };
+    if (!mayAsk()) return false; const r = R!, M = r.ride!, k = M.state.speed * .7, x = M.pos.x - Math.sin(M.yaw) * k, z = M.pos.z - Math.cos(M.yaw) * k, G = r.goal ? { x: r.goal.x, z: r.goal.z } /* (task RD1, 26 Dec, TRAP-1) over the gap: across, the court's landings are behind him */ : landingNear(x, z) ?? landingNear(M.pos.x, M.pos.z) ?? { x: r.offFrom.x, z: r.offFrom.z };
     r.sent = true; M.bringDown(G.x, G.z); sign.left = 0; o.sound('swoop'); note(`asked down at ${G.x.toFixed(1)}, ${G.z.toFixed(1)}`); return true;
   }
+  let padWas = false;   // (task RD1, 26 Dec, HANDS-5) the pad's B or Y, tried for getting off: the sign answers
   function tickSign(dt: number) {
+    const pad = (window as unknown as { __vlHands?: { held(b: number): number } }).__vlHands, now = !!pad && (pad.held(1) || pad.held(3)) > 0; if (now && !padWas) nothing(); padWas = now;   // (task RD1, 26 Dec, HANDS-5)
     if (o.loop?.()) { sign.on = !writing(); return; }   // (it is short: the sign stays)
     if (!mayAsk()) { sign.on = false; sign.unseen = 0; if (!R || R.step !== 'fly') sign.left = RIDE_SIGN.first; return; }
     sign.left = Math.max(0, sign.left - dt); const on = !writing() && (sign.left > 0 || R!.ride!.alone > RIDE_SIGN.rests); sign.unseen = on ? 0 : sign.unseen + dt; if (sign.unseen > RIDE_SIGN.every) sign.left = RIDE_SIGN.again; sign.on = on;
@@ -193,7 +196,7 @@ export function buildRidePlace(o: RideHost) {
   /** one tick of a ride; false: he is on his feet again and it is over */
   function tickRide(dt: number): boolean {
     if (!R) return false; const r = R, h = r.m.holder; r.k = Math.min(1, r.k + dt / r.dur);
-    if (r.t.gone && r.step !== 'off') { const z = o.zip(), P = r.ride?.pos ?? z, free = o.walkable(P.x, P.z); r.offFrom.copy(z); r.offTo.set(free ? P.x : r.to.x, g(), free ? P.z : r.to.z); r.step = 'off'; r.k = 1; }   // (RD1-R3: what carried him is gone: down where he is, or where he got on)
+    if (r.t.gone && r.step !== 'off') { const z = o.zip(), P = r.ride?.pos ?? z, free = o.walkable(P.x, P.z) && (!!r.goal || isLinked(P.x, P.z)), N = free ? P : (r.goal ? null : landingNear(P.x, P.z)) ?? r.to; /* (task RD1, 26 Dec, TRAP-2) not into the closed pocket */ r.offFrom.copy(z); r.offTo.set(N.x, g(), N.z); r.step = 'off'; r.k = 1; }   // (RD1-R3: what carried him is gone: down where he is, or where he got on)
     r.beat += dt * (.3 + 1.05 * (r.ride?.effort ?? .8)); o.stir(r.t, r.m, r.beat, r.ride?.effort ?? .6);
     if (r.step === 'come') {
       const e = ease(r.k); q0.setFromAxisAngle(Y, r.yaw); tmp2.copy(r.to); putNose(h, q0, r.lies, tmp2, r.size); const p = h.position.clone(), q = h.quaternion.clone();
@@ -228,15 +231,17 @@ export function buildRidePlace(o: RideHost) {
   let lastYaw = 0;
 
   // ── the lens: the ride's own, laid over the game's and eased in and out of it ──
-  const lensK = { k: 0, want: 0 }, L0 = { pos: new T.Vector3(), q: new T.Quaternion(), fov: 50, fresh: true, base: 0, set: 0 }, aimCam = new T.PerspectiveCamera();
+  const lensK = { k: 0, want: 0 }, L0 = { pos: new T.Vector3(), q: new T.Quaternion(), fov: 50, fresh: true }, aimCam = new T.PerspectiveCamera();
+  let stepped = false, drawnAt = 0;   // (task RD1, 26 Dec, LENS-HOLD) has the play's clock moved since the last picture; when that was (ms)
   function lens(cam: T.PerspectiveCamera): boolean {
-    if (L0.set && Math.abs(cam.fov - L0.set) > 1e-4) L0.base = cam.fov; else if (!L0.set) L0.base = cam.fov;
-    if (lensK.k <= 0) { if (L0.set) { cam.fov = L0.base; cam.updateProjectionMatrix(); L0.set = 0; } return false; }
+    // (task RD1, 26 Dec, LENS-HOLD) the Warden's scene holds the play's clock: a fade caught there goes on by the real one, or every picture of his scene leaned toward where the ride's lens last stood
+    { const now = performance.now(), real = Math.min(.05, (now - drawnAt) / 1000); drawnAt = now; if (!stepped && lensK.want < lensK.k) lensK.k = Math.max(lensK.want, lensK.k - real / MOUNT_STEPS.lensOut); stepped = false; }
+    if (lensK.k <= 0) return false;   // the game puts its own field back every step (kit/own-lens.ts) (task RD1, 26 Dec, W1226-JB1-15)
     const M = R?.ride;
     if (M) { const L = M.lens; aimCam.position.copy(L.pos); aimCam.up.set(0, 1, 0); aimCam.lookAt(L.look); aimCam.rotateZ(-L.roll); L0.pos.copy(L.pos); L0.q.copy(aimCam.quaternion); L0.fov = L.fov; L0.fresh = false; }
     else if (L0.fresh && R) { // he is getting on: back and round to where the ride will hold it
       const r = R, D = lensBack(MOUNT_LENS, r.size, cam.aspect); tmp.set(r.to.x, r.to.y + r.size.tall * .8 + r.size.rider * .35, r.to.z); const a = Math.atan(MOUNT_LENS.high); aimCam.position.set(tmp.x + Math.sin(r.yaw) * Math.cos(a) * D, tmp.y + Math.sin(a) * D, tmp.z + Math.cos(r.yaw) * Math.cos(a) * D); aimCam.up.set(0, 1, 0); aimCam.lookAt(tmp); L0.pos.copy(aimCam.position); L0.q.copy(aimCam.quaternion); L0.fov = MOUNT_LENS.fov; }
-    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov = L0.base + (L0.fov - L0.base) * e; L0.set = cam.fov; cam.updateProjectionMatrix(); placeSign(cam); /* (task RD1, 26 Dec) */ return true;
+    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov += (L0.fov - cam.fov) * e; /* (task RD1, 26 Dec, W1226-JB1-15) from the field as it stands this step, as its place and turn are */ cam.updateProjectionMatrix(); placeSign(cam); /* (task RD1, 26 Dec) */ return true;
   }
 
   // ── what stands: solid, climbed, stood on ──
@@ -284,10 +289,13 @@ export function buildRidePlace(o: RideHost) {
   const nothing = () => { if (mayAsk() && !writing()) sign.left = Math.max(sign.left, RIDE_SIGN.asked); };
   window.addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !STEERS.test(e.code)) nothing(); }, true);
   window.addEventListener('keydown', e => { if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || (document.activeElement as HTMLElement | null)?.matches?.('input,textarea') || (carried() ? writing() : document.querySelector('.context-act:not([hidden])')) /* (task RD1, 26 Dec) */) return; if (touch()) e.preventDefault(); });
-  window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered && !mayAsk() && !o.loop?.() /* (task RD1, 26 Dec) */ || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap || carried() && !sign.on) { if (R && !stick) nothing(); /* (task RD1, 26 Dec) */ return; }
+  /** a press let go soon and where it went down is a tap; anything else is a drag, or the stick's */
+  const onTap = (e: PointerEvent, then: () => unknown) => { const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) then(); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); };   // (task RD1, C-03; 26 Dec, HANDS-1)
+  window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered && !mayAsk() && !o.loop?.() /* (task RD1, 26 Dec) */ || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap || carried() && !sign.on) { if (R && !stick) onTap(e, nothing); /* (task RD1, 26 Dec, HANDS-1) */ return; }
+    if (carried()) { onTap(e, () => { if (!writing()) touch(); }); return; }   // (task RD1, 26 Dec, HANDS-1) a drag that begins on the sign steers: only a short, still press takes him down
     if (!stick) { if (touch()) { e.stopPropagation(); e.preventDefault(); } return; }
     // (task RD1, C-03) over the thumb stick's corner a quick press is a tap on the ring, and a push is still the stick's (as the words round him have it, play-guesses.ts)
-    const t0 = performance.now(), up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < 350 && Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY) < 12) touch(); }; window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); }, true);
+    onTap(e, touch); }, true);
 
   // ── his own bridge ──
   type Bridge = { t: RideThing; m: RideMember; k: number; state: 'lies' | 'open' | 'gave' | 'limp'; from: T.Vector3; q: T.Quaternion; s: T.Vector3; to: T.Vector3; tq: T.Quaternion; ts: T.Vector3; deck: Deck | null; bend: ReturnType<typeof bender> | null; crossed: () => void; mid: (() => void) | null; done: boolean; back: T.Vector3; gaveU: number; weak: boolean; limp: number };
@@ -359,7 +367,7 @@ export function buildRidePlace(o: RideHost) {
     /** the story wants him: down where he got on, by the shortest way */
     end() { if (!R) return false; R.sent = true; if (R.ride) R.ride.send(R.goal?.x ?? R.offFrom.x, R.goal?.z ?? R.offFrom.z); return true; },
     /** (task RD1, 26 Dec) E, the pad's button or a tap on the sign: it brings him down */ askDown,
-    /** (task RD1, 26 Dec) the menu's way back: off it at once, he is put at (x, z) by whoever asks, and it goes to wait near there. False: he is on none, or on his way over the gap, which ends by itself */
+    /** (task RD1, 26 Dec) the menu's way back: off it at once, he is put at (x, z) by whoever asks, and it goes to wait near there. False: he is on none, or on his way over the gap (E, or his hands off it, takes him across) */
     leave(x: number, z: number) { if (o.loop?.()) { o.loopCut!(); return true; } if (!R || R.goal) return false; const r = R; this.abort(); setDownAt = clock; setDownBy = r.m; const h = r.m.holder; q0.setFromAxisAngle(Y, r.ride?.yaw ?? r.yaw); h.quaternion.copy(q0).multiply(NOSE); r.m.body.vel.set(0, 0, 0); r.m.body.landed = false; r.m.body.home.set(h.position.x, g(), h.position.z); if (r.m.place) r.m.place.copy(r.m.body.home); if (MOUNT_FEELS[r.kind].fly) rest(r.m, r.t, r.size, tmp2.set(x, g(), z).clone()); note('left by the menu'); return true; },
     /** (for its probe) */ link, isLinked, perchFor: (long: number, wide: number, tall: number, x: number, z: number) => { const p = perch({ long, wide, tall, rider: 1.25 }, new T.Vector3(x, g(), z), new T.Vector3(x, g(), z)); return p && [p.x, p.z]; }, /** (for its probe) is the sign for getting off up, and where */ get sign() { return { on: sign.on, at: markAt.toArray() }; }, signOnScreen() { const b = document.getElementById('world')!.getBoundingClientRect(); markV.copy(markAt).project(o.camera); return [b.left + (markV.x * .5 + .5) * b.width, b.top + (.5 - markV.y * .5) * b.height]; },
     /** cut short (the loss, a scene): he is let go where he is, on the ground */
@@ -372,7 +380,7 @@ export function buildRidePlace(o: RideHost) {
     weak: (t: RideThing) => deckKey(t) === 'weak',
     get limp() { return bridge?.state === 'limp' ? bridge.t : null; },
     /** every frame, whatever he does: the clock, the lens's ease */
-    tick(dt: number) { clock += dt; tickOffer(dt); if (R) { if (bridge) tickBridge(dt, false); tickStands(); } const S = MOUNT_STEPS; lensK.k = clamp(lensK.k + (lensK.want > lensK.k ? dt / S.lensIn : lensK.want < lensK.k ? -dt / S.lensOut : 0), 0, 1); },
+    tick(dt: number) { clock += dt; if (dt > 0) stepped = true; /* (task RD1, 26 Dec, LENS-HOLD) */ tickOffer(dt); if (R) { if (bridge) tickBridge(dt, false); tickStands(); } const S = MOUNT_STEPS; lensK.k = clamp(lensK.k + (lensK.want > lensK.k ? dt / S.lensIn : lensK.want < lensK.k ? -dt / S.lensOut : 0), 0, 1); },
   };
 }
 export type RidePlace = ReturnType<typeof buildRidePlace>;

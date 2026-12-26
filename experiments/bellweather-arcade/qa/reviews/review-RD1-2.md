@@ -244,3 +244,7 @@ Found correct:
 - A player with only the walking thumb gets the mark for the first 7 s, after 2.5 s of rest and every 22 s. In the stick's corner a short tap on it counts and a push still steers.
 
 Not settled: on a small phone in a fast dive the lens widens, and the mark's 46 px reach may come close to his chest. A tap meant to open his line could then set him down. I estimated this from the lens numbers and did not see it, so it is not listed as a finding.
+
+## 26 December, 11:06: seen running and landing (supervisor's note)
+
+RD1 mended the rows in its own files and saw them on the RTX at 1920x1080 and 844x390, muted (the pad's reading was put in by the probe): HANDS-1 (a drag that begins on the sign steers; only a short, still press takes him down), TRAP-1 (he can get off on the way over the gap, and lands on the far side), HANDS-2 (E pressed again as the court's loop sets him down does not put him back up), HANDS-4 (E under the menu does nothing to the ride), HANDS-5 (the pad's B or Y brings the sign), TRAP-2 = LAND-2 (a ride taken away over the closed pocket sets him on ground he can leave). With them LENS-HOLD: the ride's lean on the Warden's scene, 817 of 817 held pictures leaning to 3 of 373. Not in this landing, because the lines belong in other owners' files: HANDS-3 (`src/city/inward-place.ts`, with SB3) and LAND-1 (`src/city/play-return.ts`, the save's owner). Not seen: a real finger, a real pad, sound.

@@ -227,7 +227,7 @@ The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
 
 ## Getting off a ride (task RD1, 26 Dec, after the outside tester got stuck on the dragon; model claude-opus-5-6)
 - E, the pad's button or a tap on the sign brings him down (`askDown`, ride-place.ts; `bringDown`, kit/mount-ride.ts): it turns and drops at once, the stick does not call it back. With the say line open E is a letter. Held back low still lands.
-- The sign: the boarding mark with an arrow under it, to his right on the mount (`placeSign`). Shown for the first 7 s, when the stick rests 2.5 s, after a key or tap that does nothing (Space), and every 22 s to one who steers on. Data: `RIDE_SIGN`, first-words-rides.ts. Not on the way over the gap (that ends by itself).
+- The sign: the boarding mark with an arrow under it, to his right on the mount (`placeSign`). Shown for the first 7 s, when the stick rests 2.5 s, after a key or tap that does nothing (Space), and every 22 s to one who steers on. Data: `RIDE_SIGN`, first-words-rides.ts. On the way over the gap too since the readers' rows (below): it ends by itself only with the hands off.
 - "Back to safe ground": `safeSpot` in src/run/resume.ts lets go of a ride (`rides.leave`). A way over the gap still answers 'stay'.
 - Found on the way: (a) a step outside the landing area (z < -11) E began the play's own loop of about 9 s, which nobody steers and no key ended: the steered ride now begins up to 1.5 m outside, and the loop has the sign, E and the menu too. (b) He could be set down in a pocket behind the planters at about (-7, 7.5) with no way out on foot: only ground joined to the open middle counts now (`link`, read once per ride). (c) A mount could wait behind the rail where he could not call it: `perch` asks for reachable ground, and a small one waits beside him (`beside`).
 - Space on a ride: does nothing itself; the sign answers.
@@ -240,3 +240,39 @@ The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
 - Where the mount waits: 214 places tried, none out of his call.
 - `play-rides.ts` and its ST4 lines (RING-1, 2, 4, 5, STONE-2) changed after that build. tsc is 0 on both together; the two have not been seen together.
 - At 844x390 the picture, sign included, is still soft half a second after boarding.
+
+## The readers' rows over the way off a ride (task RD1, 26 Dec, morning; qa/reviews/review-RD1-2.md; model claude-opus-5-6)
+- HANDS-1: while he is carried a press on the picture counts only as a tap (let go within .35 s and 12 px: `onTap`). Where it went down, and whether the sign was up then, is asked at the pointerdown. A drag steers, wherever it begins, and lights nothing.
+- TRAP-1: `mayAsk` no longer refuses the way over the gap; `askDown` brings him to the far side there. The menu's way back still answers 'stay' on that ride.
+- HANDS-2: `setDownT` in play-rides.ts: the thing the loop has just set him down from is not offered for 1.5 s.
+- HANDS-4: nothing is asked while the menu is open (the page's class: ride-place sees no flag of the game's own).
+- HANDS-5: the pad's B and Y bring the sign (`tickSign`).
+- TRAP-2 / LAND-2: "undo" up there sets him down only on joined ground, else at the nearest landing.
+- Probe: `tools/probes/rd1-rows.mjs` (`--only court,gap,loop`). The gap is reached by `?pf3=gap` and "long kite" said there.
+
+### For the owner (not my files, not written)
+- HANDS-3, src/city/inward-place.ts, `onKey` (ST3's file; SB3 has unlanded lines in it). In the line `if (e.key === 'e' || e.key === 'E') { const S = near(); ...` put
+  `const S = (window as unknown as { __vlPlay?: { riding: unknown } }).__vlPlay?.riding ? null : near();   // (HANDS-3) carried: E is the ride's`
+- LAND-1, src/city/play-return.ts, `putBackThings` (SV1's file), before `const m0 = t.members[0], d = ...`:
+  `const near = (x: number, z: number) => { for (let r = 0; r <= 2.5; r += .5) for (let a = 0; a < 12; a++) if ($.o.walkable(x + Math.cos(a * Math.PI / 6) * r, z + Math.sin(a * Math.PI / 6) * r)) return true; return false; };`
+  `if ((t.props.carries ?? 0) >= .5 && (t.props.flies ?? 0) >= .5 && !near(k.at[0], k.at[2])) { for (const m of t.members) { if (m.grow) m.holder.scale.setScalar(m.grow.to); m.grow = null; } return; }   // (LAND-1) it was left out over the open sky: it stays where it was said, by him`
+
+## The lens after a ride and the close shot (W1226-JB1-15; task RD1, 26 Dec)
+- What `lens()` in src/city/ride-place.ts does with `cam.fov`: its first line takes `L0.base = cam.fov` whenever the field of view is not the one it set itself a frame ago. After he is off it goes on for 1.15 s (`MOUNT_STEPS.lensOut`) mixing its own 62 or so back to that base, and at the end writes `cam.fov = L0.base`.
+- With a close shot in (main.ts, `closeInBlend`, runs before it each frame): (1) the shot narrows the picture, (2) lens() takes the narrowed value as the game's own and writes a mix of it, (3) next frame the value is not the one the shot laid, so the shot does not put its own back, (4) it narrows the mix again. It shrinks every frame. When the ride's lens is out, its last base is the narrowed value, and that stays as the game's.
+- The two pieces run in a small loop by themselves (56 degrees, a shot of zoom .75 that takes .8 s): a shot that begins .2, .6 or 1.0 s after he is off leaves a few degrees for good; one that begins at 1.3 s gives 56 back. So the danger is the 1.15 s after he is off, and the same line is at fault when a shot is in as he gets on or while he rides.
+- More likely since the new ways down? Yes. The length of the fade and the choice of landing are as before (landings do not ask where people stand). But he now gets off much more often and in the middle of the court, and the menu's way back always puts him at (-1.2, 5.6), among the people, with the 1.15 s still to run. Mira's welcome opened .7 s after he landed there in one of my runs.
+- Waiting for ST1's line for `lens()`. main.ts not touched.
+
+### The readers' rows: seen (26 Dec)
+- Build b-625b68e76bf1, RTX look runs of `rd1-rows.mjs` at 844x390 and 1920x1080: ALL OK at both. Stills quality/rd1/rows-<size>-*.png; logs _scratch_review/rd1/rows-<size>.log.
+- The gap at both sizes with "long kite": the sign, nine seconds of steering on, Space, E (4.7 and 5.1 game s to the far side), a press on the sign (2.1 and 4.5 s).
+- By the probe's own hand, not a real one: the pad's B (its reading put in), the finger at 844x390 (sent through the browser), the dragon held over the pocket. The loop was run by the seal, not by the pool.
+- ST1's line is in (26 Dec, W1226-JB1-15): `lens()` keeps no base; it mixes from the field as it stands this step, and gives nothing back. Nothing else in ride-place.ts, kit/mount-ride.ts or kit/steered-seat.ts reads the camera's field: all their `fov` are numbers of their own data. Must not land before src/kit/own-lens.ts and ST1's main.ts.
+- Proof: `tools/probes/rd1-fov.mjs` (the shot is made to come by the probe over the court scene's own `k`, `pos`, `look`, `zoom`; townspeople's own shots came by themselves too). 844x390 (b-c8a7863333a5) and 1920x1080 (b-648984a311f5): 56 on foot after every case. JB1's own probe, five rides at 1920x1080: 56 each time, but no close shot came in it.
+- LENS-HOLD: the fade goes on by the real clock while the play's stands still (`stepped`, `drawnAt` in `lens()`); so it ends by itself in the scene's first moments instead of jumping. No line needed in play.ts. `tools/probes/rd1-hold.mjs`, the Warden brought .5 s after he is off, every picture logged. Before (b-c8a7863333a5): 817 of 817 held pictures leaned, .25 to .76 m and up to 9.7 degrees, still at 14.5 s. After (b-648984a311f5): 3 of 373, the last at .65 s and 6 mm.
+- Found by the same run, ST1's: before, the Warden's whole scene was drawn at 46.1 degrees, not 56. A townsperson's close shot was easing in as he came. By reading: `handOver.back()` runs before `ownLens.settle` in `cameraUpdate` and puts the close shot's 46.1 back, which is not what was drawn, so `settle(true)` takes it for the new shot's own field and holds it.
+- FW1's line (nothing is offered while the first thing is judged) stands at the front of `free:`. Getting on by E, the pad's button or a tap goes through `offered`, which `free:` decides; `mayAsk()` is only for one who rides. Saying "ride" still takes him on. Not seen running.
+- W1226-ST4-05: `open:` in play-rides.ts: no ring of the court's from the seal's platform on (z under WALL_WAY.mark.past) while something lent waits. Probe `rd1-edge.mjs`.
+- Correction to the row on the 46.1 degree Warden's scene: that build (b-c8a7863333a5, built 08:08:13) took in an earlier own-lens.ts, with `mark()`. On ST1's present files (saved 08:17; b-648984a311f5) the same case with a close shot put in by the probe (`rd1-hold.mjs --shot`, 1920x1080): 51 while the close shot stands, 56 from the Warden's own shot on, to the end of the log at 12 s. Not run: the old build with the probe's shot, and a townsperson's own shot on the present files.
+- W1226-ST4-05 seen at both sizes (`rd1-edge.mjs`, stills `quality/rd1/edge-*`): E goes down the wall on what waits, before and after the second word goes out; never round the loop. The nine rows run once more at 844x390 on the last build.

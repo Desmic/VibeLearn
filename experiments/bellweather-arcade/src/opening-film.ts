@@ -5,6 +5,7 @@ import { sampleTrack, type TrackKey } from './film/track';
 import { filmSound, type FilmSound } from './film/film-sound';
 import { buildFilmCast, type FilmCast } from './film/cast';
 import { loadBakedClips } from './zip-rig';
+import { ownFov } from './kit/own-lens';   // (task ST1)
 import { preloadPeople } from './people/real-people';
 import { lab, layer, black, iris, mist, mount } from './film/lab-first';
 
@@ -128,7 +129,7 @@ function frame(elapsed: number) {
   cast?.tick(t, dt);
   // the lens
   const s = shotAt(t);
-  gameP.copy(cam.position); gameQ.copy(cam.quaternion); gameFov.v = cam.fov;
+  gameP.copy(cam.position); gameQ.copy(cam.quaternion); gameFov.v = ownFov(cam);   // (task ST1, W1226-JB1-15) never read back from the camera: from the second frame on that was the film's own
   if (s) {
     for (const a of s.anchored) { const at = cast?.anchor(a.at); if (at) (a.p ? s.keys[a.i].p : s.keys[a.i].l).copy(at).add(a.off); }
     sampleTrack(s.keys, t, lens);

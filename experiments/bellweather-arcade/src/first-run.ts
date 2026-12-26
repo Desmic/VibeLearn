@@ -14,6 +14,7 @@ import { buildComingBack, type RunResume } from './run/resume';   // (task SV1)
 import { whatStands, type Standing } from './run/keeping';   // (task ST2)
 import { buildWall, type RunWall } from './run/wall-way';   // (task RD1)
 import { buildTownLife, type TownLife, type TownThing } from './city/town-life';   // (task CT1)
+import { shotFov } from './kit/own-lens';   // (task ST1, W1226-JB1-15)
 import type { FirstRunOpts, RunCore, RunCtx, Shot, V3 } from './run/run-ctx';   // (task SP1)
 export type { FirstRunOpts } from './run/run-ctx';   // (task SP1)
 
@@ -72,8 +73,8 @@ export function buildFirstRun(o: FirstRunOpts) {
   let drainTo = 0, quietTo = 0, quietRate = .2;
   const leanV: Shot = { pos: new T.Vector3(), look: new T.Vector3(), cut: undefined as unknown as number /* (no cut: it eases in) */, rate: 2.2, raw: true, shake: 0 }; let kitesAway = false, leanOn = false, leanClock = 0, leanStill = 9; const leanWas = new T.Vector3();
   // (task AN5 r2) a shot's own lens (`lens`: the vertical field, degrees; a longer lens from further back), the game's own put back after
-  const cam = o.camera as T.PerspectiveCamera; let lens0 = 0;
-  const setLens = (deg: number | null) => { if (!cam.isPerspectiveCamera) return; if (deg) { if (!lens0) lens0 = cam.fov; if (cam.fov !== deg) { cam.fov = deg; cam.updateProjectionMatrix(); } } else if (lens0) { cam.fov = lens0; cam.updateProjectionMatrix(); lens0 = 0; } };
+  const cam = o.camera as T.PerspectiveCamera; let lensMine = 0;   // (task ST1)
+  const setLens = (deg: number | null) => { if (!cam.isPerspectiveCamera) return; if (deg) { lensMine = deg; shotFov(cam, deg); } else if (lensMine) { shotFov(cam, null, lensMine); lensMine = 0; } };   // (task ST1, W1226-JB1-15) told to the lens's one owner; on the camera at once: the people in the way are looked for through it straight after a cut
   /** the say line's own canvas (kit/say-line.ts) is not drawn while the play is held: hide it for the scene */
   const sayCanvas = (on: boolean) => { for (const c of o.host.querySelectorAll<HTMLElement>('.say-line')) c.style.visibility = on ? '' : 'hidden'; };
 

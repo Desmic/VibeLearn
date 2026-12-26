@@ -155,7 +155,7 @@ interface Game { scene: T.Scene; camera: T.PerspectiveCamera; mood: { tick(t: nu
 let game: Game | null = null, room: T.Group | null = null, painter: ReturnType<typeof screenPainter> | null = null, sound: FilmSound | null = null;
 let t = 0, lastE = -1, playing = false, onDone: (() => void) | null = null;
 const hidden = new Map<T.Object3D, boolean>();
-let fogWas: T.Scene['fog'] = null, bgWas: T.Scene['background'] = null, fovWas = 56;
+let fogWas: T.Scene['fog'] = null, bgWas: T.Scene['background'] = null;
 const fired = new Set<string>(), lines: HTMLParagraphElement[] = [];
 const lp = new T.Vector3(), ll = new T.Vector3(), base = new T.Vector3();
 const INPUTS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'keydown', 'keyup', 'wheel', 'click'];
@@ -208,7 +208,7 @@ function play() {
   if (!painter) painter = screenPainter(); else painter.refresh();
   if (!room) room = buildRoom(painter.tex);
   g.scene.add(room); room.visible = true;
-  hidden.clear(); fogWas = g.scene.fog; bgWas = g.scene.background; g.scene.fog = null; g.scene.background = new T.Color('#000'); fovWas = g.camera.fov;
+  hidden.clear(); fogWas = g.scene.fog; bgWas = g.scene.background; g.scene.fog = null; g.scene.background = new T.Color('#000');
   sound = filmSound();
   t = 0; lastE = -1; fired.clear(); for (const p of lines) p.remove(); lines.length = 0; black.style.opacity = '1'; playing = true;
   for (const e of INPUTS) window.addEventListener(e, hold, { capture: true, passive: false });
@@ -221,7 +221,7 @@ function finish() {
   const g = game; if (g) {
     for (const [o, v] of hidden) o.visible = v; hidden.clear();
     g.scene.fog = fogWas; g.scene.background = bgWas; room?.removeFromParent();
-    if (Math.abs(g.camera.fov - fovWas) > .01) { g.camera.fov = fovWas; g.camera.updateProjectionMatrix(); }
+    // (task ST1, W1226-JB1-15) the field of view is not kept and put back here: its owner does it at the next step (kit/own-lens.ts)
   }
   // the screen stays black: the level is over (the supervisor decides what follows)
   document.getElementById('app')?.classList.remove('vl-lab', 'cutscene');
