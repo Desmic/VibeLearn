@@ -27,7 +27,7 @@ export const RUN_WARDEN = {
   glyphs: { per: 3, near: 13, words: ['and', 'so', 'yes', 'oh', 'we', 'look', 'why', 'home', 'here', 'you', 'now', 'mine'] },
   /** the shots: fixed (`pos`, `look` in the world) or about Zip (`zip`: offsets from him, turned so +z points at the Warden) */
   shots: {
-    low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3, clear: 2.4, edge: 5 /* (task ST2) a cut face hung at its edge */ },
+    low: { pos: [-.7, .62, 1.3] as V3, look: [.5, 7.0, 17.5] as V3, clear: 2.4, edge: 5 /* (task ST2) a cut face hung at its edge */, aside: .27 /* (task SB3, AP1-24) where he would stand on the Warden's pale robe the lens stands further to one side, until he is this far off it (tangent); its height and aim stay */ },
     him: { pos: [1.4, 1.0, 7.4] as V3, look: [.6, 6.6, 17.5] as V3 },
     faces: { pos: [3.15, 1.4, 6.9] as V3, look: [2.3, 1.3, 4.4] as V3, clear: 0 /* (task ST2) (they are the picture) */ },
     joke: { zip: [.2, 1.1, 3.1] as V3, pair: .85 },

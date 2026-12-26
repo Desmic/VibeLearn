@@ -135,7 +135,7 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
   };
   const placeShot = (id: string) => { place(id); clearFolk(id); };   // (task ST2)
   const place = (id: string) => {
-    const s = ($.F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3; lens?: number; /** (task ST2) */ over?: V3; crown?: number; own?: V3; behind?: V3; ahead?: [number, number]; face?: V3; aim?: V3; beside?: number; pov?: V3; /* (task MF2) */ turn?: number; dist?: number; up?: number; eye?: number }>)[id]; if (!s) return;
+    const s = ($.F.shots as Record<string, { pos?: V3; look?: V3; zip?: V3; mira?: V3; at?: V3; toWarden?: boolean; pair?: number; rev?: V3; lens?: number; /** (task SB3, AP1-24) */ aside?: number; /** (task ST2) */ over?: V3; crown?: number; own?: V3; behind?: V3; ahead?: [number, number]; face?: V3; aim?: V3; beside?: number; pov?: V3; /* (task MF2) */ turn?: number; dist?: number; up?: number; eye?: number }>)[id]; if (!s) return;
     $.setLens(s.lens ?? null);
     // (round 2) the reverse: from behind Zip's shoulder toward her face (`rev`: side, up, back from Zip), held, her place stays in it
     // (task AN5 r2) `side` toward the Warden (her face is turned to him) and `back` away from her: the lens behind Zip, not between them
@@ -150,6 +150,10 @@ export function buildWarden($: RunCtx): RunWarden {   // (task SP1)
     if (s.turn !== undefined && o.mira) { const z = o.zip(), m = o.mira.position, a = new T.Vector3(m.x - z.x, 0, m.z - z.z).normalize().multiplyScalar(1 - s.turn), b = new T.Vector3($.wAt.x - z.x, 0, $.wAt.z - z.z).normalize().multiplyScalar(s.turn); a.add(b).normalize(); shotV.pos.copy(z).addScaledVector(a, s.dist!).setY(z.y + s.up!); shotV.look.copy(z).setY(z.y + s.eye!); return; }   // (ZF1; its place from `give`: task MR1)
     if (s.pos) shotV.pos.set(...s.pos); else if (s.zip) shotV.pos.copy(zipFrame(s.zip));
     else if (s.mira && o.mira) { const m = o.mira.position; $.toW.set($.wAt.x - m.x, 0, $.wAt.z - m.z).normalize(); $.side.set($.toW.z, 0, -$.toW.x); shotV.pos.copy(m).addScaledVector($.side, s.mira[0]).addScaledVector($.toW, s.mira[2]).setY(m.y + s.mira[1]); }
+    // (task SB3, AP1-24) off the robe, to the nearer side (the other one where Mira would stand over him there); once, as the shot begins
+    if (s.pos && s.aside) { const z = o.zip(), m = o.mira?.visible ? o.mira.position : null, p = s.pos, k = s.aside, d = Math.max(3, z.z - p[2]), D = $.wAt.z - p[2], off = (z.x - p[0]) / d - ($.wAt.x - p[0]) / D;
+      const at = (side: number) => (z.x / d - $.wAt.x / D - side * k) / (1 / d - 1 / D), apart = (x: number) => m ? Math.abs((z.x - x) / d - (m.x - x) / Math.max(1, m.z - p[2])) : 1;
+      if (Math.abs(off) < k - .02) { const near = at(off >= 0 ? 1 : -1), far = at(off >= 0 ? -1 : 1); shotV.pos.x = apart(near) < .15 && apart(far) >= .15 && Math.abs(far) < 2.6 ? far : near; } }
     if (s.look) shotV.look.set(...s.look);
     else if (s.toWarden) shotV.look.copy($.wHead).lerp(handsAt(), .35);
     else if (s.mira && o.mira) shotV.look.copy(o.mira.position).add($.tmp2.set(...(s.at ?? [0, 1.3, 0])));

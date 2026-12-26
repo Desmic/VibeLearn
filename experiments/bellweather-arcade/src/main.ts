@@ -1,3 +1,4 @@
+import {onStone} from './city/bare-isle';// (task SB3, AP1-18)
 import { buildLeapPlace, type LeapPlace } from './city/leap-place';   // (task JG1)
 import { solidsNear } from './facade';   // (task JG1)
 import { titleFirst } from './title-first';   // (task FZ1) first: the title, or the lab's lines on black, up and painted before anything is built
@@ -987,8 +988,8 @@ function tickMood(){
   // (not while flying: the ground is far below and a redraw every few metres would cost frames)
   if(turned||prints.tick(elapsed))sunTurned=true;   // (task FG1) noted before the flight leaves; and somebody in the map has walked off
   if((window as any).__vlFlight?.active)return;
-  const far=Math.hypot(zip.position.x-shadowCentre.x,zip.position.z-shadowCentre.z)>8;
-  if(far||(sunTurned&&elapsed-moodShadowAt>.5)){sunTurned=false;/* (task FG1) */if(far){shadowCentre.copy(zip.position);skyMood.centre(zip.position)}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
+  const sunY=onStone.on?zip.position.y:0,far=Math.hypot(zip.position.x-shadowCentre.x,zip.position.z-shadowCentre.z)>8||Math.abs(sunY-shadowCentre.y)>2;// (task SB3, AP1-18) the water stones lie 59 m under the court: the sun's box comes down with him
+  if(far||(sunTurned&&elapsed-moodShadowAt>.5)){sunTurned=false;/* (task FG1) */if(far){shadowCentre.set(zip.position.x,sunY,zip.position.z);skyMood.centre(shadowCentre)/* (task SB3, AP1-18) */}moodShadowAt=elapsed;renderer.shadowMap.needsUpdate=true}
 }
 const promenade=paintedStudy&&paintedParams.get('promenade')!=='0'?buildPromenade(scene,{box:facade.addSolidBox,circle:facade.addSolidCircle,walk:(x,z)=>walkable(new T.Vector3(x,0,z)),sunDir:sun.position.clone().sub(sun.target.position),renderer,camera,reflections:gfx.reflections,gatherPetals:LOOK.gatherPetals,mirrorWindow:paintedParams.get('mirrorwin')!=='0'}):null;
 let lifeOverlay:import('./kit/overlay').Overlay|null=null;   // the guide's overlay, once the guide exists (it is built after the townsfolk)

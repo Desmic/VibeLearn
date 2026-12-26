@@ -43,11 +43,11 @@ export const INWARD_WAY = {
     { isle: 'isle-s', at: [2.5, .06, -48.4] as [number, number, number], yaw: 2.1, scale: [.8, .44, .8] as [number, number, number] },
   ],
   bridges: [
-    { from: [2.5, .1, -21.4] as [number, number, number], to: [2.5, .1, -25.6] as [number, number, number], bow: .25, width: 2.2 },
-    { from: [2.5, .1, -37.4] as [number, number, number], to: [2.5, .1, -42.6] as [number, number, number], bow: .25, width: 2.2 },
+    { from: [2.5, .122, -21.4] as [number, number, number], to: [2.5, .122, -25.6] as [number, number, number], bow: .01, width: 2.2 },   // (task SB3, AP1-12) just under his soles (.13): the walk is flat, and a bowed deck stood over his feet
+    { from: [2.5, .122, -37.4] as [number, number, number], to: [2.5, .122, -42.6] as [number, number, number], bow: .01, width: 2.2 },   // (task SB3, AP1-12)
   ],
   /** the bridge on past the seal, drawn once the seal is broken (by the place itself) */
-  beyondBridge: { from: [2.5, .1, -54.4] as [number, number, number], to: [2.5, .1, -63] as [number, number, number], bow: .6, width: 2.2 },
+  beyondBridge: { from: [2.5, .122, -54.4] as [number, number, number], to: [2.5, .122, -63] as [number, number, number], bow: .01, width: 2.2 },   // (task SB3, FOOT-2)
   /** walk regions on the first bridge and round to the pool's rim */
   path: [[2.5, -21.8, 1.1], [2.5, -22.8, 1.1], [2.5, -23.8, 1.1], [2.5, -24.8, 1.1], [2.5, -25.8, 1.2]] as [number, number, number][],
   /** the quiet place: a still pool (not walkable) with a rim to walk round */

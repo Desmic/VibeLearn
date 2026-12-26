@@ -113,13 +113,14 @@ export function buildProblems($: PlayCtx): PlayProblems {   // (task SP1)
   function carrier(look: string, y: number): { obj: T.Group; anim: (t: number) => void } {
     const gr = new T.Group(); gr.name = 'word-carrier-' + look; let anim = (_t: number) => {};
     const stem = (h: number, lean = .08) => { const m = new T.Mesh(new T.CylinderGeometry(.018, .028, h, 6), new T.MeshLambertMaterial({ color: '#5c8f63' })); m.position.y = h / 2; m.rotation.z = lean; gr.add(m); return m; };
-    if (look === 'bud' || look === 'bloom') {
+    if (look === 'bud' || look === 'bloom') { let near = () => {}; const budAt = new T.Vector3();   // (task SB3, PICT-1)
       const h = look === 'bud' ? 1.15 : .95, st = stem(h), top = new T.Group(); top.position.set(-Math.sin(.08) * h, h, 0); gr.add(top);
-      if (look === 'bud') { const bud = new T.Mesh(new T.SphereGeometry(.1, 14, 10), litMat('#fff1a8', 1.6)); bud.scale.y = 1.35; top.add(bud, glowSprite('#ffe9a0', .9, .8));
+      if (look === 'bud') { const bud = new T.Mesh(new T.SphereGeometry(.1, 14, 10), litMat('#fff1a8', 1.6)), halo = glowSprite('#ffe9a0', .9, .8); bud.scale.y = 1.35; top.add(bud, halo);
+        near = () => { const n = T.MathUtils.clamp((o.camera.position.distanceTo(top.getWorldPosition(budAt)) - 1.4) / 2.2, 0, 1); const s = .38 + .62 * n; bud.scale.set(s, 1.35 * s, s); halo.scale.setScalar(.9 * s); halo.material.opacity = .8 * (.55 + .45 * n); (bud.material as T.MeshBasicMaterial).color.set('#fff1a8').multiplyScalar(1.05 + .55 * n); };   // (task SB3, PICT-1) close to the lens it burnt out the gardener's near picture: it draws in to a small light as the lens comes up, and is as before from 3.6 m
         const leaf = new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshLambertMaterial({ color: '#6fae6a' })); leaf.scale.set(1.8, .3, .8); leaf.position.set(.07, -.1, 0); top.add(leaf); }
       else { for (let i = 0; i < 6; i++) { const pe = new T.Mesh(new T.SphereGeometry(.09, 10, 8), litMat(i % 2 ? '#ffd6f0' : '#ffe39a', 1.3)); pe.scale.set(1.6, .35, .8); const a = i / 6 * Math.PI * 2; pe.position.set(Math.cos(a) * .11, 0, Math.sin(a) * .11); pe.rotation.y = -a; top.add(pe); }
         top.add(new T.Mesh(new T.SphereGeometry(.05, 10, 8), litMat('#fff6c8', 1.8)), glowSprite('#fff0c0', 1.4, .85)); }
-      anim = t => { st.rotation.z = .08 + Math.sin(t * 1.3) * .05; top.position.x = -Math.sin(st.rotation.z) * h; top.position.y = Math.cos(st.rotation.z) * h; };
+      anim = t => { near(); /* (task SB3, PICT-1) */ st.rotation.z = .08 + Math.sin(t * 1.3) * .05; top.position.x = -Math.sin(st.rotation.z) * h; top.position.y = Math.cos(st.rotation.z) * h; };
     } else if (look === 'ribbon') {
       // (task WL1, SM1-D1) a long streamer of silk tied to a reed: narrow at its knot, full along its middle, forked at its end, turning as it
       // ripples and shaded by its folds (it was a flat bar of unlit pink, and lay across the court like a stripe on the picture)

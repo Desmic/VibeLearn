@@ -214,7 +214,7 @@ export function buildSkyMood(o: SkyMoodOpts) {
   return {
     sky, state: cur, banks,
     /** move the sun's shadow frustum to a new centre; true when the shadow map needs a redraw */
-    centre(p: T.Vector3) { o.sun.target.position.set(p.x, 0, p.z); o.sun.target.updateMatrixWorld(); },
+    centre(p: T.Vector3) { o.sun.target.position.set(p.x, p.y, p.z); /* (task SB3, AP1-18) its height is the caller's */ o.sun.target.updateMatrixWorld(); },
     setLamps,
     /** the frame is tone-mapped by a post pass: draw the sky through the inverse so it reads as authored */
     untone(on: boolean) { U.uUnTone.value = on ? 1 : 0; },
