@@ -1,0 +1,15 @@
+// (task ST4) his bridge after the credits, measured: where the floor is, where its rails stand, where he can get to when he pushes against them.
+//   VL_GPU=1 VL_LOOK=1 node tools/probes/st4-deck.mjs --root <build>/out --out <folder> --size 1920x1080     (starts at run=wall; REMOTE: the credits' flag, and set down in the court)
+import { openGame, takeLock } from './lib/player.mjs';
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, back = await takeLock('st4'); let g;
+try {
+  g = await openGame({ root: arg('root'), out: arg('out'), size: arg('size', '1920x1080'), query: { film: 0, run: 'wall' } }); const Z = () => g.ev(() => window.__arcade.snapshot().position.map(v => +v.toFixed(2)));
+  await g.until('armed', () => window.__vlRun.wall.log.some(x => x.what === 'armed'), 60000); await g.ev(() => { window.__vlPlay.gapAgain.open(); window.__vlTp(2.5, -9.4, 0); }); await g.wait(2500);
+  const measure = async name => g.log(name, JSON.stringify(await g.ev(() => { const B = window.__vlPlay.rides.bridge, W = window.__arcade.walkable, out = { state: B?.state }; if (!B) return out; const h = B.m.holder; h.updateWorldMatrix(true, true);
+    const V = h.position.clone(), side = {}, box = [9, -9, 9, -9]; h.traverseVisible(o => { const p = o.isMesh && o.geometry?.attributes.position; if (!p || o.material.blending === 2) return; for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); box[0] = Math.min(box[0], V.x); box[1] = Math.max(box[1], V.x); box[2] = Math.min(box[2], V.z); box[3] = Math.max(box[3], V.z); const k = Math.round(V.y * 5) / 5; (side[k] ??= []).push(+(V.x - 2.5).toFixed(2)); } });
+    out.box = box.map(v => +v.toFixed(2)); out.rails = Object.fromEntries(Object.entries(side).map(([k, v]) => [k, [...new Set(v)].sort((a, b) => a - b).filter((_, i, a) => i < 4 || i > a.length - 5)]));
+    for (const z of [-11.6, -12.5, -14.5, -17]) { const f = [], w = []; for (let x = -1.2; x <= 1.21; x += .05) { if (B.deck?.floor(2.5 + x, z)) f.push(x); if (W(2.5 + x, z)) w.push(x); } out[z] = { floor: [f[0], f.at(-1)].map(v => +v?.toFixed(2)), walk: [w[0], w.at(-1)].map(v => +v?.toFixed(2)) }; } return out; })));
+  for (let i = 0; i < 12; i++) await g.steer(2.5, -13); await g.say('bridge'); await g.wait(5500); await g.still('near'); await measure('FROM THE COURT');
+  for (const [n, x, z] of [['left', 1, -14.5], ['right', 4, -14.5]]) { for (let i = 0; i < 9; i++) await g.steer(2.5, -14.5); for (let i = 0; i < 6; i++) await g.steer(x, z); g.log('PUSHES', n, (await Z()).join(',')); await g.still(n); }
+  for (let i = 0; i < 30; i++) await g.steer(2.5, -19); g.log('FAR', (await Z()).join(',')); await g.say('undo bridge'); await g.wait(3500); await g.say('bridge'); await g.wait(5500); await g.still('from-far'); await measure('FROM THE FAR SIDE');
+} catch (e) { console.error(e); } finally { await g?.close().catch(e => console.error(e)); back(); console.log('ST4 DECK ENDED'); }

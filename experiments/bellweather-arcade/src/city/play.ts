@@ -68,6 +68,7 @@ import { putBack, putBackThings } from './play-return';   // (task SV1)
 import type { KeptThing, Standing } from '../run/keeping';   // (task SV1)
 import type { Member, Phase, PlayCore, PlayCtx, Thing } from './play-ctx';   // (task SP1)
 import type { PlayWay } from './play-ctx'; import { buildWayOut } from './way-out'; import { buildGapEdge } from './gap-edge';   // (task PB1)
+import { buildGapAgain } from './gap-again';   // (task ST4)
 
 const fill = (s: string, k: Record<string, string>) => Object.entries(k).reduce((a, [x, y]) => a.split(`{${x}}`).join(y), s);
 const pick = <X,>(a: X[]) => a[Math.floor(Math.random() * a.length)];
@@ -728,6 +729,7 @@ export function buildPlay(o: PlayOpts) {
   // (task PB1) the way out: what the dark, the door and the gap do about a wrong word, a wait and a wander; the end of the ground
   const someone = (at: T.Vector3) => { let best: T.Vector3 | null = null, bd = 11; for (const f of (folkAll ?? []).filter(shown)) { const p = new T.Vector3().setFromMatrixPosition(f.matrixWorld), d = Math.hypot(p.x - at.x, p.z - at.z); if (d < bd && Math.abs(p.y - g()) < 2) { bd = d; best = p; } } return best; };   // (task PB1)
   const isOpen = (id: string) => !!$.problems.find(x => x.p.id === id)?.solved;   // (task PB1)
+  const gapAgain = buildGapAgain($, (p, yaw) => o.ride(p, yaw), o.zip);   // (task ST4) from the credits on a span said there lies over the gap again
   const edge = buildGapEdge({ root, tier: o.tier, ground: g, zip: o.zip, open: () => phase === 'words' && isOpen('door') && !$.gapWay.over && !way.tugging /* (task ST2) also while he types and once his word lies there: the drop, the answer and the far side are one picture until he moves */, across: () => $.gapWay.open, busy: () => !!$.crossing || !!$.riding || !!$.hop || !!detail || hushed || $.inwardPlace.open || (window as any).__vlRun?.phase === 'scene' });   // (task PB1)
   const way = buildWayOut({ root, camera: o.camera, tier: o.tier, ground: g, zip: o.zip, walkable: o.walkable, solid: o.solid, pair: t => $.joinPlace.is(t as any), problems: () => $.problems, dark: () => $.darkMat, door: () => $.door, modeOf: t => $.modeOf(t as Thing), unmake: t => $.unmake(t as Thing, false),   // (task PB1)
     say: (s, secs) => bark(s, secs), person: (who, at, line, secs) => { if (who !== 'Gardener') { const p = who === 'Dark' || who === 'Far side' ? at : someone(at) ?? at; o.guide.anchor(who, () => p.clone().setY(p.y < g() + .5 ? g() + 1.9 : p.y)); } o.guide.bark(who, line, secs); },   // (task PB1)
@@ -769,6 +771,7 @@ export function buildPlay(o: PlayOpts) {
     get fan() { return [...$.fanGlyphs.keys()]; }, /** (task HN1) where a word round him stands (null: not shown): a pad's light goes to it */ fanAt(key: string) { const m = $.fanGlyphs.get(key); return m?.visible ? m.getWorldPosition(new T.Vector3()) : null; }, openLine: () => o.line.open(), closeLine: () => o.line.close(false), tapFan(key: string) { const m = $.fanGlyphs.get(key); if (!m) return false; const r = o.host.getBoundingClientRect(); $.pv.copy(m.position).project(o.camera); $.onDown({ clientX: r.left + ($.pv.x * .5 + .5) * r.width, clientY: r.top + (-$.pv.y * .5 + .5) * r.height, stopPropagation() {}, preventDefault() {} } as unknown as PointerEvent); return true; },
     /** (task LN1) keep the words he could say back for `s` seconds, or until a letter is typed */ holdFan(s: number) { $.fanHold = clock + s; },
     joins: $.joinPlace, get rowAt() { return $.rowAt; }, get playClock() { return clock; },   // (task JN1)
+    /** (task ST4) */ gapAgain,
     /** (task PB1) */ way, edge, get gapWay() { return $.gapWay; }, rowOf: (ws: string[]) => $.makeRow(ws.map(word => ({ word, kind: 'thing' }))), unmakeAll() { for (const t of [...things]) if (!t.gone) $.unmake(t, false); },
     say: $.say, lose: $.lose, loosePage: $.loosePage, kindOf: (w: string) => kinds.kindOf(w), act: $.act,
     /** (task PF3) the way after the gap: the inward place and the seal */
@@ -832,7 +835,7 @@ export function buildPlay(o: PlayOpts) {
       lettersInSight();   // (task SB3)
       $.inwardPlace.tick(dt); $.contest?.tick(dt); /* (task DU1) (task ST3) */ $.seal.tick(dt); $.tickWayPages(dt); $.pieces.tick(dt); $.joinPlace.tick(dt); /* (task JN1) */ $.trap.tick(dt);   // (task AG1)
       if ($.inwardPlace.open && !$.inwardPlace.mayType(o.line.isOpen) /* (task ST3) */ && o.line.isOpen) o.line.close(false);   // (task PL4, AV1: the say line stays shut while his ring is open)
-      $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); wl2?.tick(dt); /* (task WL2) */ $.way.tick(dt); $.edge.tick(dt); $.gapWay.tick(); /* (task PB1) */ $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
+      $.tickSources(dt); $.tickWordsOn(dt); tickPlacing(); tickFold(dt); tickFurl(dt); /* (task WL1) */ tickFolk(); $.tickProblems(dt); wl2?.tick(dt); /* (task WL2) */ $.way.tick(dt); $.edge.tick(dt); $.gapWay.tick(); /* (task PB1) */ gapAgain.tick(dt); /* (task ST4) */ $.tickFan(dt); $.tickFlares(dt); $.tickLostWord(); $.tickKinds(dt);
       // Mira's page comes loose once the player has had time with the power (PLAY_PAGE.loose), or by itself in the end
       if (phase === 'all' && !(window as any).__vlFilm?.playing) freeT += dt;
       { const w = !!(window as any).__vlRun?.wall?.riding; if (w !== wallQuiet) wallQuiet = hushed = w; }   // (task LW1, LW1-D5) on the wall of water the court's tags and marks stand down

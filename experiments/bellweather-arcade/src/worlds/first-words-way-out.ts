@@ -59,7 +59,7 @@ export const WAY_OUT = {
     hop: false,   // (task ST2: false as soon as the walked crossing has been seen; ?hop=0 tries it)
     /** the ground a solved gap has: from the sill to the far side (z), a disc every `step` m, `r` wide (his own half width, .34 m, comes off it); he is over
      *  past `landed`, and past `past` the letters go behind him */
-    walk: { x: 2.5, from: -11.7, to: -17.5, step: .4, r: .8, landed: -17.6, past: -20.2 },
+    walk: { x: 2.5, from: -11.7, to: -17.5, step: .4, r: .8, slim: .66 /* (task ST4) */, landed: -17.6, past: -20.2 },
     /** what goes over: s until it goes, its hop to the edge, out, how long it hangs there before it notices */
     over: { wait: 1.4, up: .5, out: .45, hang: .5 },
     /** what is light: how far it falls before the air has it (m), s down, up, back to him */
