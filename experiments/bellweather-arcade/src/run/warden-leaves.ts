@@ -72,7 +72,7 @@ export function buildWardenLeaves(o: WardenLeavesOpts) {
     get running() { return goT >= 0; },
     get state() { return { exit, go: +goT.toFixed(2), shell: +k.toFixed(3), old: +oldT.toFixed(2), warden: W?.root.position.toArray().map(q => +q.toFixed(2)), palm: W?.palm(X.hand.side)?.toArray().map(q => +q.toFixed(2)) ?? null, shown: W ? +W.shown.toFixed(2) : 0 }; },
     /** the player has him again: all of it is let go of */
-    end() { viewBack.yaw = behind(o.zip(), emptied.thin); /* (task ST2) the view is given back toward the thin place, not out to sea */ goT = -1; k = 1; W?.go(0); W?.hand('L', 0); W?.hand('R', 0); W?.ringLight(0); if (wind) { wind = false; v3()?.wind?.(null); } tickLast(); },
+    end() { if (shell) ((shell.material as T.ShaderMaterial).uniforms.uFace.value as T.Vector4).w = 0; /* (task SB3, AS1226-06) */ viewBack.yaw = behind(o.zip(), emptied.thin); /* (task ST2) the view is given back toward the thin place, not out to sea */ goT = -1; k = 1; W?.go(0); W?.hand('L', 0); W?.hand('R', 0); W?.ringLight(0); if (wind) { wind = false; v3()?.wind?.(null); } tickLast(); },
     tick(dt: number) {
       emptied.tick(dt);   // (task ST2)
       t += dt; for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= t) { const f = timers[i].f; timers.splice(i, 1); f(); }
@@ -87,6 +87,7 @@ export function buildWardenLeaves(o: WardenLeavesOpts) {
       { const Q = A.wind, on = goT > Q.from && goT < Q.to; if (on !== wind) { wind = on; v3()?.wind?.(on ? Q.pull : null); } }
       // (the play is held through the scene, and the shell is the play's: it is stepped from here unless something steps it already)
       const trap = o.trap(), m = (shell ??= o.scene.getObjectByName('warden-trap') as T.Mesh | undefined), uT = (m?.material as T.ShaderMaterial | undefined)?.uniforms.uT;
+      if (W && m) { W.head.getWorldPosition(c); ((m.material as T.ShaderMaterial).uniforms.uFace.value as T.Vector4).set(c.x, c.y, c.z, 1 - sm(goT, X.fade, X.fade + 1.2)); }   // (task SB3, AS1226-06)
       if (trap && uT) { if (uT.value === trapT) trap.tick(dt); trapT = uT.value; }
       tickPage();
     },

@@ -203,3 +203,16 @@ Model: claude-opus-5-6. Build `b-e747a32a9c63`. RTX, High, look lock, muted, 192
 - Once, at 1920 (`b-f73cd01abe34`), the boat lost to the high tide after a lost frog; in the three later rounds with the same words it held. Not looked into; the contest's log was not kept for that run.
 - Sheets in `quality/sb3/`: `round-high-tide-runs-in-844`, `round-high-tide-…`, `round-pull-…`, `round-choosing-…`, `line-two-rows-leaves-seal-844`.
 - Not seen: a two-row line leaving in the town. Four different lines there, among them Mira's greeting at 844, each took one row; the two-row pair is from the seal, by the same painter. One row leaving in the town: `line-one-row-leaves-town-1920`.
+
+## 26 December, late morning: the third round (qa/reviews/review-unowned-rows-traced-1.md)
+Model: claude-opus-5-6. Played on the RTX, High, look lock, muted, 1920x1080 and 844x390: `tools/probes/sb3-rows.mjs` (`--only pull,high,tie,leaveA,leaveB,ride`; frames taken in the page, 40 to 60 ms apart where a second matters). Builds `b-00cc09e06fba` (the tides) and `b-d7251574540b` (everything).
+
+- **SEAL2-1, SEAL2-2.** `src/city/seal-contest.ts` buildTide: the pull's sheet and its wet run out over the first eighth of the gather; the wave's shadow comes with the sheet and goes in the first third of the way home.
+- **SEAL2-3.** Same file: he walks off while a tide gathers, and the gather runs back at four times its pace, then the water is gone. A scene still cuts it. Seen for the high tide and the pull: about 1.1 s from his leaving to dry stone.
+- **SEAL2-4.** `src/kit/inward-ring.ts` `frontAt`: the flying words end where the newest word stands at the seal.
+- **SEAL2-5.** `src/city/inward-place.ts`: words as likely as the leading one lead too. The still showed what the reader feared: the lower large word lay on the seated woman's face at both sizes. So `inward-ring.ts` `lift`: with two on offer at the seal, both stand .075 of the frame's height higher.
+- **SEAL2-6.** Four contests were played (boat, lily; kite, boat; both sizes) and none was lost; the logs are in `_scratch_review/sb3/w2-1920.log` and `w2-844.log`. The boat said at once after a loss was not provoked. The contest's log now has a `met` line for each tide: every thing that stood, its place (x from the middle, d from the seal's foot), its age, what it needs, and what was counted. The wider limit was not put in.
+- **AS1226-06.** `src/city/trap-place.ts` `uFace`, `src/run/warden-leaves.ts`. A full gap (.09 to .15) read as broken arcs from one of the two places: four cut ends in the sky. Now nothing on the face (inside .04), a quarter round the hood, whole from .15.
+- **AS1226-05.** `src/style.css`: the pause mark is 50 by 40 px at 1920x1080, 30 by 24 at 844x390 as before. The Skip mark's place follows it (not seen: no Skip was up in these runs).
+- **HANDS-3 (from RD1).** `near()` in `src/city/inward-place.ts` gives nothing while he is carried, so neither E nor the mark. Seen beside the heron's line on a kite's loop, twice, at 844x390 only: E sends him down and takes no words; on foot at the same place the mark is up and E takes them. The word "ride" was given by the play's own hook (`act('ride')`), because he has not got it back at that point of the level.
+- Final build `b-971e92e73547` (the lift at .075, HANDS-3). Sheets in `quality/sb3/`: `row-*`.

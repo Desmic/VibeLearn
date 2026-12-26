@@ -31,7 +31,7 @@ export function buildTrap(o: {
   // began; `uW` two rings going out from a bell (from where, how far out by now), `uWA` how strong; `uStir` the thin place moved
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide,
-    uniforms: { uK: { value: 0 }, uT: { value: 0 }, uOpen: { value: 0 }, uC: { value: new T.Vector3(cx, 0, cz) }, uR: { value: R }, uCam: { value: new T.Vector3() },
+    uniforms: { uK: { value: 0 }, uT: { value: 0 }, uOpen: { value: 0 }, uC: { value: new T.Vector3(cx, 0, cz) }, uR: { value: R }, uCam: { value: new T.Vector3() }, /** (task SB3, AS1226-06) somebody's head outside it, kept clear of its arcs (w: how much) */ uFace: { value: new T.Vector4(0, 0, 0, 0) },
       uSeamA: { value: P.seam }, uFrom: { value: 99 } /* (task TS4) (99: everywhere at once) */, uDoor: { value: new T.Vector2(P.door.half, P.door.top) }, uStir: { value: 0 },
       uP: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uPT: { value: new T.Vector2(99, 99) },
       uW: { value: [new T.Vector4(0, -50, 0, 0), new T.Vector4(0, -50, 0, 0)] }, uWA: { value: new T.Vector2(0, 0) }, uRun: { value: new T.Vector2(P.run.speed, P.run.every) } },
@@ -39,7 +39,7 @@ export function buildTrap(o: {
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vec3 out3 = normalize(w.xyz - vec3(uC.x, w.y - (w.y - uC.y) * .35, uC.z));
         vec3 at = w.xyz; for (int i = 0; i < 2; i++) { float d = distance(at, uP[i].xyz); w.xyz += out3 * uP[i].w * exp(-d * d / .55); }
         vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir, uFrom; uniform vec2 uDoor, uPT, uWA, uRun; uniform vec3 uC, uCam; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
+    fragmentShader: `uniform float uK, uT, uOpen, uR, uSeamA, uStir, uFrom; uniform vec2 uDoor, uPT, uWA, uRun; uniform vec3 uC, uCam; uniform vec4 uFace /* (task SB3) */; uniform vec4 uP[2], uW[2]; varying vec3 vW; varying vec3 vN;
       const float PI = 3.14159265; ${BLANK_GLSL}           // (task TS4) (the shell is drawn as he is: even arcs, white, a thin red line in each)
       float door(vec2 m, float w){ return m.y < uDoor.y ? abs(m.x) - w : length(vec2(m.x, m.y - uDoor.y)) - w; }
       void main(){
@@ -81,7 +81,8 @@ export function buildTrap(o: {
         // (task TS2) the lens may stand past the shell: the side of it that is then between the lens and him is not drawn
         float past = dot(normalize(vW - uC), uCam - vW); al *= 1. - smoothstep(0., .5, past);
         float near = smoothstep(.8, 3.2, distance(uCam, vW));       // never a pale wall in the lens (task TS4: nor an arc as a post)
-        gl_FragColor = vec4(col, min(al, 1.) * near * (1. - uOpen)); }`,
+        float off = length(cross(V, normalize(uFace.xyz - uCam))), aside = mix(1., .25 * smoothstep(.04, .075, off) + .75 * smoothstep(.08, .15, off), uFace.w);   // (task SB3, AS1226-06) no arc on his face as it closes; round his hood they are thin, not cut (cut, they read as broken)
+        gl_FragColor = vec4(col, min(al, 1.) * near * aside * (1. - uOpen)); }`,
   });
   const shell = new T.Mesh(new T.SphereGeometry(R, 128, 40, 0, Math.PI * 2, 0, Math.PI / 2), mat); shell.renderOrder = 8; shell.visible = false; shell.name = 'warden-trap'; shell.frustumCulled = false;
   o.root.add(shell);

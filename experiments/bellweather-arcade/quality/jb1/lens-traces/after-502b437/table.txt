@@ -1,0 +1,39 @@
+stretch | piece | game s (before, after) | s different | before | after
+film/film | film | 0.5, -2.0 | 2.0 (seen from before) | 62.0 | 62.0
+film/film | play waiting | 66.2, 63.7 | 16.6 (seen from before) | 48.0 | 56.0
+film/film | play comes … play near | 85.5, 79.9 | 92.2 (seen from before) | 48.0 | 56.0
+film/film | play near … play last | 178.4, 172.6 | 56.3 (seen from before) | 39.2 | 56.0
+film/film | scene stop last hang | 236.2, 229.6 | 0.6 (seen from before) | 39.6 | 46.9
+film/film | play waiting | 65.6, 63.1 | 5.4 (seen from after) | 48.0 | 56.0
+film/film | play waiting … play near | 71.7, 69.2 | 102.0 (seen from after) | 48.0 | 56.0
+film/film | play near … scene stop last hang | 177.8, 172.0 | 58.9 (seen from after) | 39.2 | 56.0
+gate/gate | after | 113.0, 112.9 | 0.7 (seen from before) | 51.5 | 46.1
+gate/gate | after | 112.4, 112.2 | 0.6 (seen from after) | 56.0 | 50.0
+short/ride | play waiting coming down | 18.5 | only in the second
+touch/touch | film | 0.3, -2.6 | 2.2 (seen from before) | 62.0 | 62.0
+touch/touch | play waiting his … play waiting making | 63.5, 60.5 | 18.6 (seen from before) | 48.0 | 56.0
+touch/touch | play waiting his … play waiting making | 62.9, 59.8 | 19.4 (seen from after) | 48.0 | 56.0
+warden/scene | after free | 136.7, 136.7 | 3.6 (seen from before) | 56.0 | 46.1
+warden/scene | after free | 142.2, 142.2 | 3.5 (seen from before) | 46.1 | 56.0
+warden/scene | after free | 148.1, 148.1 | 3.7 (seen from before) | 56.0 | 46.1
+warden/scene | after free | 158.4, 158.4 | 3.6 (seen from before) | 46.1 | 56.0
+warden/scene | after free | 362.1, 362.1 | 2.9 (seen from before) | 56.0 | 30.0
+warden/scene | after free | 375.2, 375.2 | 14.1 (seen from before) | 56.0 | 52.8
+warden/scene | after free | 393.7, 393.7 | 9.4 (seen from before) | 54.5 | 66.0
+warden/scene | after free | 406.9, 406.9 | 19.1 (seen from before) | 65.8 | 51.8
+warden/scene | after free | 543.7, 524.5 | 2.0 (seen from before) | 47.2 | 56.0
+warden/scene | after free | 547.5, 528.3 | 1.1 (seen from before) | 56.0 | 46.9
+warden/scene | after free | 551.9, 532.7 | 2.6 (seen from before) | 46.1 | 56.0
+warden/scene | after free | 136.1, 136.1 | 4.0 (seen from after) | 56.0 | 46.1
+warden/scene | after free | 141.6, 141.6 | 3.4 (seen from after) | 46.1 | 56.0
+warden/scene | after free | 147.4, 147.4 | 3.7 (seen from after) | 56.0 | 46.1
+warden/scene | after free | 157.9, 157.9 | 3.5 (seen from after) | 46.1 | 56.0
+warden/scene | after free | 361.4, 361.4 | 4.2 (seen from after) | 56.0 | 30.0
+warden/scene | after free | 374.6, 374.6 | 15.3 (seen from after) | 56.0 | 52.9
+warden/scene | after free | 393.0, 393.0 | 10.7 (seen from after) | 54.6 | 66.0
+warden/scene | after free | 406.9, 406.9 | 14.4 (seen from after) | 66.1 | 47.9
+warden/scene | after free | 422.9, 422.9 | 2.4 (seen from after) | 52.0 | 46.0
+warden/scene | after free | 544.3, 525.1 | 0.5 (seen from after) | 47.2 | 56.0
+warden/scene | after free | 546.8, 527.6 | 2.4 (seen from after) | 56.0 | 47.1
+warden/scene | after free | 552.5, 533.3 | 2.7 (seen from after) | 46.1 | 56.0
+36 differences

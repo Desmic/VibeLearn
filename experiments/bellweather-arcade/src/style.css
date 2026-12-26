@@ -638,13 +638,13 @@ html[data-input=desktop] .wr-chip.next.tied{width:142px}
 .hud-world.hw-stick-known .stick-base:not(.live){opacity:0;transition:opacity .6s}
 .hud-world .stick-base{transition:opacity .25s}
 /* pause stays, small, as a mark of the lab's console (the title's look) in the corner */
-.hud-world #pause{width:30px;height:24px;padding:0;border-radius:3px;border:1px solid #1fdc6a88;background:#021a0cc8;color:#b8ffd4;font:700 11px/22px ui-monospace,Consolas,'Courier New',monospace;letter-spacing:.08em;box-shadow:0 0 10px #1fdc6a44,inset 0 0 6px #1fdc6a22;backdrop-filter:none;text-shadow:0 0 6px #1fdc6a;opacity:.85}
+.hud-world #pause{/* (task SB3, AS1226-05) it grows with the picture's height; a phone keeps 30 by 24 */width:max(30px,4.6vh);height:max(24px,3.7vh);padding:0;border-radius:3px;border:1px solid #1fdc6a88;background:#021a0cc8;color:#b8ffd4;font:700 max(11px,1.7vh)/max(22px,3.5vh) ui-monospace,Consolas,'Courier New',monospace;letter-spacing:.08em;box-shadow:0 0 10px #1fdc6a44,inset 0 0 6px #1fdc6a22;backdrop-filter:none;text-shadow:0 0 6px #1fdc6a;opacity:.85}
 .hud-world #pause::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00ff660d 2px 3px)}
 /* (task P1-H2b) the film's Skip is a mark of the lab's screen too: the pause mark's look, under it in the same corner (the operators'
    console skipping their own recording), never a web button; its touch area stays 44 px tall */
 .hud-world .story-skip{width:auto!important;height:24px;min-height:0;padding:0 8px!important;border-radius:3px;border:1px solid #1fdc6a88;background:#021a0cc8!important;color:#b8ffd4;font:700 11px/22px ui-monospace,Consolas,'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 10px #1fdc6a44,inset 0 0 6px #1fdc6a22;backdrop-filter:none;text-shadow:0 0 6px #1fdc6a;opacity:.85;outline:10px solid transparent}
 .hud-world .story-skip::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00ff660d 2px 3px)}
-.hud-world.cutscene .story-skip{top:44px;right:12px;bottom:auto}
+.hud-world.cutscene .story-skip{top:max(44px,calc(20px + 3.7vh))/* (task SB3, AS1226-05) */;right:12px;bottom:auto}
 /* (task P1-Y2) a press kept while the engine reads out a cast: the word or Clear waits, ringed, and is done when it is ready */
 .engine-tray .holo-chip.queued,.engine-tray .holo-quiet.queued{box-shadow:0 0 0 2px #ffd36b,0 0 14px #ffd36b88;animation:holoQueued .8s ease-in-out infinite alternate}@keyframes holoQueued{from{opacity:.75}to{opacity:1}}
 

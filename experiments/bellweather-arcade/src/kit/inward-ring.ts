@@ -178,12 +178,13 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
       // (no room beside the newest word: they hang below it)
       const tight = gs.some((gh, i) => !i && edge - litWidth(gh.word) * first0 - P * 1.1 < sx);
       const topmost = lead ? gs.findIndex(x => x.rank === 0) : 0;   // (task SB3) while the seal argues, the word he can say stands first, clear of the woman's head; its key keeps its number
+      const lift = lead && gs.length > 1 ? .075 : 0;   // (task SB3, SEAL2-5) two on offer stand about the height of the word they go on from: the lower, now as large, lay on the woman's head
       gs.forEach((gh, i) => { const row = i === topmost ? 0 : i < topmost ? i + 1 : i;   // (task SB3)
         const kind = !gh.usable ? 'dark' : gh.own === false ? 'heard' : 'own'; let e = ghosts.get(gh.word);
         if (!e) { const line = new T.Mesh(lineGeo, new T.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); line.renderOrder = 31; line.frustumCulled = false;
           e = { w: litWord(gh.word, kind), p: pearl(kind), own: kind, line, x: sx, y: sy, f: .7 * (gh.rank === 0 ? L.first : L.other) /* (task SB3: it began as a speck, and was too small to read while it came) */, o: 0, seen: 0, rect: { x0: 0, x1: 0, y0: 0, y1: 0 } }; board.add(line, e.p, e.w.mesh); ghosts.set(gh.word, e); }
         if (e.own !== kind) { e.own = kind; e.w.dress(kind); (e.p.material as T.MeshBasicMaterial).map = pearlTexture(kind); }
-        const f = gh.rank === 0 ? first0 : L.other, w = e.w.widthAt(f), y1 = sy - (row ? .018 : 0) - (row + (tight ? 1 : 0)) * step0; let x0 = sx + .075 + P * .9 + (row ? .012 : 0);
+        const f = gh.rank === 0 ? first0 : L.other, w = e.w.widthAt(f), y1 = sy + lift - (row ? .018 : 0) - (row + (tight ? 1 : 0)) * step0; let x0 = sx + .075 + P * .9 + (row ? .012 : 0);
         x0 = Math.min(x0, edge - w);   // (never past the frame's edge)
         const m = Math.min(1, dt * 7), tx = x0 + w / 2; e.x += (tx - e.x) * m; e.y += (y1 - e.y) * m; e.f += (f - e.f) * m; e.o += (1 - e.o) * m; e.seen = frame;
         const op = ease * e.o * (gh.usable ? 1 : .85); e.w.mesh.position.set(e.x, e.y, 0); e.w.size(Math.max(.001, e.f)); e.w.mat.opacity = op;
@@ -207,7 +208,7 @@ export function inwardRing(parent: T.Object3D, camera: T.Camera, o: { ribbonLen:
     /** where a ghost is now (for a word flying from it), or null */
     ghostAt(word: string) { const e = ghosts.get(word); return e ? world(e.x, e.y) : null; },
     /** where the newest bead is */
-    frontAt() { return beads.has(newest) && board.visible ? world(Math.cos(.1) * .3, 0) : null; },
+    frontAt() { const a = api.lead ? .5 : .1; return beads.has(newest) && board.visible ? world(Math.cos(a) * .3, Math.sin(a) * .3) : null; },   // (task SB3, SEAL2-4: at the seal the newest stands higher)
     /** the ghost a tap at (x, y) on `host` is on (inside its word, or within `slack` px of it, the nearest), or null */
     pick(x: number, y: number, host: HTMLElement, slack = 30): string | null {
       if (k < .6) return null;
