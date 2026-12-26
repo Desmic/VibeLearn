@@ -1,0 +1,7 @@
+// Task RD1 (26 Dec): is he drawn whole under the ride's lens when the game has thinned him out? VL_CHIP=intel node tools/probes/rd1-whole.mjs --root <build>/out --out <folder>
+import { openGame, takeLock } from './lib/player.mjs';
+const arg = k => process.argv[process.argv.indexOf('--' + k) + 1], back = await takeLock('rd1'); let g;
+try { g = await openGame({ root: arg('root'), out: arg('out'), size: '844x390', query: { film: 0, music: 0, voices: 0 } }); await g.say('boat'); await g.wait(5000);
+  const thin = () => g.ev(async () => { let q = window.__vlPlay.root; while (q.parent) q = q.parent; const l = new Set(); q.getObjectByName('Zip').traverse(x => { for (const m of [x.material].flat()) if (m) l.add(m); }); const was = [...l].map(m => [m, m.alphaHash, m.opacity]); for (const m of l) { m.alphaHash = true; m.opacity = 0; m.needsUpdate = true; } const t0 = performance.now(); while (performance.now() - t0 < 700) await new Promise(r => requestAnimationFrame(r)); const least = Math.min(...[...l].map(m => m.opacity)); for (const [m, a, o] of was) { m.alphaHash = a; m.opacity = o; m.needsUpdate = true; } return { parts: l.size, least }; });
+  g.log('thinned on his feet (stays thin: 0)', await thin()); await g.say('ride'); for (let i = 0; i < 80 && !(await g.ev(() => !!window.__vlPlay.rides.ride)); i++) await g.wait(100); await g.wait(1500); g.log('thinned under the ride\'s lens (whole: 1)', await thin());
+} catch (e) { console.error(e); process.exitCode = 1; } finally { await g?.close().catch(() => {}); back(); }

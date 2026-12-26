@@ -266,20 +266,28 @@ export function buildPlay(o: PlayOpts) {
    *  own view of him as he walks on: once it is nearer the lens than he is, and over him or large, it darts on ahead of him to a clear place */
   const movedAt = new WeakMap<Member, number>(); let sightAt = 0;
   const signFaces = (): { at: T.Vector3; s: Size }[] => sayingsInWorld.all.flatMap(b => b.group.children.flatMap(q => { const f = q.getObjectByName('saying-face') as T.Mesh | undefined; if (!f) return []; const G = (f.geometry as T.PlaneGeometry).parameters, at = f.getWorldPosition(new T.Vector3()); return at.distanceTo(o.camera.position) < 14 ? [{ at, s: { r: G.width / 2, lo: -G.height / 2, hi: G.height / 2 } }] : []; }));
+  const inWay = new WeakMap<Member, number>();   // (task RD1, 26 Dec) how many looks in a row it has stood in the way
   function tickSight(dt: number) {
     const cam = o.camera as T.PerspectiveCamera; if (!cam.isPerspectiveCamera) return;
-    for (const t of things) if (!t.gone) for (const m of t.members) { const k = clock - (movedAt.get(m) ?? -9); if (k < .9 && m.place && (m.body.mode === 'hover' || m.body.mode === 'float')) { const q = m.holder.position, e = Math.min(1, dt * 3.5); q.x += (m.place.x - q.x) * e; q.z += (m.place.z - q.z) * e; q.y += (m.place.y - q.y) * e; } }
+    for (const t of things) if (!t.gone) for (const m of t.members) { const k = clock - (movedAt.get(m) ?? -9); if (k < .9 && m.place && (m.body.mode === 'hover' || m.body.mode === 'float')) { const q = m.holder.position, e = Math.min(1, dt * 9) /* (task RD1, 26 Dec) out of his way in half a second */; q.x += (m.place.x - q.x) * e; q.z += (m.place.z - q.z) * e; q.y += (m.place.y - q.y) * e; } }
     if (clock < sightAt) return; sightAt = clock + .12;
+    // (task RD1, 26 Dec) he rides: what else he made and passes slides off to the nearer side, out of the line from the lens to him
+    if ($.riding?.steered && !hushed) { const z = o.zip(), c = cam.position, dx = z.x - c.x, dz = z.z - c.z, l = Math.hypot(dx, dz) || 1;
+      for (const t of things) if (!t.gone && t.t > .9 && airy(t.props)) for (const m of t.members) { const b = m.body, p = m.holder.position, s = sizeAt(m); if ($.riding.m === m || b.frozen || (b.mode !== 'hover' && b.mode !== 'float') || clock - (movedAt.get(m) ?? -9) < .55 || !inTheWay(cam, z, p, s)) continue;
+        const w = ((p.x - z.x) * -dz + (p.z - z.z) * dx) / l, far = (w < 0 ? -1 : 1) * Math.max(Math.abs(w) + 1.5, s.r + 3) - w; settleAt(m, { x: p.x - dz / l * far, y: p.y, z: p.z + dx / l * far }); movedAt.set(m, clock); } return; }
     if (detail || glide.active || $.crossing || $.riding || hushed || shutIn() || $.inwardPlace.open || (window as any).__vlFilm?.playing || (window as any).__vlRun?.phase === 'scene') return;
     const z = o.zip(); let A: PlaceAsk | null = null, keep: Box[] = [];
     for (const t of things) { if (t.gone || t.t < .9 || !airy(t.props)) continue;
-      for (const m of t.members) { const b = m.body; if (b.frozen || (b.mode !== 'hover' && b.mode !== 'float') || m === $.catcher?.m || clock - (movedAt.get(m) ?? -9) < 1.4 || !inTheWay(cam, z, m.holder.position, sizeAt(m))) continue;
-        if ($.ridePlace.rests(m)) continue;   // (task RD1) a mount at rest stays where its ride left it, clear of the people
+      for (const m of t.members) { const b = m.body; if (b.frozen || (b.mode !== 'hover' && b.mode !== 'float') || m === $.catcher?.m || clock - (movedAt.get(m) ?? -9) < .55 /* (task RD1, 26 Dec; was 1.4: chosen while the view was still going round, it stood in the way for seconds) */) continue; if (!inTheWay(cam, z, m.holder.position, sizeAt(m))) { inWay.delete(m); continue; }
+        const seen = (inWay.get(m) ?? 0) + 1; inWay.set(m, seen); if ($.ridePlace.rests(m) && seen < 5) continue;   // (task RD1, 26 Dec) a mount at rest too, once the lens has come back from the ride
         tickView(); if (!viewed) return;
         A = placeAsk(t); for (const q of t.members) if (q !== m) takeUp(A, q, q.place ?? q.holder.position);
         // what he reads and what he has come to stay in the open
         keep = signFaces().map(f => boxIn(view, f.at.x, f.at.y, f.at.z, f.s)).filter((x): x is Box => !!x); for (const P of $.problems) if (!P.solved && P.p.id === 'door') { const q = boxIn(view, P.p.at[0], g(), P.p.at[2], { r: .9, lo: 0, hi: 2.4 }); if (q) keep.push(q); }
-        const p = placeInView(A, sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: b.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep }); settleAt(m, p); signs.stays(b); movedAt.set(m, clock); } }
+        const p = placeInView(A, sizeAt(m), { air: PLAY_ACT_LOOK.overHeads, stir: b.mode === 'hover' ? PLAY_ACT_LOOK.circle[1] : .2, wall: 1.5, keep }), sz = sizeAt(m); cam.getWorldDirection(nv); const fl = Math.hypot(nv.x, nv.z) || 1, fx = nv.x / fl, fz = nv.z / fl;
+        // (task RD1, 26 Dec) that place, asked again of the lens as it stands now; in the way still, it goes beyond him and to a side
+        if (inTheWay(cam, z, p, sz)) for (const [f, w] of [[2.5, 1], [2.5, -1], [5, 1], [5, -1], [8, 0]]) { const b2 = { x: z.x + fx * (f + sz.r) - fz * w * (sz.r + 1.2), y: Math.max(p.y, g() + PLAY_ACT_LOOK.overHeads - sz.lo), z: z.z + fz * (f + sz.r) + fx * w * (sz.r + 1.2) }; if (!inTheWay(cam, z, b2, sz)) { Object.assign(p, b2); break; } }
+        inWay.delete(m); settleAt(m, p); signs.stays(b); movedAt.set(m, clock); } }
   }
   /** (task CM2, AV5 D 328: the bells he had made stood across him, a metre from the lens) what he made that stands on the ground and comes between the lens and him, right by
    *  the lens, draws in to nothing and comes out again once the lens is past it (what flies moves aside: `tickSight`) */

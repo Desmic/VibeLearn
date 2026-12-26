@@ -100,7 +100,7 @@ export interface MountOpts {
   land: (x: number, z: number) => boolean;
   /** a ground mount: can it stand here? */
   stand?: (x: number, z: number) => boolean;
-  start: { x: number; y: number; z: number; yaw: number };
+  start: { x: number; y: number; z: number; yaw: number; /** (task RD1, 26 Dec, AP1-21) the way the lens looks as it sets out (a yaw): it goes round from there */ head?: number };
   /** where it goes when nobody steers, after `alone` s, and sets the rider down */
   home: { x: number; z: number }; alone: number;
   /** (task RD1, 25 Dec) nobody steers, or he is held back to land: the place nearest to (x, z) where it may set him down; without it, `home` */
@@ -161,13 +161,13 @@ export function mountRide(o: MountOpts) {
     return best;
   }
 
-  const L = { pos: new T.Vector3(), look: new T.Vector3(), roll: 0, fov: o.lens.fov, head: 0, pitch: 0, back: 0, pull: 1, lift: 0, fresh: true };
+  const L = { pos: new T.Vector3(), look: new T.Vector3(), roll: 0, fov: o.lens.fov, head: 0, pitch: 0, back: 0, pull: 1, lift: 0, goes: 0, held: 0 /* (task RD1, 26 Dec, AP1-21) */, fresh: true };
   const seatUp = S.tall * .8;
   /** the lens: behind and over the rider, as far off as the mount is large; it is late on purpose, so a start and a stop are felt */
   function aim(dt: number) {
     const G = o.lens, k = (rate: number) => L.fresh ? 1 : 1 - Math.exp(-dt * rate), calm = still();
     const want = lensBack(G, S, o.aspect(), G.fov); L.back = L.fresh ? want : L.back + (want - L.back) * k(2);
-    L.head = L.fresh ? s.way : L.head + wrap(s.way - L.head) * k(G.follow * (.6 + Math.min(1, s.speed / F.cruise) * .6));
+    L.head = L.fresh ? o.start.head === undefined ? s.way : headOf(o.start.head) : L.head + wrap(s.way - L.head) * k(Math.max(t < 1.8 ? 3.2 : 0, G.follow * (.6 + Math.min(1, s.speed / F.cruise) * .6)));   // (task RD1, 26 Dec, AP1-21) `head`; it is round behind him by the time it is off the ground
     const pit = Math.atan2(s.rise, Math.max(4, s.speed)); L.pitch += (clamp(pit, -.6, .6) * G.pitch - L.pitch) * k(2.4);
     const ca = Math.cos(L.head), cz = -Math.sin(L.head), sw = calm ? 0 : -s.turning * G.swing * clamp(s.speed / F.cruise, 0, 1.2);
     // (the mount climbing, the lens sinks behind it and looks up past it; dropping, it stands over its back and sees what it drops to)
@@ -181,7 +181,9 @@ export function mountRide(o: MountOpts) {
     // (task RD1, 26 Dec, AP1-21) a low roof over him or his bow, and the lens higher than it: it sinks under the roof's edge, or the roof fills the picture. A wall: it rises, as before
     let roof = 1e9; for (const d of [0, .3, .55]) { o.room.at(mid.x + ca * S.long * d, mid.z + cz * S.long * d, pos.y + .2, .2, q); if (q.floor < mid.y) roof = Math.min(roof, q.ceil); }
     const y0 = L.pos.y - L.lift, high = roof < y0 + .25 ? Math.max(roof - .25, mid.y - .1) - y0 : clearTo < 1 ? .9 : 0;
-    const pull = clearTo < 1 ? Math.min(L.pull, Math.max(.42, L.pull * clearTo + .04)) : 1; L.pull += (pull - L.pull) * k(pull < L.pull ? 9 : 1.4); L.lift += (high - L.lift) * k(high ? 4 : 1);
+    const pull = clearTo < 1 ? Math.min(L.pull, Math.max(.42, L.pull * clearTo + .04)) : 1; L.pull += (pull - L.pull) * k(pull < L.pull ? 9 : 1.4); 
+    // (one move, not many: what it has begun it holds for a while, and it goes there and back at one slow pace)
+    L.held -= dt; if (Math.sign(high) === Math.sign(L.goes) ? Math.abs(high) > Math.abs(L.goes) : L.held <= 0) { if (Math.sign(high) !== Math.sign(L.goes)) L.held = 1.4; L.goes = high; } L.lift += (L.goes - L.lift) * k(L.goes ? 2.6 : 1);
     const lead = G.ahead * clamp(s.speed / F.cruise, .15, 1.5); tmp.set(mid.x + ca * lead, mid.y + Math.sin(L.pitch) * lead * .8 - .1, mid.z + cz * lead); tmp.lerp(mid, .35);
     if (L.fresh) L.look.copy(tmp); else L.look.lerp(tmp, k(G.aim));
     L.roll += ((calm ? 0 : s.lean * G.roll) - L.roll) * k(4);
@@ -286,6 +288,25 @@ export function mountRide(o: MountOpts) {
         const now = over < clear + .5 && s.speed > F.cruise * .8; if (now && !skimming && before < -.5) events.push('skim'); skimming = now; }
       const work = air ? clamp(.28 + s.rise * .22 + Math.max(0, want - s.speed) * .12, 0, 1.15) : clamp(s.speed / F.top, 0, 1); this.effort += (work - this.effort) * Math.min(1, dt * 4);
       aim(dt);
+    },
+  };
+}
+/** (task RD1, 26 Dec, AP1-21) which way it sets out, so that it carries him clear of what hangs over the place before the lens has settled behind him: the ride's own first `secs`
+ *  flown for each way, the one he looks first, then further and further round; the first in which little comes between, else the best. One way a call, so no picture waits for it */
+/** (task RD1, 26 Dec, AP1-21) is somebody who stands at (x, z) in the hull of a mount at (mx, mz) that points along `yaw`, or within `clear` m of it? */
+export function inHull(S: MountSize, mx: number, mz: number, yaw: number, x: number, z: number, clear = .25) { const dx = x - mx, dz = z - mz, f = -dx * Math.sin(yaw) - dz * Math.cos(yaw), s = dx * Math.cos(yaw) - dz * Math.sin(yaw); return Math.abs(f) < S.long * .5 + clear && Math.abs(s) < Math.min(S.wide * .5, S.long * .3) + clear; }
+export function wayOut(o: MountOpts, secs = 5, from = .5, /** who stands about: a way through nobody is wanted */ people: { x: number; z: number }[] = []) {
+  const q = { floor: 0, ceil: 0 }, S = o.size, y0 = o.start.yaw; let best = y0, bad = 1e9, at = 0;
+  return {
+    get yaw() { return best; }, get done() { return at > 15; },
+    /** one more way tried */
+    step() {
+      if (at > 15) return; const d = (at % 2 ? 1 : -1) * Math.ceil(at / 2) * Math.PI / 8; at++;
+      const r = mountRide({ ...o, start: { ...o.start, yaw: y0 + d } }); let sum = 0, n = 0, was0 = 0, hits = 0; const met = new Set<object>(), swept = new Set<object>(), B = o.start; for (let u = 0; u <= Math.abs(d) + .01; u += .2) for (const f of people) if (inHull(S, B.x, B.z, y0 + Math.sign(d) * u, f.x, f.z)) swept.add(f);
+      for (let t = 0; t < secs; t += .1) { was0 = r.pos.y; r.tick(.1, { x: 0, y: t < .6 ? 0 : 1 }); if (r.events.includes('bump')) hits++; if (t < from) continue; n++; sum += Math.min(8, Math.max(0, (r.pos.y - was0) / .1 - 4) * 1.5); /* (thrown up over a tree: no) */ const L = r.lens.pos, c = r.pos; if (c.y - B.y < 1.9) for (const f of people) if (inHull(S, c.x, c.z, r.yaw, f.x, f.z)) met.add(f); const fx = -Math.sin(r.yaw), fz = -Math.cos(r.yaw);
+        const hid = (x: number, y: number, z: number) => { let was = y; for (let j = 1; j <= 10; j++) { const u = j / 10, h = y + (L.y - y) * u; o.room.at(x + (L.x - x) * u, z + (L.z - z) * u, h, .3, q); if (h < q.floor || h > q.ceil || q.floor > was + .05 && q.floor > y + 1 || q.ceil < was - .05) return 1; was = h; } return 0; };
+        sum += hid(c.x, c.y + S.tall * .8 + S.rider * .35, c.z) + hid(c.x + fx * S.long * .5, c.y + S.tall * .5, c.z + fz * S.long * .5) * .6; o.room.at(c.x, c.z, c.y, .3, q); if (q.ceil < 1e8) sum += .3; }
+      const cost = sum / n + hits * .4 /* (against a roof or a trunk: no) */ + Math.abs(d) * .06 + met.size * 1.2 + swept.size * .15 /* (who stands where it only swings round steps back; a way blind under a roof is worse) */; if (cost < bad) { bad = cost; best = y0 + d; } if (cost - Math.abs(d) * .06 < .12) at = 16;
     },
   };
 }

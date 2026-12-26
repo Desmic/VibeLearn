@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { mountRide, gridRoom, lensBack, type HeightGrid, type MountRide, type MountSize, type Room } from '../kit/mount-ride';
+import { inHull, mountRide, wayOut /* (task RD1, 26 Dec, AP1-21) */, gridRoom, lensBack, type HeightGrid, type MountOpts, type MountRide, type MountSize, type Room } from '../kit/mount-ride';
 import { bender, climber, walkFlat /* (task RD1, 26 Dec, W1226-ST4) */, layDeck, thingBody, thingShape, type Deck, type Shape, type ThingBody } from '../kit/thing-body';
 import { BODY_LEAST, CLIMB_HOLD, CLIMB_LOOK, CLIMB_STEPS, DECKS, DECK_LAY, DECK_OF, MOUNT_FEELS, MOUNT_INSIDE, MOUNT_LAND, MOUNT_LENS, MOUNT_LIES, MOUNT_NEAR, MOUNT_OPEN, MOUNT_STONE, MOUNT_OF, MOUNT_SIZE, MOUNT_SKY, MOUNT_STEPS, RIDE_LINES, RIDE_SIGN /* (task RD1, 26 Dec) */, type MountKind } from '../worlds/first-words-rides';
 import { touchMark, viewAt } from '../kit/inward-ring'; import { inputMode } from '../kit/input-mode';   // (task RD1, 25 Dec, 16:10)
@@ -34,6 +34,8 @@ export interface RideHost {
   /** (task PB1) what has come to stand in the way since the height map was made (the door): it may raise `out` */
   also?: (x: number, z: number, y: number, r: number, out: { floor: number; ceil: number }) => void;   // (task PB1)
   things: () => RideThing[];
+  /** (task RD1, 26 Dec, AP1-21) everybody who stands about, seen */
+  people?: () => T.Object3D[];
   /** nobody else holds it (the page's catcher, a chase) */
   free: (t: RideThing) => boolean;
   /** may he get on by walking to it now */
@@ -103,7 +105,7 @@ export function buildRidePlace(o: RideHost) {
   const log: { t: number; what: string }[] = []; let clock = 0; const note = (what: string) => { log.push({ t: +clock.toFixed(2), what }); if (log.length > 80) log.shift(); };
 
   // ── riding ──
-  type Ride = { t: RideThing; m: RideMember; kind: MountKind; step: 'come' | 'on' | 'fly' | 'off'; k: number; dur: number; from: T.Vector3; q: T.Quaternion; s0: number; s1: number; to: T.Vector3; yaw: number; lies: boolean; size: MountSize; foot: number; seat: T.Vector3; ride: MountRide | null; beat: number; goal: T.Vector3 | null; offTo: T.Vector3; offFrom: T.Vector3; sent: boolean };
+  type Ride = { t: RideThing; m: RideMember; kind: MountKind; step: 'come' | 'on' | 'fly' | 'off'; k: number; dur: number; from: T.Vector3; q: T.Quaternion; s0: number; s1: number; to: T.Vector3; yaw: number; lies: boolean; size: MountSize; foot: number; seat: T.Vector3; ride: MountRide | null; beat: number; goal: T.Vector3 | null; offTo: T.Vector3; offFrom: T.Vector3; sent: boolean; /** (task RD1, 26 Dec, AP1-21) the way he looked, the way the lens looks (yaws), and the search for a clear way out */ yaw0: number; head: number; way: ReturnType<typeof wayOut> | null; /** who stands near as he sets out */ folk: T.Object3D[] };
   let R: Ride | null = null, posed = false, goalNext: T.Vector3 | null = null, setDownAt = -99, setDownBy: RideMember | null = null;
   const pose = (on: boolean) => { if (on === posed) return; posed = on; o.act(on ? 'CrouchIdle' : null, on ? { loop: true, blend: .3, speed: .7 } : { blend: .35 }); };
   /** (task RD1, 26 Dec) the ground that hangs together with the court's open middle, read anew for each ride: the kite set him down in a pocket he could not walk out of */
@@ -143,6 +145,7 @@ export function buildRidePlace(o: RideHost) {
     for (let i = 0; i < S.n; i++) { const u = (i + .5) / S.n * 2 - 1; if (Math.abs(u) > (inside ? .7 : .35)) continue; const v = Math.max(S.top[j * S.n + i], S.top[Math.max(0, j - 1) * S.n + i]); if (v < -900) continue; if (inside ? v < y : v > y) { y = v; at = u * S.hx; } }
     if (Math.abs(y) > 900) y = S.h; out.set((S.cx + (inside ? at : 0)) / k, y / k, S.cz / k);
   }
+  const at = (f: T.Object3D, i: 12 | 14) => f.matrixWorld.elements[i];   // (task RD1, 26 Dec, AP1-21)
   function begin(t: RideThing, m: RideMember) {
     const kind = mountKind(t.word, t.props, t.kind), lies = MOUNT_LIES.includes(t.word), h = m.holder, yaw0 = h.rotation.y;
     m.grow = null; m.slide = null; m.inner.rotation.z = 0; h.rotation.set(0, yaw0, 0); const S = thingShape(h) ?? { hx: .5, hz: .5, h: 1, cx: 0, cz: 0, n: 1, m: 1, top: new Float32Array([1]), at: h.position, yaw: yaw0 };
@@ -151,10 +154,12 @@ export function buildRidePlace(o: RideHost) {
     if (lies) seat.set(S.cx / s0, S.h * .46 / s0, S.hz / s0);
     // it comes to stand beside him, its nose the way he looks
     const z = o.zip(), y = o.zipYaw(), side = size.wide * .28 + MOUNT_STEPS.beside; let best = new T.Vector3(z.x, g(), z.z), bad = 1e9;
-    for (const [f, s] of [[.5, 1], [.5, -1], [1.1, .5], [1.1, -.5], [0, 1], [0, -1], [1.4, 0], [-.6, 0], [0, 0]] as const) { const x = z.x - Math.sin(y) * f * side + Math.cos(y) * s * side, q = z.z - Math.cos(y) * f * side - Math.sin(y) * s * side, c = Math.hypot(x - h.position.x, q - h.position.z) * .25 + (o.walkable(x, q) ? 0 : 6); if (c < bad) { bad = c; best = new T.Vector3(x, g(), q); } }
-    if (Math.hypot(h.position.x - z.x, h.position.z - z.z) < side + .5 && o.walkable(h.position.x, h.position.z)) best.set(h.position.x, g(), h.position.z);
+    const near = (o.people?.() ?? []).filter(f => Math.hypot(at(f, 12) - z.x, at(f, 14) - z.z) < 9), met = (x: number, q: number) => near.filter(f => inHull(size, x, q, y, at(f, 12), at(f, 14))).length;   // (task RD1, 26 Dec, AP1-21) nobody stands in its hull
+    for (const [f, s] of [[.5, 1], [.5, -1], [1.1, .5], [1.1, -.5], [0, 1], [0, -1], [1.4, 0], [-.6, 0], [0, 0]] as const) { const x = z.x - Math.sin(y) * f * side + Math.cos(y) * s * side, q = z.z - Math.cos(y) * f * side - Math.sin(y) * s * side, c = Math.hypot(x - h.position.x, q - h.position.z) * .25 + (o.walkable(x, q) ? 0 : 6) + met(x, q) * 3 + near.filter(f => Math.hypot(at(f, 12) - x, at(f, 14) - q) < size.long * .5 + .25).length * .4 /* room to swing round */ /* (task RD1, 26 Dec, AP1-21) */; if (c < bad) { bad = c; best = new T.Vector3(x, g(), q); } }
+    if (Math.hypot(h.position.x - z.x, h.position.z - z.z) < side + .5 && o.walkable(h.position.x, h.position.z) && !met(h.position.x, h.position.z) /* (task RD1, 26 Dec, AP1-21) */) best.set(h.position.x, g(), h.position.z);
     const d = h.position.distanceTo(best);
-    R = { t, m, kind, step: 'come', k: 0, dur: clamp(d / MOUNT_STEPS.come, ...MOUNT_STEPS.comeSecs), from: h.position.clone(), q: h.quaternion.clone(), s0, s1: s0 * k, to: best, yaw: y, lies, size, foot: 0, seat, ride: null, beat: t.t, goal: goalNext, offTo: new T.Vector3(), offFrom: new T.Vector3(), sent: false };
+    R = { t, m, kind, step: 'come', k: 0, dur: clamp(d / MOUNT_STEPS.come, ...MOUNT_STEPS.comeSecs), from: h.position.clone(), q: h.quaternion.clone(), s0, s1: s0 * k, to: best, yaw: y, lies, size, foot: 0, seat, ride: null, beat: t.t, goal: goalNext, offTo: new T.Vector3(), offFrom: new T.Vector3(), sent: false, yaw0: y, head: Math.atan2(tmp.setFromMatrixColumn(o.camera.matrixWorld, 2).x, tmp.z), way: null, folk: near /* (task RD1, 26 Dec, AP1-21) */ };
+    if (!R.goal && MOUNT_FEELS[kind].fly) R.way = wayOut(rideOpts(R), 5, .5, near.map(f => ({ x: at(f, 12), z: at(f, 14) })));   // (task RD1, 26 Dec, AP1-21) it looks for the way that carries him clear of the roofs
     goalNext = null; m.body.mode = 'owned'; resting.delete(m); foot.reset(); dropSolids(m); lensK.want = 1; if (lensK.k <= 0) L0.fresh = true; note(`get on ${t.word} (${kind})`); }
   /** the thing stood where the mount is, its nose along it */
   const putNose = (h: T.Object3D, q: T.Quaternion, lies: boolean, p: T.Vector3, size: MountSize) => { if (lies) { h.quaternion.copy(q).multiply(LIES); tmp.set(0, 0, 1).applyQuaternion(q).multiplyScalar(size.long * .5); h.position.copy(p).add(tmp); } else { h.quaternion.copy(q).multiply(NOSE); h.position.copy(p); } };
@@ -193,22 +198,35 @@ export function buildRidePlace(o: RideHost) {
   /** (on the loop the lens is the play's: beside him as it stood a frame ago) */
   function seatless() { tmp.set(1, 0, 0).applyQuaternion(o.camera.quaternion); markAt.copy(o.zip()).addScaledVector(tmp, 1.1); const V = viewAt(o.camera, markAt, markV); mark.root.position.copy(markAt); mark.root.quaternion.copy(o.camera.quaternion); mark.size(Math.max(.2, OFFER.size * V.h)); }
 
+  /** what a ride is begun with (task RD1, 26 Dec, AP1-21: taken out of `tickRide`, as it was) */
+  function rideOpts(r: Ride): MountOpts {
+    const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
+    return { feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw, head: r.goal ? undefined : r.head }, home, spot: G ? undefined : (x, z) => landingNear(x, z) ?? home, /* (task RD1, 25 Dec) left alone or held back, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still };
+  }
+  /** (task RD1, 26 Dec, AP1-21) no way was clear of everybody: who stands in the hull as it comes, turns and lifts steps back from it, to its nearer side */
+  function stepBack(r: Ride, dt: number) {
+    const P = r.ride?.pos ?? r.to; if (r.step === 'off' || P.y - g() > 1.9) return;
+    for (const f of r.folk) { const p = f.position, X = at(f, 12), Z = at(f, 14); if (!inHull(r.size, P.x, P.z, r.yaw, X, Z, .35)) continue;
+      const cx = Math.cos(r.yaw), cz = -Math.sin(r.yaw), s = (X - P.x) * cx + (Z - P.z) * cz < 0 ? -1 : 1, k = Math.min(.1, dt * 2.4); for (const w of [s, -s]) if (o.walkable(X + cx * w * .5, Z + cz * w * .5)) { p.x += cx * w * k; p.z += cz * w * k; break; } }
+  }
   /** one tick of a ride; false: he is on his feet again and it is over */
   function tickRide(dt: number): boolean {
     if (!R) return false; const r = R, h = r.m.holder; r.k = Math.min(1, r.k + dt / r.dur);
     if (r.t.gone && r.step !== 'off') { const z = o.zip(), P = r.ride?.pos ?? z, free = o.walkable(P.x, P.z) && (!!r.goal || isLinked(P.x, P.z)), N = free ? P : (r.goal ? null : landingNear(P.x, P.z)) ?? r.to; /* (task RD1, 26 Dec, TRAP-2) not into the closed pocket */ r.offFrom.copy(z); r.offTo.set(N.x, g(), N.z); r.step = 'off'; r.k = 1; }   // (RD1-R3: what carried him is gone: down where he is, or where he got on)
     r.beat += dt * (.3 + 1.05 * (r.ride?.effort ?? .8)); o.stir(r.t, r.m, r.beat, r.ride?.effort ?? .6);
+    if (r.folk.length) stepBack(r, dt);   // (task RD1, 26 Dec, AP1-21)
+    if (r.step === 'come' || r.step === 'on') { r.way?.step(); r.head += Math.atan2(Math.sin(r.yaw - r.head), Math.cos(r.yaw - r.head)) * (1 - Math.exp(-dt * 3.2)); }   // (task RD1, 26 Dec, AP1-21)
     if (r.step === 'come') {
       const e = ease(r.k); q0.setFromAxisAngle(Y, r.yaw); tmp2.copy(r.to); putNose(h, q0, r.lies, tmp2, r.size); const p = h.position.clone(), q = h.quaternion.clone();
       h.position.lerpVectors(r.from, p, e); h.position.y += Math.sin(e * Math.PI) * Math.min(.5, r.dur * .4); h.quaternion.copy(r.q).slerp(q, e); h.scale.setScalar(r.s0 + (r.s1 - r.s0) * e);
       if (r.k >= 1) { r.step = 'on'; r.k = 0; r.dur = MOUNT_STEPS.on; r.offFrom.copy(o.zip()); o.act('JumpStart', { blend: .1 }); } return true;
     }
     if (r.step === 'on') {
+      if (r.way) { const d = r.way.yaw - r.yaw0; r.yaw += (r.yaw0 + d * ease(r.k) - r.yaw) * (r.k >= 1 ? 1 : Math.min(1, dt * 14)); q0.setFromAxisAngle(Y, r.yaw); putNose(h, q0, r.lies, r.to, r.size); }   // (task RD1, 26 Dec, AP1-21) it swings round under him to its way out
       const s = seatNow(tmp2), e = r.k, u = ease(e); tmp.lerpVectors(r.offFrom, s, u); tmp.y = r.offFrom.y + (s.y - r.offFrom.y) * u + Math.sin(e * Math.PI) * MOUNT_STEPS.onHigh; if (e > .82) h.position.y = g() - Math.sin((e - .82) / .18 * Math.PI) * .05;
       o.ride(tmp, r.yaw, 0);
-      if (r.k >= 1) { pose(true); const F = MOUNT_FEELS[r.kind], sky = !!F.fly, S = r.goal ? { ends: MOUNT_SKY.gap, soft: MOUNT_SKY.gapSoft } : sky ? MOUNT_SKY : { ends: MOUNT_LAND, soft: 1.6 }, G = r.goal, home = G ?? r.offFrom.clone();
-        r.ride = mountRide({ feel: F, lens: MOUNT_LENS, size: r.size, room, ground: g(), ends: S.ends, soft: S.soft, land: G ? (x, z) => Math.hypot(x - G.x, z - G.z) < 1.5 : landable, stand: G ? undefined : (x, z) => o.walkable(x, z), start: { x: r.to.x, y: g(), z: r.to.z, yaw: r.yaw }, home, spot: G ? undefined : (x, z) => landingNear(x, z) ?? home, /* (task RD1, 25 Dec) left alone or held back, it comes down on the nearest ground */ alone: G ? MOUNT_STEPS.across : MOUNT_STEPS.alone, aspect: () => (o.camera as T.PerspectiveCamera).aspect || 1.78, still: o.still });
-        if (!G) link(); /* (task RD1, 26 Dec) */ if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
+      if (r.k >= 1) { pose(true); const home = r.goal ?? r.offFrom.clone(); r.ride = mountRide(rideOpts(r)); /* (task RD1, 26 Dec, AP1-21) */
+        if (!r.goal) link(); /* (task RD1, 26 Dec) */ if (r.sent) r.ride.send(home.x, home.z); r.step = 'fly'; } return true;
     }
     if (r.step === 'fly') {
       const M = r.ride!; M.tick(dt, (window as unknown as { __vlDream?: { line?: { isOpen: boolean } } }).__vlDream?.line?.isOpen ? HANDS_OFF : o.input());   // (task RD1, 25 Dec, 16:10) while he writes, it glides by itself
@@ -231,6 +249,13 @@ export function buildRidePlace(o: RideHost) {
   let lastYaw = 0;
 
   // ── the lens: the ride's own, laid over the game's and eased in and out of it ──
+  /** (task RD1, 26 Dec) the game thins him out by where its own lens stands (main.ts, fadeZipNear), which hangs unseen under the ride's: pressed against him there, it left an empty boat for two seconds. Seen from the ride's lens he is whole */
+  let zipRoot: T.Object3D | null = null;
+  function wholeZip(cam: T.Camera) {
+    const z = o.zip(); if (Math.hypot(cam.position.x - z.x, cam.position.y - z.y - 1.2, cam.position.z - z.z) < 1.5) return;
+    if (!zipRoot?.parent) { let top: T.Object3D = o.root; while (top.parent) top = top.parent; zipRoot = top.getObjectByName('Zip') ?? null; while (zipRoot?.parent && zipRoot.parent !== top) zipRoot = zipRoot.parent; }
+    zipRoot?.traverse(x => { const l = (x as T.Mesh).material as T.Material | T.Material[] | undefined; if (l) for (const m of Array.isArray(l) ? l : [l]) if (m.alphaHash && m.opacity < 1) m.opacity = 1; });
+  }
   const lensK = { k: 0, want: 0 }, L0 = { pos: new T.Vector3(), q: new T.Quaternion(), fov: 50, fresh: true }, aimCam = new T.PerspectiveCamera();
   let stepped = false, drawnAt = 0;   // (task RD1, 26 Dec, LENS-HOLD) has the play's clock moved since the last picture; when that was (ms)
   function lens(cam: T.PerspectiveCamera): boolean {
@@ -240,8 +265,8 @@ export function buildRidePlace(o: RideHost) {
     const M = R?.ride;
     if (M) { const L = M.lens; aimCam.position.copy(L.pos); aimCam.up.set(0, 1, 0); aimCam.lookAt(L.look); aimCam.rotateZ(-L.roll); L0.pos.copy(L.pos); L0.q.copy(aimCam.quaternion); L0.fov = L.fov; L0.fresh = false; }
     else if (L0.fresh && R) { // he is getting on: back and round to where the ride will hold it
-      const r = R, D = lensBack(MOUNT_LENS, r.size, cam.aspect); tmp.set(r.to.x, r.to.y + r.size.tall * .8 + r.size.rider * .35, r.to.z); const a = Math.atan(MOUNT_LENS.high); aimCam.position.set(tmp.x + Math.sin(r.yaw) * Math.cos(a) * D, tmp.y + Math.sin(a) * D, tmp.z + Math.cos(r.yaw) * Math.cos(a) * D); aimCam.up.set(0, 1, 0); aimCam.lookAt(tmp); L0.pos.copy(aimCam.position); L0.q.copy(aimCam.quaternion); L0.fov = MOUNT_LENS.fov; }
-    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov += (L0.fov - cam.fov) * e; /* (task RD1, 26 Dec, W1226-JB1-15) from the field as it stands this step, as its place and turn are */ cam.updateProjectionMatrix(); placeSign(cam); /* (task RD1, 26 Dec) */ return true;
+      const r = R, D = lensBack(MOUNT_LENS, r.size, cam.aspect); tmp.set(r.to.x, r.to.y + r.size.tall * .8 + r.size.rider * .35, r.to.z); const a = Math.atan(MOUNT_LENS.high); const w = r.goal ? r.yaw : r.head; /* (task RD1, 26 Dec, AP1-21) */ aimCam.position.set(tmp.x + Math.sin(w) * Math.cos(a) * D, tmp.y + Math.sin(a) * D, tmp.z + Math.cos(w) * Math.cos(a) * D); aimCam.up.set(0, 1, 0); aimCam.lookAt(tmp); L0.pos.copy(aimCam.position); L0.q.copy(aimCam.quaternion); L0.fov = MOUNT_LENS.fov; }
+    const e = ease(lensK.k); cam.position.lerp(L0.pos, e); cam.quaternion.slerp(L0.q, e); cam.fov += (L0.fov - cam.fov) * e; /* (task RD1, 26 Dec, W1226-JB1-15) from the field as it stands this step, as its place and turn are */ cam.updateProjectionMatrix(); placeSign(cam); /* (task RD1, 26 Dec) */ wholeZip(cam); return true;
   }
 
   // ── what stands: solid, climbed, stood on ──
@@ -292,7 +317,7 @@ export function buildRidePlace(o: RideHost) {
   /** a press let go soon and where it went down is a tap; anything else is a drag, or the stick's */
   const onTap = (e: PointerEvent, then: () => unknown, ms = 350, px = 12) => { let far = 0; const t0 = performance.now(), went = (u: PointerEvent) => { if (u.pointerId === e.pointerId) far = Math.max(far, Math.hypot(u.clientX - e.clientX, u.clientY - e.clientY)); }, up = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; went(u); window.removeEventListener('pointermove', went, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); if (u.type === 'pointerup' && performance.now() - t0 < ms && far < px) then(); }; window.addEventListener('pointermove', went, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true); };   // (task RD1, 26 Dec, RIDES-1) by the farthest it went, not where it ended: a drag there and back is a drag   // (task RD1, C-03; 26 Dec, HANDS-1)
   window.addEventListener('pointerdown', e => { const stick = !!(e.target as Element | null)?.closest?.('.stick-zone'); if (!offered && !mayAsk() && !o.loop?.() /* (task RD1, 26 Dec) */ || !stick && !(e.target instanceof HTMLCanvasElement)) return; const b = (stick ? document.getElementById('world')! : e.target as Element).getBoundingClientRect(); markV.copy(markAt).project(o.camera); if (markV.z > 1) return; if (Math.hypot(e.clientX - b.left - (markV.x * .5 + .5) * b.width, e.clientY - b.top - (.5 - markV.y * .5) * b.height) > OFFER.tap || carried() && !sign.on) { if (R && !stick) onTap(e, nothing); /* (task RD1, 26 Dec, HANDS-1) */ return; }
-    if (carried()) { onTap(e, () => { if (!writing()) touch(); }, stick ? 350 : Infinity, stick ? 12 : 14); return; }   // (task RD1, 26 Dec, HANDS-1, RIDES-1) a drag that begins on the sign steers; a still press on it takes him down, however long it is held (over the stick's corner only a short one: there a thumb rests)
+    if (carried()) { onTap(e, () => { if (!writing() && carried()) askDown(); /* (task RD1, 26 Dec, RIDES-1) it began as his way off: once the ride has ended by itself it does nothing, or he was taken up again as the finger lifted */ }, stick ? 350 : Infinity, stick ? 12 : 14); return; }   // (task RD1, 26 Dec, HANDS-1, RIDES-1) a drag that begins on the sign steers; a still press on it takes him down, however long it is held (over the stick's corner only a short one: there a thumb rests)
     if (!stick) { if (touch()) { e.stopPropagation(); e.preventDefault(); } return; }
     // (task RD1, C-03) over the thumb stick's corner a quick press is a tap on the ring, and a push is still the stick's (as the words round him have it, play-guesses.ts)
     onTap(e, touch); }, true);

@@ -295,3 +295,39 @@ The walk has to start from the duel's end (.6, -44.6), not (2.5, -50.6).
 - BACK-3 on the RTX at 1920x1080. b-3d00d4f2d507 (keys tapped by the probe): WRONG, he got over whole, z -10.2, the noodle never gave. b-189a22e94431 (keys held): all OK, gave at .51, back at z -18.7. Same ride-place.ts in both.
 - OPEN, src/city/leap-place.ts (ST1's): on a weak span his leap says "land, fall, land, fall" while he only walks. By reading: `own` and `begin` take a floor laid for him only when it is higher than the court's (`h > floor() + .02`); the noodle dips to -.29, under it, so the leap thinks he stands on nothing or on the court's height and takes him over. That is the likely cause of the tapped run getting across. Not proved.
 - AP1-21 at 844x390, same build: the lens sinks the same way (-.68 to -.82 at the row's moment); the roof stands behind his head, not over the picture. Dragon and kite under the roof were not looked at.
+
+## 26 December, afternoon: the roof again, the held sign, three rows of the uncut walk
+
+**The held sign (the reader of 482b677).** True as the reader wrote it. Touch, 844x390, logic slot, build b-49c4f77e1f6c: the finger down on the
+sign, the dragon's ride ends by itself, the finger lifts, he is on again (WRONG). The press now only ever asks him down (`onTap` in
+`src/city/ride-place.ts`); build b-19899937c511: lifting it does nothing (OK). Check: `tools/probes/rd1-rows.mjs --only hold`.
+
+**The way out (AP1-21).** `wayOut` in `src/kit/mount-ride.ts` flies the ride ahead in numbers over the height map, one way a frame, sixteen ways, and
+picks the first with the bow and him in the open; the mount and the lens turn to it while he gets on. A chosen lift is held at least 1.4 s, one pace.
+
+**The walk's rows** (`quality/ap1/walk/`, build of 2293321).
+- 298 s, the glowing ball on him: the lantern he made at 197 s, keeping him company (`src/kit/company.ts`, ST1's; `tag`). Its side of him follows
+  the eye's way slowly (`away.lerp`, 1.3 a second), so when the picture is cut round (295-296 s) it goes across him. `tickSight` leaves it alone,
+  its mode being `owned`. ST1 already has `cut` in that function for the umbrella; the lanterns do not use it yet.
+- 319-321 s, the dragon before the lens: not ridden yet, so not a mount at rest. It is `tickSight` in `src/city/play.ts` (LN1's) that should clear it;
+  it did so only after about 3 s (mended since: below). Read, not proved: right after the view is cut round, the place is chosen in a view still going round, and the next
+  choice waits 1.4 s.
+- 400-404 s: no fault. The cut tool's 2x crop put Zip at the edge; the whole frame holds both of them.
+
+**People and the setting out (16:00 on).** `wayOut` counts who would stand in the hull (`inHull`) at each way and while it lifts to head height; the
+place it stands for him is chosen with nobody in it; who is left in the hull steps back to the nearer side (`stepBack`, `src/city/ride-place.ts`).
+A first weighing put people before everything: at (-1.4, 6.7) the boat then flew into the arcade's roof and hung there two seconds (build
+b-88dfa7dbd6fa, seen). Cause: a way that bumps cost nothing. Now each frame of bumping costs; over 170 starts in numbers the boat's bumps went from 19
+to 5. With fourteen people set in a ring round him nobody was in the hull in any frame (logic slot, builds b-88dfa7dbd6fa and b-673b37e1fe55).
+
+**What he made, out of his picture (`tickSight`, `src/city/play.ts`).** Looked at again every .55 s (was 1.4), gone in about half a second (was 2.5
+times slower), the place asked of the lens as it stands now, mounts at rest too. Put between the lens and him on purpose, dragon and kite, view
+still and turned: over him for .15 s at most (1920x1080). While he rides, what else he made slides off to the nearer side.
+
+**The empty boat (found in the 844x390 burst, build b-251b067a1699).** From 1.8 to 4.2 s of the ride he was not drawn: `fadeZipNear` in `src/main.ts`
+thins him by the distance of the game's own lens, which hangs unseen under the ride's and was pressed against him. The ride's lens now has him whole
+(`wholeZip`, `src/city/ride-place.ts`). The cleaner mend is in main.ts (measure from the lens that is drawn), which is not this task's file.
+
+Last build seen: b-cfa152047357 (844x390, RTX: two boat rides, nobody in the hull, he is never thinned). While he rides, `tickSight` has a branch of its own.
+Checks: `tools/probes/rd1-burst.mjs` (`--sight`, `--crowd`, `--then`), `rd1-burst-sheet.py`, `rd1-whole.mjs`, `rd1-rows.mjs --only hold`. Stills: `quality/rd1/final-*`,
+`boat-1920x1080-final-*`, `sight-*`. Open: who steps back slides without a walk; the 1920x1080 rides were seen on the build before `wholeZip`.
